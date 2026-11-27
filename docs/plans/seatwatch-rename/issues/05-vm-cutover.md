@@ -1,6 +1,6 @@
 # 05: Run the VM under the new names
 
-Status: ready-for-human
+Status: resolved
 Blocked by: 04; owner's explicit authorization for each production mutation (service state, checkout move, code sync, `/etc` changes, group rename, deletions)
 Size: subtle
 Touches: production VM: systemd units, `/etc` drop-ins, Linux group, checkout path, `.venv`, `~/.local/share/`, logs, git remote; local `.env` (`VM_PATH`); `docs/plans/repository-restructure.md` (delete the done health-unit bullet)
@@ -81,3 +81,15 @@ remote. Databases and `.env` are not touched by this ticket.
   user, `RUNTIME_USER`, `.service.d` directories, the group, the VM remote, and the
   rollback after a moved checkout; removed a `make worker-check` on the VM, which
   operations forbids.
+- 2026-11-27: done, owner-authorized as one run. Differences from the steps:
+  no local `.env` existed, so `VM_*` were passed on the command line (`VM_SSH=gcloud`)
+  and there was no `VM_PATH` to update; no `~/.local/share/registrar-monitor` (Node is
+  `/usr/local/bin/node` v24.18.0), so step 6 was a no-op; no udev rule, zramswap
+  backup or per-unit drop-ins existed. The VM had an uncommitted `allowScripts` block
+  in `frontend/package.json` (kept: stashed for checkout, popped after) and three
+  staged old unit files (all removed from the index). `npm ci` first failed: about
+  4,600 files in `frontend/node_modules` were root-owned from a Nov 5 install; chowned
+  back to `spook:seatwatch`. `tune_vm.sh --apply --skip zram` reproduced the previous
+  state (no zram on this kernel). Bot, tunnel and Litestream were offline about
+  3 minutes. Doctor: 24 passed, 2 warnings (missing but creatable data dirs), 0 failed.
+- 2026-11-27: Litestream compaction to R2 completed at 11:36 with 0 errors. Criterion 10 holds except the bot `/start` reply, which the owner checks.

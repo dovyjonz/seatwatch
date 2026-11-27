@@ -37,8 +37,7 @@ Each step is a production mutation and needs explicit authorization.
   `seatwatch rehearse`, then `seatwatch poll` and `seatwatch baseline` so the first start
   does not post months of changes, then start the scheduler and confirm the first
   Healthchecks.io ping.
-- Clean up: the stale `scripts/registrarmonitor-health.service` in the VM's git index,
-  and the old site Worker `registrar-monitor` and unused Workers
+- Clean up: the old site Worker `registrar-monitor` and unused Workers
   `registrar-monitor-preview-images`, *monitor*, and `noisy-water-fd35`
   (list first, delete on confirmation). Deploy the site Worker so
   `workers_dev: false` takes effect.
