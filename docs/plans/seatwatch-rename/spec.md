@@ -1,6 +1,6 @@
 # Rename to SeatWatch: spec
 
-Status: ready-for-agent. Tickets 01–03 (code, offline) are ready for agents; 04–06 are
+Status: in-progress. Milestone A (tickets 01–03) is done; 04–06 are
 the GitHub, VM and Worker steps and need the owner's explicit authorization for each
 mutation.
 Source: owner request 2026-11-27 ("change all mentions of registrar-monitor to seatwatch
@@ -227,3 +227,8 @@ rgs() { rg -n --hidden -g '!.git' -g '!.jj' -g '!.claude' -g '!node_modules' -g 
   only after the new one is verified; fixed the deploy flag (`--deploy`, not
   `--force` alone) and the zsh-safe search command.
 - 2026-11-27: owner confirmed renaming the "Enrollment Monitor" site brand (Decision 11).
+- 2026-11-27: Milestone A done: 01 in 1ffa1c5f, 02 in 0c4f3b2f, 03 in 9c1aa8ae. Criteria 1–8 hold
+  (`make check` and `make worker-check` green). Known: wrangler's dry run does not
+  print the Worker name (criterion 7 checked via `wrangler.jsonc`); local default Node
+  is 26 while the project pins 24, so bare `npm ci` fails, `make` targets work.
+  Not done: 04–06 (ready-for-human, each needs the owner's authorization).

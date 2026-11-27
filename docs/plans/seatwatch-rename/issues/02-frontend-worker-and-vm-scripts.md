@@ -1,6 +1,6 @@
 # 02: Rename the frontend, Worker and VM script names
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none (runs side by side with 01; uses the names fixed in the spec, not 01's code)
 Size: pattern
 Touches: `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/bookmarks.ts`, `frontend/src/style.css`, `frontend/previews/root.svg`, `frontend/previews/root.png`, `frontend/vite.config.mjs`, `frontend/playwright.config.mjs`, `frontend/test/browser-smoke.spec.mjs`, `frontend/test/viteBuild.test.mjs`, `frontend/test/viteConfig.test.mjs`, `workers/site/package.json`, `workers/site/package-lock.json`, `workers/site/wrangler.jsonc`, `workers/site/src/card.ts`, `workers/site/worker-configuration.d.ts` (regenerated only), `scripts/setup_vps.sh`, `scripts/tune_vm.sh`, `scripts/runtime_doctor.sh`, `scripts/healthcheck_pause.sh`, `Makefile`, `.gitignore`, `.env.example`
@@ -75,3 +75,5 @@ VM scripts:
 ## Comments
 
 - 2026-11-27: review added the site brand, env vars, preview image, `worker-configuration.d.ts`; dropped a no-op Makefile help item.
+- 2026-11-27: resolved in 0c4f3b2f.
+- 2026-11-27: worker added `root: websiteRoot` to `frontend/test/viteBuild.test.mjs` (test failed when run from the repo root). `make worker-check` passes, but wrangler 4.157 does not print the Worker name in its dry run; evidence for criterion 7 is `wrangler.jsonc` `"name": "seatwatch"`. `worker-configuration.d.ts` changed only its header.

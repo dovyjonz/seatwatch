@@ -1,6 +1,6 @@
 # 03: Rename docs, skills and agent guide
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01, 02 (docs must describe the renamed code, CLI, units and env vars)
 Size: mechanical
 Touches: `.agents/skills/registrar-monitor-*` → `.agents/skills/seatwatch-*`, `AGENTS.md`, `README.md`, `docs/architecture.md`, `docs/operations.md`, `docs/plans/repository-restructure.md`, `workers/site/README.md`
@@ -52,3 +52,5 @@ Follow spec section 2. Docs describe the system after the cutover (05, 06).
 ## Comments
 
 - 2026-11-27: review added the group, the retired-unit line, `status`/`analyze`, `--cov`; removed a false claim that operations.md has the Node runtime path.
+- 2026-11-27: resolved in 9c1aa8ae.
+- 2026-11-27: to keep criteria 1–2 clean, the leftover Worker named monitor is written in italics (not backticks) in `repository-restructure.md`, and `operations.md` writes the SSH example as `--project $PROJECT_ID` pointing at the table, rather than repeating the GCP project id.

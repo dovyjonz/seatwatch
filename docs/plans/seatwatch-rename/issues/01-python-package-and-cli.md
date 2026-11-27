@@ -1,6 +1,6 @@
 # 01: Rename the Python package, CLI, bot text and site titles
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: mechanical
 Touches: `src/registrarmonitor/` → `src/seatwatch/`, all of `tests/`, `pyproject.toml`, `uv.lock`, `.github/workflows/ci.yml`, `settings.toml` (comment only), `analysis/_base.sql` (comments only), `scripts/generate_smoke_site.py`, `scripts/seed_smoke_data.py`
@@ -65,3 +65,4 @@ Keep "registrar" where it means the university registrar (`_registrar_now`,
 
 - 2026-11-27: review added the main.py epilog, `_base.sql` line 4, the site titles, the
   env var and two test docstrings.
+- 2026-11-27: resolved in 1ffa1c5f.
