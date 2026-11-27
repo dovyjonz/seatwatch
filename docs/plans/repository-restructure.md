@@ -4,7 +4,7 @@ updated: 2026-11-05
 scope: production rollout, runtime optimization, optional VM shrink
 ---
 
-# Registrar Monitor restructure
+# SeatWatch restructure
 
 Stages 1 through 8 are in the code and running in production at `seatwatch.fyi`. What
 is left is below: production steps, the runtime work, and the optional Stage 9. This
@@ -29,17 +29,18 @@ Each step is a production mutation and needs explicit authorization.
   of every hot window.
 - Roll out the runtime work: sync the code (`make deploy-vm REV=<rev>`), re-run
   `scripts/setup_vps.sh` and install the regenerated units (memory caps,
-  `.venv/bin/monitor`, `XDG_RUNTIME_DIR`, `MALLOC_ARENA_MAX`), confirm lingering and
+  `.venv/bin/seatwatch`, `XDG_RUNTIME_DIR`, `MALLOC_ARENA_MAX`), confirm lingering and
   that `systemd-run --user --scope -p MemoryMax=64M true` succeeds as the runtime
   user, apply `scripts/tune_vm.sh` (dry run first), restart the bot, and add
   `HEALTHCHECKS_API_KEY` and `HEALTHCHECKS_CHECK_UUID` to `.env`.
 - Start the next registration period as in operations ("Period start and stop"):
-  `monitor rehearse`, then `monitor poll` and `monitor baseline` so the first start
+  `seatwatch rehearse`, then `seatwatch poll` and `seatwatch baseline` so the first start
   does not post months of changes, then start the scheduler and confirm the first
   Healthchecks.io ping.
 - Clean up: the stale `scripts/registrarmonitor-health.service` in the VM's git index,
-  and the unused `registrar-monitor-preview-images`, `monitor`, and `noisy-water-fd35`
-  Workers (list first, delete on confirmation). Deploy the site Worker so
+  and the old site Worker `registrar-monitor` and unused Workers
+  `registrar-monitor-preview-images`, *monitor*, and `noisy-water-fd35`
+  (list first, delete on confirmation). Deploy the site Worker so
   `workers_dev: false` takes effect.
 - Review the billing report for egress and IP SKUs after the next registration period.
 - Check apex DNS from carriers: one hotspot resolver returned no address for
@@ -57,7 +58,7 @@ one database manager and a worker thread, enrollment and bot connections set
 `synchronous=NORMAL`, the bot caches per batch and backs off when idle, and deploys
 split sync from restart with a health wait. What is left needs production:
 
-- Profile `monitor deploy --force` on a copy of the Fall 2026 database and compare
+- Profile `seatwatch deploy --force` on a copy of the Fall 2026 database and compare
   with the 4 CPU minutes measured before. On a synthetic 60 MB database a full
   generation went from 23 s to 14 s, and the data read from about 8 s to 0.15 s on a
   production-sized one.

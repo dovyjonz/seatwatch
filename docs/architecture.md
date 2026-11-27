@@ -1,6 +1,6 @@
 # Architecture
 
-Registrar Monitor downloads registrar spreadsheets, stores enrollment history in
+SeatWatch downloads registrar spreadsheets, stores enrollment history in
 SQLite, reports changes to Telegram, and publishes a static dashboard as
 Cloudflare Workers Static Assets. Telegram users can also watch courses or sections
 in a private chat or in the dashboard opened as a Telegram Mini App.
@@ -16,6 +16,11 @@ frontend/               Vite + Chart.js dashboard source
 ```
 
 ## Glossary
+
+- **Naming**. Use SeatWatch in prose and on the site. Use `seatwatch` for the
+  Python package, CLI, systemd units, Linux group, and Worker. Use “registrar”
+  only for the university registrar. Keep the GCP project ID and the legacy Pages
+  redirect documented in [Operations](operations.md).
 
 - **Enrollment snapshot**: the complete stored registrar state for one semester at
   one observed time.
@@ -49,7 +54,7 @@ frontend/               Vite + Chart.js dashboard source
 Each semester has one database such as `data/enrollment_fall_2026.db`. All of them
 use schema v2 (`PRAGMA user_version = 2`); a database with any other version is
 rejected on open. Schema changes are forward-only migrations in code. New
-semesters start with `monitor db initialize --semester "<name>"`. SQLite is
+semesters start with `seatwatch db initialize --semester "<name>"`. SQLite is
 authoritative for presence, enrollment, capacity, and overall fill; raw
 spreadsheets are input, not a read path.
 
@@ -62,7 +67,7 @@ spreadsheets are input, not a read path.
 | `state_checkpoint`, `course_checkpoint_state`, `section_checkpoint_state` | Complete state for bounded reconstruction |
 | `reporting_log_v2` | Last reported snapshot and whether it had changes |
 
-Exact columns and constraints are in `src/registrarmonitor/data/checkpointed_state.py`.
+Exact columns and constraints are in `src/seatwatch/data/checkpointed_state.py`.
 
 ### Write model
 
@@ -151,7 +156,7 @@ coupled to it:
 ## Runtime configuration
 
 `settings.toml` and `.env` load once through pydantic-settings
-(`registrarmonitor.config`). Invalid configuration fails at startup; secrets are
+(`seatwatch.config`). Invalid configuration fails at startup; secrets are
 `SecretStr` values read only from the environment. `get_settings()` gives typed
 access.
 

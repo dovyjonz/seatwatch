@@ -1,6 +1,6 @@
-# Registrar Monitor
+# SeatWatch
 
-Registrar Monitor downloads registrar spreadsheets, stores enrollment history in
+SeatWatch downloads registrar spreadsheets, stores enrollment history in
 SQLite, reports changes to Telegram, and publishes a static dashboard as
 Cloudflare Workers Static Assets. Telegram users can also watch courses or sections in a private chat.
 Design and glossary: [`docs/architecture.md`](docs/architecture.md). Production,
@@ -13,8 +13,8 @@ Requirements: Python and Node.js versions from `.python-version` and
 [`jj`](https://jj-vcs.github.io/jj/) for normal repository work.
 
 ```bash
-jj git clone <repo-url>
-cd registrar_monitor
+jj git clone https://github.com/dovyjonz/seatwatch
+cd seatwatch
 make bootstrap
 ```
 
@@ -26,29 +26,29 @@ website settings.
 ## Commands
 
 ```bash
-monitor db initialize --semester "Fall 2026"  # create a semester's storage (never implicit)
-monitor poll                         # download and store the latest spreadsheet
-monitor poll --file F.xls            # store a downloaded file under its configured semester
-monitor poll --semester "Fall 2026"  # poll a specific semester
-monitor status "CSCI 151"            # inspect current enrollment
-monitor report --stateful            # report new changes
-monitor run                          # poll, report, and generate the dashboard
-monitor schedule                     # run the monitoring daemon
-monitor bot                          # run private Telegram subscriptions
-monitor deploy                       # generate the dashboard
-monitor deploy --deploy              # generate and `wrangler deploy` the site Worker
-monitor deploy --dry-run             # generate, then `wrangler deploy --dry-run` (no upload)
-monitor deploy --upload-only         # deploy the existing output without regenerating
-monitor baseline                     # mark the latest snapshot reported; sends nothing
-monitor rehearse                     # one poll+report cycle on a scratch copy, nothing sent
-monitor analyze                      # list saved DuckDB queries (analysis/*.sql)
-monitor analyze fill_curves_by_department --csv out.csv
-monitor db stats
-monitor doctor
+seatwatch db initialize --semester "Fall 2026"  # create a semester's storage (never implicit)
+seatwatch poll                         # download and store the latest spreadsheet
+seatwatch poll --file F.xls            # store a downloaded file under its configured semester
+seatwatch poll --semester "Fall 2026"  # poll a specific semester
+seatwatch status "CSCI 151"            # inspect current enrollment
+seatwatch report --stateful            # report new changes
+seatwatch run                          # poll, report, and generate the dashboard
+seatwatch schedule                     # run the monitoring daemon
+seatwatch bot                          # run private Telegram subscriptions
+seatwatch deploy                       # generate the dashboard
+seatwatch deploy --deploy              # generate and `wrangler deploy` the site Worker
+seatwatch deploy --dry-run             # generate, then `wrangler deploy --dry-run` (no upload)
+seatwatch deploy --upload-only         # deploy the existing output without regenerating
+seatwatch baseline                     # mark the latest snapshot reported; sends nothing
+seatwatch rehearse                     # one poll+report cycle on a scratch copy, nothing sent
+seatwatch analyze                      # list saved DuckDB queries (analysis/*.sql)
+seatwatch analyze fill_curves_by_department --csv out.csv
+seatwatch db stats
+seatwatch doctor
 ```
 
 Add `--no-telegram` to `report`, `run`, or `schedule` for local operation; put the
-global `--debug` option before the command. `monitor --help` is the full reference.
+global `--debug` option before the command. `seatwatch --help` is the full reference.
 
 ## Development
 
@@ -63,7 +63,7 @@ make deploy-vm REV=<revision> UNIT=<unit>.service   # authorized VM deploy only
 ## Layout
 
 ```text
-src/registrarmonitor/  automation, data, reporting, services, subscriptions, website
+src/seatwatch/  automation, data, reporting, services, subscriptions, website
 frontend/              Vite dashboard
 workers/site/          Worker: /preview/* images; serves frontend/public as Static Assets
 scripts/               host setup and maintenance

@@ -1,9 +1,9 @@
 ---
-name: registrar-monitor-dashboard
-description: Build, debug, verify, or deploy the Registrar Monitor generated Vite dashboard, immutable static data, course routes, preview images, or Worker Static Assets publication.
+name: seatwatch-dashboard
+description: Build, debug, verify, or deploy the SeatWatch generated Vite dashboard, immutable static data, course routes, preview images, or Worker Static Assets publication.
 ---
 
-# Registrar Monitor dashboard
+# SeatWatch dashboard
 
 Read the website publication and tooling sections of `docs/operations.md`.
 

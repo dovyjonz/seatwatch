@@ -1,9 +1,9 @@
 ---
-name: registrar-monitor-telegram
-description: Implement or review Registrar Monitor Telegram channel reports, private subscriptions, deep links, commands, notification matching, retries, and bot service operations.
+name: seatwatch-telegram
+description: Implement or review SeatWatch Telegram channel reports, private subscriptions, deep links, commands, notification matching, retries, and bot service operations.
 ---
 
-# Registrar Monitor Telegram
+# SeatWatch Telegram
 
 Read the notification delivery section of `docs/architecture.md` and the Telegram
 section of `docs/operations.md`.

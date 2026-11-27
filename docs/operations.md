@@ -1,6 +1,6 @@
 # Operations
 
-Commands: `make help` and `monitor --help`. Times use `Asia/Almaty`. Never print
+Commands: `make help` and `seatwatch --help`. Times use `Asia/Almaty`. Never print
 `.env`, tokens, chat IDs, process environments, or unrestricted journals.
 
 ## Production
@@ -9,20 +9,19 @@ Commands: `make help` and `monitor --help`. Times use `Asia/Almaty`. Never print
 |---|---|
 | Google Cloud project / VM / zone | `registrarmonitor` / `instance-20260501-152532` / `us-east1-c` |
 | OS | Debian 12 |
-| Project root | `/home/dmitry_s_ivanenko/registrar_monitor` |
-| Runtime user / SSH operator / shared group | `dmitry_s_ivanenko` / `spook` / `registrarmonitor` |
+| Project root | `/home/dmitry_s_ivanenko/seatwatch` |
+| Runtime user / SSH operator / shared group | `dmitry_s_ivanenko` / `spook` / `seatwatch` |
 
 | Unit | Purpose |
 |---|---|
-| `registrarmonitor.service` | scheduler, reports, dashboard publication |
-| `registrarmonitor-bot.service` | private subscriptions, digest delivery, and the Mini App API |
-| `registrarmonitor-tunnel.service` | Cloudflare Tunnel (`cloudflared`) forwarding the bot hostname (Telegram webhook and Mini App API) to the bot's loopback listener |
-| `registrarmonitor-litestream.service` | continuous replication of every SQLite database to R2 |
-| `registrarmonitor-network-watchdog.timer` | restarts `systemd-networkd` when metadata connectivity is lost |
+| `seatwatch.service` | scheduler, reports, dashboard publication |
+| `seatwatch-bot.service` | private subscriptions, digest delivery, and the Mini App API |
+| `seatwatch-tunnel.service` | Cloudflare Tunnel (`cloudflared`) forwarding the bot hostname (Telegram webhook and Mini App API) to the bot's loopback listener |
+| `seatwatch-litestream.service` | continuous replication of every SQLite database to R2 |
+| `seatwatch-network-watchdog.timer` | restarts `systemd-networkd` when metadata connectivity is lost |
 
-`registrar-monitor.service` is retired; never revive it. Cron is not an execution
-path. The scheduler is stopped between registration periods, so check live unit
-state before assuming anything is running.
+Cron is not an execution path. The scheduler is stopped between registration
+periods, so check live unit state before assuming anything is running.
 
 `scripts/setup_vps.sh` generates the units but never installs, enables, starts,
 stops, or restarts any of them. The scheduler and the bot are separate units and
@@ -37,7 +36,7 @@ user and not as the operator:
 RUNTIME_USER=dmitry_s_ivanenko scripts/setup_vps.sh
 ```
 
-The scheduler and bot units run `.venv/bin/monitor` directly (no `uv run`, so no
+The scheduler and bot units run `.venv/bin/seatwatch` directly (no `uv run`, so no
 start-up cost and no chance of a sync). The operator owns `.venv` and syncs it; the
 runtime user cannot write to it.
 
@@ -59,7 +58,7 @@ cat /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/cgroup.control
                                                              # must list "memory"
 sudo -u <runtime user> XDG_RUNTIME_DIR=/run/user/<uid> \
   systemd-run --user --scope -p MemoryMax=64M true           # exits 0
-systemctl show registrarmonitor.service -p MemoryMax -p OOMScoreAdjust
+systemctl show seatwatch.service -p MemoryMax -p OOMScoreAdjust
 ```
 
 Memory controller delegation to `user@.service` is the default on modern systemd; if
@@ -82,8 +81,8 @@ milestone window and only when explicitly authorized.
 Configuration comes from the environment: `VM_HOST`, `VM_PATH`, optional `VM_USER`
 and `VM_REMOTE`. Plain `ssh` is the default. `gcloud compute ssh` uses its own key
 and known-hosts, so with it set `VM_SSH=gcloud`, `VM_HOST=<instance name>`, and
-`GCLOUD_SSH_ARGS="--project registrarmonitor --zone us-east1-c"`. Pushing the
-revision first is required.
+`GCLOUD_SSH_ARGS="--project $PROJECT_ID --zone us-east1-c"` using the project ID
+from the table above. Pushing the revision first is required.
 
 Installs always run here as the SSH operator, which owns `frontend/node_modules`
 (group-readable for the runtime user). Do not run `npm install` or `npm ci` as the
@@ -91,26 +90,26 @@ runtime user.
 
 ### Period start and stop
 
-End of a period: stop `registrarmonitor.service` (authorized), then run
+End of a period: stop `seatwatch.service` (authorized), then run
 `scripts/healthcheck_pause.sh` on the VM so the Healthchecks.io check does not alert
 while polling is deliberately off. It calls the management API
 (`POST /api/v3/checks/<uuid>/pause`) with `HEALTHCHECKS_API_KEY` and
 `HEALTHCHECKS_CHECK_UUID` from `.env` and prints no secrets. Start of a period:
-sync and verify first (`monitor doctor`), then start the scheduler. The check
+sync and verify first (`seatwatch doctor`), then start the scheduler. The check
 resumes by itself on the first successful poll's ping; there is no separate resume
 step. Create the read-write API key in the Healthchecks.io project settings.
 
 After a long stop, before the first start:
 
-1. `monitor rehearse [--semester S]` copies the semester database to a scratch
+1. `seatwatch rehearse [--semester S]` copies the semester database to a scratch
    directory (all `DIRECTORIES__*` paths redirected), clears the Telegram, Cloudflare,
    heartbeat, and Sentry credentials, runs one download, store, and report cycle on the
    copy, and checks that the live database files are unchanged. It prints whether the
    download and parse worked, the parsed size, whether a snapshot was stored, and the
    catch-up report size. `--keep` leaves the scratch directory for inspection. It
    sends, queues, and deploys nothing.
-2. `monitor poll` (storage must already exist via `monitor db initialize --semester S`;
-   polling never creates it) stores the current state, then `monitor baseline [--semester S]`
+2. `seatwatch poll` (storage must already exist via `seatwatch db initialize --semester S`;
+   polling never creates it) stores the current state, then `seatwatch baseline [--semester S]`
    records the latest snapshot as reported (it prints the old and new snapshot ids).
    Otherwise the first start would post everything that changed since the last
    report to the channel and queue subscriber digests for it. Baseline sends nothing
@@ -124,7 +123,7 @@ Downloads always verify the registrar's certificate. `data_source.ca_bundle` in
 it on the polling host with `scripts/fetch_registrar_ca.sh` (defaults to
 `data/registrar-chain.pem`) and re-run it if the registrar changes its chain.
 `scripts/fetch_registrar_ca.sh` exits non-zero if the connection fails, no
-certificate is sent, or the written chain does not verify. `monitor doctor` warns when
+certificate is sent, or the written chain does not verify. `seatwatch doctor` warns when
 any certificate in the bundle expires within 30 days; refresh it then. Without a
 bundle, system verification applies. The registrar file embeds a generation
 timestamp, so its bytes differ on every download; the scheduler instead compares a
@@ -138,7 +137,7 @@ peak RSS, and each digest batch logs `Digest batch processed … peak_rss_mb=…
 
 The operator owns source, `.git`, `.jj`, and `.venv`. The runtime user owns `data`,
 `logs`, generated public output, and `output`. Both accounts are in
-`registrarmonitor`; shared directories are setgid with default ACLs. `.env` is
+`seatwatch`; shared directories are setgid with default ACLs. `.env` is
 `0600`, owned by the runtime user, with no shared ACL. Do not broaden the checkout
 root or `.env` permissions to fix a nested-path problem.
 
@@ -155,10 +154,10 @@ the other rows are estimates until measured with `tune_vm.sh --status` during a 
 
 | Unit | MemoryHigh / MemoryMax | OOMScoreAdjust | CPU / IO weight | Typical |
 |---|---|---|---|---|
-| `registrarmonitor` (scheduler) | 300M / 400M | -500 | 200 / 200 | 68M |
-| `registrarmonitor-bot` | 200M / 300M | -200 | 150 / 150 | ~90M |
-| `registrarmonitor-tunnel` | 96M / 128M | 0 | 75 / 75 | ~40M |
-| `registrarmonitor-litestream` | 128M / 192M | 200 | 50 / 50, `Nice=10` | ~60M |
+| `seatwatch` (scheduler) | 300M / 400M | -500 | 200 / 200 | 68M |
+| `seatwatch-bot` | 200M / 300M | -200 | 150 / 150 | ~90M |
+| `seatwatch-tunnel` | 96M / 128M | 0 | 75 / 75 | ~40M |
+| `seatwatch-litestream` | 128M / 192M | 200 | 50 / 50, `Nice=10` | ~60M |
 | website build scope (transient) | none / `website.build_memory_max` (600M) | 500 | 20 / 20, nice 10, ionice idle | ~220M (23%) |
 | kernel, systemd, journald, sshd, guest agents | uncapped | 0 | 100 / 100 | ~150M |
 
@@ -216,13 +215,13 @@ and the `systemd-run` check under "Production".
 
 | Created | Undo |
 |---|---|
-| `/etc/default/zramswap` (original at `.registrarmonitor.bak`), `zramswap.service` | restore the backup, or `sudo apt-get remove zram-tools`; reboot or `swapoff /dev/zram0` |
-| `/etc/sysctl.d/90-registrarmonitor.conf` | delete, then `sudo sysctl --system` (the old values return after reboot) |
-| `/etc/tmpfiles.d/90-registrarmonitor-thp.conf` | delete; `echo always` to the sysfs knob or reboot |
-| `/etc/systemd/journald.conf.d/90-registrarmonitor.conf` | delete, `sudo systemctl restart systemd-journald` |
-| `/etc/systemd/system/{apt-daily,apt-daily-upgrade,fstrim}.timer.d/90-registrarmonitor.conf` | delete the files, `sudo systemctl daemon-reload`, restart the timers; `sudo systemctl enable --now man-db.timer` |
-| `/etc/systemd/system/user@.service.d/90-registrarmonitor-delegate.conf` | delete, `sudo systemctl daemon-reload` |
-| `/etc/udev/rules.d/60-registrarmonitor-io-scheduler.rules` (`--bfq`) | delete, `sudo udevadm control --reload`, reboot |
+| `/etc/default/zramswap` (original at `.seatwatch.bak`), `zramswap.service` | restore the backup, or `sudo apt-get remove zram-tools`; reboot or `swapoff /dev/zram0` |
+| `/etc/sysctl.d/90-seatwatch.conf` | delete, then `sudo sysctl --system` (the old values return after reboot) |
+| `/etc/tmpfiles.d/90-seatwatch-thp.conf` | delete; `echo always` to the sysfs knob or reboot |
+| `/etc/systemd/journald.conf.d/90-seatwatch.conf` | delete, `sudo systemctl restart systemd-journald` |
+| `/etc/systemd/system/{apt-daily,apt-daily-upgrade,fstrim}.timer.d/90-seatwatch.conf` | delete the files, `sudo systemctl daemon-reload`, restart the timers; `sudo systemctl enable --now man-db.timer` |
+| `/etc/systemd/system/user@.service.d/90-seatwatch-delegate.conf` | delete, `sudo systemctl daemon-reload` |
+| `/etc/udev/rules.d/60-seatwatch-io-scheduler.rules` (`--bfq`) | delete, `sudo udevadm control --reload`, reboot |
 | `google-osconfig-agent` (`--disable-osconfig`) | `sudo systemctl enable --now google-osconfig-agent` |
 
 Not done on purpose: no fstab or mount-option changes (`noatime`, `commit=`), no
@@ -240,31 +239,31 @@ A unit-file copy or `daemon-reload` does not authorize enablement or startup.
 
 ### Safe inspection
 
-Validate the exact leaf command with `--help`, specify project and zone, and preview
-SSH with `--dry-run` first. Keep journal queries to one named unit and a bounded time
-or line count.
+Validate the exact leaf command with `--help` and set `PROJECT_ID` to the GCP
+project ID in the table above. Preview SSH with `--dry-run` first. Keep journal
+queries to one named unit and a bounded time or line count.
 
 ```bash
-gcloud compute ssh instance-20260501-152532 --project registrarmonitor \
+gcloud compute ssh instance-20260501-152532 --project "$PROJECT_ID" \
   --zone us-east1-c --quiet --dry-run \
-  --command="sudo -n systemctl show registrarmonitor.service --property=ActiveState --property=SubState --property=UnitFileState --property=MainPID --no-pager"
+  --command="sudo -n systemctl show seatwatch.service --property=ActiveState --property=SubState --property=UnitFileState --property=MainPID --no-pager"
 ```
 
 ## Doctor and logs
 
-`monitor doctor` (`--json`, `--output`) checks toolchains and lockfiles, required
+`seatwatch doctor` (`--json`, `--output`) checks toolchains and lockfiles, required
 paths with temporary write probes, frontend executables, the `ca_bundle` expiry, and SQLite integrity,
 foreign keys, and schema version. Missing optional state is a warning; integrity
 failures and missing required tools are errors. On the VM, run
-`scripts/runtime_doctor.sh` as the application user (it runs the same `.venv/bin/monitor` as the units).
-`monitor db stats` summarizes the databases.
+`scripts/runtime_doctor.sh` as the application user (it runs the same `.venv/bin/seatwatch` as the units).
+`seatwatch db stats` summarizes the databases.
 
 Commands log one plain-text line per event (`time LEVEL logger: message`) to stdout
-and to a single rotating `registrar_monitor.log` in the configured logs directory;
+and to a single rotating `seatwatch.log` in the configured logs directory;
 the level is colored only on a TTY, and `print` is kept for command results such as
 tables and JSON. `doctor` emits no log lines. The `schedule` and `bot` services (or
 `LOG_FORMAT=json`) log JSON lines to the journal only, with no log file; filter them
-with `journalctl -u registrarmonitor.service -o cat | jq -R 'fromjson? | select(.level != "INFO")'`.
+with `journalctl -u seatwatch.service -o cat | jq -R 'fromjson? | select(.level != "INFO")'`.
 The scheduler also writes one JSON object per decision to
 `scheduler_decisions.jsonl`. Expected no-ops are `INFO`, retryable degradation
 `WARNING`, failed operations `ERROR`. Logs must not contain secrets, Telegram
@@ -285,9 +284,9 @@ polling.
 ## Website publication
 
 The dashboard is a static site generated from matching, non-empty SQLite snapshots
-(`monitor deploy`; `--deploy` runs `wrangler deploy`, `--dry-run` runs it with
+(`seatwatch deploy`; `--deploy` runs `wrangler deploy`, `--dry-run` runs it with
 `--dry-run` after generating, `--upload-only` deploys the existing output) and served as the Static Assets
-of the `registrar-monitor` Worker (`workers/site`). `settings.toml` defines
+of the `seatwatch` Worker (`workers/site`). `settings.toml` defines
 registrar sources, milestones, and publication settings; configured terms without
 valid stored courses are not published. Terms order Fall, Spring, Summer within
 registrar years.
@@ -356,12 +355,12 @@ Invalid state is a non-cacheable 404; read or render failure is a non-cacheable 
 and never blocks publication or substitutes stale content. The Telegram Mini App API is
 not on this Worker; the bot serves it (see Telegram).
 
-`monitor deploy --deploy` (and the scheduler, as `monitor deploy --upload-only` in a
+`seatwatch deploy --deploy` (and the scheduler, as `seatwatch deploy --upload-only` in a
 capped child process) runs `wrangler deploy` for the Worker
 and the site together; it needs `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` in `.env`. The token needs Account > Workers Scripts > Edit,
 Zone > Workers Routes > Edit on `seatwatch.fyi`, and Zone > Zone > Read. The
-`registrar-monitor` Worker already exists. On the VM only the frontend dependencies
+`seatwatch` Worker already exists. On the VM only the frontend dependencies
 are installed (`npm ci --prefix frontend`). Deploy by hand, with authorization, whenever the
 Worker source or configuration changes or the preview token format, preview schema,
 or card model changes; otherwise Telegram shows only title and description.
@@ -371,7 +370,7 @@ Run `make worker-check` on a workstation or in CI, not on the VM. Then:
 ```bash
 npm --prefix frontend exec wrangler -- deploy \
   --config workers/site/wrangler.jsonc --strict --message "<what changed>"
-npm --prefix frontend exec wrangler -- deployments list --name registrar-monitor --json
+npm --prefix frontend exec wrangler -- deployments list --name seatwatch --json
 curl --fail -sSL -o /dev/null -w 'status=%{http_code} type=%{content_type} size=%{size_download}\n' \
   'https://seatwatch.fyi/preview/course/<semester>/<course>/<hash>.png'
 ```
@@ -393,7 +392,7 @@ deleting it.
 ## Telegram
 
 The channel report and the subscription bot share `TELEGRAM_BOT_TOKEN`; the bot never
-reads or changes `TELEGRAM_CHAT_ID`. Run it with `monitor bot`. State is at
+reads or changes `TELEGRAM_CHAT_ID`. Run it with `seatwatch bot`. State is at
 `directories.telegram_bot_state` in `settings.toml`; enrollment is read directly from
 the semester databases.
 
@@ -450,7 +449,7 @@ serves the API itself, so no Worker sits in the path:
   Widget and is not required for Web Apps.
 
 Enable it with `website.miniapp_api_url = "https://bot.seatwatch.fyi/miniapp"` in
-`settings.toml`, run `monitor deploy --deploy --force` so the generated pages and
+`settings.toml`, run `seatwatch deploy --deploy --force` so the generated pages and
 `_headers` allow Telegram's script, the API origin, and framing by Telegram Web, and
 only then restart the bot, because it points its menu button at the site at startup. Empty turns everything off. The named Tunnel hostname needs
 the custom domain's zone on Cloudflare, so the webhook and the Mini App go live
@@ -497,7 +496,7 @@ scripts/restore_litestream.sh data/telegram_bot.db /tmp/bot.db 2026-11-01T12:00:
 ```
 
 Rehearse into an isolated directory before relying on it and quarterly: verify
-`monitor doctor` integrity, foreign keys, and schema, read the latest snapshot and
+`seatwatch doctor` integrity, foreign keys, and schema, read the latest snapshot and
 reporting position per semester, check the bot store without printing user
 identifiers, and generate the dashboard locally. For an incident, with authorization
 stop affected writers, preserve the damaged files, restore under the runtime owner,
@@ -507,8 +506,8 @@ stays separately authorized.
 
 ## Analysis
 
-`monitor analyze` lists the saved DuckDB queries in `analysis/*.sql`;
-`monitor analyze <name> [--csv FILE]` runs one across every configured semester
+`seatwatch analyze` lists the saved DuckDB queries in `analysis/*.sql`;
+`seatwatch analyze <name> [--csv FILE]` runs one across every configured semester
 database, attached read-only through DuckDB's `sqlite` extension (downloaded on first
 use). It never writes to SQLite.
 
@@ -541,8 +540,8 @@ use). It never writes to SQLite.
 
 CI has three jobs: Python 3.13 (Ruff, ty, pytest); Frontend and Worker (lint, unit
 tests, build, Worker checks); and Browser smoke, run only when `frontend/` or
-`src/registrarmonitor/website/` changes. Coverage is optional:
-`uv run pytest --cov=src/registrarmonitor`. Pre-commit runs Ruff and the private-key
+`src/seatwatch/website/` changes. Coverage is optional:
+`uv run pytest --cov=src/seatwatch`. Pre-commit runs Ruff and the private-key
 check.
 
 Dependabot runs monthly with grouped updates; the `uv` ecosystem keeps `uv.lock`

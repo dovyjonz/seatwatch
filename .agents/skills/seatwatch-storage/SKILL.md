@@ -1,9 +1,9 @@
 ---
-name: registrar-monitor-storage
-description: Work on Registrar Monitor SQLite enrollment storage, snapshots, reporting logs, the v2 schema, reconstruction, retention, or database documentation.
+name: seatwatch-storage
+description: Work on SeatWatch SQLite enrollment storage, snapshots, reporting logs, the v2 schema, reconstruction, retention, or database documentation.
 ---
 
-# Registrar Monitor storage
+# SeatWatch storage
 
 Read `docs/architecture.md` before editing.
 
@@ -17,11 +17,11 @@ Read `docs/architecture.md` before editing.
 - Litestream continuously replicates every enrollment database and
   `telegram_bot.db` to R2 and replaces manual backups. Restore with
   `scripts/restore_litestream.sh` into a new file; never overwrite a live database.
-- Cross-semester analysis (`monitor analyze`) reads the
+- Cross-semester analysis (`seatwatch analyze`) reads the
   databases read-only through DuckDB; never write to SQLite from it.
 - v2 is the only schema; schema changes are forward-only migrations in code. Do not
   add compatibility layers, JSON snapshots, or silent schema upgrades.
-- New semesters are created only by `monitor db initialize`, never implicitly at runtime.
+- New semesters are created only by `seatwatch db initialize`, never implicitly at runtime.
 
 ## Verification
 

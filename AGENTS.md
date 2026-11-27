@@ -12,7 +12,7 @@ frontend/ (Vite + Chart.js)   workers/site/ (Worker: static assets + /preview/*)
 
 ## Sources of truth
 
-`settings.toml`, `Makefile`, `monitor --help`, `docs/architecture.md` (glossary,
+`settings.toml`, `Makefile`, `seatwatch --help`, `docs/architecture.md` (glossary,
 lasting decisions), `docs/operations.md` (production), `README.md` (setup).
 
 ## Invariants
@@ -74,10 +74,10 @@ to tell if production is live; deploy only well outside a milestone window.
 ## Skills
 
 Load from `.agents/skills/` when relevant:
-- `registrar-monitor-storage`: SQLite, snapshots, Litestream, analysis.
-- `registrar-monitor-telegram`: channel reports, bot, digests, deep links, Mini App API.
-- `registrar-monitor-dashboard`: `frontend/`, site publication, the Worker.
-- `registrar-monitor-production`: VM, systemd units, deploys, permissions.
+- `seatwatch-storage`: SQLite, snapshots, Litestream, analysis.
+- `seatwatch-telegram`: channel reports, bot, digests, deep links, Mini App API.
+- `seatwatch-dashboard`: `frontend/`, site publication, the Worker.
+- `seatwatch-production`: VM, systemd units, deploys, permissions.
 
 ## Issues and docs
 
