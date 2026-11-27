@@ -59,3 +59,4 @@ production skills first.
   `registrar-monitor` through the Workers API (only after the domain showed
   `seatwatch`); Pages project `registrar-monitor` kept. Step 6 (unused Workers
   `registrar-monitor-preview-images`, `monitor`, `noisy-water-fd35`) and step 7 not done.
+- 2026-11-27: step 6 done with owner approval: deleted Workers `registrar-monitor-preview-images`, `monitor`, `noisy-water-fd35`; the account now has only Worker `seatwatch` and Pages project `registrar-monitor`. Removed the cleanup bullet from `repository-restructure.md` (today's deploy also covered its `workers_dev: false` part). Criterion 1 now prints only its permanent lines.

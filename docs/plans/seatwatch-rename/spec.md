@@ -238,3 +238,4 @@ rgs() { rg -n --hidden -g '!.git' -g '!.jj' -g '!.claude' -g '!node_modules' -g 
   9–11 hold except the bot `/start` reply, which the owner checks. Open: 06 step 6
   (delete unused Workers, then trim the restructure plan bullet) and step 7 (owner-only
   display names).
+- 2026-11-27: 06 step 6 done (unused Workers deleted, restructure bullet removed). Still open: the bot `/start` check and 06 step 7 (owner-only display names).
