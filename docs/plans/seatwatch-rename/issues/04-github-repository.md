@@ -1,6 +1,6 @@
 # 04: Rename the GitHub repository and push
 
-Status: ready-for-human
+Status: resolved
 Blocked by: 03 merged; owner's explicit go-ahead for the push and for the rename (both outward-facing)
 Size: mechanical
 Touches: GitHub repository `dovyjonz/registrar_monitor`; local `origin` remote; optionally the local folder
@@ -28,3 +28,4 @@ The VM's remote is updated in 05.
 - `jj git fetch` succeeds against the new URL.
 
 ## Comments
+- 2026-11-27: pushed main to bfea20ef (fast-forward from fa6d89db), renamed the repository to `dovyjonz/seatwatch`, set local `origin` to `https://github.com/dovyjonz/seatwatch`; `jj git fetch` succeeds. Step 4 (local folder rename) left to the owner.
