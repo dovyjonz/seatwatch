@@ -1,7 +1,7 @@
 # Rename to SeatWatch: spec
 
-Status: in-progress. Milestone A (tickets 01–03) is done; 04–06 are
-the GitHub, VM and Worker steps and need the owner's explicit authorization for each
+Status: resolved. Tickets 01–06 are done; 04–06 were
+the GitHub, VM and Worker steps, each run with the owner's explicit authorization for each
 mutation.
 Source: owner request 2026-11-27 ("change all mentions of registrar-monitor to seatwatch
 so naming is consistent"); owner accepted all recommendations, including renaming the CLI
@@ -232,3 +232,9 @@ rgs() { rg -n --hidden -g '!.git' -g '!.jj' -g '!.claude' -g '!node_modules' -g 
   print the Worker name (criterion 7 checked via `wrangler.jsonc`); local default Node
   is 26 while the project pins 24, so bare `npm ci` fails, `make` targets work.
   Not done: 04–06 (ready-for-human, each needs the owner's authorization).
+- 2026-11-27: Milestone B done: GitHub repo `dovyjonz/seatwatch` (04), VM on
+  `seatwatch*` units at `/home/dmitry_s_ivanenko/seatwatch` (05), site on Worker
+  `seatwatch` with the old Worker deleted and the Pages redirect kept (06). Criteria
+  9–11 hold except the bot `/start` reply, which the owner checks. Open: 06 step 6
+  (delete unused Workers, then trim the restructure plan bullet) and step 7 (owner-only
+  display names).

@@ -1,6 +1,6 @@
 # 06: Move seatwatch.fyi to the Worker named seatwatch
 
-Status: ready-for-human
+Status: resolved
 Blocked by: 05; owner's explicit authorization for the deploy, the domain move and each deletion
 Size: subtle
 Touches: Cloudflare account (Workers, custom domain `seatwatch.fyi`); `docs/plans/repository-restructure.md` (delete the done Worker bullet); optional external names
@@ -50,3 +50,12 @@ production skills first.
 
 - 2026-11-27: review moved this after the VM cutover (deploy from production data, not a
   laptop), fixed the deploy flag, and moved the old Worker's deletion after verification.
+- 2026-11-27: done. Outside a registration window `seatwatch deploy --deploy` skips
+  generation and refuses a stale deploy, so the owner approved `--deploy --force`.
+  Wrangler created Worker `seatwatch` (version 30e4d9a8) and moved the `seatwatch.fyi`
+  custom domain itself; no dashboard detach, no downtime. Checked: `/` 200, title and
+  `og:site_name` SeatWatch, `/preview/course/fall-2026/econ-102/…png` 200 image/png
+  227 KB, Pages redirect 301 to `https://seatwatch.fyi/semesters/`. Deleted Worker
+  `registrar-monitor` through the Workers API (only after the domain showed
+  `seatwatch`); Pages project `registrar-monitor` kept. Step 6 (unused Workers
+  `registrar-monitor-preview-images`, `monitor`, `noisy-water-fd35`) and step 7 not done.
