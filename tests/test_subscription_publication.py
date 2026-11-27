@@ -4,9 +4,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from registrarmonitor.subscriptions.models import SubscriptionTarget
-from registrarmonitor.subscriptions.publication import ReportPublication
-from registrarmonitor.subscriptions.store import SubscriptionStore
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.publication import ReportPublication
+from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
 

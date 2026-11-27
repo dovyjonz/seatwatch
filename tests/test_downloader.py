@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from registrarmonitor.automation.downloader import DataDownloader
-from registrarmonitor.core.exceptions import FileProcessingError
+from seatwatch.automation.downloader import DataDownloader
+from seatwatch.core.exceptions import FileProcessingError
 
 pytestmark = pytest.mark.unit
 
@@ -24,9 +24,7 @@ def mock_config(tmp_path, make_settings):
         },
         semesters={"Fall 2026": {"registrar_url": "http://test.url"}},
     )
-    with patch(
-        "registrarmonitor.automation.downloader.get_settings", return_value=settings
-    ):
+    with patch("seatwatch.automation.downloader.get_settings", return_value=settings):
         yield settings
 
 
@@ -165,7 +163,7 @@ async def test_missing_ca_bundle_fails_closed(mock_config, mock_httpx_client, tm
 async def test_old_downloads_are_pruned_but_recent_ones_and_other_files_stay(
     mock_config, mock_httpx_client
 ):
-    from registrarmonitor.automation.downloader import KEEP_DOWNLOADS
+    from seatwatch.automation.downloader import KEEP_DOWNLOADS
 
     directory = Path(mock_config.directories.raw_downloads)
     old = []

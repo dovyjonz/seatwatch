@@ -1,27 +1,27 @@
 """
-Custom exceptions for the Registrar Monitor application.
+Custom exceptions for the SeatWatch application.
 """
 
 
-class RegistrarMonitorError(Exception):
+class SeatWatchError(Exception):
     """Base class for exceptions in this application."""
 
 
-class FileProcessingError(RegistrarMonitorError):
+class FileProcessingError(SeatWatchError):
     """Raised for errors related to file processing."""
 
 
-class DataValidationError(RegistrarMonitorError):
+class DataValidationError(SeatWatchError):
     """Raised for errors during data validation."""
 
 
-class ConfigurationError(RegistrarMonitorError):
+class ConfigurationError(SeatWatchError):
     """Raised for configuration-related errors."""
 
 
-class NotificationError(RegistrarMonitorError):
+class NotificationError(SeatWatchError):
     """Raised for errors related to sending notifications."""
 
 
-class ReportGenerationError(RegistrarMonitorError):
+class ReportGenerationError(SeatWatchError):
     """Raised for errors during report generation."""

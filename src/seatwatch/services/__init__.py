@@ -1,5 +1,5 @@
 """
-Service layer for the registrar monitor application.
+Service layer for the SeatWatch application.
 
 This module provides a clean separation of concerns by implementing service classes
 that encapsulate business logic and coordinate between different components.

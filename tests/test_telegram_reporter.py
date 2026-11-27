@@ -7,7 +7,7 @@ from pydantic import SecretStr
 from telegram.constants import ParseMode
 from telegram.error import NetworkError
 
-from registrarmonitor.reporting.telegram_reporter import TelegramReporter
+from seatwatch.reporting.telegram_reporter import TelegramReporter
 
 pytestmark = pytest.mark.unit
 
@@ -36,10 +36,10 @@ def reporter(mock_config, credentials):
     """Create a TelegramReporter instance with mocked dependencies."""
     with (
         patch(
-            "registrarmonitor.reporting.telegram_reporter.get_settings",
+            "seatwatch.reporting.telegram_reporter.get_settings",
             return_value=credentials,
         ),
-        patch("registrarmonitor.reporting.telegram_reporter.Bot"),
+        patch("seatwatch.reporting.telegram_reporter.Bot"),
     ):
         reporter = TelegramReporter()
         reporter.bot = AsyncMock()
@@ -54,10 +54,10 @@ def test_telegram_reporter_requires_credentials(mock_config):
 
     with (
         patch(
-            "registrarmonitor.reporting.telegram_reporter.get_settings",
+            "seatwatch.reporting.telegram_reporter.get_settings",
             return_value=missing,
         ),
-        patch("registrarmonitor.reporting.telegram_reporter.Bot"),
+        patch("seatwatch.reporting.telegram_reporter.Bot"),
         pytest.raises(ValueError, match="TELEGRAM_BOT_TOKEN"),
     ):
         TelegramReporter()

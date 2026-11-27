@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from registrarmonitor.website.preview import (
+from seatwatch.website.preview import (
     PREVIEW_STATE_BUDGET_BYTES,
     _registrar_timestamp,
     build_course_preview_state,

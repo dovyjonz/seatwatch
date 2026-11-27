@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from registrarmonitor.data.database_manager import DatabaseManager
+from seatwatch.data.database_manager import DatabaseManager
 
 from .config import OUTPUT_DIR, get_configured_semesters, get_milestones
 

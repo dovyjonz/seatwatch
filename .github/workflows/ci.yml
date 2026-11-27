@@ -96,7 +96,7 @@ jobs:
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(frontend/|src/registrarmonitor/website/)'; then
+          elif git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(frontend/|src/seatwatch/website/)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

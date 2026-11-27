@@ -11,15 +11,15 @@ from urllib.parse import urlencode
 import httpx
 import pytest
 
-from registrarmonitor.subscriptions.catalog import SubscriptionCatalog
-from registrarmonitor.subscriptions.miniapp import (
+from seatwatch.subscriptions.catalog import SubscriptionCatalog
+from seatwatch.subscriptions.miniapp import (
     InvalidInitData,
     MiniAppApi,
     validate_init_data,
 )
-from registrarmonitor.subscriptions.models import SubscriptionTarget
-from registrarmonitor.subscriptions.runtime import WebhookConfig, create_web_app
-from registrarmonitor.subscriptions.store import SubscriptionStore
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.runtime import WebhookConfig, create_web_app
+from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
 

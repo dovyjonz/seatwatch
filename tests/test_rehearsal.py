@@ -8,15 +8,15 @@ from unittest.mock import patch
 
 import pytest
 
-from registrarmonitor.cli.rehearsal import (
+from seatwatch.cli.rehearsal import (
     RehearseCommand,
     fingerprint,
     scratch_settings,
 )
-from registrarmonitor.config import get_settings
-from registrarmonitor.data.checkpointed_state import CheckpointedStateStore
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.services import MonitoringService
+from seatwatch.config import get_settings
+from seatwatch.data.checkpointed_state import CheckpointedStateStore
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.services import MonitoringService
 
 pytestmark = pytest.mark.integration
 

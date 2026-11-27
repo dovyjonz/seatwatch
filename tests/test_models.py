@@ -5,7 +5,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-from registrarmonitor.models import (
+from seatwatch.models import (
     Course,
     EnrollmentSnapshot,
     Section,

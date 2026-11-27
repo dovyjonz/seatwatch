@@ -4,8 +4,8 @@ import logging
 import httpx
 import pytest
 
-from registrarmonitor import heartbeat, observability
-from registrarmonitor.core.logging_config import JsonFormatter
+from seatwatch import heartbeat, observability
+from seatwatch.core.logging_config import JsonFormatter
 
 
 def _mock_client(monkeypatch, handler):

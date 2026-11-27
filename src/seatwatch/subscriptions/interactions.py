@@ -132,7 +132,7 @@ class SubscriptionInteractions:
         catalog = await self._catalog_provider()
         semester = catalog.snapshot.semester if catalog else "not available"
         await message.reply_text(
-            f"<b>Registrar Monitor</b>\n\n"
+            f"<b>SeatWatch</b>\n\n"
             "Get a private message when enrollment changes for a watched course "
             "or section.\n\n"
             "Type one or more course codes to add them now, for example "

@@ -1,8 +1,8 @@
 import json
 from unittest.mock import patch
 
-from registrarmonitor.config import get_settings
-from registrarmonitor.website.templates import (
+from seatwatch.config import get_settings
+from seatwatch.website.templates import (
     _build_nav_html,
     build_semester_page,
 )
@@ -146,7 +146,7 @@ def test_web_analytics_beacon_is_present_only_with_a_configured_token(tmp_path):
     token = "0123456789abcdef0123456789abcdef"
     args = ({"cr": {}}, [], "Fall 2026")
 
-    with patch("registrarmonitor.website.templates.WEB_ANALYTICS_TOKEN", token):
+    with patch("seatwatch.website.templates.WEB_ANALYTICS_TOKEN", token):
         html = build_semester_page(*args, manifest_path=manifest(tmp_path))
     assert f'data-cf-beacon=\'{{"token": "{token}"}}\'' in html
     assert "static.cloudflareinsights.com/beacon.min.js" in html

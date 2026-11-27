@@ -7,7 +7,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.data.snapshot_processor import SnapshotProcessor
+from seatwatch.data.snapshot_processor import SnapshotProcessor
 
 
 @pytest.fixture
@@ -207,9 +207,7 @@ class TestSaveSnapshot:
         snapshot = MagicMock()
         processor._current_semester = snapshot.semester
 
-        with caplog.at_level(
-            logging.INFO, logger="registrarmonitor.data.snapshot_processor"
-        ):
+        with caplog.at_level(logging.INFO, logger="seatwatch.data.snapshot_processor"):
             assert processor.save_snapshot(snapshot) is result
         assert message in caplog.text
 

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from registrarmonitor.automation.scheduler import Cadence, Schedule
+from seatwatch.automation.scheduler import Cadence, Schedule
 
 pytestmark = pytest.mark.unit
 

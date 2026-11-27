@@ -6,7 +6,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.services.reporting_service import ReportingService
+from seatwatch.services.reporting_service import ReportingService
 
 
 class TestGenerateAndSendReports:
@@ -17,9 +17,9 @@ class TestGenerateAndSendReports:
         self, current_snapshot, previous_snapshot
     ):
         with (
-            patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-            patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-            patch("registrarmonitor.services.reporting_service.ReportFormatter"),
+            patch("seatwatch.services.reporting_service.DatabaseManager"),
+            patch("seatwatch.services.reporting_service.SnapshotComparator"),
+            patch("seatwatch.services.reporting_service.ReportFormatter"),
         ):
             service = ReportingService()
 
@@ -42,9 +42,9 @@ class TestGenerateAndSendReports:
     @pytest.mark.asyncio
     async def test_skips_generation_when_no_previous_snapshot(self, current_snapshot):
         with (
-            patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-            patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-            patch("registrarmonitor.services.reporting_service.ReportFormatter"),
+            patch("seatwatch.services.reporting_service.DatabaseManager"),
+            patch("seatwatch.services.reporting_service.SnapshotComparator"),
+            patch("seatwatch.services.reporting_service.ReportFormatter"),
         ):
             service = ReportingService()
 
@@ -64,9 +64,9 @@ class TestGenerateAndSendReports:
         self, current_snapshot, previous_snapshot
     ):
         with (
-            patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-            patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-            patch("registrarmonitor.services.reporting_service.ReportFormatter"),
+            patch("seatwatch.services.reporting_service.DatabaseManager"),
+            patch("seatwatch.services.reporting_service.SnapshotComparator"),
+            patch("seatwatch.services.reporting_service.ReportFormatter"),
         ):
             service = ReportingService()
 
@@ -92,9 +92,9 @@ class TestGenerateAndSendReports:
         self, current_snapshot, previous_snapshot
     ):
         with (
-            patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-            patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-            patch("registrarmonitor.services.reporting_service.ReportFormatter"),
+            patch("seatwatch.services.reporting_service.DatabaseManager"),
+            patch("seatwatch.services.reporting_service.SnapshotComparator"),
+            patch("seatwatch.services.reporting_service.ReportFormatter"),
         ):
             service = ReportingService()
 
@@ -104,7 +104,7 @@ class TestGenerateAndSendReports:
             new_callable=AsyncMock,
             side_effect=Exception("fail"),
         ):
-            from registrarmonitor.core.exceptions import ReportGenerationError
+            from seatwatch.core.exceptions import ReportGenerationError
 
             with pytest.raises(ReportGenerationError, match="Report generation failed"):
                 await service.generate_and_send_reports(

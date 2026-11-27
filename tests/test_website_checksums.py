@@ -7,9 +7,9 @@ pytestmark = pytest.mark.unit
 
 from unittest.mock import patch
 
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.website.checksums import (
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.website.checksums import (
     compute_semester_hash,
     get_semesters_needing_update,
     load_checksums,
@@ -19,7 +19,7 @@ from registrarmonitor.website.checksums import (
 
 class TestComputeSemesterHash:
     def test_different_semesters_different_hashes(self):
-        with patch("registrarmonitor.website.checksums.DatabaseManager") as mock_db_cls:
+        with patch("seatwatch.website.checksums.DatabaseManager") as mock_db_cls:
 
             def make_db():
                 db = mock_db_cls.return_value
@@ -91,7 +91,7 @@ class TestUpdateChecksum:
 
 class TestGetSemestersNeedingUpdate:
     def test_force_returns_all(self):
-        with patch("registrarmonitor.website.checksums.compute_semester_hash"):
+        with patch("seatwatch.website.checksums.compute_semester_hash"):
             result = get_semesters_needing_update(
                 force=True, semesters=["Spring 2024", "Fall 2024"]
             )
@@ -101,13 +101,13 @@ class TestGetSemestersNeedingUpdate:
     def test_returns_changed_semesters(self):
         with (
             patch(
-                "registrarmonitor.website.checksums.compute_semester_hash",
+                "seatwatch.website.checksums.compute_semester_hash",
                 side_effect=lambda s, **_: (
                     "newhash" if s == "Spring 2024" else "samehash"
                 ),
             ),
             patch(
-                "registrarmonitor.website.checksums.load_checksums",
+                "seatwatch.website.checksums.load_checksums",
                 return_value={"Spring 2024": "oldhash", "Fall 2024": "samehash"},
             ),
         ):
@@ -126,10 +126,10 @@ class TestGetSemestersNeedingUpdate:
 
         with (
             patch(
-                "registrarmonitor.website.checksums.compute_semester_hash",
+                "seatwatch.website.checksums.compute_semester_hash",
                 side_effect=record,
             ),
-            patch("registrarmonitor.website.checksums.load_checksums", return_value={}),
+            patch("seatwatch.website.checksums.load_checksums", return_value={}),
         ):
             get_semesters_needing_update(semesters=["Fall 2024", "Spring 2024"])
 
@@ -138,11 +138,11 @@ class TestGetSemestersNeedingUpdate:
     def test_returns_empty_when_all_current(self):
         with (
             patch(
-                "registrarmonitor.website.checksums.compute_semester_hash",
+                "seatwatch.website.checksums.compute_semester_hash",
                 return_value="samehash",
             ),
             patch(
-                "registrarmonitor.website.checksums.load_checksums",
+                "seatwatch.website.checksums.load_checksums",
                 return_value={"Spring 2024": "samehash"},
             ),
         ):

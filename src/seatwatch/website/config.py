@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from registrarmonitor.config import get_settings, get_timezone
-from registrarmonitor.registration import get_priority_milestones
+from seatwatch.config import get_settings, get_timezone
+from seatwatch.registration import get_priority_milestones
 
 
 def semester_to_slug(semester: str) -> str:

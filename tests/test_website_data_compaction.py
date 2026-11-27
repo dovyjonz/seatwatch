@@ -5,7 +5,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-from registrarmonitor.website.data import (
+from seatwatch.website.data import (
     _compact_average_history,
     _compact_section_history,
 )

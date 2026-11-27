@@ -6,8 +6,8 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 # ── fixtures ─────────────────────────────────────────────────────
 

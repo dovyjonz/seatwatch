@@ -7,9 +7,9 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.website.data import (
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.website.data import (
     _history_indices_for_website,
     _history_indices_in_milestone_window,
     _minify_keys,
@@ -19,7 +19,7 @@ from registrarmonitor.website.data import (
 
 class TestMinifyKeys:
     def test_minifies_dict_keys(self):
-        from registrarmonitor.website.config import KEY_MAP
+        from seatwatch.website.config import KEY_MAP
 
         # Use a key we know is in KEY_MAP
         original = {"semester": "Spring 2024"}
@@ -204,9 +204,7 @@ class TestGetSemesterDataWindowing:
     def test_current_semester_lists_every_snapshot_but_windows_histories(
         self, timeline_db
     ):
-        with patch(
-            "registrarmonitor.website.data.get_milestones", return_value=MILESTONE
-        ):
+        with patch("seatwatch.website.data.get_milestones", return_value=MILESTONE):
             data = get_semester_data(
                 "Spring 2024", minify=False, database=timeline_db, archive_window=False
             )
@@ -235,9 +233,7 @@ class TestGetSemesterDataWindowing:
     def test_archived_semester_drops_snapshots_and_events_outside_the_window(
         self, timeline_db
     ):
-        with patch(
-            "registrarmonitor.website.data.get_milestones", return_value=MILESTONE
-        ):
+        with patch("seatwatch.website.data.get_milestones", return_value=MILESTONE):
             data = get_semester_data(
                 "Spring 2024", minify=False, database=timeline_db, archive_window=True
             )
@@ -257,7 +253,7 @@ class TestGetSemesterDataWindowing:
         assert "events" not in data["courses"]["BIO 1"]
 
     def test_without_milestones_every_snapshot_contributes_history(self, timeline_db):
-        with patch("registrarmonitor.website.data.get_milestones", return_value=[]):
+        with patch("seatwatch.website.data.get_milestones", return_value=[]):
             data = get_semester_data(
                 "Spring 2024", minify=False, database=timeline_db, archive_window=True
             )

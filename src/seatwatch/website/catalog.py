@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from registrarmonitor.data.database_manager import DatabaseManager
+from seatwatch.data.database_manager import DatabaseManager
 
 from .config import get_configured_semesters, get_registrar_url
 

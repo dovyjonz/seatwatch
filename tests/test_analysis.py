@@ -14,10 +14,10 @@ from typing import Any
 import duckdb
 import pytest
 
-from registrarmonitor import analysis
-from registrarmonitor.config import Settings
-from registrarmonitor.data.checkpointed_state import CheckpointedStateStore
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
+from seatwatch import analysis
+from seatwatch.config import Settings
+from seatwatch.data.checkpointed_state import CheckpointedStateStore
+from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 pytestmark = pytest.mark.integration
 
@@ -209,7 +209,7 @@ def test_cli_handlers_print_table_and_write_csv(
     import argparse
     import asyncio
 
-    from registrarmonitor import main
+    from seatwatch import main
 
     monkeypatch.setattr(analysis, "get_settings", lambda: config)
     ask = argparse.Namespace(name=None, csv=None)

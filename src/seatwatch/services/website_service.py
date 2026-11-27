@@ -82,7 +82,7 @@ class WebsiteService:
     ):
         self.last_generation_skipped = False
         self._output_dir = output_dir.resolve() if output_dir is not None else None
-        # src/registrarmonitor/services/website_service.py -> .../repo/frontend
+        # src/seatwatch/services/website_service.py -> .../repo/frontend
         self._default_website_assets_dir = (
             Path(__file__).parent.parent.parent.parent / "frontend"
         )
@@ -572,7 +572,7 @@ class WebsiteService:
         env["NODE_OPTIONS"] = "--max_old_space_size=512"
         env["CLOUDFLARE_TELEMETRY_DISABLED"] = "1"
         env["NO_UPDATE_NOTIFIER"] = "1"
-        env["REGISTRAR_VITE_OUTPUT_DIR"] = str(self.output_dir / "assets")
+        env["SEATWATCH_VITE_OUTPUT_DIR"] = str(self.output_dir / "assets")
 
         try:
             if self._frontend_dependencies_need_install():

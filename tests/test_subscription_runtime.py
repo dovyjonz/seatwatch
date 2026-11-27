@@ -13,8 +13,8 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from registrarmonitor.config import get_settings
-from registrarmonitor.subscriptions.runtime import (
+from seatwatch.config import get_settings
+from seatwatch.subscriptions.runtime import (
     BOT_ALLOWED_UPDATES,
     BOT_COMMANDS,
     LatencyTrackingUpdateProcessor,
@@ -190,7 +190,7 @@ def test_launch_url_opens_the_semester_page_not_the_redirecting_root(
     monkeypatch, semester, expected
 ):
     monkeypatch.setattr(
-        "registrarmonitor.subscriptions.runtime.find_active_semester",
+        "seatwatch.subscriptions.runtime.find_active_semester",
         lambda: semester,
     )
     settings = get_settings()
@@ -263,7 +263,7 @@ async def test_update_processor_preserves_order_within_one_chat():
 
 @pytest.mark.asyncio
 async def test_latest_catalog_reuses_unchanged_snapshot(monkeypatch, current_snapshot):
-    from registrarmonitor.subscriptions import runtime as runtime_module
+    from seatwatch.subscriptions import runtime as runtime_module
 
     def active_semester():
         return "Spring 2024"
@@ -293,7 +293,7 @@ async def test_latest_catalog_reuses_unchanged_snapshot(monkeypatch, current_sna
 
 
 def test_pending_batch_recovery_contains_transient_enrollment_lock(monkeypatch, caplog):
-    from registrarmonitor.subscriptions import runtime as runtime_module
+    from seatwatch.subscriptions import runtime as runtime_module
 
     runtime = SubscriptionBotRuntime.__new__(SubscriptionBotRuntime)
     runtime.store = cast(
@@ -317,7 +317,7 @@ def test_pending_batch_recovery_contains_transient_enrollment_lock(monkeypatch, 
 
 
 def test_idle_backoff_doubles_to_cap_and_resets():
-    from registrarmonitor.subscriptions.runtime import IdleBackoff
+    from seatwatch.subscriptions.runtime import IdleBackoff
 
     backoff = IdleBackoff(1, 8)
     assert [backoff.next_delay() for _ in range(5)] == [1, 2, 4, 8, 8]
@@ -327,7 +327,7 @@ def test_idle_backoff_doubles_to_cap_and_resets():
 
 @pytest.mark.asyncio
 async def test_active_semester_is_cached_for_ttl(monkeypatch):
-    from registrarmonitor.subscriptions import runtime as runtime_module
+    from seatwatch.subscriptions import runtime as runtime_module
 
     calls = 0
 

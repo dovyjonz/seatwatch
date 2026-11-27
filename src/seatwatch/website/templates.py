@@ -155,7 +155,7 @@ def build_semester_page(
         og_url = (
             canonical_url if archived else f"{canonical_url}?v={course_state['hash']}"
         )
-        title = f"{course_state['code']}: {semester} Enrollment Monitor"
+        title = f"{course_state['code']}: {semester} SeatWatch"
         course_title = course_state.get("title", "")
         availability = course_state["availability"]["sentence"]
         description_parts = [
@@ -169,7 +169,7 @@ def build_semester_page(
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
     else:
         state = preview_state or {}
-        title = f"{semester}: Enrollment Monitor"
+        title = f"{semester}: SeatWatch"
         if state.get("archived"):
             description = (
                 f"Registration closed. Historical data for {state.get('courseCount', 0)} "
@@ -191,7 +191,7 @@ def build_semester_page(
             if state.get("hash")
             else f"{BASE_URL}/previews/root.png"
         )
-        image_alt = f"Enrollment Monitor overview for {semester}"
+        image_alt = f"SeatWatch overview for {semester}"
 
     # Render template
     template = env.get_template("semester.html.jinja")
@@ -241,17 +241,17 @@ def build_redirect_index(latest_semester: str) -> str:
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="refresh" content="0; url={latest_url}">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='8' fill='%23ff9100'/></svg>">
-    <title>Enrollment Monitor</title>
+    <title>SeatWatch</title>
     <meta name="description" content="{description}">
     <link rel="canonical" href="{canonical_url}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Enrollment Monitor">
+    <meta property="og:title" content="SeatWatch">
     <meta property="og:description" content="{description}">
     <meta property="og:url" content="{canonical_url}">
     <meta property="og:image" content="{image_url}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Enrollment Monitor">
+    <meta property="og:image:alt" content="SeatWatch">
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>

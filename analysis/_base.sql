@@ -1,7 +1,7 @@
--- Derived views shared by every saved query. Loaded by registrarmonitor.analysis
+-- Derived views shared by every saved query. Loaded by seatwatch.analysis
 -- after the per-semester union views (course_catalog, section_catalog,
 -- state_snapshot, *_change_event, ...) exist. Files starting with "_" are not
--- runnable with `monitor analyze`.
+-- runnable with `seatwatch analyze`.
 --
 -- Snapshot and section ids are only unique within one semester database, so
 -- every join below also matches on `semester`.

@@ -5,8 +5,8 @@ from shutil import rmtree
 
 from seed_smoke_data import main as seed_smoke_data
 
-from registrarmonitor.config import get_settings
-from registrarmonitor.services.website_service import WebsiteService
+from seatwatch.config import get_settings
+from seatwatch.services.website_service import WebsiteService
 
 
 def main() -> None:

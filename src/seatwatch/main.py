@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-Registrar Monitor - Main CLI Entry Point
+SeatWatch - Main CLI Entry Point
 
 A modern command-line interface for monitoring university registrar data.
 This application can poll for enrollment data, generate reports, and send
 notifications via Telegram.
 
 Usage:
-    monitor [--debug] poll [--file PATH]
-    monitor [--debug] report [--no-telegram]
-    monitor [--debug] run [--no-telegram] [--deploy]
-    monitor [--debug] schedule
-    monitor [--debug] bot
-    monitor [--debug] deploy [--deploy | --dry-run | --upload-only]
-    monitor [--debug] baseline [--semester S]
-    monitor [--debug] rehearse [--semester S] [--keep]
-    monitor [--debug] doctor [--json]
-    monitor [--debug] db <command>
+    seatwatch [--debug] poll [--file PATH]
+    seatwatch [--debug] report [--no-telegram]
+    seatwatch [--debug] run [--no-telegram] [--deploy]
+    seatwatch [--debug] schedule
+    seatwatch [--debug] bot
+    seatwatch [--debug] deploy [--deploy | --dry-run | --upload-only]
+    seatwatch [--debug] baseline [--semester S]
+    seatwatch [--debug] rehearse [--semester S] [--keep]
+    seatwatch [--debug] doctor [--json]
+    seatwatch [--debug] db <command>
 """
 
 import argparse
@@ -48,27 +48,27 @@ logger = logging.getLogger(__name__)
 def create_parser() -> argparse.ArgumentParser:
     """Create the main argument parser with subcommands."""
     parser = argparse.ArgumentParser(
-        prog="monitor",
-        description="Registrar Monitor - Monitor university enrollment data",
+        prog="seatwatch",
+        description="SeatWatch - Monitor university enrollment data",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  monitor poll                          # Download latest enrollment data
-  monitor poll --file data.xlsx         # Process specific file
-  monitor status "CSCI 101"             # Check status of specific course
-  monitor report                        # Generate and send reports
-  monitor report --no-telegram          # Generate reports without sending
-  monitor run                           # Complete workflow (poll + report + website)
-  monitor schedule                      # Run the scheduler
-  monitor baseline                      # Mark the latest snapshot reported (no posts)
-  monitor rehearse                      # One poll+report cycle on a scratch copy
-  monitor deploy --dry-run              # Generate, then wrangler deploy --dry-run
-  monitor bot                           # Run the subscription bot
-  monitor db stats                      # Show database statistics
+  seatwatch poll                          # Download latest enrollment data
+  seatwatch poll --file data.xlsx         # Process specific file
+  seatwatch status "CSCI 101"             # Check status of specific course
+  seatwatch report                        # Generate and send reports
+  seatwatch report --no-telegram          # Generate reports without sending
+  seatwatch run                           # Complete workflow (poll + report + website)
+  seatwatch schedule                      # Run the scheduler
+  seatwatch baseline                      # Mark the latest snapshot reported (no posts)
+  seatwatch rehearse                      # One poll+report cycle on a scratch copy
+  seatwatch deploy --dry-run              # Generate, then wrangler deploy --dry-run
+  seatwatch bot                           # Run the subscription bot
+  seatwatch db stats                      # Show database statistics
 
 Debug Mode:
   Use --debug before the command to enable verbose output:
-  monitor --debug poll
+  seatwatch --debug poll
 
 Telegram Control:
   Use --no-telegram with report/run commands to generate reports locally.

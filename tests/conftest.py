@@ -1,5 +1,5 @@
 """
-Shared pytest fixtures for registrarmonitor tests.
+Shared pytest fixtures for SeatWatch tests.
 
 This module provides reusable test fixtures including:
 - Model builders (Section, Course, EnrollmentSnapshot)
@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
-from registrarmonitor.models import (
+from seatwatch.models import (
     Course,
     EnrollmentSnapshot,
     Section,
@@ -209,14 +209,14 @@ def mock_config() -> dict[str, Any]:
 @pytest.fixture
 def mock_decision_logger():
     """Prevent the scheduler from writing decision logs during tests."""
-    with patch("registrarmonitor.automation.scheduler.TwoPhaseScheduler._log_decision"):
+    with patch("seatwatch.automation.scheduler.TwoPhaseScheduler._log_decision"):
         yield
 
 
 @pytest.fixture(autouse=True)
 def _fresh_settings(tmp_path, monkeypatch):
     """Isolate tests from a developer's .env and from cached settings."""
-    import registrarmonitor.config as config_mod
+    import seatwatch.config as config_mod
 
     monkeypatch.setattr(config_mod, "ENV_PATH", tmp_path / "missing.env")
     config_mod.get_settings.cache_clear()
@@ -233,7 +233,7 @@ def make_settings():
     """
     from pydantic import BaseModel
 
-    from registrarmonitor.config import Semester, get_settings
+    from seatwatch.config import Semester, get_settings
 
     def build(**overrides):
         base = get_settings()

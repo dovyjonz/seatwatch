@@ -7,26 +7,20 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.services.monitoring_service import MonitoringService
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.services.monitoring_service import MonitoringService
 
 
 @pytest.fixture
 def mock_deps():
     """Mock all MonitoringService dependencies."""
     with (
+        patch("seatwatch.services.monitoring_service.DataDownloader") as mock_dl_cls,
+        patch("seatwatch.services.monitoring_service.ExcelReader") as mock_excel_cls,
         patch(
-            "registrarmonitor.services.monitoring_service.DataDownloader"
-        ) as mock_dl_cls,
-        patch(
-            "registrarmonitor.services.monitoring_service.ExcelReader"
-        ) as mock_excel_cls,
-        patch(
-            "registrarmonitor.services.monitoring_service.SnapshotProcessor"
+            "seatwatch.services.monitoring_service.SnapshotProcessor"
         ) as mock_proc_cls,
-        patch(
-            "registrarmonitor.services.monitoring_service.DatabaseManager"
-        ) as mock_db_cls,
+        patch("seatwatch.services.monitoring_service.DatabaseManager") as mock_db_cls,
     ):
         mock_dl = mock_dl_cls.return_value
         mock_excel = mock_excel_cls.return_value

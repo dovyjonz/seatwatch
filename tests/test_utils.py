@@ -5,7 +5,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-from registrarmonitor.utils import (
+from seatwatch.utils import (
     get_section_sort_key,
 )
 

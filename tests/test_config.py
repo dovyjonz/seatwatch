@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-import registrarmonitor.config as config_mod
+import seatwatch.config as config_mod
 
 pytestmark = pytest.mark.unit
 

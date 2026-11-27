@@ -1,5 +1,5 @@
 """
-Common validation utilities for Registrar Monitor application.
+Common validation utilities for SeatWatch application.
 
 This module provides shared validation functions used across multiple scripts
 to eliminate code duplication.

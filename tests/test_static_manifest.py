@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from registrarmonitor.website.static_manifest import (
+from seatwatch.website.static_manifest import (
     _compact_timestamped_points,
     build_frontend_payloads_v3,
     publish_semester,

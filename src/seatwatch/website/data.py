@@ -6,10 +6,10 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Any
 
-from registrarmonitor.config import get_timezone
-from registrarmonitor.data.checkpointed_state import CheckpointedStateStore
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.data.instructor_normalization import instructor_identity
+from seatwatch.config import get_timezone
+from seatwatch.data.checkpointed_state import CheckpointedStateStore
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.data.instructor_normalization import instructor_identity
 
 from .config import KEY_MAP, get_milestones
 

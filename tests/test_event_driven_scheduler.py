@@ -12,7 +12,7 @@ def _use_mock_decision_logger(mock_decision_logger):
     """Pull in mock_decision_logger from conftest for this module."""
 
 
-from registrarmonitor.automation.scheduler import TwoPhaseScheduler
+from seatwatch.automation.scheduler import TwoPhaseScheduler
 
 
 def _make_snapshot(courses=None):
@@ -49,12 +49,10 @@ class TestCheckAndTriggerUpdates:
 
         with (
             patch(
-                "registrarmonitor.automation.scheduler.DatabaseManager",
+                "seatwatch.automation.scheduler.DatabaseManager",
                 return_value=mock_db,
             ),
-            patch(
-                "registrarmonitor.automation.scheduler.asyncio.to_thread"
-            ) as mock_to_thread,
+            patch("seatwatch.automation.scheduler.asyncio.to_thread") as mock_to_thread,
             patch.object(
                 TwoPhaseScheduler, "_run_report_cycle", new_callable=AsyncMock
             ) as mock_run_report_cycle,
@@ -120,7 +118,7 @@ class TestCheckAndTriggerUpdates:
 
         with (
             patch(
-                "registrarmonitor.automation.scheduler.TwoPhaseScheduler._run_website_update"
+                "seatwatch.automation.scheduler.TwoPhaseScheduler._run_website_update"
             ),
             patch("asyncio.to_thread", new=AsyncMock(side_effect=mock_website)),
         ):

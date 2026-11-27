@@ -6,16 +6,16 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from telegram.constants import ChatType, ParseMode
 
-from registrarmonitor.models import Course, Section
-from registrarmonitor.subscriptions.catalog import SubscriptionCatalog
-from registrarmonitor.subscriptions.interactions import SubscriptionInteractions
-from registrarmonitor.subscriptions.models import SubscriptionTarget
-from registrarmonitor.subscriptions.payloads import (
+from seatwatch.models import Course, Section
+from seatwatch.subscriptions.catalog import SubscriptionCatalog
+from seatwatch.subscriptions.interactions import SubscriptionInteractions
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.payloads import (
     encode_course_import,
     encode_target,
     encode_watch_payload,
 )
-from registrarmonitor.subscriptions.store import SubscriptionStore
+from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
 

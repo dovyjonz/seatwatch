@@ -1,10 +1,10 @@
-"""Tests for the top-level monitor CLI parser."""
+"""Tests for the top-level SeatWatch CLI parser."""
 
 import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.main import create_parser
+from seatwatch.main import create_parser
 
 
 @pytest.mark.parametrize(

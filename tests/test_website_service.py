@@ -14,18 +14,18 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.config import get_settings
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.services.website_service import WebsiteService
-from registrarmonitor.website.checksums import compute_semester_hash, load_checksums
-from registrarmonitor.website.templates import PageShell
+from seatwatch.config import get_settings
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.services.website_service import WebsiteService
+from seatwatch.website.checksums import compute_semester_hash, load_checksums
+from seatwatch.website.templates import PageShell
 
 
 @pytest.fixture(autouse=True)
 def publishable_catalog():
     with patch(
-        "registrarmonitor.services.website_service.build_publication_catalog",
+        "seatwatch.services.website_service.build_publication_catalog",
         return_value=[SimpleNamespace(label="Summer 2026")],
     ):
         yield
@@ -48,12 +48,12 @@ def test_isolated_generation_leaves_default_private_artifacts_untouched(
         return page, 1.0
 
     with (
-        patch("registrarmonitor.services.website_service.OUTPUT_DIR", default_output),
+        patch("seatwatch.services.website_service.OUTPUT_DIR", default_output),
         patch.object(service, "is_any_semester_active", return_value=True),
         patch.object(service, "build_frontend_assets", return_value=True),
         patch.object(service, "generate_semester_page", side_effect=generate_semester),
         patch(
-            "registrarmonitor.services.website_service.get_semesters_needing_update",
+            "seatwatch.services.website_service.get_semesters_needing_update",
             return_value=["Summer 2025"],
         ),
     ):
@@ -192,9 +192,9 @@ def test_generate_fails_when_frontend_build_fails(tmp_path):
 
 
 def test_deploy_command_refuses_deploy_after_skipped_generation():
-    from registrarmonitor.cli.commands import DeployCommand
+    from seatwatch.cli.commands import DeployCommand
 
-    with patch("registrarmonitor.cli.commands.WebsiteService") as service_cls:
+    with patch("seatwatch.cli.commands.WebsiteService") as service_cls:
         service = service_cls.return_value
         service.generate.return_value = True
         service.last_generation_skipped = True
@@ -230,7 +230,7 @@ def test_deploy_rejects_missing_frontend_assets(tmp_path, monkeypatch, caplog):
     )
 
     with (
-        patch("registrarmonitor.services.website_service.OUTPUT_DIR", tmp_path),
+        patch("seatwatch.services.website_service.OUTPUT_DIR", tmp_path),
         patch("subprocess.run") as run,
     ):
         assert service.deploy() is False
@@ -297,7 +297,7 @@ def test_wrangler_deploy_rejects_private_output(tmp_path, monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "test-account")
 
     with (
-        patch("registrarmonitor.services.website_service.OUTPUT_DIR", public),
+        patch("seatwatch.services.website_service.OUTPUT_DIR", public),
         patch("subprocess.run") as run,
     ):
         assert service.deploy() is False
@@ -332,14 +332,14 @@ def test_generate_headers_contains_security_headers(tmp_path, monkeypatch):
         patch.object(service, "is_any_semester_active", return_value=True),
         patch.object(service, "build_frontend_assets", return_value=True),
         patch(
-            "registrarmonitor.services.website_service.get_semesters_needing_update",
+            "seatwatch.services.website_service.get_semesters_needing_update",
             return_value=[],
         ),
         patch(
-            "registrarmonitor.website.templates.build_redirect_index",
+            "seatwatch.website.templates.build_redirect_index",
             return_value="<html>redirect</html>",
         ),
-        patch("registrarmonitor.services.website_service.OUTPUT_DIR", tmp_path),
+        patch("seatwatch.services.website_service.OUTPUT_DIR", tmp_path),
         patch.object(service, "validate_public_output", return_value=[]),
     ):
         tmp_path.mkdir(exist_ok=True)
@@ -384,14 +384,14 @@ def test_generate_fails_when_public_validation_has_issues(tmp_path):
         patch.object(service, "is_any_semester_active", return_value=True),
         patch.object(service, "build_frontend_assets", return_value=True),
         patch(
-            "registrarmonitor.services.website_service.get_semesters_needing_update",
+            "seatwatch.services.website_service.get_semesters_needing_update",
             return_value=[],
         ),
         patch(
-            "registrarmonitor.website.templates.build_redirect_index",
+            "seatwatch.website.templates.build_redirect_index",
             return_value="<html>redirect</html>",
         ),
-        patch("registrarmonitor.services.website_service.OUTPUT_DIR", tmp_path),
+        patch("seatwatch.services.website_service.OUTPUT_DIR", tmp_path),
         patch.object(
             service,
             "validate_public_output",
@@ -410,11 +410,11 @@ def test_generation_reuses_semester_data_while_publishing_clean_routes(tmp_path)
         patch.object(service, "is_any_semester_active", return_value=True),
         patch.object(service, "build_frontend_assets", return_value=True),
         patch(
-            "registrarmonitor.services.website_service.get_semesters_needing_update",
+            "seatwatch.services.website_service.get_semesters_needing_update",
             return_value=["Summer 2026"],
         ),
         patch(
-            "registrarmonitor.services.website_service.get_semester_data",
+            "seatwatch.services.website_service.get_semester_data",
             return_value=semester_data,
         ) as get_data,
         patch.object(
@@ -423,12 +423,12 @@ def test_generation_reuses_semester_data_while_publishing_clean_routes(tmp_path)
             wraps=service.generate_semester_page,
         ),
         patch(
-            "registrarmonitor.services.website_service.compute_semester_hash",
+            "seatwatch.services.website_service.compute_semester_hash",
             return_value="hash",
         ),
-        patch("registrarmonitor.services.website_service.update_checksum"),
+        patch("seatwatch.services.website_service.update_checksum"),
         patch(
-            "registrarmonitor.services.website_service.build_semester_page",
+            "seatwatch.services.website_service.build_semester_page",
             return_value="<html></html>",
         ),
         patch.object(service, "validate_public_output", return_value=[]),
@@ -447,22 +447,22 @@ class TestGenerateSemesterPage:
         }
         with (
             patch(
-                "registrarmonitor.services.website_service.get_semester_data",
+                "seatwatch.services.website_service.get_semester_data",
                 return_value=data,
             ),
             patch(
-                "registrarmonitor.services.website_service.get_milestones",
+                "seatwatch.services.website_service.get_milestones",
                 return_value=[],
             ),
             patch(
-                "registrarmonitor.website.templates._get_asset_info",
+                "seatwatch.website.templates._get_asset_info",
                 return_value=(None, None),
             ),
             patch(
-                "registrarmonitor.services.website_service.compute_semester_hash",
+                "seatwatch.services.website_service.compute_semester_hash",
                 return_value="hash",
             ),
-            patch("registrarmonitor.services.website_service.update_checksum"),
+            patch("seatwatch.services.website_service.update_checksum"),
         ):
             service = WebsiteService(output_dir=tmp_path)
             out_path, _ = service.generate_semester_page(
@@ -514,11 +514,11 @@ class TestSemesterChecksumIsTakenBeforeReadingData:
 
         with (
             patch(
-                "registrarmonitor.services.website_service.get_semester_data",
+                "seatwatch.services.website_service.get_semester_data",
                 side_effect=read_data_while_a_snapshot_arrives,
             ),
             patch(
-                "registrarmonitor.services.website_service.get_milestones",
+                "seatwatch.services.website_service.get_milestones",
                 return_value=[],
             ),
         ):
@@ -611,7 +611,7 @@ class TestUnchangedPagesAreNotRewritten:
         }
 
         with patch(
-            "registrarmonitor.website.templates._get_asset_info",
+            "seatwatch.website.templates._get_asset_info",
             return_value=("main.js", "main.css"),
         ) as asset_info:
             count = service._publish_course_routes(
@@ -737,11 +737,11 @@ class TestIsAnySemesterActive:
 
         with (
             patch(
-                "registrarmonitor.website.config.get_milestones",
+                "seatwatch.website.config.get_milestones",
                 return_value=[{"time": past}, {"time": future}],
             ),
             patch(
-                "registrarmonitor.website.config.get_configured_semesters",
+                "seatwatch.website.config.get_configured_semesters",
                 return_value=["Spring 2024"],
             ),
         ):

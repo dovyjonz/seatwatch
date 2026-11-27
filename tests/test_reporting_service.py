@@ -6,18 +6,16 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.services.reporting_service import ReportingService
+from seatwatch.services.reporting_service import ReportingService
 
 
 def test_reporting_service_defers_telegram_reporter_initialization():
     """ReportingService should not require Telegram credentials until sending."""
     with (
-        patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-        patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-        patch("registrarmonitor.services.reporting_service.ReportFormatter"),
-        patch(
-            "registrarmonitor.services.reporting_service.TelegramReporter"
-        ) as telegram_cls,
+        patch("seatwatch.services.reporting_service.DatabaseManager"),
+        patch("seatwatch.services.reporting_service.SnapshotComparator"),
+        patch("seatwatch.services.reporting_service.ReportFormatter"),
+        patch("seatwatch.services.reporting_service.TelegramReporter") as telegram_cls,
     ):
         service = ReportingService(semester="Summer 2026")
 
@@ -34,11 +32,11 @@ async def test_send_reports_initializes_telegram_reporter_when_needed(tmp_path):
     fake_reporter = AsyncMock()
 
     with (
-        patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-        patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-        patch("registrarmonitor.services.reporting_service.ReportFormatter"),
+        patch("seatwatch.services.reporting_service.DatabaseManager"),
+        patch("seatwatch.services.reporting_service.SnapshotComparator"),
+        patch("seatwatch.services.reporting_service.ReportFormatter"),
         patch(
-            "registrarmonitor.services.reporting_service.TelegramReporter",
+            "seatwatch.services.reporting_service.TelegramReporter",
             return_value=fake_reporter,
         ) as telegram_cls,
     ):
@@ -66,12 +64,10 @@ async def test_stateful_report_cycle_honors_no_telegram(
 
     with (
         patch(
-            "registrarmonitor.services.reporting_service.DatabaseManager",
+            "seatwatch.services.reporting_service.DatabaseManager",
             return_value=fake_db,
         ),
-        patch(
-            "registrarmonitor.services.reporting_service.TelegramReporter"
-        ) as telegram_cls,
+        patch("seatwatch.services.reporting_service.TelegramReporter") as telegram_cls,
     ):
         service = ReportingService(semester="Spring 2024")
         with patch.object(
@@ -98,12 +94,10 @@ async def test_stateful_first_run_sets_baseline_without_sending():
 
     with (
         patch(
-            "registrarmonitor.services.reporting_service.DatabaseManager",
+            "seatwatch.services.reporting_service.DatabaseManager",
             return_value=fake_db,
         ),
-        patch(
-            "registrarmonitor.services.reporting_service.TelegramReporter"
-        ) as telegram_cls,
+        patch("seatwatch.services.reporting_service.TelegramReporter") as telegram_cls,
     ):
         service = ReportingService(semester="Spring 2024")
         with patch.object(
@@ -130,7 +124,7 @@ async def test_stateful_first_run_reports_retained_history(
     fake_db.add_reporting_log.return_value = None
 
     with patch(
-        "registrarmonitor.services.reporting_service.DatabaseManager",
+        "seatwatch.services.reporting_service.DatabaseManager",
         return_value=fake_db,
     ):
         service = ReportingService(semester="Spring 2024")
@@ -168,13 +162,11 @@ async def test_generating_a_report_prunes_old_reports(
     settings = make_settings(directories={"text_reports": str(reports)})
 
     with (
-        patch("registrarmonitor.services.reporting_service.DatabaseManager"),
-        patch("registrarmonitor.services.reporting_service.SnapshotComparator"),
-        patch(
-            "registrarmonitor.services.reporting_service.ReportFormatter"
-        ) as formatter_cls,
-        patch("registrarmonitor.services.reporting_service.KEEP_REPORTS", 3),
-        patch("registrarmonitor.config.get_settings", return_value=settings),
+        patch("seatwatch.services.reporting_service.DatabaseManager"),
+        patch("seatwatch.services.reporting_service.SnapshotComparator"),
+        patch("seatwatch.services.reporting_service.ReportFormatter") as formatter_cls,
+        patch("seatwatch.services.reporting_service.KEEP_REPORTS", 3),
+        patch("seatwatch.config.get_settings", return_value=settings),
     ):
         formatter_cls.return_value.format_changes_report.return_value = "report"
         service = ReportingService(semester="Spring 2024")

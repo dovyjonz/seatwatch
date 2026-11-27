@@ -4,8 +4,8 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.data.snapshot_comparator import SnapshotComparator
-from registrarmonitor.models import (
+from seatwatch.data.snapshot_comparator import SnapshotComparator
+from seatwatch.models import (
     Course,
     EnrollmentSnapshot,
     Section,

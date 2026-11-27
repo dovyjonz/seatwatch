@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
+from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 from .instructor_normalization import clean_instructor_text, instructor_identity
 

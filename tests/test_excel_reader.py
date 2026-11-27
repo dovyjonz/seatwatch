@@ -8,7 +8,7 @@ pytestmark = pytest.mark.unit
 from collections.abc import Mapping
 from unittest.mock import MagicMock, patch
 
-from registrarmonitor.data.excel_reader import ExcelReader
+from seatwatch.data.excel_reader import ExcelReader
 
 
 def _make_mock_sheet(
@@ -56,9 +56,7 @@ class TestReadExcelData:
         sheet = _make_mock_sheet(4, 5, cells)
         wb = _mock_workbook(sheet)
 
-        with patch(
-            "registrarmonitor.data.excel_reader.xlrd.open_workbook", return_value=wb
-        ):
+        with patch("seatwatch.data.excel_reader.xlrd.open_workbook", return_value=wb):
             reader = ExcelReader()
             semester, timestamp, data = reader.read_excel_data("fake.xls")
 
@@ -74,9 +72,7 @@ class TestReadExcelData:
         sheet = _make_mock_sheet(0, 0, {})
         wb = _mock_workbook(sheet)
 
-        with patch(
-            "registrarmonitor.data.excel_reader.xlrd.open_workbook", return_value=wb
-        ):
+        with patch("seatwatch.data.excel_reader.xlrd.open_workbook", return_value=wb):
             reader = ExcelReader()
             semester, timestamp, data = reader.read_excel_data("fake.xls")
 
@@ -90,9 +86,7 @@ class TestReadExcelData:
         sheet = _make_mock_sheet(2, 3, cells)
         wb = _mock_workbook(sheet)
 
-        with patch(
-            "registrarmonitor.data.excel_reader.xlrd.open_workbook", return_value=wb
-        ):
+        with patch("seatwatch.data.excel_reader.xlrd.open_workbook", return_value=wb):
             reader = ExcelReader()
             _, timestamp, _ = reader.read_excel_data("fake.xls")
 
@@ -114,9 +108,7 @@ class TestReadExcelData:
         sheet = _make_mock_sheet(4, 4, cells)
         wb = _mock_workbook(sheet)
 
-        with patch(
-            "registrarmonitor.data.excel_reader.xlrd.open_workbook", return_value=wb
-        ):
+        with patch("seatwatch.data.excel_reader.xlrd.open_workbook", return_value=wb):
             reader = ExcelReader()
             _, _, data = reader.read_excel_data("fake.xls")
 
@@ -140,9 +132,7 @@ class TestReadExcelData:
         sheet = _make_mock_sheet(4, 5, cells)
         wb = _mock_workbook(sheet)
 
-        with patch(
-            "registrarmonitor.data.excel_reader.xlrd.open_workbook", return_value=wb
-        ):
+        with patch("seatwatch.data.excel_reader.xlrd.open_workbook", return_value=wb):
             reader = ExcelReader()
             _, _, data = reader.read_excel_data("fake.xls")
 
@@ -167,9 +157,7 @@ class TestReadExcelData:
         sheet = _make_mock_sheet(4, 5, cells)
         wb = _mock_workbook(sheet)
 
-        with patch(
-            "registrarmonitor.data.excel_reader.xlrd.open_workbook", return_value=wb
-        ):
+        with patch("seatwatch.data.excel_reader.xlrd.open_workbook", return_value=wb):
             reader = ExcelReader()
             _, _, data = reader.read_excel_data("fake.xls")
 

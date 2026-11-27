@@ -1,4 +1,4 @@
-from registrarmonitor.availability import calculate_availability
+from seatwatch.availability import calculate_availability
 
 
 def section(section_type, enrollment, capacity):

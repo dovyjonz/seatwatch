@@ -1,4 +1,4 @@
-"""Command implementations for the registrarmonitor CLI."""
+"""Command implementations for the seatwatch CLI."""
 
 import asyncio
 import datetime as dt
@@ -132,7 +132,7 @@ class PollCommand:
             if not detected_semester:
                 raise FileProcessingError(
                     "no semester to poll; pass --semester or initialize storage "
-                    'with `monitor db initialize --semester "<semester>"`'
+                    'with `seatwatch db initialize --semester "<semester>"`'
                 )
             monitoring_service = MonitoringService(semester=detected_semester)
             db_manager = monitoring_service.db_manager

@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic import SecretStr
 
-from registrarmonitor.models import Course, EnrollmentSnapshot
-from registrarmonitor.reporting.telegram_formatting import render_report_chunks
-from registrarmonitor.subscriptions.models import SubscriptionTarget
-from registrarmonitor.subscriptions.payloads import watch_deep_link
+from seatwatch.models import Course, EnrollmentSnapshot
+from seatwatch.reporting.telegram_formatting import render_report_chunks
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.payloads import watch_deep_link
 
 pytestmark = pytest.mark.unit
 
@@ -62,7 +62,7 @@ def test_link_url_special_characters_are_escaped():
 def reporter(tmp_path, make_settings):
     from unittest.mock import patch
 
-    from registrarmonitor.reporting.telegram_reporter import TelegramReporter
+    from seatwatch.reporting.telegram_reporter import TelegramReporter
 
     settings = make_settings(
         directories={"text_reports": str(tmp_path)},
@@ -72,10 +72,10 @@ def reporter(tmp_path, make_settings):
     )
     with (
         patch(
-            "registrarmonitor.reporting.telegram_reporter.get_settings",
+            "seatwatch.reporting.telegram_reporter.get_settings",
             return_value=settings,
         ),
-        patch("registrarmonitor.reporting.telegram_reporter.Bot"),
+        patch("seatwatch.reporting.telegram_reporter.Bot"),
     ):
         reporter = TelegramReporter()
     reporter.bot = AsyncMock()

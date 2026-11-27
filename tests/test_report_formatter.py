@@ -4,8 +4,8 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.data.snapshot_comparator import SnapshotComparator
-from registrarmonitor.models import (
+from seatwatch.data.snapshot_comparator import SnapshotComparator
+from seatwatch.models import (
     Course,
     CourseChangeDetail,
     EnrollmentComparison,
@@ -13,7 +13,7 @@ from registrarmonitor.models import (
     Section,
     SectionChangeDetail,
 )
-from registrarmonitor.reporting.report_formatter import (
+from seatwatch.reporting.report_formatter import (
     NEAR_THRESHOLD,
     ReportFormatter,
 )

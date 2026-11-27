@@ -1,5 +1,5 @@
 """
-Centralized logging configuration for the registrar monitor application.
+Centralized logging configuration for the SeatWatch application.
 
 This module provides consistent logging setup across all components with
 configurable levels, formatters, and handlers.
@@ -16,7 +16,7 @@ from ..config import get_settings
 
 LOG_FORMAT = "%(asctime)s %(levelname)-7s %(name)s: %(message)s"
 LOG_DATEFMT = "%Y-%m-%d %H:%M:%S"
-LOG_FILE_NAME = "registrar_monitor.log"
+LOG_FILE_NAME = "seatwatch.log"
 
 
 class ColoredFormatter(logging.Formatter):

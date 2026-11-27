@@ -1,5 +1,5 @@
 """
-Core utilities for the registrar monitor application.
+Core utilities for the SeatWatch application.
 
 This module provides centralized logging configuration and error handling utilities.
 """
@@ -9,14 +9,14 @@ from .exceptions import (
     DataValidationError,
     FileProcessingError,
     NotificationError,
-    RegistrarMonitorError,
     ReportGenerationError,
+    SeatWatchError,
 )
 from .logging_config import setup_logging
 
 __all__ = [
     "setup_logging",
-    "RegistrarMonitorError",
+    "SeatWatchError",
     "ConfigurationError",
     "DataValidationError",
     "FileProcessingError",

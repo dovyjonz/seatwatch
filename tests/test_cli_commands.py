@@ -9,7 +9,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
+from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 # ── Fixtures ──────────────────────────────────────────────────────
 
@@ -33,11 +33,11 @@ def sample_snapshot(sample_course):
 def _mock_services():
     """Apply common patches for PollCommand test context."""
     detect_patch = patch(
-        "registrarmonitor.cli.commands.detect_active_semester",
+        "seatwatch.cli.commands.detect_active_semester",
         new_callable=AsyncMock,
         return_value="Spring 2024",
     )
-    ms_patch = patch("registrarmonitor.cli.commands.MonitoringService")
+    ms_patch = patch("seatwatch.cli.commands.MonitoringService")
     detect_mock = detect_patch.start()
     ms_cls = ms_patch.start()
     detect_patch.new = detect_mock
@@ -50,7 +50,7 @@ def _mock_services():
 class TestPollCommand:
     @pytest.mark.asyncio
     async def test_run_delegates_to_run_with_result(self):
-        from registrarmonitor.cli.commands import PollCommand
+        from seatwatch.cli.commands import PollCommand
 
         with patch.object(
             PollCommand, "run_with_result", new_callable=AsyncMock
@@ -64,7 +64,7 @@ class TestPollCommand:
 
     @pytest.mark.asyncio
     async def test_run_with_result_download_success(self, sample_snapshot):
-        from registrarmonitor.cli.commands import PollCommand
+        from seatwatch.cli.commands import PollCommand
 
         ms_cls, patches = _mock_services()
 
@@ -93,7 +93,7 @@ class TestPollCommand:
 
     @pytest.mark.asyncio
     async def test_run_with_result_download_failure(self):
-        from registrarmonitor.cli.commands import PollCommand
+        from seatwatch.cli.commands import PollCommand
 
         ms_cls, patches = _mock_services()
 
@@ -115,8 +115,8 @@ class TestPollCommand:
     async def test_run_with_result_marks_new_semester_with_reused_id_as_changed(
         self, sample_course, tmp_path
     ):
-        from registrarmonitor.cli.commands import PollCommand
-        from registrarmonitor.services.monitoring_service import ProcessedFile
+        from seatwatch.cli.commands import PollCommand
+        from seatwatch.services.monitoring_service import ProcessedFile
 
         file_path = str(tmp_path / "fall-data.xls")
         Path(file_path).write_bytes(b"")
@@ -154,8 +154,8 @@ class TestPollCommand:
 
     @pytest.mark.asyncio
     async def test_unchanged_rows_skip_comparison_and_reads(self, tmp_path):
-        from registrarmonitor.cli.commands import PollCommand
-        from registrarmonitor.services.monitoring_service import ProcessedFile
+        from seatwatch.cli.commands import PollCommand
+        from seatwatch.services.monitoring_service import ProcessedFile
 
         file_path = str(tmp_path / "data.xls")
         Path(file_path).write_bytes(b"")
@@ -190,8 +190,8 @@ class TestPollCommand:
     ):
         import logging
 
-        from registrarmonitor.cli.commands import PollCommand
-        from registrarmonitor.services.monitoring_service import ProcessedFile
+        from seatwatch.cli.commands import PollCommand
+        from seatwatch.services.monitoring_service import ProcessedFile
 
         file_path = str(tmp_path / "data.xls")
         Path(file_path).write_bytes(b"")
@@ -227,16 +227,16 @@ class TestPollCommand:
 class TestReportCommand:
     @pytest.mark.asyncio
     async def test_no_snapshots_returns_false(self):
-        from registrarmonitor.cli.commands import ReportCommand
+        from seatwatch.cli.commands import ReportCommand
 
         with (
             patch(
-                "registrarmonitor.cli.commands.detect_active_semester",
+                "seatwatch.cli.commands.detect_active_semester",
                 new_callable=AsyncMock,
                 return_value="Spring 2024",
             ),
-            patch("registrarmonitor.cli.commands.MonitoringService") as ms_cls,
-            patch("registrarmonitor.cli.commands.ReportingService"),
+            patch("seatwatch.cli.commands.MonitoringService") as ms_cls,
+            patch("seatwatch.cli.commands.ReportingService"),
         ):
             ms_cls.return_value.get_snapshot_comparison.return_value = (None, None)
 
@@ -247,16 +247,16 @@ class TestReportCommand:
 
     @pytest.mark.asyncio
     async def test_stateful_mode(self):
-        from registrarmonitor.cli.commands import ReportCommand
+        from seatwatch.cli.commands import ReportCommand
 
         with (
             patch(
-                "registrarmonitor.cli.commands.detect_active_semester",
+                "seatwatch.cli.commands.detect_active_semester",
                 new_callable=AsyncMock,
                 return_value="Spring 2024",
             ),
-            patch("registrarmonitor.cli.commands.MonitoringService"),
-            patch("registrarmonitor.cli.commands.ReportingService") as rs_cls,
+            patch("seatwatch.cli.commands.MonitoringService"),
+            patch("seatwatch.cli.commands.ReportingService") as rs_cls,
         ):
             rs_cls.return_value.run_stateful_report_cycle = AsyncMock(return_value=True)
 
@@ -275,12 +275,12 @@ class TestReportCommand:
 class TestRunCommand:
     @pytest.mark.asyncio
     async def test_full_workflow_success(self):
-        from registrarmonitor.cli.commands import RunCommand
+        from seatwatch.cli.commands import RunCommand
 
         with (
-            patch("registrarmonitor.cli.commands.PollCommand") as poll_cls,
-            patch("registrarmonitor.cli.commands.ReportCommand") as report_cls,
-            patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls,
+            patch("seatwatch.cli.commands.PollCommand") as poll_cls,
+            patch("seatwatch.cli.commands.ReportCommand") as report_cls,
+            patch("seatwatch.cli.commands.WebsiteService") as ws_cls,
         ):
             poll_cls.return_value.run_with_result = AsyncMock(
                 return_value=type("R", (), {"success": True, "change_score": 5.0})()
@@ -299,9 +299,9 @@ class TestRunCommand:
 
 class TestDeployCommand:
     def test_generate_only(self):
-        from registrarmonitor.cli.commands import DeployCommand
+        from seatwatch.cli.commands import DeployCommand
 
-        with patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls:
+        with patch("seatwatch.cli.commands.WebsiteService") as ws_cls:
             ws_cls.return_value.generate.return_value = True
             ws_cls.return_value.last_generation_skipped = False
 
@@ -311,9 +311,9 @@ class TestDeployCommand:
         assert result is True
 
     def test_generate_and_deploy(self):
-        from registrarmonitor.cli.commands import DeployCommand
+        from seatwatch.cli.commands import DeployCommand
 
-        with patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls:
+        with patch("seatwatch.cli.commands.WebsiteService") as ws_cls:
             ws_cls.return_value.generate.return_value = True
             ws_cls.return_value.deploy.return_value = True
             ws_cls.return_value.last_generation_skipped = False
@@ -325,9 +325,9 @@ class TestDeployCommand:
         ws_cls.return_value.deploy.assert_called_once_with(dry_run=False)
 
     def test_refuses_deploy_when_generation_skipped(self):
-        from registrarmonitor.cli.commands import DeployCommand
+        from seatwatch.cli.commands import DeployCommand
 
-        with patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls:
+        with patch("seatwatch.cli.commands.WebsiteService") as ws_cls:
             ws_cls.return_value.generate.return_value = True
             ws_cls.return_value.last_generation_skipped = True
 
@@ -337,9 +337,9 @@ class TestDeployCommand:
         assert result is False
 
     def test_dry_run_generates_then_validates_without_upload(self):
-        from registrarmonitor.cli.commands import DeployCommand
+        from seatwatch.cli.commands import DeployCommand
 
-        with patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls:
+        with patch("seatwatch.cli.commands.WebsiteService") as ws_cls:
             ws_cls.return_value.generate.return_value = True
             ws_cls.return_value.deploy.return_value = True
             ws_cls.return_value.last_generation_skipped = True
@@ -352,9 +352,9 @@ class TestDeployCommand:
 
     @pytest.mark.parametrize("deployed", [True, False])
     def test_upload_only_skips_generation_and_returns_deploy_result(self, deployed):
-        from registrarmonitor.cli.commands import DeployCommand
+        from seatwatch.cli.commands import DeployCommand
 
-        with patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls:
+        with patch("seatwatch.cli.commands.WebsiteService") as ws_cls:
             ws_cls.return_value.deploy.return_value = deployed
 
             result = DeployCommand().run(upload_only=True)
@@ -368,9 +368,9 @@ class TestDeployCommand:
         [{"semester": "Fall 2026"}, {"force": True}, {"output_dir": Path("out")}],
     )
     def test_upload_only_rejects_generation_options(self, options):
-        from registrarmonitor.cli.commands import DeployCommand
+        from seatwatch.cli.commands import DeployCommand
 
-        with patch("registrarmonitor.cli.commands.WebsiteService") as ws_cls:
+        with patch("seatwatch.cli.commands.WebsiteService") as ws_cls:
             result = DeployCommand().run(upload_only=True, **options)
 
         assert result is False
@@ -383,8 +383,8 @@ class TestDeployCommand:
 class TestBaselineCommand:
     @pytest.fixture
     def live(self, tmp_path, monkeypatch):
-        from registrarmonitor.config import get_settings
-        from registrarmonitor.data.checkpointed_state import CheckpointedStateStore
+        from seatwatch.config import get_settings
+        from seatwatch.data.checkpointed_state import CheckpointedStateStore
 
         data = tmp_path / "data"
         data.mkdir()
@@ -415,8 +415,8 @@ class TestBaselineCommand:
 
     @pytest.mark.asyncio
     async def test_marks_latest_snapshot_reported_once(self, live, capsys):
-        from registrarmonitor.cli.commands import BaselineCommand
-        from registrarmonitor.data.database_manager import DatabaseManager
+        from seatwatch.cli.commands import BaselineCommand
+        from seatwatch.data.database_manager import DatabaseManager
 
         db = DatabaseManager(semester="Fall 2026")
         latest = db.get_latest_snapshot_id()
@@ -442,8 +442,8 @@ class TestBaselineCommand:
 
     @pytest.mark.asyncio
     async def test_baselined_snapshot_produces_no_report(self, live):
-        from registrarmonitor.cli.commands import BaselineCommand
-        from registrarmonitor.services import ReportingService
+        from seatwatch.cli.commands import BaselineCommand
+        from seatwatch.services import ReportingService
 
         assert await BaselineCommand().run(semester="Fall 2026") is True
 
@@ -453,7 +453,7 @@ class TestBaselineCommand:
     @pytest.mark.asyncio
     async def test_unknown_semester_creates_nothing(self, live, caplog):
         caplog.set_level(logging.INFO)
-        from registrarmonitor.cli.commands import BaselineCommand
+        from seatwatch.cli.commands import BaselineCommand
 
         assert await BaselineCommand().run(semester="Spring 2027") is False
         assert "no database" in caplog.text

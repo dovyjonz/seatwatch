@@ -3,11 +3,11 @@
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from registrarmonitor.config import get_settings
-from registrarmonitor.data.checkpointed_state import CheckpointedStateStore
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.website.config import get_configured_semesters
+from seatwatch.config import get_settings
+from seatwatch.data.checkpointed_state import CheckpointedStateStore
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.website.config import get_configured_semesters
 
 
 def _seed_semester(

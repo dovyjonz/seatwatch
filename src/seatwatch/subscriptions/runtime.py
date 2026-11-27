@@ -45,7 +45,7 @@ from .store import SubscriptionStore
 logger = logging.getLogger(__name__)
 
 BOT_COMMANDS = [
-    BotCommand("start", "Open Registrar Monitor"),
+    BotCommand("start", "Open SeatWatch"),
     BotCommand("watch", "Watch a course or section"),
     BotCommand("watches", "Manage your watches"),
     BotCommand("help", "Get help"),
@@ -373,7 +373,7 @@ class SubscriptionBotRuntime:
         server: uvicorn.Server | None = None
         serve_task: asyncio.Task | None = None
         delivery_task: asyncio.Task | None = None
-        subscription_logger = logging.getLogger("registrarmonitor.subscriptions")
+        subscription_logger = logging.getLogger("seatwatch.subscriptions")
         diagnostics_handler = getattr(self, "_diagnostics_log_handler", None)
         if diagnostics_handler is not None:
             subscription_logger.addHandler(diagnostics_handler)

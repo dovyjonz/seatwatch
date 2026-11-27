@@ -7,10 +7,10 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.cli.commands import DatabaseCommands, PollCommand
-from registrarmonitor.config import get_settings
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.data.excel_reader import ExcelReader
+from seatwatch.cli.commands import DatabaseCommands, PollCommand
+from seatwatch.config import get_settings
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.data.excel_reader import ExcelReader
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def _files(path):
 
 @pytest.mark.parametrize("read_only", [False, True])
 def test_opening_uninitialized_semester_creates_nothing(data_dir, read_only):
-    with pytest.raises(sqlite3.DatabaseError, match="monitor db initialize"):
+    with pytest.raises(sqlite3.DatabaseError, match="seatwatch db initialize"):
         DatabaseManager(semester="Fall 2026", read_only=read_only)
 
     assert not data_dir.exists()
@@ -54,7 +54,7 @@ def test_opening_leaves_an_empty_database_file_untouched(data_dir):
     stray = data_dir / "enrollment_fall_2026.db"
     stray.touch()
 
-    with pytest.raises(sqlite3.DatabaseError, match="monitor db initialize"):
+    with pytest.raises(sqlite3.DatabaseError, match="seatwatch db initialize"):
         DatabaseManager(semester="Fall 2026")
 
     assert _files(data_dir) == ["enrollment_fall_2026.db"]
@@ -130,7 +130,7 @@ async def test_file_poll_uses_its_configured_semester_over_the_freshest(
 async def test_explicit_semester_wins_over_the_file(data_dir):
     with (
         patch.object(ExcelReader, "read_semester", return_value="Fall 2026"),
-        patch("registrarmonitor.cli.commands.MonitoringService") as service,
+        patch("seatwatch.cli.commands.MonitoringService") as service,
     ):
         service.side_effect = RuntimeError("stop")
         await PollCommand().run_with_result(file_path="x.xls", semester="Fall 2025")
@@ -143,7 +143,7 @@ async def test_unconfigured_file_semester_is_not_used(data_dir):
     with (
         patch.object(ExcelReader, "read_semester", return_value="Winter 1999"),
         patch(
-            "registrarmonitor.cli.commands.detect_active_semester",
+            "seatwatch.cli.commands.detect_active_semester",
             return_value=None,
         ),
     ):

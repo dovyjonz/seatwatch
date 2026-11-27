@@ -14,7 +14,7 @@ def _use_mock_decision_logger(mock_decision_logger):
     """Pull in mock_decision_logger from conftest for this module."""
 
 
-from registrarmonitor.automation.scheduler import TwoPhaseScheduler, isolated_command
+from seatwatch.automation.scheduler import TwoPhaseScheduler, isolated_command
 
 
 class TestTwoPhaseSchedulerLoop:
@@ -25,7 +25,7 @@ class TestTwoPhaseSchedulerLoop:
         """Create a scheduler with mocked settings."""
         with (
             patch(
-                "registrarmonitor.automation.scheduler.get_settings",
+                "seatwatch.automation.scheduler.get_settings",
                 return_value=make_settings(semesters={}),
             ),
         ):
@@ -38,17 +38,17 @@ class TestTwoPhaseSchedulerLoop:
 
         with (
             patch(
-                "registrarmonitor.automation.scheduler.get_settings",
+                "seatwatch.automation.scheduler.get_settings",
                 return_value=make_settings(
                     website={"generation_timeout_seconds": 7200}, semesters={}
                 ),
             ),
             patch(
-                "registrarmonitor.services.website_service.WebsiteService",
+                "seatwatch.services.website_service.WebsiteService",
                 return_value=mock_service,
             ),
             patch(
-                "registrarmonitor.automation.scheduler.subprocess.run",
+                "seatwatch.automation.scheduler.subprocess.run",
                 return_value=MagicMock(returncode=0),
             ) as run,
         ):
@@ -56,10 +56,10 @@ class TestTwoPhaseSchedulerLoop:
             sched._run_website_update()
 
         generate, deploy = run.call_args_list
-        assert generate.args[0][-2:] == ["registrarmonitor.main", "deploy"]
+        assert generate.args[0][-2:] == ["seatwatch.main", "deploy"]
         assert generate.kwargs["timeout"] == 7200
         assert deploy.args[0][-3:] == [
-            "registrarmonitor.main",
+            "seatwatch.main",
             "deploy",
             "--upload-only",
         ]
@@ -73,17 +73,17 @@ class TestTwoPhaseSchedulerLoop:
 
         with (
             patch(
-                "registrarmonitor.automation.scheduler.get_settings",
+                "seatwatch.automation.scheduler.get_settings",
                 return_value=make_settings(
                     website={"generation_timeout_seconds": 3600}, semesters={}
                 ),
             ),
             patch(
-                "registrarmonitor.services.website_service.WebsiteService",
+                "seatwatch.services.website_service.WebsiteService",
                 return_value=mock_service,
             ),
             patch(
-                "registrarmonitor.automation.scheduler.subprocess.run",
+                "seatwatch.automation.scheduler.subprocess.run",
                 return_value=MagicMock(returncode=1),
             ) as run,
         ):
@@ -96,15 +96,15 @@ class TestTwoPhaseSchedulerLoop:
         """Handles exception from WebsiteService gracefully."""
         with (
             patch(
-                "registrarmonitor.automation.scheduler.get_settings",
+                "seatwatch.automation.scheduler.get_settings",
                 return_value=make_settings(semesters={}),
             ),
             patch(
-                "registrarmonitor.services.website_service.WebsiteService",
+                "seatwatch.services.website_service.WebsiteService",
                 side_effect=RuntimeError("deploy failed"),
             ),
             patch(
-                "registrarmonitor.automation.scheduler.subprocess.run",
+                "seatwatch.automation.scheduler.subprocess.run",
                 return_value=MagicMock(returncode=0),
             ),
         ):
@@ -139,7 +139,7 @@ class TestIsolatedCommand:
     def test_scope_with_memory_cap_and_low_priority(self, monkeypatch):
         monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/1000")
         with patch(
-            "registrarmonitor.automation.scheduler.shutil.which",
+            "seatwatch.automation.scheduler.shutil.which",
             self._which({"systemd-run", "nice", "ionice"}),
         ):
             command = isolated_command(["python", "-m", "build"], "600M")
@@ -177,7 +177,7 @@ class TestIsolatedCommand:
         else:
             monkeypatch.setenv("XDG_RUNTIME_DIR", runtime_dir)
         with patch(
-            "registrarmonitor.automation.scheduler.shutil.which",
+            "seatwatch.automation.scheduler.shutil.which",
             self._which({"systemd-run", "nice", "ionice"}),
         ):
             command = isolated_command(["build"], "600M")
@@ -185,7 +185,5 @@ class TestIsolatedCommand:
 
     def test_runs_directly_when_no_tools_exist(self, monkeypatch):
         monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/1000")
-        with patch(
-            "registrarmonitor.automation.scheduler.shutil.which", lambda name: None
-        ):
+        with patch("seatwatch.automation.scheduler.shutil.which", lambda name: None):
             assert isolated_command(["build"], "600M") == ["build"]

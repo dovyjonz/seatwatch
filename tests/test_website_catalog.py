@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 import pytest
 
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.website.catalog import build_publication_catalog
-from registrarmonitor.website.config import semester_sort_key
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.website.catalog import build_publication_catalog
+from seatwatch.website.config import semester_sort_key
 
 
 @pytest.mark.parametrize(
@@ -34,7 +34,7 @@ def test_academic_order_crosses_fall_boundary():
 
 def test_future_config_without_database_stays_hidden():
     with patch(
-        "registrarmonitor.website.catalog.get_configured_semesters",
+        "seatwatch.website.catalog.get_configured_semesters",
         return_value=["Fall 2026", "Summer 2026"],
     ):
         catalog = build_publication_catalog(
@@ -56,11 +56,11 @@ def test_matching_snapshot_is_publishable_but_mismatch_is_hidden():
 
     with (
         patch(
-            "registrarmonitor.website.catalog.get_configured_semesters",
+            "seatwatch.website.catalog.get_configured_semesters",
             return_value=["Fall 2026", "Summer 2026"],
         ),
         patch(
-            "registrarmonitor.website.catalog.get_registrar_url",
+            "seatwatch.website.catalog.get_registrar_url",
             side_effect=lambda semester: f"https://example.test/{semester}",
         ),
     ):

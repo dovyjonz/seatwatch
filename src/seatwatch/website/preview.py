@@ -11,8 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from registrarmonitor.config import get_timezone
-from registrarmonitor.registration import derive_priority_state
+from seatwatch.config import get_timezone
+from seatwatch.registration import derive_priority_state
 
 from ..availability import calculate_availability
 from .config import course_to_slug, semester_to_slug

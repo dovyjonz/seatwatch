@@ -5,10 +5,10 @@ import json
 
 import pytest
 
-from registrarmonitor.models import Course
-from registrarmonitor.subscriptions.catalog import SubscriptionCatalog
-from registrarmonitor.subscriptions.models import SubscriptionTarget
-from registrarmonitor.subscriptions.payloads import (
+from seatwatch.models import Course
+from seatwatch.subscriptions.catalog import SubscriptionCatalog
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.payloads import (
     decode_course_import,
     decode_target,
     decode_watch_payload,

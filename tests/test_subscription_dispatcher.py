@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from telegram.error import Forbidden, RetryAfter
 
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
-from registrarmonitor.subscriptions.dispatcher import SubscriptionDispatcher
-from registrarmonitor.subscriptions.models import SubscriptionTarget
-from registrarmonitor.subscriptions.store import SubscriptionStore
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
 
@@ -174,7 +174,7 @@ async def test_batch_snapshots_and_comparison_are_computed_once(
         store, enrollment_db, messenger, per_chat_interval=0, global_interval=0
     )
 
-    with caplog.at_level("INFO", logger="registrarmonitor.subscriptions.dispatcher"):
+    with caplog.at_level("INFO", logger="seatwatch.subscriptions.dispatcher"):
         while await dispatcher.dispatch_one():
             pass
 

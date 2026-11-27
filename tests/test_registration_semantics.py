@@ -1,4 +1,4 @@
-from registrarmonitor.registration import (
+from seatwatch.registration import (
     derive_priority_state,
     format_priority_compact,
     format_priority_full,

@@ -1,4 +1,4 @@
-"""CLI module for registrarmonitor."""
+"""CLI module for seatwatch."""
 
 from .commands import (
     BaselineCommand,

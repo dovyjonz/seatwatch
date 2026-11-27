@@ -1,6 +1,6 @@
 """State-addressed links shared outside the generated dashboard."""
 
-from registrarmonitor.website.share import published_course_share_url
+from seatwatch.website.share import published_course_share_url
 
 
 def test_published_course_share_url_uses_generated_preview_hash(tmp_path):

@@ -1,8 +1,8 @@
 import json
 from unittest.mock import patch
 
-from registrarmonitor.services.website_service import WebsiteService
-from registrarmonitor.website.config import course_to_slug, semester_to_slug
+from seatwatch.services.website_service import WebsiteService
+from seatwatch.website.config import course_to_slug, semester_to_slug
 
 
 def test_clean_route_slugs_are_stable():
@@ -38,7 +38,7 @@ def test_missing_current_course_route_is_republished_as_removed(tmp_path):
     )
 
     with patch(
-        "registrarmonitor.services.website_service.build_semester_page",
+        "seatwatch.services.website_service.build_semester_page",
         side_effect=lambda *args, course_state, **kwargs: (
             f'data-preview-state-url="/data/previews/course/{course_state["hash"]}.json"'
         ),

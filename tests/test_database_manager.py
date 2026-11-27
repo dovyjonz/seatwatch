@@ -8,8 +8,8 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 
 @pytest.fixture
@@ -142,10 +142,10 @@ class TestStoreEnrollmentSnapshot:
 
         db_manager.store_enrollment_snapshot(snapshot1)
         with patch(
-            "registrarmonitor.website.checksums.DatabaseManager",
+            "seatwatch.website.checksums.DatabaseManager",
             return_value=db_manager,
         ):
-            from registrarmonitor.website.checksums import compute_semester_hash
+            from seatwatch.website.checksums import compute_semester_hash
 
             checksum_before = compute_semester_hash("Spring 2024")
 
@@ -164,7 +164,7 @@ class TestStoreEnrollmentSnapshot:
             assert row["last_seen_at"] == "2024-01-15 10:15:00"
 
         with patch(
-            "registrarmonitor.website.checksums.DatabaseManager",
+            "seatwatch.website.checksums.DatabaseManager",
             return_value=db_manager,
         ):
             assert compute_semester_hash("Spring 2024") == checksum_before

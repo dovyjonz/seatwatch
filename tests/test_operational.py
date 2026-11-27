@@ -11,9 +11,9 @@ from unittest.mock import patch
 
 import pytest
 
-from registrarmonitor.data.checkpointed_state import CHECKPOINTED_SCHEMA_VERSION
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.operational import (
+from seatwatch.data.checkpointed_state import CHECKPOINTED_SCHEMA_VERSION
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.operational import (
     _ca_bundle_checks,
     _database_checks,
     build_doctor_report,
@@ -89,7 +89,7 @@ def test_database_diagnostics_recognize_expected_schema(
 def test_doctor_report_summarizes_failures(tmp_path: Path):
     _write_required_inputs(tmp_path)
     with patch(
-        "registrarmonitor.operational._tool_checks",
+        "seatwatch.operational._tool_checks",
         return_value=[{"name": "tool:test", "status": "fail", "message": "missing"}],
     ):
         report = build_doctor_report(tmp_path)

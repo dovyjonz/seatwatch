@@ -6,8 +6,8 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from registrarmonitor.core.exceptions import FileProcessingError
-from registrarmonitor.validation import (
+from seatwatch.core.exceptions import FileProcessingError
+from seatwatch.validation import (
     validate_excel_file,
 )
 

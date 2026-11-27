@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from registrarmonitor.data.checkpointed_state import CheckpointedStateStore
-from registrarmonitor.data.database_manager import DatabaseManager
-from registrarmonitor.models import Course, EnrollmentSnapshot, Section
+from seatwatch.data.checkpointed_state import CheckpointedStateStore
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 
 def _changed_snapshot(*, capacity: int = 20) -> EnrollmentSnapshot:
@@ -235,7 +235,7 @@ def test_v2_ignores_presentation_only_instructor_change_with_other_changes(
 
 
 def test_older_changed_file_is_refused_without_writing(tmp_path: Path) -> None:
-    from registrarmonitor.data.checkpointed_state import OutOfOrderSnapshotError
+    from seatwatch.data.checkpointed_state import OutOfOrderSnapshotError
 
     database = tmp_path / "order.db"
     manager = DatabaseManager(db_path=str(database), semester="Summer 2025")

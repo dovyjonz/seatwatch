@@ -5,7 +5,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-from registrarmonitor.data.instructor_normalization import (
+from seatwatch.data.instructor_normalization import (
     aggregate_instructors_by_section,
     instructor_identity,
     normalize_instructors,

@@ -63,7 +63,7 @@ class DatabaseManager:
         """Open the v2 store.
 
         Storage for a semester in the configured data directory is created only
-        by ``monitor db initialize``; opening it never creates files. An explicit
+        by ``seatwatch db initialize``; opening it never creates files. An explicit
         database path may be created by the caller that chose it.
         """
         if self._uses_configured_path and self._stored_version() == 0:
@@ -94,7 +94,7 @@ class DatabaseManager:
     def _uninitialized_error(self) -> sqlite3.DatabaseError:
         return sqlite3.DatabaseError(
             f"checkpointed storage for {self.semester!r} is not initialized; "
-            f'run `monitor db initialize --semester "{self.semester}"` first'
+            f'run `seatwatch db initialize --semester "{self.semester}"` first'
         )
 
     def _schema_version(self) -> int:

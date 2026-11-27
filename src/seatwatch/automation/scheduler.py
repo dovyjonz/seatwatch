@@ -100,7 +100,7 @@ def _prefer_oom_kill() -> None:
 DEPLOY_COMMAND = [
     sys.executable,
     "-m",
-    "registrarmonitor.main",
+    "seatwatch.main",
     "deploy",
     "--upload-only",
 ]
@@ -408,7 +408,7 @@ class TwoPhaseScheduler:
                 return
             generation = subprocess.run(
                 isolated_command(
-                    [sys.executable, "-m", "registrarmonitor.main", "deploy"],
+                    [sys.executable, "-m", "seatwatch.main", "deploy"],
                     memory_max,
                 ),
                 cwd=root,
@@ -447,8 +447,8 @@ class TwoPhaseScheduler:
             from ..cli.utils import detect_active_semester
             from ..data.snapshot_comparator import SnapshotComparator
         except ImportError:
-            from registrarmonitor.cli.utils import detect_active_semester
-            from registrarmonitor.data.snapshot_comparator import SnapshotComparator
+            from seatwatch.cli.utils import detect_active_semester
+            from seatwatch.data.snapshot_comparator import SnapshotComparator
 
         try:
             self._deferred = False
@@ -556,7 +556,7 @@ class TwoPhaseScheduler:
         try:
             from ..cli.commands import PollCommand
         except ImportError:
-            from registrarmonitor.cli.commands import PollCommand
+            from seatwatch.cli.commands import PollCommand
 
         result = await PollCommand(debug=False).run_with_result(
             file_path=file_path,
@@ -630,7 +630,7 @@ class TwoPhaseScheduler:
             try:
                 from ..cli.utils import detect_active_semester
             except ImportError:
-                from registrarmonitor.cli.utils import detect_active_semester
+                from seatwatch.cli.utils import detect_active_semester
 
             semester = self._semester or await detect_active_semester()
             self.reporting_service = self._reporting_service_class(semester=semester)

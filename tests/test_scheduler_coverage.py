@@ -15,9 +15,9 @@ def _use_mock_decision_logger(mock_decision_logger):
     """Pull in mock_decision_logger from conftest for this module."""
 
 
-from registrarmonitor.automation.scheduler import TwoPhaseScheduler
+from seatwatch.automation.scheduler import TwoPhaseScheduler
 
-HEARTBEAT = "registrarmonitor.automation.scheduler.send_heartbeat"
+HEARTBEAT = "seatwatch.automation.scheduler.send_heartbeat"
 
 
 class TestGetNextReportTime:
@@ -44,7 +44,7 @@ class TestGetNextReportTime:
     )
     def test_returns_next_twice_hourly_deadline(self, now, expected):
         with patch(
-            "registrarmonitor.automation.scheduler._registrar_now",
+            "seatwatch.automation.scheduler._registrar_now",
             return_value=now,
         ):
             scheduler = TwoPhaseScheduler(no_telegram=True)
@@ -61,9 +61,9 @@ class TestGetNextReportTime:
             tzinfo=dt.UTC,
         )
         with (
-            patch("registrarmonitor.automation.scheduler.dt.datetime") as mock_datetime,
+            patch("seatwatch.automation.scheduler.dt.datetime") as mock_datetime,
             patch(
-                "registrarmonitor.automation.scheduler.get_settings",
+                "seatwatch.automation.scheduler.get_settings",
                 return_value=make_settings(timezone="Asia/Almaty"),
             ),
         ):
@@ -85,11 +85,11 @@ class TestScheduledReportLoop:
 
         with (
             patch(
-                "registrarmonitor.automation.scheduler._registrar_now",
+                "seatwatch.automation.scheduler._registrar_now",
                 return_value=dt.datetime(2024, 1, 15, 10, 10),
             ),
             patch(
-                "registrarmonitor.automation.scheduler.asyncio.sleep",
+                "seatwatch.automation.scheduler.asyncio.sleep",
                 AsyncMock(side_effect=[None, asyncio.CancelledError]),
             ) as sleep,
             patch.object(
@@ -113,11 +113,11 @@ class TestScheduledReportLoop:
 
         with (
             patch(
-                "registrarmonitor.automation.scheduler._registrar_now",
+                "seatwatch.automation.scheduler._registrar_now",
                 return_value=dt.datetime(2024, 1, 15, 10, 10),
             ),
             patch(
-                "registrarmonitor.automation.scheduler.asyncio.sleep",
+                "seatwatch.automation.scheduler.asyncio.sleep",
                 AsyncMock(side_effect=[None, None, asyncio.CancelledError]),
             ),
             patch.object(
@@ -172,9 +172,7 @@ class TestReportCycleMessage:
             run_stateful_report_cycle=AsyncMock(return_value=True)
         )
 
-        with caplog.at_level(
-            logging.INFO, logger="registrarmonitor.automation.scheduler"
-        ):
+        with caplog.at_level(logging.INFO, logger="seatwatch.automation.scheduler"):
             await scheduler._run_report_cycle(force_poll=False)
 
         assert expected in caplog.text
@@ -189,7 +187,7 @@ class TestSinglePollAndProcess:
         change_score: float = 0.0,
         rows_digest: str | None = None,
     ):
-        from registrarmonitor.cli.commands import PollResult
+        from seatwatch.cli.commands import PollResult
 
         return PollResult(
             success=success,
@@ -212,7 +210,7 @@ class TestSinglePollAndProcess:
                 "download",
                 AsyncMock(return_value="/tmp/data.xls"),
             ) as download,
-            patch("registrarmonitor.cli.commands.PollCommand") as poll_command,
+            patch("seatwatch.cli.commands.PollCommand") as poll_command,
             patch(HEARTBEAT, new_callable=AsyncMock) as heartbeat,
         ):
             run = poll_command.return_value.run_with_result = AsyncMock(
@@ -245,7 +243,7 @@ class TestSinglePollAndProcess:
                 "download",
                 AsyncMock(return_value="/tmp/data.xls"),
             ),
-            patch("registrarmonitor.cli.commands.PollCommand") as poll_command,
+            patch("seatwatch.cli.commands.PollCommand") as poll_command,
             patch(HEARTBEAT, new_callable=AsyncMock) as heartbeat,
         ):
             poll_command.return_value.run_with_result = AsyncMock(return_value=failed)
@@ -262,7 +260,7 @@ class TestSinglePollAndProcess:
                 "download",
                 AsyncMock(return_value="/tmp/data.xls"),
             ),
-            patch("registrarmonitor.cli.commands.PollCommand") as mock_cls,
+            patch("seatwatch.cli.commands.PollCommand") as mock_cls,
             patch(HEARTBEAT, new_callable=AsyncMock) as heartbeat,
         ):
             mock_cls.return_value.run_with_result = AsyncMock(
@@ -276,7 +274,7 @@ class TestSinglePollAndProcess:
 class TestCheckAndTriggerUpdates:
     @pytest.mark.asyncio
     async def test_first_run_sets_baseline(self):
-        import registrarmonitor.cli.utils as cli_utils
+        import seatwatch.cli.utils as cli_utils
 
         scheduler = TwoPhaseScheduler(no_telegram=True)
         with (
@@ -286,7 +284,7 @@ class TestCheckAndTriggerUpdates:
                 new_callable=AsyncMock,
                 return_value="Spring 2024",
             ),
-            patch("registrarmonitor.automation.scheduler.DatabaseManager") as db_cls,
+            patch("seatwatch.automation.scheduler.DatabaseManager") as db_cls,
         ):
             db_cls.return_value.get_latest_snapshot_id.return_value = 1
             db_cls.return_value.get_last_reported_snapshot_id.return_value = None
@@ -300,7 +298,7 @@ class TestCheckAndTriggerUpdates:
     async def test_first_run_triggers_report_for_retained_history(
         self, current_snapshot, previous_snapshot
     ):
-        import registrarmonitor.cli.utils as cli_utils
+        import seatwatch.cli.utils as cli_utils
 
         scheduler = TwoPhaseScheduler(no_telegram=False)
         with (
@@ -310,7 +308,7 @@ class TestCheckAndTriggerUpdates:
                 new_callable=AsyncMock,
                 return_value="Spring 2024",
             ),
-            patch("registrarmonitor.automation.scheduler.DatabaseManager") as db_cls,
+            patch("seatwatch.automation.scheduler.DatabaseManager") as db_cls,
             patch.object(
                 scheduler, "_run_report_cycle", new_callable=AsyncMock
             ) as run_report,
@@ -336,7 +334,7 @@ class TestPollHandoff:
     async def test_update_check_reuses_the_polls_manager_and_snapshots(
         self, current_snapshot, previous_snapshot
     ):
-        import registrarmonitor.cli.utils as cli_utils
+        import seatwatch.cli.utils as cli_utils
 
         scheduler = TwoPhaseScheduler(no_telegram=True)
         db = MagicMock()
@@ -353,7 +351,7 @@ class TestPollHandoff:
             patch.object(
                 cli_utils, "detect_active_semester", new_callable=AsyncMock
             ) as detect,
-            patch("registrarmonitor.automation.scheduler.DatabaseManager") as db_cls,
+            patch("seatwatch.automation.scheduler.DatabaseManager") as db_cls,
         ):
             await scheduler._check_and_trigger_updates()
 
@@ -364,7 +362,7 @@ class TestPollHandoff:
 
     @pytest.mark.asyncio
     async def test_report_cycle_uses_the_known_semester(self):
-        import registrarmonitor.cli.utils as cli_utils
+        import seatwatch.cli.utils as cli_utils
 
         scheduler = TwoPhaseScheduler(no_telegram=True)
         scheduler._semester = "Spring 2024"
@@ -405,7 +403,7 @@ class TestStartInitialization:
                 scheduler, "get_next_poll_interval", return_value=(60, MagicMock())
             ),
             patch(
-                "registrarmonitor.automation.scheduler.asyncio.sleep",
+                "seatwatch.automation.scheduler.asyncio.sleep",
                 side_effect=KeyboardInterrupt,
             ),
         ):
