@@ -5,7 +5,7 @@
 # the standard user-local locations used by uv and Jujutsu before inheriting
 # the caller's PATH.
 NODE_VERSION := $(shell tr -d '[:space:]' < .node-version)
-RUNTIME_PATHS := $(HOME)/.local/share/registrar-monitor/node-v$(NODE_VERSION)/bin:$(HOME)/.nvm/versions/node/v$(NODE_VERSION)/bin:$(HOME)/.local/bin:$(HOME)/.cargo/bin:/opt/homebrew/opt/node@24/bin:/usr/local/opt/node@24/bin:/opt/homebrew/bin:/usr/local/bin
+RUNTIME_PATHS := $(HOME)/.local/share/seatwatch/node-v$(NODE_VERSION)/bin:$(HOME)/.nvm/versions/node/v$(NODE_VERSION)/bin:$(HOME)/.local/bin:$(HOME)/.cargo/bin:/opt/homebrew/opt/node@24/bin:/usr/local/opt/node@24/bin:/opt/homebrew/bin:/usr/local/bin
 INHERITED_PATH := $(or $(PATH),/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin)
 PATH := $(RUNTIME_PATHS):$(INHERITED_PATH)
 export PATH
@@ -46,7 +46,7 @@ check: check-fast
 
 site-generate:
 	$(NPM) --prefix frontend run build
-	$(UV) run monitor deploy --force
+	$(UV) run seatwatch deploy --force
 
 test-browser:
 	$(NPM) --prefix frontend run build

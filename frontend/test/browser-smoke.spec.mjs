@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const siteDirectory = process.env.REGISTRAR_SITE_DIR || 'public';
+const siteDirectory = process.env.SEATWATCH_SITE_DIR || 'public';
 
 function readSiteJson(relativePath) {
     return JSON.parse(readFileSync(resolve(siteDirectory, relativePath), 'utf8'));

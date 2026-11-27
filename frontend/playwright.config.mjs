@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const siteDirectory = process.env.REGISTRAR_SITE_DIR || 'public';
+const siteDirectory = process.env.SEATWATCH_SITE_DIR || 'public';
 
 export default defineConfig({
     testDir: './test',

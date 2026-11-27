@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pause the Healthchecks.io heartbeat check while the scheduler is deliberately
 # stopped (end of a registration period). The next successful ping from
-# `monitor schedule` resumes the check automatically, so there is no resume step.
+# `seatwatch schedule` resumes the check automatically, so there is no resume step.
 #
 # Usage: scripts/healthcheck_pause.sh
 # Reads HEALTHCHECKS_API_KEY (a management API key, not the ping URL) and

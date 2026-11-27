@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tune the production VM's operating system for the Registrar Monitor workload
+# Tune the production VM's operating system for the SeatWatch workload
 # (1 GB RAM, small slow disk, shared-core CPU): compressed swap, writeback and
 # cache sysctls, bounded journald, off-peak apt maintenance, and cgroup
 # controller delegation for the website build scope.
@@ -8,7 +8,7 @@
 #   scripts/tune_vm.sh --status         read-only state report, no sudo
 #   scripts/tune_vm.sh --apply          make the changes (needs sudo)
 #
-# It never restarts, stops, or reconfigures a Registrar Monitor unit, never edits
+# It never restarts, stops, or reconfigures a SeatWatch unit, never edits
 # /etc/fstab or mount options, never touches networking or google-guest-agent,
 # and never reads .env or prints environment values. Re-running is safe: files
 # whose content already matches are left alone. Revert list: docs/operations.md,
@@ -34,14 +34,14 @@ JOURNAL_MAX_USE=200M
 JOURNAL_RETENTION=14day
 TZ_NAME=Asia/Almaty
 DELEGATE_CONTROLLERS="memory pids cpu io"
-PROJECT_UNITS=(registrarmonitor registrarmonitor-bot registrarmonitor-tunnel registrarmonitor-litestream)
+PROJECT_UNITS=(seatwatch seatwatch-bot seatwatch-tunnel seatwatch-litestream)
 
 # Operator login shells often lack the sbin directories (sysctl, swapon, modinfo).
 PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 
 # Default to the account the installed scheduler unit runs as, not the caller.
 unit_user() {
-    { sed -n 's/^User=//p' /etc/systemd/system/registrarmonitor.service 2>/dev/null || true; } | head -n 1
+    { sed -n 's/^User=//p' /etc/systemd/system/seatwatch.service 2>/dev/null || true; } | head -n 1
 }
 RUNTIME_USER="${RUNTIME_USER:-$(unit_user)}"
 RUNTIME_USER="${RUNTIME_USER:-$(id -un)}"
@@ -243,7 +243,7 @@ status_report() {
 
     say "== journald =="
     say "  $(journalctl --disk-usage 2>/dev/null || echo 'disk usage unavailable (needs systemd-journal group)')"
-    if [[ -e /etc/systemd/journald.conf.d/90-registrarmonitor.conf ]]; then
+    if [[ -e /etc/systemd/journald.conf.d/90-seatwatch.conf ]]; then
         flag ok "journald drop-in installed"
     else
         flag info "journald drop-in not installed"
@@ -311,11 +311,11 @@ step_zram() {
     fi
     ZRAM_OK=1
 
-    if [[ -e $cfg && ! -e $cfg.registrarmonitor.bak ]]; then
-        act "back up $cfg to $cfg.registrarmonitor.bak" cp -p "$cfg" "$cfg.registrarmonitor.bak"
+    if [[ -e $cfg && ! -e $cfg.seatwatch.bak ]]; then
+        act "back up $cfg to $cfg.seatwatch.bak" cp -p "$cfg" "$cfg.seatwatch.bak"
     fi
-    write_file "$cfg" 0644 "# Managed by scripts/tune_vm.sh (registrar_monitor).
-# The package default is saved as ${cfg}.registrarmonitor.bak.
+    write_file "$cfg" 0644 "# Managed by scripts/tune_vm.sh (seatwatch).
+# The package default is saved as ${cfg}.seatwatch.bak.
 ALGO=${ZRAM_ALGO}
 PERCENT=${ZRAM_PERCENT}
 PRIORITY=${ZRAM_PRIORITY}"
@@ -338,8 +338,8 @@ PRIORITY=${ZRAM_PRIORITY}"
 
 step_sysctl() {
     say "[sysctl] writeback, cache pressure, and (with zram) swap behaviour"
-    local conf=/etc/sysctl.d/90-registrarmonitor.conf body
-    body="# Managed by scripts/tune_vm.sh (registrar_monitor).
+    local conf=/etc/sysctl.d/90-seatwatch.conf body
+    body="# Managed by scripts/tune_vm.sh (seatwatch).
 # Slow persistent disk: start writeback early and bound the stall size.
 vm.dirty_background_bytes = ${DIRTY_BACKGROUND_BYTES}
 vm.dirty_bytes = ${DIRTY_BYTES}
@@ -369,7 +369,7 @@ step_thp() {
         say "  skip:  kernel exposes no transparent hugepage control"
         return 0
     fi
-    write_file /etc/tmpfiles.d/90-registrarmonitor-thp.conf 0644 "# Managed by scripts/tune_vm.sh (registrar_monitor).
+    write_file /etc/tmpfiles.d/90-seatwatch-thp.conf 0644 "# Managed by scripts/tune_vm.sh (seatwatch).
 w $knob - - - - madvise"
     if [[ "$(cat "$knob")" != *"[madvise]"* ]]; then
         act_sh "echo madvise > $knob" "echo madvise > $knob"
@@ -380,7 +380,7 @@ w $knob - - - - madvise"
 
 step_journald() {
     say "[journald] persistent, compressed, capped at ${JOURNAL_MAX_USE}, ${JOURNAL_RETENTION} retention"
-    write_file /etc/systemd/journald.conf.d/90-registrarmonitor.conf 0644 "# Managed by scripts/tune_vm.sh (registrar_monitor).
+    write_file /etc/systemd/journald.conf.d/90-seatwatch.conf 0644 "# Managed by scripts/tune_vm.sh (seatwatch).
 [Journal]
 Storage=persistent
 Compress=yes
@@ -411,7 +411,7 @@ step_timers() {
             say "  skip:  $unit is not installed"
             return 0
         fi
-        write_file "/etc/systemd/system/${unit}.d/90-registrarmonitor.conf" 0644 "# Managed by scripts/tune_vm.sh (registrar_monitor).
+        write_file "/etc/systemd/system/${unit}.d/90-seatwatch.conf" 0644 "# Managed by scripts/tune_vm.sh (seatwatch).
 # Persistent=false: restarting the timer or booting never triggers an immediate catch-up run.
 [Timer]
 OnCalendar=
@@ -451,7 +451,7 @@ step_delegation() {
     else
         say "  now:   user manager for $RUNTIME_USER is not running (cannot read delegation)"
     fi
-    write_file /etc/systemd/system/user@.service.d/90-registrarmonitor-delegate.conf 0644 "# Managed by scripts/tune_vm.sh (registrar_monitor).
+    write_file /etc/systemd/system/user@.service.d/90-seatwatch-delegate.conf 0644 "# Managed by scripts/tune_vm.sh (seatwatch).
 [Service]
 Delegate=${DELEGATE_CONTROLLERS}"
     if ((FILE_CHANGED)); then
@@ -495,7 +495,7 @@ step_bfq() {
         say "  skip:  no sd/vd/nvme disk found"
         return 0
     fi
-    write_file /etc/udev/rules.d/60-registrarmonitor-io-scheduler.rules 0644 '# Managed by scripts/tune_vm.sh (registrar_monitor).
+    write_file /etc/udev/rules.d/60-seatwatch-io-scheduler.rules 0644 '# Managed by scripts/tune_vm.sh (seatwatch).
 ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]|vd[a-z]|nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="bfq"'
     if ((FILE_CHANGED)); then
         act "udevadm control --reload" udevadm control --reload

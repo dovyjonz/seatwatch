@@ -11,13 +11,13 @@ if [[ "${1:-}" == "--vm" ]]; then
 fi
 
 # Same binary the systemd units run.
-MONITOR="$PROJECT_ROOT/.venv/bin/monitor"
-if [[ ! -x "$MONITOR" ]]; then
+SEATWATCH="$PROJECT_ROOT/.venv/bin/seatwatch"
+if [[ ! -x "$SEATWATCH" ]]; then
     printf '%s\n' \
-        "$MONITOR was not found; run scripts/setup_vps.sh or deploy first (uv sync --locked)." \
+        "$SEATWATCH was not found; run scripts/setup_vps.sh or deploy first (uv sync --locked)." \
         >&2
     exit 127
 fi
 
 cd "$PROJECT_ROOT"
-exec "$MONITOR" doctor "$@"
+exec "$SEATWATCH" doctor "$@"

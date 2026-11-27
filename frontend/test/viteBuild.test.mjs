@@ -10,7 +10,7 @@ import { build } from 'vite';
 const websiteRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 test('standalone build preserves bundles referenced by generated HTML', async t => {
-    const temporaryRoot = await mkdtemp(join(tmpdir(), 'registrar-monitor-vite-'));
+    const temporaryRoot = await mkdtemp(join(tmpdir(), 'seatwatch-vite-'));
     t.after(() => rm(temporaryRoot, { recursive: true, force: true }));
 
     const outputDir = join(temporaryRoot, 'public');
@@ -25,6 +25,7 @@ test('standalone build preserves bundles referenced by generated HTML', async t 
     await writeFile(join(outputDir, oldAssetReference), 'const previous = true;\n', 'utf8');
 
     await build({
+        root: websiteRoot,
         configFile: join(websiteRoot, 'vite.config.mjs'),
         build: { outDir: assetsDir },
     });

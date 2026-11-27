@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 
-const outputDir = process.env.REGISTRAR_VITE_OUTPUT_DIR
-  ? resolve(process.env.REGISTRAR_VITE_OUTPUT_DIR)
+const outputDir = process.env.SEATWATCH_VITE_OUTPUT_DIR
+  ? resolve(process.env.SEATWATCH_VITE_OUTPUT_DIR)
   : resolve(import.meta.dirname, 'public/assets');
 
 export default defineConfig({

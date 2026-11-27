@@ -331,7 +331,7 @@ export function renderCard(state: PreviewState): string {
     ? status === 'removed'
       ? state.semester
       : `${state.semester}: REGISTRATION ${status === 'archived' ? 'CLOSED' : 'OPEN'}`
-    : 'Enrollment Monitor';
+    : 'SeatWatch';
   const title = course ? state.code : state.semester;
   const subtitle = course ? state.title : `${state.courseCount} courses, ${state.sectionCount} sections`;
   const currentMilestone = formatCurrentMilestone(state.priority?.current);

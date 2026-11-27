@@ -35,7 +35,7 @@ telegramBookmarkImport?.addEventListener('click', async () => {
             currentSemesterBookmarks(),
         );
         await navigator.clipboard.writeText(text);
-        showToast('Copied. Paste this into Registrar Monitor on Telegram.');
+        showToast('Copied. Paste this into SeatWatch on Telegram.');
     } catch {
         showToast('Could not copy. Select the text and copy it manually.');
     }

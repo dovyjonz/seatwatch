@@ -19,7 +19,7 @@ test('standalone builds preserve bundles referenced by generated HTML', async ()
     const configSource = await readFile(new URL('../vite.config.mjs', import.meta.url), 'utf8');
     assert.match(configSource, /emptyOutDir:\s*false/);
 
-    const root = await mkdtemp(join(tmpdir(), 'registrar-monitor-vite-'));
+    const root = await mkdtemp(join(tmpdir(), 'seatwatch-vite-'));
     const output = join(root, 'public', 'assets');
     const entry = join(root, 'main.js');
     const oldBundle = join(output, 'main-old.js');
