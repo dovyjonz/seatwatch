@@ -16,9 +16,9 @@
         "build": "vite build"
     },
     "dependencies": {
-        "chart.js": "^4.6.1",
+        "chart.js": "^4.6.2",
         "chartjs-plugin-annotation": "^3.0.1",
-        "chartjs-plugin-zoom": "^2.2.0"
+        "chartjs-plugin-zoom": "^3.0.2"
     },
     "overrides": {
         "sharp": "0.35.5",
