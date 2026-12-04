@@ -1,0 +1,37 @@
+# 07: Final forecast and production
+
+Status: ready-for-human
+Blocked by: 04, 05, 06; redesign ticket 13; the owner's explicit authorization for each step
+Size: subtle
+Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
+Milestone: Cutover
+
+## Work
+
+Not for agents to run alone (AGENTS.md: each production mutation needs explicit
+authorization). Done inside the redesign's cutover window, Thu 17 Dec (fallback Fri 18
+Dec 12:00). Never during the freeze (19 Dec – 23 Jan).
+
+1. Wed 16 Dec evening, laptop: sync the DBs from the VM (owner-approved, as on
+   2026-12-05), then `seatwatch forecast build --semester "Spring 2027"`. Record the
+   sha256 and build time in `evidence/frozen.md`.
+2. Code goes out with the redesign's cutover steps 1–2 (share, VM sync). That
+   deploys the bot code with the `bot_profile` table, created when the bot restarts
+   (a database change: ask).
+3. Copy the forecast JSON to the VM's `data/forecasts/` (a VM sync: ask). Check the
+   sha256 on the VM.
+4. The redesign's step 3 (`seatwatch deploy --force`) publishes the blob. Check
+   that the Spring 2027 manifest references it, or that Fall 2026 is the latest
+   published term and Spring 2027 has no site yet (then the blob appears when Spring
+   2027 publishes).
+5. Restart the bot (service state: ask). In Telegram, `/profile` then `/watches` on the
+   owner's account.
+
+If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest.
+
+## Done when
+
+- Live site course page shows `At your slot` for a Spring 2027 course with a program
+  set; the bot shows a verdict line; `evidence/frozen.md` has the hash.
+
+## Comments

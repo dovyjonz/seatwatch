@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SeatWatch phone: overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=EB+Garamond:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+.sw{font-family:'IBM Plex Sans',Arial,sans-serif;color:#151515;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.sw *{box-sizing:border-box}
+.sw a{color:inherit;text-decoration:none}
+.sw a:hover{text-decoration:underline;text-underline-offset:3px}
+.sw :focus-visible{outline:2px solid #1f5c99;outline-offset:2px}
+.cn{font-family:'IBM Plex Sans Condensed','IBM Plex Sans',Arial,sans-serif}
+.lab{font-family:'IBM Plex Sans Condensed',Arial,sans-serif;font-weight:600;font-size:12px;line-height:1.2;letter-spacing:.07em;text-transform:uppercase;color:#6e6e6e}
+.h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1.5px solid #151515;padding-bottom:4px;margin:0 0 2px}
+.h2 h2{margin:0;font:500 23px/1.15 'EB Garamond',Georgia,serif;color:#151515}
+.serif{font-family:'EB Garamond',Georgia,serif}
+.side .strip{max-width:104px;flex-wrap:wrap;height:auto;row-gap:2px}
+.side .strip i{height:12px}
+.side .grps{flex-direction:column;align-items:flex-start;gap:3px}
+.mute{color:#6e6e6e}.up{color:#1f5c99}.fl{color:#b43c1a}
+.t{width:100%;border-collapse:collapse}
+.t th{font:600 12px/1.2 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#6e6e6e;text-align:left;padding:6px 10px 4px 0;border-bottom:1px solid #151515;white-space:nowrap}
+.t td{padding:6px 10px 6px 0;border-bottom:1px solid #e6e6e3;vertical-align:middle}
+.t .r{text-align:right}.t th:last-child,.t td:last-child{padding-right:0}
+.code{font-family:'IBM Plex Sans Condensed',Arial,sans-serif;font-weight:600;white-space:nowrap}
+.ttl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#6e6e6e;font-size:13px}
+.big{font-weight:500;font-size:20px}
+.tag{display:inline-block;font:600 11px/1 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:3px 5px 2px;border:1.5px solid #151515;white-space:nowrap}
+.tag.full{background:#b43c1a;border-color:#b43c1a;color:#ffffff}
+.tag.fast{background:#ffd60a;border-color:#ffd60a}
+.strip{display:inline-flex;gap:2px;align-items:stretch;height:18px;vertical-align:middle}
+.strip i{display:block;width:7px}
+.btn{font:600 12px/1 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;border:1.5px solid #151515;background:#ffffff;color:#151515;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap}
+.btn[aria-pressed="true"]{background:#151515;color:#ffffff}
+.kfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:2px solid #151515}
+.kf{display:flex;flex-direction:column;gap:3px;padding:10px 14px 12px 0;border-right:1px solid #e6e6e3;margin-right:14px}
+.kf:last-child{border-right:0;margin-right:0}
+.kf b{font-weight:500;font-size:34px;line-height:1;letter-spacing:-.01em}
+.kf small{font-size:13px}
+.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-bottom:1px solid #151515}
+.slot{display:flex;flex-direction:column;padding:5px 8px 6px;border-left:1px solid #e6e6e3;font-size:13px;line-height:1.25}
+.slot b{font-weight:600;font-size:15px}
+.slot.done{color:#9a9a96}.slot.now{background:#ffd60a;border-left-color:#ffd60a}
+.slot.r2{border-left:1px solid #151515}
+.grps{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;vertical-align:middle}
+.grp{display:inline-flex;align-items:center;gap:4px}
+.tl{font:600 10px/1 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6e6e6e}
+.lim{display:block;font:600 10px/1.2 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6e6e6e}
+.chg{display:inline-block;font:600 11px/1.2 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.04em;background:#ffd60a;padding:1px 4px;white-space:nowrap}
+.chg.dn{background:#f6e0d9;color:#b43c1a}.chg.mu{background:#ececea;color:#555555}
+.was{color:#6e6e6e;font-size:12px;white-space:nowrap}.was s{text-decoration-thickness:1px}
+.chg.up{background:#dbe7f3;color:#1f5c99}
+.t .strip{flex-wrap:wrap;max-width:156px;height:auto;row-gap:2px}.t .strip i{height:16px}
+.seg{display:inline-flex}.seg .btn+.btn{margin-left:-1.5px}
+.thb{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.thb:hover{color:#151515}
+</style>
+
+</helmet>
+<div class="sw" style="width: 390px; padding: 0 14px 40px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0 8px">
+<span class="cn" style="font-weight: 600; font-size: 15px; letter-spacing: .12em; text-transform: uppercase">SeatWatch</span>
+<span class="lab">Spring 2026, Wed 17 Dec</span>
+</div>
+<div style="display: flex; align-items: stretch; border-top: 2px solid #151515; border-bottom: 1px solid #151515">
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 10px 6px 0"><span style="font-weight: 500; font-size: 26px; line-height: 1">13:30</span></div>
+<div class="slots" style="flex: 1 1 auto; min-width: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 0">
+<div class="slot done"><b>11:00</b><span>Y3 <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">60 full</span></div>
+<div class="slot now"><b>13:00</b><span>Y2 <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">open, 146 full</span></div>
+<div class="slot next"><b>15:00</b><span>Y1 <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">in 1 h 30</span></div>
+<div class="slot later r2"><b>Thu 09:00</b><span>Y4+ <span style="opacity: .6">P2</span></span><span class="cn" style="font-size: 12px">&nbsp;</span></div>
+</div>
+</div>
+</header>
+
+<input type="search" placeholder="Course, title or professor" aria-label="Search" style="font: inherit; font-size: 15px; width: 100%; padding: 8px 10px; border: 1.5px solid #151515; min-height: 44px">
+
+<div class="kfs" style="grid-template-columns: 1fr 1fr">
+<sc-for list="{{ kfs }}" as="k" hint-placeholder-count="2">
+<div class="kf" style="margin-right: 0; padding-left: 0; border-right: 0"><span class="lab">{{ k.l }}</span><b style="font-size: 28px">{{ k.v }}</b><small class="{{ k.dcls }}">{{ k.d }}</small></div>
+</sc-for>
+</div>
+
+<section aria-labelledby="pw-h">
+<div class="h2"><h2 id="pw-h">Watching</h2><span class="lab">Seats left</span></div>
+<sc-for list="{{ watch }}" as="r" hint-placeholder-count="6">
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; column-gap: 12px; align-items: start; padding: 10px 0 11px; border-bottom: 1px solid #e6e6e3; text-decoration: none">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="display: flex; flex-direction: column; gap: 1px"><span class="code" style="font-size: 17px; line-height: 1.1">{{ r.c }}</span><span class="ttl" style="line-height: 1.2">{{ r.t }}</span></span>
+<span class="grps" style="gap: 4px 14px"><sc-for list="{{ r.groups }}" as="g" hint-placeholder-count="2"><span class="grp" style="gap: 5px"><span class="tl" style="width: 24px">{{ g.t }}</span><span class="strip" style="height: 12px"><sc-for list="{{ g.cells }}" as="x" hint-placeholder-count="4"><i style="background: {{ x.bg }}; width: 6px"></i></sc-for></span></span></sc-for></span>
+<span style="display: {{ r.noteD }}"><span class="{{ r.noteCls }}">{{ r.note }}</span></span>
+</span>
+<span style="text-align: right; display: flex; flex-direction: column; gap: 1px"><span class="big" style="line-height: 1.1">{{ r.left }}</span><span class="lim">{{ r.lim }}</span><span class="up" style="font-size: 12px">{{ r.gain }}</span></span>
+<span style="justify-self: end; padding-top: 3px"><span class="{{ r.st.cls }}">{{ r.st.s }}</span></span>
+</a>
+</sc-for>
+</section>
+
+
+
+<section aria-labelledby="pd-h">
+<div class="h2"><h2 id="pd-h">Departments, % taken</h2></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px">
+<sc-for list="{{ depts }}" as="d" hint-placeholder-count="30">
+<a href="#" style="display: flex; flex-direction: column; gap: 4px; padding: 7px 0 8px; border-bottom: 1px solid #e6e6e3; text-decoration: none">
+<span style="display: flex; justify-content: space-between; align-items: baseline"><span class="code">{{ d.d }}</span><span style="font-weight: 500">{{ d.pct }}</span></span>
+<span style="display: block; height: 5px; background: {{ d.bar }}"></span>
+<span class="{{ d.fcls }}" style="font-size: 11px">{{ d.full }}</span>
+</a>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1700}}'>
+var K={"enr":17206,"cap":37044,"full":223,"n":907,"enr13":10793,"full13":146};
+var WATCH=[{"c":"PHIL 210","t":"Ethics","s":[[33,50],[40,40],[40,40],[21,50],[50,50],[40,40],[25,50],[50,50],[1,50],[0,50],[1,50],[0,50]],"left":269,"g":[["S",[[33,50],[40,40],[40,40],[21,50],[50,50],[40,40],[25,50],[50,50],[1,50],[0,50],[1,50],[0,50]],269]],"lt":"","d":"PHIL","cap":570,"gain":1,"nf":0,"open":7,"p":["Siegfried Van Duffel","Donovan Cox","Chandler Hatch","Matthew Heeney","Mihnea Capraru","Ted Parent","James Hutchinson"],"cv":[0,0,0,0,0,0,4,4,5,5,5,5,5,5,5,44,51,52,52,52,52,53,53,53,53,53,53,53],"cat":"h","lv":200,"cd":[-50],"note":"15S: new professor 10:42"},{"c":"WCS 200","t":"Introduction to Public Speaking","s":[[24,24],[24,24],[24,24],[24,24],[24,24],[24,24],[24,24]],"left":0,"g":[["L",[[24,24],[24,24],[24,24],[24,24],[24,24],[24,24],[24,24]],0]],"lt":"","d":"WCS","cap":168,"gain":167,"nf":7,"open":0,"p":["Tiffany Moore","Samira Esat","Thomas Carl Hughes"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,100,100,100],"cat":"","lv":200,"cd":[-24,24],"note":"2L reopened 1 seat 13:27","noteKind":"up"},{"c":"BIOL 101","t":"Introductory Biology","s":[[36,90],[18,90],[46,90],[56,90]],"left":204,"g":[["L",[[36,90],[18,90],[46,90],[56,90]],204]],"lt":"","d":"BIOL","cap":360,"gain":139,"nf":0,"open":4,"p":["Zarina Sautbayeva","yingqiu Xie","Nurtilek Galimov","Aigerim Soltabayeva"],"cv":[0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,2,3,4,5,5,5,5,5,5,5,37,42,43],"cat":"n","lv":100},{"c":"ECON 101","t":"Introduction to Microeconomics","s":[[16,170]],"left":154,"g":[["L",[[16,170]],154],["T",[[9,65],[2,65],[5,65]],179]],"lt":"","d":"ECON","cap":170,"gain":16,"nf":0,"open":1,"p":["Alejandro Melo Ponce"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,9],"cat":"s","lv":100},{"c":"MATH 273","t":"Linear Algebra with Applications","s":[[11,90],[6,90]],"left":163,"g":[["L",[[11,90],[6,90]],163],["R",[[11,90],[6,90]],163]],"lt":"","d":"MATH","cap":180,"gain":17,"nf":0,"open":2,"p":["Viktor Ten"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,9],"cat":"","lv":200},{"c":"CSCI 152","t":"Performance and Data Structures","s":[[4,80],[1,140],[0,80]],"left":295,"g":[["L",[[4,80],[1,140],[0,80]],295],["B",[[1,75],[0,75],[3,75],[1,75]],295]],"lt":"","d":"CSCI","cap":300,"gain":4,"nf":0,"open":3,"p":["Jean Marie Guillaume Gerard de Nivelle","Ben Tyler","Yesdaulet Izenov"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2],"cat":"","lv":100}];
+var DEPTS=[{"d":"ACCT","e":0,"c":72,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"ANT","e":257,"c":687,"f":4,"n":20,"g":90,"sp":[0,0,0,0,0,3,4,6,6,6,6,6,6,24,24,24,24,24,24,24,24,24,37,37]},{"d":"BBA","e":15,"c":23,"f":0,"n":5,"g":12,"sp":[0,0,0,0,0,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,65,65]},{"d":"BIOL","e":606,"c":1655,"f":2,"n":42,"g":239,"sp":[0,0,0,0,0,9,9,9,10,10,10,10,10,21,22,22,22,22,22,22,22,22,36,37]},{"d":"BUS","e":927,"c":1199,"f":7,"n":14,"g":537,"sp":[0,0,0,0,0,4,5,5,5,5,5,5,5,30,32,32,32,32,32,32,33,33,75,77]},{"d":"CEE","e":1059,"c":1200,"f":11,"n":28,"g":311,"sp":[0,0,0,0,0,27,28,30,30,30,30,30,30,60,62,62,62,62,62,62,62,62,88,88]},{"d":"CHEM","e":492,"c":1358,"f":7,"n":46,"g":67,"sp":[0,0,0,0,0,13,14,14,15,15,15,15,15,30,31,31,31,31,31,31,31,31,36,36]},{"d":"CHME","e":555,"c":671,"f":4,"n":22,"g":118,"sp":[0,0,0,0,0,46,46,46,46,46,46,46,46,63,64,64,64,65,65,65,65,65,82,83]},{"d":"CHN","e":47,"c":72,"f":1,"n":3,"g":21,"sp":[0,0,0,0,0,1,1,1,1,1,1,1,1,32,35,36,36,36,36,36,36,36,65,65]},{"d":"CSCI","e":2504,"c":4369,"f":21,"n":58,"g":563,"sp":[0,0,0,0,0,18,19,19,19,19,19,19,19,44,44,44,44,44,44,44,44,44,57,57]},{"d":"DUT","e":57,"c":72,"f":2,"n":3,"g":1,"sp":[0,0,0,0,0,50,67,68,69,69,69,69,69,75,76,79,78,78,78,78,78,78,79,79]},{"d":"ECON","e":1123,"c":2260,"f":17,"n":43,"g":446,"sp":[0,0,0,0,0,9,9,9,9,9,9,9,9,28,29,29,30,30,30,30,30,30,49,50]},{"d":"ELCE","e":601,"c":1043,"f":8,"n":29,"g":279,"sp":[0,0,0,0,0,5,5,5,5,5,5,5,5,30,30,30,30,31,31,31,31,31,57,58]},{"d":"ENG","e":772,"c":1411,"f":2,"n":24,"g":572,"sp":[0,0,0,0,0,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,54,55]},{"d":"FIN","e":0,"c":72,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"GEOL","e":303,"c":465,"f":1,"n":12,"g":35,"sp":[0,0,0,0,0,24,27,28,28,28,28,28,28,57,57,57,57,57,58,58,58,58,65,65]},{"d":"GER","e":32,"c":48,"f":1,"n":2,"g":12,"sp":[0,0,0,0,0,4,4,4,4,4,4,4,4,33,40,40,42,42,44,42,42,42,67,67]},{"d":"HST","e":184,"c":1840,"f":5,"n":50,"g":5,"sp":[0,0,0,0,0,6,6,6,6,6,6,6,6,9,10,10,10,10,10,10,10,10,10,10]},{"d":"KAZ","e":816,"c":1472,"f":16,"n":54,"g":291,"sp":[0,0,0,0,0,29,30,30,30,30,30,30,30,34,35,35,35,35,35,36,36,36,55,55]},{"d":"KFL","e":0,"c":32,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"KOR","e":44,"c":72,"f":0,"n":3,"g":17,"sp":[0,0,0,0,0,6,6,6,6,6,6,6,6,36,36,38,36,38,38,38,38,38,61,61]},{"d":"LING","e":125,"c":329,"f":3,"n":11,"g":26,"sp":[0,0,0,0,0,16,16,15,16,16,16,16,16,29,30,30,30,30,30,30,30,30,38,38]},{"d":"MAE","e":1207,"c":1447,"f":10,"n":32,"g":280,"sp":[0,0,0,0,0,19,20,20,20,20,20,20,20,63,63,64,64,64,64,64,64,64,83,83]},{"d":"MATH","e":1566,"c":4868,"f":14,"n":71,"g":571,"sp":[0,0,0,0,0,9,9,9,9,9,9,9,9,20,20,20,20,20,20,20,20,20,32,32]},{"d":"MINE","e":82,"c":145,"f":0,"n":10,"g":28,"sp":[0,0,0,0,0,9,9,10,11,11,11,11,11,27,27,27,30,34,34,34,37,37,57,57]},{"d":"NUR","e":16,"c":347,"f":0,"n":17,"g":0,"sp":[0,0,0,0,0,1,1,1,1,1,1,1,1,5,5,5,5,5,5,5,5,5,5,5]},{"d":"NUSM","e":141,"c":578,"f":0,"n":13,"g":9,"sp":[0,0,0,0,0,1,5,5,7,7,8,10,11,17,18,19,19,20,22,22,23,23,24,24]},{"d":"OM","e":50,"c":50,"f":1,"n":1,"g":0,"sp":[0,0,0,0,0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100]},{"d":"PER","e":11,"c":48,"f":0,"n":2,"g":6,"sp":[0,0,0,0,0,2,2,2,2,2,2,2,2,12,10,10,10,10,10,10,10,10,21,23]},{"d":"PETE","e":213,"c":330,"f":0,"n":11,"g":89,"sp":[0,0,0,0,0,7,7,7,7,7,7,7,7,31,34,34,34,35,36,38,38,38,63,65]},{"d":"PHIL","e":349,"c":674,"f":7,"n":16,"g":1,"sp":[0,0,0,0,0,11,11,11,11,11,11,11,11,47,51,51,51,51,52,52,52,52,52,52]},{"d":"PHYS","e":265,"c":3095,"f":2,"n":61,"g":163,"sp":[0,0,0,0,0,1,1,1,1,1,1,1,1,3,3,3,3,3,3,3,3,3,8,9]},{"d":"PLS","e":343,"c":715,"f":15,"n":31,"g":109,"sp":[0,0,0,0,0,8,8,8,8,8,8,8,8,32,32,32,33,33,33,33,33,33,47,48]},{"d":"POL","e":39,"c":72,"f":0,"n":3,"g":18,"sp":[0,0,0,0,0,19,19,19,19,19,19,19,19,26,26,29,29,29,29,29,29,29,54,54]},{"d":"REL","e":5,"c":22,"f":0,"n":1,"g":1,"sp":[0,0,0,0,0,0,5,5,5,5,9,9,9,18,18,18,18,18,18,18,18,18,23,23]},{"d":"ROBT","e":733,"c":1016,"f":8,"n":28,"g":533,"sp":[0,0,0,0,0,5,5,5,5,5,5,5,5,19,20,20,20,20,20,20,20,20,72,72]},{"d":"SMG","e":15,"c":20,"f":0,"n":1,"g":1,"sp":[0,0,0,0,0,65,65,65,65,65,65,65,65,70,70,70,70,70,70,70,70,70,70,75]},{"d":"SOC","e":394,"c":554,"f":11,"n":21,"g":89,"sp":[0,0,0,0,0,27,28,28,28,28,28,28,28,55,55,55,55,55,55,55,55,55,70,71]},{"d":"SPA","e":78,"c":144,"f":2,"n":6,"g":34,"sp":[0,0,0,0,0,19,19,19,19,19,19,19,19,30,30,31,31,31,31,31,31,31,53,54]},{"d":"SSH","e":0,"c":100,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"TUR","e":146,"c":174,"f":5,"n":6,"g":2,"sp":[0,0,0,0,0,75,75,75,75,75,75,75,75,83,83,83,83,83,83,83,83,83,84,84]},{"d":"WCS","e":812,"c":1745,"f":27,"n":80,"g":740,"sp":[0,0,0,0,0,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,46,47]},{"d":"WLL","e":222,"c":478,"f":9,"n":19,"g":97,"sp":[0,0,0,0,0,22,23,23,23,23,23,23,23,26,26,26,26,26,26,26,26,26,46,46]}];
+var SW=96,SH=20;
+function fmt(n){return Math.round(n).toLocaleString("en-US");}
+function spark(a,w,h){w=w||SW;h=h||SH;var n=a.length;var pts=a.map(function(v,i){return (i*w/(n-1)).toFixed(1)+","+(h-1-Math.min(v,100)/100*(h-2)).toFixed(1);});
+  var last=pts[n-1].split(",");return {pts:pts.join(" "),cx:last[0],cy:last[1],dot:a[n-1]>=100?"#b43c1a":"#151515"};}
+function cell(e,c){var p=c?Math.round(Math.min(e/c,1)*100):0;var col=p>=100?"#b43c1a":"#151515";return {bg:"linear-gradient(to top,"+col+" "+p+"%,#e2e2de "+p+"%)",tip:e+"/"+c};}
+function bar(e,c){var p=c?Math.round(Math.min(e/c,1)*100):0;var col=p>=100?"#b43c1a":"#151515";return "linear-gradient(to right,"+col+" "+p+"%,#e2e2de "+p+"%)";}
+var TL={L:"Lec",S:"Sem",B:"Lab",R:"Rec",T:"Tut",Int:"Int",P:"Prac",IS:"Ind",ClinPract:"Clin",Wsh:"Wsh",CP:"CP"};
+function groups(c){return c.g.map(function(g){return {t:TL[g[0]]||g[0],cells:g[1].map(function(s){return cell(s[0],s[1]);}),left:g[2]};});}
+function limit(c){return c.lt?(TL[c.lt]||c.lt):"";}
+function sgn(d){return (d>0?"+":"\u2212")+Math.abs(d);}
+function capd(c){if(!c.cd)return {t:"",col:"#6e6e6e"};var net=c.cd.reduce(function(a,b){return a+b;},0);
+  return {t:"cap "+c.cd.map(sgn).join(" "),col:net<0?"#b43c1a":(net>0?"#1f5c99":"#6e6e6e")};}
+function status(left,cap){if(left<=0)return {s:"Full",cls:"tag full"};return left<=Math.max(5,cap*0.1)?{s:"Few left",cls:"tag fast"}:{s:"Open",cls:"tag"};}
+var GX0=74,GPW=(1176-74)/9,GYT=44,GYB=214;
+var GDS=["Wed 17 Dec 09:00","11:00","13:00","15:00","Thu 18 Dec 09:00","11:00","13:00","15:00","Fri 19 Dec 09:00"];
+function graph(cur,prev,ymax,ticks,evs,name,prevName,opt){opt=opt||{now:2.5,nowText:"13:30",dates:GDS,hi:2};var GNOW=opt.now;function px(x){return +(GX0+GPW*x).toFixed(1);}function gy(v){return +(GYB-(GYB-GYT)*v/ymax).toFixed(1);}
+  function step(pts,k,scale,endX){var d="M"+px(pts[0][0])+","+gy(pts[0][k]*scale(pts[0]));for(var i=1;i<pts.length;i++){d+="H"+px(pts[i][0])+"V"+gy(pts[i][k]*scale(pts[i]));}return d+(endX!==undefined?"H"+px(endX):"");}
+  var one=function(){return 1;},last=cur[cur.length-1],cap=last[2],tk=last[1];
+  var taken=step(cur,1,one,GNOW),pl=prev?prev[prev.length-1]:[-99,0,1];
+  var share=function(p){return cap/p[2];};
+  var E=[0,1].map(function(i){var e=evs[i];if(!e)return {x:-99,y:GYB,tx:-99,ty:0,col:"#151515",text:"",anchor:"start"};var x=px(e.x),right=x>900;
+    var ty=e.ty||GYT+38+i*18;return {x:x,y:ty-12,tx:right?x-5:x+5,ty:ty,col:e.col,text:e.text,anchor:right?"end":"start"};});
+  var o={area:taken+"V"+GYB+"H"+px(cur[0][0])+"Z",taken:taken,cap:step(cur,2,one,GNOW),prev:prev?step(prev,1,share):"",
+    prevLX:px(pl[0]),prevLY:gy(pl[1]*share(pl))-7,prevText:prevName,
+    nowX:px(GNOW),nowTX:px(GNOW)>1000?px(GNOW)-7:px(GNOW)+7,nowA:px(GNOW)>1000?"end":"start",nowText:opt.nowText,futW:Math.max(0,1176-px(GNOW)).toFixed(1),
+    hiX:opt.hi===undefined?0:px(opt.hi),hiW:opt.hi===undefined?0:(GPW).toFixed(1),
+    t1y:gy(ticks[0]),t1:fmt(ticks[0]),t1ty:(gy(ticks[0])+4).toFixed(1),t2y:gy(ticks[1]),t2:fmt(ticks[1]),t2ty:(gy(ticks[1])+4).toFixed(1),
+    capY:(gy(cap)-6).toFixed(1),gapY1:gy(cap),gapY2:gy(tk),gapMid:((gy(cap)+gy(tk))/2+5).toFixed(1),gapText:fmt(cap-tk)+" left",
+    label:name+": "+fmt(tk)+" of "+fmt(cap)+" seats taken "+(opt.at||"by "+opt.nowText)+(prev?"; "+prevName+" shown for comparison":"")};
+  opt.dates.forEach(function(d,i){o["d"+i]=d;});
+  o.capText=(cap===tk?fmt(cap)+" seats, all taken":"Capacity "+fmt(cap));if(cap===tk)o.gapText="";
+  o.tkText=cap===tk?"":"Taken "+fmt(tk);o.tkY=(gy(tk)+16).toFixed(1);if(gy(tk)+16>GYB-18)o.tkY=(gy(tk)-6).toFixed(1);
+  o.hiTX=opt.hi===undefined?-99:px(opt.hi)+5;o.hiText=opt.hi===undefined?"":"OPEN NOW";
+  ["e1","e2"].forEach(function(k,i){var e=E[i];o[k+"x"]=e.x;o[k+"y"]=e.y;o[k+"tx"]=e.tx;o[k+"ty"]=e.ty;o[k+"col"]=e.col;o[k+"text"]=e.text;o[k+"anchor"]=e.anchor;});
+  return o;}
+
+var SLN=["P1 Y4+","P1 Y3","P1 Y2","P1 Y1","P2 Y4+","P2 Y3","P2 Y2","P2 Y1","P3"];
+function slotIn(i){return i<0?"before P1":"in "+SLN[i];}
+// Event chips for one section. ev: [slot, kind, value, at]. Order: gone > professor > capacity > seats; two chips, then "+N more".
+function chips(ev){var out=[],ro=[];
+  ev.forEach(function(e){var k=e[1],v=e[2];
+    if(k==="removed")out.push({o:0,cls:"chg dn",t:"Removed "+slotIn(e[0])+", "+sgn(v)});
+    else if(k==="prof")out.push({o:1,cls:"chg",t:"New "+slotIn(e[0]),was:v});
+    else if(k==="added")out.push({o:2,cls:"chg up",t:"Added "+slotIn(e[0])+", "+sgn(v)});
+    else if(k==="cap")out.push({o:2,cls:v>0?"chg up":"chg dn",t:sgn(v)+" seats "+slotIn(e[0])});
+    else if(k==="reopen")ro.push(e);});
+  if(ro.length){var n=ro.reduce(function(a,e){return a+e[2];},0);out.push({o:3,cls:"chg up",t:ro.length>1?"Reopened "+ro.length+"×, "+sgn(n):"Reopened "+slotIn(ro[0][0])+", "+sgn(n)});}
+  out.sort(function(a,b){return a.o-b.o;});
+  if(out.length>2){var more=out.length-2;out=out.slice(0,2).concat([{cls:"chg mu",t:"+"+more+" more"}]);}
+  return out.map(function(c){return {cls:c.cls,t:c.t,was:c.was||"",wasD:c.was?"inline":"none"};});}
+// Marks inside a heatmap cell: yellow left edge = new professor, blue underline = seats added, rust underline = seats cut.
+function marks(ev,i){var m=[],tip=[];
+  ev.forEach(function(e){if(e[0]!==i)return;var k=e[1],v=e[2],s;
+    if(k==="prof"){s="inset 4px 0 0 #ffd60a";tip.push("new professor, was "+v);}
+    else if(k==="reopen"||k==="added"||(k==="cap"&&v>0)){s="inset 0 -3px 0 #1f5c99,inset 0 -4px 0 #ffffff";tip.push(k==="reopen"?"reopened "+sgn(v)+" "+e[3]:(k==="added"?"added ":"")+sgn(v)+" seats "+e[3]);}
+    else{s="inset 0 -3px 0 #b43c1a,inset 0 -4px 0 #ffffff";tip.push(sgn(v)+" seats "+e[3]);}
+    if(m.indexOf(s)<0)m.push(s);});
+  return {mk:m.length?m.join(","):"none",tip:tip.join("; ")};}
+
+function row(c){return {note:c.note||"",noteD:c.note?"block":"none",noteCls:c.noteKind==="up"?"chg up":"chg",c:c.c,t:c.t,groups:groups(c),left:fmt(c.left),lim:limit(c),gain:c.gain?"+"+fmt(c.gain):"0",st:status(c.left,c.cap)};}
+class Component extends DCLogic {
+  renderVals() {
+    var k=K,pct=100*k.enr/k.cap,pct13=100*k.enr13/k.cap;
+    return {
+      kfs:[{l:"Seats left",v:fmt(k.cap-k.enr),d:Math.round(pct)+"% taken, +"+fmt(k.enr-k.enr13)+" in Y2 slot",dcls:"up"},
+           {l:"Sections full",v:fmt(k.full)+" of "+k.n,d:"+"+(k.full-k.full13)+" in Y2 slot",dcls:"fl"}],
+      watch:WATCH.map(row),
+      depts:DEPTS.map(function(d){return {d:d.d,pct:Math.round(100*d.e/d.c)+"%",bar:bar(d.e,d.c),full:d.f+"/"+d.n+" full",fcls:d.f?"fl":"mute"};})
+    };
+  }
+}
+</script>
+</body>
+</html>

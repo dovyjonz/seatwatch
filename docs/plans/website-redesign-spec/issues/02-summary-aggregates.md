@@ -1,0 +1,70 @@
+# 02: Summary v2: totals, per-slot values, departments, semester history, slot recap
+
+Status: ready-for-agent
+Blocked by: none
+Size: subtle
+Touches: `src/seatwatch/website/aggregates.py` (new), `src/seatwatch/website/static_manifest.py`, `src/seatwatch/website/config.py` (milestone round/group/kind), `src/seatwatch/website/checksums.py` (semester hash), `frontend/src/manifestData.mjs`, `tests/test_website_aggregates.py` (new), `tests/test_static_manifest.py`, `tests/test_website_checksums.py`, `tests/conftest.py`, `frontend/test/manifestData.test.mjs`, `scripts/site_sizes.py` (new), `tests/test_site_sizes.py` (new), `Makefile` (`site-sizes` target); hot: static_manifest.py, manifestData.mjs, Makefile; reserved: `SUMMARY_SCHEMA_VERSION = 2`
+Milestone: A
+
+## Work
+
+Add the summary fields in spec §5.1. Compute them in `aggregates.py` from the folded
+section histories `static_manifest.py` already builds (see `_normalise_course`
+~397–526 and the section runs in `data.py:89-124`). Do not query SQLite again per
+field. Every "now" is `asOf`, the latest snapshot, never the wall clock (Decision 20).
+
+- **Top level**: `asOf`, `openSlotIndex`, `termEnd` and `sectionTypeNames` (from
+  `availability.SECTION_TYPE_NAMES`), per §3 and §5.1.
+- **Milestones**: derive `round` and `group` generically from the `settings.toml`
+  priorities key and label. The key is the round number (`"1"` → `P1`, `"4"` → `P4`);
+  the label is the group with a leading `_` stripped (`Y4+`, `Y3+`, `ALL`, `Cap+`).
+  Deadlines get `kind: "deadline"` and null round and group. Test with a Spring
+  2027-shaped config, a Summer 2026-shaped one (`Y3+`, `Y1+`, round 4 `_Cap+`) and
+  one with no deadlines (term end = last slot + 7 days, §3). `validateMilestones`
+  (`manifestData.mjs:96-103`) requires every field to be text today: let it accept the
+  new fields' types. Keep `color` for now; ticket 11 stops `card.ts` reading it, and
+  ticket 12 removes it.
+- **Aggregates**: `totals`, `totalsAt`, `fullSectionsAt`, `semesterHistory`,
+  `slotRecap` (with the §5.1 null rule for `takenFirst5m`), `dayWindow`, `departments`
+  (24-point `spark`), and the per-course `enrolled`, `capacity`, `left`,
+  `limitingType`, `atSlotStart` and `fullBy`. Use §3 for every definition (open slot,
+  day window, limiting type via `availability.py`, seat sums, Full by).
+- **History coverage**: history is one window from the first milestone − 24 h to the
+  last milestone + 24 h (`data.py:39-71`). Values "at" a time use the last snapshot at
+  or before it. If there is none, they are null.
+- **Semester hash**: `checksums.compute_semester_hash` gains the summary, department,
+  manifest and course-index schema versions (§5.1), so a version bump forces
+  regeneration.
+- **Version**: bump `SUMMARY_SCHEMA_VERSION` to 2. Update `_validate_summary_v3`
+  (`static_manifest.py:568`) and `validateV3Summary` (`manifestData.mjs:200`) to
+  require the new fields and reject version 1, with no fallback.
+- **Measure** (if local `data/` exists): the snapshot cadence around each slot start
+  for Spring 2026 and Fall 2025 (seconds from the slot start to the first and second
+  snapshots after it), and the summary size before and after (`make site-generate`).
+  Record both in Comments.
+- **`make site-sizes`** (Acceptance 17): `scripts/site_sizes.py`, run with `uv run`.
+  It reads a generated site (default `frontend/public`, `--site` to override), follows
+  each published semester's pointer → manifest → summary, department and course-index
+  blobs, and prints one compact table: semester, summary KB, largest department (code
+  and KB), course index KB, each marked over budget or not. Budgets are the §5.4
+  numbers, defined once as constants in the script. A blob kind the manifest doesn't
+  reference yet (the course index before ticket 04) shows `—`, not an error. Exit 1 if
+  anything is over budget. Use the existing manifest readers in `static_manifest.py`
+  where they fit rather than re-parsing. `tests/test_site_sizes.py` builds a tiny
+  site in a temp dir and checks the table and the exit code on one over-budget blob.
+  Add it to `make help`.
+- **Size guard**: a test that, on the fixture semester, the summary grows by no more
+  than a bounded number of bytes per course and per department.
+
+## Done when
+
+- The ticket-02 parts of Acceptance 7 pass: totals, `fullSectionsAt` and `totalsAt`,
+  null `takenFirst5m`, slot round and group for both config shapes, the hash changing
+  with a schema version, and the validators rejecting version 1.
+- `node --test frontend/test/manifestData.test.mjs` passes with v2 fixtures.
+- `make check` is green.
+- `uv run pytest tests/test_site_sizes.py` passes.
+- With local data: `make site-generate && make site-sizes` exits 0, and its table and
+  the cadence measurements are in Comments.
+
+## Comments
