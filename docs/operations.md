@@ -484,7 +484,9 @@ formatter without writing state. Unset it and restart to remove the command.
 
 Litestream replicates every `data/enrollment_*.db` and `data/telegram_bot.db` to a
 private R2 bucket (`scripts/litestream.yml`; bucket, account, and keys come from
-`.env`, see `.env.example`) with 30-day retention, daily snapshots, and a 5-minute sync interval, which gives
+`.env`, see `.env.example`) with 30-day retention, daily snapshots, a 5-minute sync interval, and 1h/6h/24h
+compaction levels, and a 30-minute L0 check (Litestream's defaults list the bucket about
+70k times a day, which exceeds R2's 1M free Class A operations a month), which gives
 point-in-time restore. Backups contain private bot state and never enter Git, CI
 artifacts, or public output. Alert on a stale replica from R2 or Litestream logs.
 

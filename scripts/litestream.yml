@@ -10,6 +10,19 @@ snapshot:
   interval: 24h
   retention: 720h
 
+# R2 Class A budget: 1M operations a month free. Litestream's background loops
+# LIST the bucket (a Class A operation) on every tick for every database: the
+# defaults (levels 30s/5m/1h, L0 retention check 15s) produced ~2.2M ListObjects in
+# a month against only ~600 uploads. These longer intervals cut that by more than
+# 10x. Recent point-in-time restore stays exact (L0 files are kept until the next
+# check, sync-interval below); older history is consolidated into coarser files.
+levels:
+  - interval: 1h
+  - interval: 6h
+  - interval: 24h
+l0-retention: 5m
+l0-retention-check-interval: 30m
+
 dbs:
   # One replica per semester database (data/enrollment_<semester>.db).
   - dir: data
@@ -23,9 +36,9 @@ dbs:
       endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
       region: auto
       # Ship WAL changes at most every 5 minutes: bounds WAL uploads (R2 Class A
-      # writes) to ~8.6k/month per database, plus a few compaction and snapshot
-      # uploads (free tier: 1M), and coalesces repeated page writes to keep VM
-      # egress inside the GCP free tier (1 GB/month).
+      # writes) to ~8.6k/month per database; compaction and snapshots add ~1k more
+      # (see `levels` above; free tier: 1M across all databases). Also coalesces
+      # repeated page writes to keep VM egress inside the GCP free tier (1 GB/month).
       sync-interval: 5m
   # Bot state stays a separate database and a separate replica path.
   - path: data/telegram_bot.db
@@ -36,7 +49,7 @@ dbs:
       endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
       region: auto
       # Ship WAL changes at most every 5 minutes: bounds WAL uploads (R2 Class A
-      # writes) to ~8.6k/month per database, plus a few compaction and snapshot
-      # uploads (free tier: 1M), and coalesces repeated page writes to keep VM
-      # egress inside the GCP free tier (1 GB/month).
+      # writes) to ~8.6k/month per database; compaction and snapshots add ~1k more
+      # (see `levels` above; free tier: 1M across all databases). Also coalesces
+      # repeated page writes to keep VM egress inside the GCP free tier (1 GB/month).
       sync-interval: 5m
