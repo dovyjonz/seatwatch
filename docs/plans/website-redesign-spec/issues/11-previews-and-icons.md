@@ -1,6 +1,6 @@
 # 11: Preview cards, root image, favicon, theme-color
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01 (tokens)
 Size: pattern
 Touches: `workers/site/src/card.ts`, `workers/site/test/`, `frontend/previews/root.svg`, `frontend/previews/root.png`, `src/seatwatch/website/templates/base.html.jinja` (the inline favicon at `:11` only; ticket 01 owns the rest of the template), `src/seatwatch/website/preview.py` (only if card data needs a status or strip field)
@@ -32,3 +32,26 @@ Load the `modern-web-guidance` skill before writing code (spec §2). Retrieve: d
 - Before/after PNGs of a course card and the root image are attached in Comments.
 
 ## Comments
+
+- Modern Web Guidance Step 3 passed the source cross-check against the offline
+  `dark-mode`, `icons`, and `performance` guides. The favicon uses an embedded
+  SVG with default light fills and a `prefers-color-scheme` dark variant. Both
+  variants meet the guide's 3:1 contrast target. The shell already has both
+  media-qualified `theme-color` metas. The Worker declares its fixed light
+  scheme in HTML and on `:root`. Its rendering CSS is inline and the card uses
+  system fonts without fetching assets or running client scripts.
+- Spec §8 requires a light preview and an inline favicon, so page-level dark
+  styling, `light-dark()`, the CSS icon engine, and font preloads were omitted
+  from the preview. The fixed 1200 × 630 Open Graph assets use PNG. Responsive
+  image markup and lazy loading apply to in-page images.
+- Compared the root raster and the course card source with the tokens and the
+  SysCourse artboard's status tags, seat strip, and graph colors. The preview
+  uses the same styling at card scale, with system typography and the existing
+  milestone graph. The root image uses an illustrative graph because it has no
+  course data.
+- Before/after PNGs (local, git-ignored run folder): root
+  `.scratch/website-redesign/run/shots/11/root-before.png` and `root-after.png`
+  (`root-after.png` = `frontend/previews/root.png`); MATH 161 course card
+  `course-before.png` and `course-after.png` in the same folder (lead rendered
+  the worker's fixture HTML at 1200 × 630 with Playwright Chromium).
+- 2026-12-07: resolved in change yoslrsqwuyyl.

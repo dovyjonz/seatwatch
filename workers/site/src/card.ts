@@ -156,10 +156,9 @@ function graph(state: PreviewState): string {
     const label = milestone.priority && milestone.priority !== previousPriority
       ? `P${milestone.priority} · ${milestone.label}`
       : milestone.label;
-    const color = milestone.priority ? milestone.color : '#94A3B8';
     const textX = index === 0 ? x + 6 : index === visibleMilestones.length - 1 ? x - 6 : x;
     const anchor = index === 0 ? 'start' : index === visibleMilestones.length - 1 ? 'end' : 'middle';
-    return `<g class="milestone"><line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="190" style="stroke:${escapeHtml(color)}"/><text x="${textX.toFixed(1)}" y="22" text-anchor="${anchor}">${escapeHtml(label)}</text></g>`;
+    return `<g class="milestone"><line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="190"/><text x="${textX.toFixed(1)}" y="22" text-anchor="${anchor}">${escapeHtml(label)}</text></g>`;
   }).join('');
   const latestX = presentation.xValues.at(-1);
   const latestMarker = Number.isFinite(latestX)
@@ -183,7 +182,7 @@ function graph(state: PreviewState): string {
     const coincidesWithLatest = Number.isFinite(latestX)
       && Math.abs(change.x - xFor(latestX)) < 1
       && Math.abs(change.y - change.enrollmentY) < 1;
-    return `<circle class="capacity-change-marker" cx="${change.x.toFixed(1)}" cy="${change.y.toFixed(1)}" r="${coincidesWithLatest ? 10 : 5}"${coincidesWithLatest ? ' style="fill:none;stroke:hsl(177 65% 68%)"' : ''}><title>${escapeHtml(change.sectionCode)}: CAP ${change.previousCapacity}→${change.capacity}</title></circle>`;
+    return `<circle class="capacity-change-marker" cx="${change.x.toFixed(1)}" cy="${change.y.toFixed(1)}" r="${coincidesWithLatest ? 10 : 5}"${coincidesWithLatest ? ' fill="none" stroke="var(--down)"' : ''}><title>${escapeHtml(change.sectionCode)}: CAP ${change.previousCapacity}→${change.capacity}</title></circle>`;
   }).join('');
   const latestChange = changes.at(-1);
   let annotation = '';
@@ -197,7 +196,7 @@ function graph(state: PreviewState): string {
     const preferredY = latestChange.enrollmentY >= latestChange.y
       ? latestChange.y - 30 : latestChange.y + 10;
     const y = Math.max(38, Math.min(166, preferredY));
-    annotation = `<g><rect class="capacity-change-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${width}" height="22" rx="3"/><text class="capacity-change" x="${(x + 6).toFixed(1)}" y="${(y + 15).toFixed(1)}">${label}</text></g>`;
+    annotation = `<g><rect class="capacity-change-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${width}" height="22"/><text class="capacity-change" x="${(x + 6).toFixed(1)}" y="${(y + 15).toFixed(1)}">${label}</text></g>`;
   }
 
   return `<svg class="graph" viewBox="0 0 1120 210" role="img" aria-label="Equally spaced milestone enrollment and capacity history" data-segments="${intervalIndices.length}"><line class="axis" x1="40" y1="190" x2="1080" y2="190"/>${milestones}${capacityPaths}${enrollmentPaths}${markers}${latestMarker}${annotation}<text class="series-label" x="40" y="207">${escapeHtml(seriesLabel)}, milestone view</text></svg>`;
@@ -280,6 +279,47 @@ function courseSectionSummary(state: PreviewState): string {
   return `${sectionCount} sections: ${types.join(' and ')}`;
 }
 
+function limitingTotals(availability: NonNullable<PreviewState['availability']>) {
+  if (availability.kind !== 'registration-places') return availability.types?.[0];
+  return [...(availability.types ?? [])].sort((first, second) => (
+    (first.available ?? Math.max(first.capacity - first.enrollment, 0))
+      - (second.available ?? Math.max(second.capacity - second.enrollment, 0))
+    || first.type.localeCompare(second.type)
+  ))[0];
+}
+
+function courseTag(state: PreviewState): string {
+  if (state.status === 'removed') return '<span class="tag gone">Gone</span>';
+  const availability = state.availability;
+  if (!availability || availability.status === 'empty') return '';
+  if (availability.available <= 0) return '<span class="tag full">Full</span>';
+  const capacity = limitingTotals(availability)?.capacity ?? 0;
+  return availability.available <= Math.max(5, Math.ceil(capacity * 0.1))
+    ? '<span class="tag few">Few left</span>'
+    : '<span class="tag">Open</span>';
+}
+
+function seatStrip(state: PreviewState): string {
+  if (state.status === 'removed') return '';
+  const groups = new Map<string, string[]>();
+  for (const [code, section] of Object.entries(state.course?.sections ?? {})) {
+    // The preview carries the canonical current section alongside its graph history.
+    const current: typeof section & { currentEnrollment?: number; currentCapacity?: number } = section;
+    const { currentEnrollment: taken, currentCapacity: capacity } = current;
+    if (typeof capacity !== 'number' || typeof taken !== 'number') continue;
+    const type = getSectionTypeName(section.type);
+    const fill = capacity > 0 ? Math.round(Math.max(0, Math.min(taken / capacity, 1)) * 100) : 0;
+    const full = capacity > 0 && taken >= capacity;
+    const cells = groups.get(type) ?? [];
+    cells.push(`<span class="seat-cell${full ? ' full' : ''}" role="img" aria-label="${escapeHtml(code)}: ${taken} of ${capacity} seats taken" style="--taken:${fill}%"></span>`);
+    groups.set(type, cells);
+  }
+  if (groups.size === 0) return '';
+  return `<div class="seat-groups">${Array.from(groups, ([type, cells]) => (
+    `<div class="seat-group"><span class="seat-type">${escapeHtml(type)}</span><div class="seat-strip">${cells.join('')}</div></div>`
+  )).join('')}</div>`;
+}
+
 function courseReadout(state: PreviewState, includeBreakdown = false): Array<[string, string]> {
   const availability = state.availability;
   if (!availability) return [];
@@ -305,13 +345,7 @@ function courseReadout(state: PreviewState, includeBreakdown = false): Array<[st
     }
     return lines;
   }
-  const totals = availability.kind === 'registration-places'
-    ? [...(availability.types ?? [])].sort((first, second) => (
-      (first.available ?? Math.max(first.capacity - first.enrollment, 0))
-        - (second.available ?? Math.max(second.capacity - second.enrollment, 0))
-      || first.type.localeCompare(second.type)
-    ))[0]
-    : availability.types?.[0];
+  const totals = limitingTotals(availability);
   if (totals) {
     const percent = totals.capacity > 0 ? ` (${Math.round((totals.enrollment / totals.capacity) * 100)}% full)` : '';
     const enrollmentLabel = availability.kind === 'registration-places'
@@ -358,14 +392,156 @@ export function renderCard(state: PreviewState): string {
     ? `<div class="semester-registration">${priority}${eligible}${next}</div>`
     : '';
   const details = course
-    ? `<div class="subtitle">${escapeHtml(subtitle)}</div>${courseReadoutMarkup}`
+    ? `<div class="subtitle">${escapeHtml(subtitle)}</div>${courseReadoutMarkup}${seatStrip(state)}`
     : `<div class="semester-stats">
         <div><strong>${state.courseCount ?? 0}</strong><span>courses</span></div>
         <div><strong>${state.sectionCount ?? 0}</strong><span>sections</span></div>
         <div><strong>${state.fullSectionCount ?? 0}</strong><span>full sections</span></div>
         <div><strong>${state.openSeats ?? 0}</strong><span>seats open</span></div>
       </div><div class="semester-update">${state.archived ? 'Registration closed: final update' : `Updated ${formatUpdated(state.updated)}`}</div>${semesterRegistration}`;
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box}html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:hsl(234 45% 13%);color:hsl(0 0% 94%);font-family:'JetBrains Mono','Fira Code','SF Mono',monospace;font-variant-numeric:tabular-nums}.card{position:relative;width:100%;height:100%;padding:42px 64px;background:linear-gradient(135deg,hsl(220 45% 16%),hsl(234 45% 13%) 72%)}.mark{position:absolute;top:44px;right:64px;width:30px;height:30px;background:#ff5722}.eyebrow{color:hsl(48 100% 55%);font-size:22px;line-height:1.25;letter-spacing:.09em;text-transform:uppercase}.title{margin:14px 0 4px;max-width:980px;font-size:62px;line-height:1.04;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subtitle{max-width:980px;color:hsl(0 0% 84%);font-size:27px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.priority{color:hsl(48 100% 55%);font-size:17px;font-weight:700;line-height:1.25}.course-readout{width:100%;margin-top:12px;padding:9px 13px;border:1px solid hsl(220 12% 62%);background:hsl(234 45% 13% / .8);box-shadow:0 3px 10px hsl(234 45% 8% / .24);font-size:17px;line-height:1.25}.course-readout-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 28px;min-height:21px}.course-readout-registration{display:flex;flex-wrap:wrap;align-items:center;gap:5px 28px}.course-readout-context{color:hsl(48 100% 55%);font-size:17px;font-weight:700}.course-readout-sections{color:hsl(0 0% 84%);font-size:15px}.course-readout-values{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:3px}.course-readout-line{display:inline-flex;gap:7px;white-space:nowrap}.course-readout-label{color:hsl(0 0% 82%)}.course-readout-value{font-weight:600}.course-readout-line:last-child .course-readout-value{color:hsl(48 100% 55%)}.has-graph .graph{position:absolute;left:28px;bottom:18px;width:1144px;height:294px}.no-graph.course-card{display:flex;flex-direction:column;justify-content:center;padding-top:48px;padding-bottom:48px}.no-graph.course-card .mark{top:66px}.no-graph.course-card .title{margin-top:18px;font-size:72px}.no-graph.course-card .subtitle{font-size:31px;margin-top:7px}.no-graph.course-card .course-readout{margin-top:25px;min-height:230px;padding:22px 26px;display:flex;flex-direction:column;justify-content:center;font-size:22px}.no-graph.course-card .course-readout-header{gap:12px 40px}.no-graph.course-card .course-readout-registration{gap:12px 40px}.no-graph.course-card .priority,.no-graph.course-card .course-readout-context{font-size:21px}.no-graph.course-card .course-readout-sections{font-size:19px}.no-graph.course-card .course-readout-values{display:flex;flex-direction:column;gap:10px;margin-top:16px}.no-graph.course-card .course-readout-line{display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;white-space:normal}.no-graph.course-card .course-readout-value{text-align:right}.semester-card{padding:62px 64px}.semester-card .mark{top:64px}.semester-card .title{margin-top:26px;font-size:88px}.semester-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:54px;border-top:1px solid hsl(240 4% 50%);border-bottom:1px solid hsl(240 4% 50%)}.semester-stats div{padding:34px 22px;text-align:right}.semester-stats div+div{border-left:1px solid hsl(240 4% 50%)}.semester-stats strong,.semester-stats span{display:block}.semester-stats strong{font-size:46px;line-height:1.1;color:hsl(0 0% 94%)}.semester-stats span{margin-top:10px;color:hsl(0 0% 82%);font-size:17px;text-transform:uppercase;letter-spacing:.05em}.semester-update{margin-top:32px;font-size:24px;line-height:1.25}.semester-registration{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center;margin-top:20px;padding:18px 22px;border:1px solid hsl(220 12% 62%);background:hsl(234 45% 13% / .62)}.semester-registration .priority,.semester-registration .course-readout-context{font-size:21px}.semester-eligible{color:hsl(0 0% 84%);font-size:20px}.graph .axis{stroke:hsl(220 12% 62%);stroke-width:1.25}.enrollment-series{fill:none;stroke:hsl(48 100% 55%);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.capacity-series{fill:none;stroke:hsl(177 65% 68%);stroke-width:3;stroke-dasharray:9 7;opacity:1}.milestone line{stroke-width:2;stroke-dasharray:5 5;opacity:1}.milestone text,.series-label,.capacity-change{font:12px 'JetBrains Mono','Fira Code','SF Mono',monospace;letter-spacing:.04em}.milestone text{fill:hsl(0 0% 96%);font-weight:700;paint-order:stroke;stroke:hsl(234 45% 13%);stroke-width:4px;stroke-linejoin:round}.series-label{fill:hsl(0 0% 88%)}.capacity-change-marker{fill:hsl(177 65% 68%);stroke:hsl(234 45% 13%);stroke-width:2}.capacity-change-label{fill:hsl(234 45% 13%);stroke:hsl(177 65% 68%);stroke-width:1}.capacity-change{fill:hsl(177 65% 78%)}.latest-marker{fill:hsl(48 100% 55%);stroke:hsl(234 45% 13%);stroke-width:3}.removed{display:inline-block;margin-left:14px;padding:5px 8px;background:hsl(346 100% 60%);color:hsl(234 45% 13%);font-size:16px;line-height:1.25}
-</style></head><body><main class="card ${course ? 'course-card' : 'semester-card'} ${chart ? 'has-graph' : 'no-graph'}"><span class="mark"></span><div class="eyebrow">${escapeHtml(eyebrow)}${state.status === 'removed' ? '<span class="removed">REMOVED</span>' : ''}</div><h1 class="title">${escapeHtml(title)}</h1>${details}${chart}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><style>
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #151515;
+  --ink-2: #5f5f5f;
+  --rule: #e6e6e3;
+  --rule-strong: #c9c9c4;
+  --tint: #efefec;
+  --accent: #ffd60a;
+  --down: #b43c1a;
+  --sans: Arial, sans-serif;
+  --condensed: "Arial Narrow", Arial, sans-serif;
+  --serif: Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.card { position: relative; width: 100%; height: 100%; padding: 40px 64px; }
+.mark {
+  position: absolute;
+  top: 40px;
+  right: 64px;
+  width: 40px;
+  height: 40px;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+  font: 700 26px/40px var(--condensed);
+}
+.eyebrow {
+  padding-right: 56px;
+  color: var(--ink-2);
+  font: 600 18px/1.2 var(--condensed);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.title, .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { margin: 12px 0 4px; font: 400 62px/1.05 var(--serif); }
+.course-card .title { font: 600 62px/1 var(--condensed); }
+.subtitle { font: 400 34px/1.15 var(--serif); }
+.tag {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 15px/1 var(--condensed);
+  letter-spacing: .07em;
+  white-space: nowrap;
+}
+.tag.few { background: var(--accent); border-color: var(--accent); }
+.tag.full { background: var(--down); border-color: var(--down); color: var(--paper); }
+.tag.gone { border-color: var(--ink-2); color: var(--ink-2); }
+.priority { padding: 3px 6px; background: var(--accent); font-weight: 700; }
+.course-readout {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  font-size: 18px;
+  line-height: 1.25;
+}
+.course-readout-header, .course-readout-registration, .course-readout-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+}
+.course-readout-header { justify-content: space-between; }
+.course-readout-context, .course-readout-sections, .course-readout-label { color: var(--ink-2); }
+.course-readout-values:not(:empty) { margin-top: 6px; }
+.course-readout-line { display: inline-flex; gap: 8px; }
+.course-readout-value { font-weight: 600; }
+.seat-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
+.seat-group, .seat-strip { display: flex; align-items: center; }
+.seat-group { gap: 6px; min-width: 0; }
+.seat-strip { flex-wrap: wrap; gap: 2px; }
+.seat-type { color: var(--ink-2); font: 600 12px/1.2 var(--condensed); text-transform: uppercase; }
+.seat-cell {
+  width: 9px;
+  height: 28px;
+  background: linear-gradient(to top, var(--ink) var(--taken), var(--tint) var(--taken));
+}
+.seat-cell.full { background: var(--down); }
+.has-graph .graph { display: block; width: 100%; height: 222px; margin-top: 14px; }
+.no-graph.course-card { display: flex; flex-direction: column; justify-content: center; }
+.no-graph.course-card .title { font-size: 72px; }
+.no-graph.course-card .course-readout { margin-top: 24px; font-size: 22px; }
+.no-graph.course-card .course-readout-values { align-items: stretch; flex-direction: column; }
+.no-graph.course-card .course-readout-line { justify-content: space-between; }
+.no-graph.course-card .course-readout-value { text-align: right; }
+.semester-card { padding-block: 62px; }
+.semester-card .mark { top: 62px; }
+.semester-card .title { margin-top: 26px; font-size: 88px; }
+.semester-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 48px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+.semester-stats div { padding: 32px 24px; text-align: right; }
+.semester-stats div + div { border-left: 1px solid var(--rule); }
+.semester-stats strong, .semester-stats span { display: block; }
+.semester-stats strong { font-size: 46px; font-weight: 500; line-height: 1.1; }
+.semester-stats span {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font: 600 17px/1.2 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
+.semester-update { margin-top: 32px; font-size: 24px; line-height: 1.25; }
+.semester-registration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 20px;
+}
+.graph .axis { stroke: var(--ink); }
+.enrollment-series { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.capacity-series { fill: none; stroke: var(--down); stroke-width: 2; }
+.milestone line { stroke: var(--rule-strong); }
+.milestone text, .series-label, .capacity-change { font: 13px var(--sans); }
+.milestone text { fill: var(--ink-2); font-weight: 600; }
+.series-label { fill: var(--ink-2); }
+.capacity-change-marker { stroke-width: 2; }
+.capacity-change-marker:not([fill]) { fill: var(--down); stroke: var(--paper); }
+.capacity-change-label { fill: var(--paper); stroke: var(--down); }
+.capacity-change { fill: var(--down); }
+.latest-marker { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+</style></head><body><main class="card ${course ? 'course-card' : 'semester-card'} ${chart ? 'has-graph' : 'no-graph'}"><span class="mark" aria-hidden="true">S</span><div class="eyebrow">${escapeHtml(eyebrow)}${course ? courseTag(state) : ''}</div><h1 class="title">${escapeHtml(title)}</h1>${details}${chart}</main></body></html>`;
 }
