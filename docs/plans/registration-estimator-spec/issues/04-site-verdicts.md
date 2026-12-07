@@ -1,6 +1,6 @@
 # 04: Your program picker and verdicts on the course and courses pages
 
-Status: ready-for-agent
+Status: wontfix (2026-12-09: replaced by `docs/plans/website-redesign-spec/` tickets 29 and 30)
 Blocked by: 03; redesign tickets 06, 07, 08, 10, 14 (10 because it edits the same pages and smoke test the same day; run before redesign 12)
 Size: pattern
 Touches: the redesign's course page and courses page modules under `frontend/src/pages/` and `frontend/src/components/`, the year picker component, `frontend/src/ui/components.css` (hot, only if a tag variant is missing), `frontend/test/browser-smoke.spec.mjs` (hot), site fixtures
@@ -33,3 +33,5 @@ Comments.
 - `make check` green. The Comments list the guidance used.
 
 ## Comments
+
+- 2026-12-09: wontfix. The owner's round-3 requests moved the picker and the verdicts into the redesign: ticket 29 (profile = year + major, per-course slot from the priority list, overrides) and ticket 30 (verdicts, prominent "Can I register?" panel). This ticket's Done-when items 7, 8 and 13 (site half) move to 30.
