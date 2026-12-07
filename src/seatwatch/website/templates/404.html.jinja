@@ -1,0 +1,9 @@
+{% extends "base.html.jinja" %}
+
+{% block page_content %}
+    <h1>Page not found.</h1>
+    <ul>
+        <li><a href="/semesters/{{ semester_slug }}/">Overview</a></li>
+        <li><a href="/semesters/{{ semester_slug }}/courses/">Courses</a></li>
+    </ul>
+{% endblock %}

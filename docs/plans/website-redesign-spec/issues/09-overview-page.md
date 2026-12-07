@@ -1,6 +1,6 @@
 # 09: Overview page: top row, states, 404
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 14 (components, slots), 02 (summary v2), 05 (graph)
 Size: subtle
 Touches: `frontend/src/pages/overview.ts` (new), `frontend/src/ui/pages/overview.css` (new), `src/seatwatch/website/templates.py` (`build_semester_page`), `src/seatwatch/website/templates/semester.html.jinja` (replaced), `src/seatwatch/website/templates/404.html.jinja` (new, if needed), `src/seatwatch/services/website_service.py` (`validate_public_output` for `404.html`), `workers/site/wrangler.jsonc` (`not_found_handling`, if missing), `frontend/vite.config.mjs` (new entry; semester pages stop referencing `main.js`), `tests/test_website_templates.py`, `frontend/test/browser-smoke.spec.mjs`; hot: templates.py, website_service.py, vite.config.mjs, browser-smoke
@@ -44,3 +44,43 @@ you used in Comments (Acceptance 18).
 - `make check` and `make test-browser` are green.
 
 ## Comments
+
+- Modern Web Guidance Step 3 reviewed all six supplied guides against the Overview and 404.
+  `content-first-noise-reduction` and `performance` informed the static headings,
+  reserved space for the strip, stale notice, KPIs, graph and later sections, deferred
+  Vite modules, and font preloads. The comparison uses one summary request on desktop.
+  Critical CSS stays in the existing Vite stylesheets. The small shell needs neither a
+  service worker nor below-fold containment.
+- `form-factor-adaptation` was checked against the two-column phone KPIs, four-slot
+  window, shared touch targets and heading wrap. The viewport breakpoint follows the
+  spec's page-wide phone layout. Additional `responsive-design` guidance was unavailable
+  offline.
+- `accessibility` and `html` were checked against the shared skip link and navigation,
+  single h1, native Reload button, polite error announcement, and keyboard-operable
+  SVG with its summary table. The shared search keeps `role="search"` as specified.
+  Acceptance 12 uses Playwright assertions in place of axe-core.
+- `cross-document-transitions` uses the shared, motion-gated header transition. Ordinary
+  links preserve navigation where the browser lacks transition support.
+- Compared the top row and shell against SysHome and SysPhoneHome and design.md §3.1
+  and §4. The spec uses wider gutters and adds phone navigation. Watching, activity and
+  departments have reserved space for tickets 10 and 17. The comparison line uses
+  fixture data, and event markers depend on ticket 03. Chromium and loopback bindings
+  were sandbox-blocked, leaving visual sign-off, layout-shift measurement and the
+  Worker 404 response unverified.
+- Review round 1 compared the lead's 1280px and 390px live captures with the artboards.
+  The phone KPIs use the shared ink rule. The stale notice uses the existing section
+  gap and adds height only when the text needs it. The Fall 2025 fixture reset its
+  enrollment every 11 samples, so the fixture now uses increasing observations.
+  The graph keeps actual enrollment decreases and the capacity-scaled comparison.
+  The Step 3 recheck covered responsive spacing and the graph's batched SVG label
+  measurements, including a remeasure after font loading. The accessible name,
+  keyboard readout and data table are carried over from ticket 05.
+- Review round 2 used the lead's updated live 1280px capture. The now annotations
+  share a right-aligned anchor left of the last-column now line when the right side
+  is too narrow. Labels use clear spans between slot rules, and deadline labels
+  leave clearance from the now line and neighboring ticks. The Step 3 recheck
+  covered the existing SVG accessibility and batched font measurements. Unit tests
+  cover side choice and label placement. The browser fixture checks actual text
+  bounds against other labels and vertical rules.
+
+- 2026-12-07: resolved in kvxvwqzx (lead verified make check, test-browser, design-shots overview, 404 via wrangler dev).

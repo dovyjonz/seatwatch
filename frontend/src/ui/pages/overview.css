@@ -1,0 +1,73 @@
+@layer pages {
+    .overview-slots {
+        --overview-slot-height: 4.25rem;
+        /* The stale notice can use the existing gap before the top row. */
+        min-block-size: calc(var(--overview-slot-height) + var(--section-gap));
+        margin-block-end: calc(-1 * var(--section-gap));
+        padding-block-end: var(--s-1);
+    }
+
+    .overview-slots .slot-band,
+    .overview-slots > .skeleton { min-block-size: var(--overview-slot-height); }
+
+    .overview-top {
+        display: grid;
+        grid-template-columns: var(--sidebar) minmax(0, 1fr);
+        gap: var(--gutter);
+        align-items: start;
+    }
+
+    .overview-kpis { grid-area: 1 / 1; }
+    .overview-top h2 { text-wrap: balance; }
+    .overview-kpis .kfs { border-block-start: 0; }
+    .overview-kpis .skeleton { min-block-size: 10.25rem; }
+    .overview-graph { grid-area: 1 / 2; }
+
+    .overview-graph-plot {
+        min-block-size: 262px;
+        margin-block-start: var(--s-2);
+    }
+
+    .overview-graph-plot > .skeleton { min-block-size: inherit; }
+
+    .overview-slots--error > .skeleton,
+    .overview-top--error > section { visibility: hidden; }
+
+    .overview-top > .load-error { grid-area: 1 / 1 / 2 / -1; }
+    .overview-top > .load-error p { text-wrap: pretty; }
+
+    .overview-middle {
+        display: grid;
+        gap: var(--section-gap) var(--gutter);
+    }
+
+    .overview-middle > div { min-block-size: 22rem; }
+    #overview-departments { min-block-size: 16rem; }
+
+    @media (width >= 1024px) {
+        .overview-middle { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); }
+    }
+
+    @media (width < 600px) {
+        .overview-slots {
+            --overview-slot-height: 5.75rem;
+        }
+
+        .overview-top { grid-template-columns: minmax(0, 1fr); }
+        .overview-kpis { min-block-size: 7.75rem; }
+        .overview-kpis .skeleton { min-block-size: 7.75rem; }
+        .overview-kpis .h2, .overview-graph, #overview-activity { display: none; }
+
+        .overview-kpis .kfs {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--s-4);
+            border-block-start: 2px solid var(--ink);
+        }
+
+        .overview-kpis .kf {
+            padding-inline: 0;
+            padding-block-start: var(--s-10);
+            border-block-end: 0;
+        }
+    }
+}

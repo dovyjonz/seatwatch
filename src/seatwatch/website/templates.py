@@ -68,6 +68,13 @@ def _get_asset_info(
         fonts: dict[str, None] = {}
 
         def collect(chunk: dict[str, Any]) -> None:
+            for key in chunk.get("imports", []):
+                if key in seen:
+                    continue
+                seen.add(key)
+                imported = manifest[key]
+                modules[imported["file"]] = None
+                collect(imported)
             for css in chunk.get("css", []):
                 styles[css] = None
             for asset in chunk.get("assets", []):
@@ -78,13 +85,6 @@ def _get_asset_info(
                     )
                 ):
                     fonts[asset] = None
-            for key in chunk.get("imports", []):
-                if key in seen:
-                    continue
-                seen.add(key)
-                imported = manifest[key]
-                modules[imported["file"]] = None
-                collect(imported)
 
         collect(info)
         return info.get("file"), tuple(styles), tuple(modules), tuple(fonts)
@@ -147,26 +147,28 @@ def build_semester_page(
     Pass a ``shell`` from :func:`build_page_shell` when rendering many pages of
     one semester so the manifest is read once instead of once per page.
     """
-    if shell is None:
-        shell = build_page_shell(
-            semester, manifest_path=manifest_path, semesters=semesters
-        )
-    js_file, css_file, nav_html = shell.js_file, shell.css_file, shell.nav_html
-
-    # Format last updated text
-    last_report_time = data.get("lrt")
-    if last_report_time:
-        dt = datetime.fromisoformat(last_report_time)
-        last_updated = f"Last updated {dt.strftime('%Y-%m-%d %H:%M')}"
-    else:
-        last_updated = "Last updated N/A"
-
     # The deployed frontend starts from the stable semester manifest pointer.
-    manifest_filename = f"/data/{semester_to_slug(semester)}/manifest.json"
-
     sem_slug = semester_to_slug(semester)
+    manifest_filename = f"/data/{sem_slug}/manifest.json"
     canonical_url = f"{BASE_URL}/semesters/{sem_slug}/"
+    page_context: dict[str, Any]
     if course_state:
+        if shell is None:
+            shell = build_page_shell(
+                semester, manifest_path=manifest_path, semesters=semesters
+            )
+        last_report_time = data.get("lrt")
+        last_updated = (
+            f"Last updated {datetime.fromisoformat(last_report_time):%Y-%m-%d %H:%M}"
+            if last_report_time
+            else "Last updated N/A"
+        )
+        page_context = dict(
+            js_file=shell.js_file,
+            css_file=shell.css_file,
+            nav_html=shell.nav_html,
+            last_updated=last_updated,
+        )
         course_slug = course_state["slug"]
         canonical_url = f"{BASE_URL}/courses/{sem_slug}/{course_slug}/"
         archived = bool(course_state.get("archived"))
@@ -186,6 +188,36 @@ def build_semester_page(
         )
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
     else:
+        published = semesters if semesters is not None else get_configured_semesters()
+        season, _, _ = semester.partition(" ")
+        previous = next(
+            (
+                candidate
+                for candidate in published
+                if candidate.startswith(f"{season} ") and candidate < semester
+            ),
+            None,
+        )
+        js, styles, modules, fonts = _get_asset_info(
+            "src/pages/overview.ts", manifest_path
+        )
+        page_context = dict(
+            design_page="overview",
+            semester_slug=sem_slug,
+            published_semesters=[
+                (semester_to_slug(label), label) for label in published
+            ],
+            is_latest=not published or semester == published[0],
+            previous_manifest_url=(
+                f"/data/{semester_to_slug(previous)}/manifest.json"
+                if previous
+                else None
+            ),
+            js_file=js,
+            css_files=styles,
+            modulepreloads=modules,
+            font_preloads=fonts,
+        )
         state = preview_state or {}
         title = f"{semester}: SeatWatch"
         if state.get("archived"):
@@ -217,11 +249,7 @@ def build_semester_page(
         page_title=title,
         page_description=description,
         semester=semester,
-        nav_html=nav_html,
-        last_updated=last_updated,
         manifest_filename=manifest_filename,
-        js_file=js_file,
-        css_file=css_file,
         asset_base_url="/assets/",
         web_analytics_token=WEB_ANALYTICS_TOKEN,
         csp=content_security_policy(header=False),
@@ -240,6 +268,31 @@ def build_semester_page(
         archived=bool(
             course_state.get("archived") if course_state else state.get("archived")
         ),
+        **page_context,
+    )
+
+
+def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
+    """Render the Static Assets 404 with links to the latest published semester."""
+    semester = semesters[0]
+    slug = semester_to_slug(semester)
+    js, styles, modules, fonts = _get_asset_info(
+        "src/components/header.ts", manifest_path
+    )
+    return env.get_template("404.html.jinja").render(
+        design_page="not-found",
+        page_title="Page not found | SeatWatch",
+        page_description="Page not found.",
+        semester=semester,
+        semester_slug=slug,
+        published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        manifest_filename=f"/data/{slug}/manifest.json",
+        csp=content_security_policy(header=False),
+        asset_base_url="/assets/",
+        js_file=js,
+        css_files=styles,
+        modulepreloads=modules,
+        font_preloads=fonts,
     )
 
 

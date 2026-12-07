@@ -43,6 +43,8 @@ from ..website.static_manifest import (
 )
 from ..website.templates import (
     PageShell,
+    _get_asset_info,
+    build_not_found_page,
     build_page_shell,
     build_redirect_index,
     build_semester_page,
@@ -785,7 +787,7 @@ class WebsiteService:
         """Validate that the public output directory contains only allowed files.
 
         Returns a list of error messages for disallowed artifacts.
-        Allowed: HTML, JSON under data/, assets/, _headers, robots.txt,
+        Allowed: index.html routes, root 404.html, JSON under data/, assets/, _headers, robots.txt,
         courses/, and .checksums.json.
         """
         errors = []
@@ -815,7 +817,11 @@ class WebsiteService:
                 or item.suffix.lower() in private_suffixes
             ):
                 errors.append(f"Private artifact: {item.relative_to(self.output_dir)}")
-            if item.suffix == ".html" and name != "index.html":
+            if (
+                item.suffix == ".html"
+                and name != "index.html"
+                and item != self.output_dir / "404.html"
+            ):
                 errors.append(
                     f"Obsolete HTML route: {item.relative_to(self.output_dir)}"
                 )
@@ -939,6 +945,14 @@ class WebsiteService:
             preview_output = self.output_dir / "previews"
             preview_output.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root_preview, preview_output / "root.png")
+            manifest_path = self.output_dir / "assets" / ".vite" / "manifest.json"
+            self._write_page(
+                self.output_dir / "404.html",
+                build_not_found_page(
+                    publishable_semesters,
+                    manifest_path=manifest_path,
+                ),
+            )
 
             if semester_key:
                 # Generate only the specified semester
@@ -963,6 +977,29 @@ class WebsiteService:
                     checksums_file=self.checksums_file,
                     semesters=publishable_semesters,
                 )
+                # Overview pages have multiple Vite chunk references. Republish their
+                # HTML when those assets change, even for terms with unchanged data.
+                js, styles, modules, _ = _get_asset_info(
+                    "src/pages/overview.ts", manifest_path
+                )
+                if js and not force:
+                    expected_assets = {
+                        f"/assets/{file}" for file in (js, *styles, *modules)
+                    }
+                    for semester in publishable_semesters:
+                        if semester in semesters_to_update:
+                            continue
+                        page = (
+                            self.output_dir
+                            / "semesters"
+                            / semester_to_slug(semester)
+                            / "index.html"
+                        )
+                        if (
+                            not page.is_file()
+                            or set(self._scan_html(page).asset_urls) != expected_assets
+                        ):
+                            semesters_to_update.append(semester)
 
                 if not semesters_to_update:
                     logger.info("All pages up to date")

@@ -1,0 +1,111 @@
+import '../components/header';
+import { renderKPIs } from '../components/kpi';
+import { renderLoadError, renderSlotStrip, renderStaleLine } from '../components/slotStrip';
+import { renderStepGraph } from '../components/stepGraph';
+import { loadSemesterManifest } from '../manifestData.mjs';
+import { formatDelta, formatNumber } from '../model/format.mjs';
+import { getSlotState, getSlots, slotGainHeader, toInstant } from '../model/slots.mjs';
+import { getManifestUrl } from '../urlSlugs.mjs';
+import '../ui/pages/overview.css';
+
+type Summary = Awaited<ReturnType<typeof loadSemesterManifest>>['summary'];
+
+function renderOverviewKPIs(summary: Summary, state: ReturnType<typeof getSlotState>) {
+    const { enrolled, capacity, sections, fullSections } = summary.totals;
+    const percent = capacity ? Math.round(100 * enrolled / capacity) : 0;
+    const slot = state.slots[state.buildOpenSlotIndex ?? -1];
+    const gainLabel = state.termState === 'live' ? slotGainHeader(state)?.label : undefined;
+    const seatsGain = gainLabel && slot.totalsAt ? formatDelta(enrolled - slot.totalsAt.enrolled) : '';
+    const fullGain = gainLabel && slot.fullSectionsAt != null ? fullSections - slot.fullSectionsAt : null;
+    const ended = state.termState === 'ended';
+
+    return renderKPIs([
+        {
+            label: 'Seats left',
+            value: capacity - enrolled,
+            caption: `${formatNumber(percent)}% taken${ended ? ' at end' : ''}`
+                + (seatsGain ? `, ${seatsGain} in ${gainLabel}` : ''),
+            tone: seatsGain ? 'up' : 'mute',
+        },
+        {
+            label: 'Sections full',
+            value: `${formatNumber(fullSections)} of ${formatNumber(sections)}`,
+            caption: ended ? 'at end' : fullGain === null ? undefined : `${formatDelta(fullGain) || '0'} in ${gainLabel}`,
+            tone: fullGain ? 'fl' : 'mute',
+        },
+    ], 'stack');
+}
+
+function graphData(summary: Summary) {
+    const timestamps: string[] = summary.semesterHistory.timestamps;
+    const runs: [number, number, number][] = summary.semesterHistory.runs;
+    return {
+        slots: getSlots(summary).map(({ time, round, group }) => ({ t: toInstant(time), round, group })),
+        deadlines: summary.milestones.filter(({ kind }) => kind === 'deadline')
+            .map(({ time, label }) => ({ t: toInstant(time), label })),
+        termEnd: summary.termEnd ? toInstant(summary.termEnd) : undefined,
+        taken: runs.map(([index, enrolled]) => [toInstant(timestamps[index]), enrolled] as const),
+        capacity: runs.map(([index, , capacity]) => [toInstant(timestamps[index]), capacity] as const),
+    };
+}
+
+async function loadPreviousSummary(url: string) {
+    try {
+        return (await loadSemesterManifest(url)).summary;
+    } catch {
+        // The current term remains usable if its comparison is unavailable.
+        return undefined;
+    }
+}
+
+async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: ReturnType<typeof getSlotState>) {
+    const { slots, deadlines, termEnd, taken, capacity } = graphData(summary);
+    const previousUrl = document.body.dataset.previousManifestUrl;
+    const previous = previousUrl && state.termState !== 'before' ? await loadPreviousSummary(previousUrl) : undefined;
+    el.replaceChildren();
+    renderStepGraph(el, {
+        slots,
+        deadlines,
+        termEnd,
+        now: Math.min(toInstant(summary.asOf), state.now),
+        termState: state.termState as Parameters<typeof renderStepGraph>[1]['termState'],
+        series: { taken, capacity, prev: previous && graphData(previous) },
+        ariaName: 'All courses',
+        prevName: previous?.semester,
+    });
+}
+
+async function initOverview(top: HTMLElement) {
+    const { semester, isLatest } = document.body.dataset;
+    const slots = document.getElementById('overview-slots');
+    const kpis = document.getElementById('overview-kpis');
+    const graph = document.getElementById('overview-graph');
+
+    let loaded: Awaited<ReturnType<typeof loadSemesterManifest>>;
+    try {
+        loaded = await loadSemesterManifest(getManifestUrl(document));
+        if (!loaded.summary.asOf) throw new Error('Missing semester observation');
+    } catch {
+        slots.classList.add('overview-slots--error');
+        top.classList.add('overview-top--error');
+        top.append(renderLoadError(semester));
+        return;
+    }
+
+    const { summary, stale } = loaded;
+    const options = { isLatest: isLatest === 'true', now: Date.now() };
+    const state = getSlotState(summary, options);
+    const strip = renderSlotStrip(summary, options);
+    if (stale && state.termState === 'live' && !state.stale) {
+        strip.append(renderStaleLine(summary.asOf, state.now));
+    }
+    slots.replaceChildren(strip);
+    kpis.replaceChildren(renderOverviewKPIs(summary, state));
+
+    const desktop = matchMedia('(width >= 600px)');
+    if (desktop.matches) await renderOverviewGraph(graph, summary, state);
+    else desktop.addEventListener('change', () => void renderOverviewGraph(graph, summary, state), { once: true });
+}
+
+const top = document.getElementById('overview-top');
+if (top) void initOverview(top);

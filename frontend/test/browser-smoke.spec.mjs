@@ -1,256 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
-const siteDirectory = process.env.SEATWATCH_SITE_DIR || 'public';
-const { clocks, shellRoute } = JSON.parse(
+const { clocks, semester } = JSON.parse(
     readFileSync(new URL('../../output/generated-site-smoke/states.json', import.meta.url), 'utf8'),
 );
 
+const overviewRoute = `/semesters/${semester}/`;
+
 test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date(clocks.live));
-});
-
-function readSiteJson(relativePath) {
-    return JSON.parse(readFileSync(resolve(siteDirectory, relativePath), 'utf8'));
-}
-
-function readManifestFixture() {
-    const pointer = readSiteJson('data/summer-2026/manifest.json');
-    const manifest = readSiteJson(`data/summer-2026/${pointer.current}`);
-    return { pointer, manifest };
-}
-
-async function waitForScrollToSettle(page) {
-    await page.evaluate(() => new Promise(resolveScrollSettled => {
-        let settleTimer;
-        const finish = () => {
-            window.removeEventListener('scroll', scheduleFinish);
-            resolveScrollSettled();
-        };
-        const scheduleFinish = () => {
-            clearTimeout(settleTimer);
-            settleTimer = setTimeout(finish, 100);
-        };
-        window.addEventListener('scroll', scheduleFinish, { passive: true });
-        scheduleFinish();
-    }));
-}
-
-test('generated production site serves a working semester dashboard', async ({ page }) => {
-    const failedRequests = [];
-    const pageErrors = [];
-    const jsonRequests = [];
-    page.on('requestfailed', request => failedRequests.push(request.url()));
-    page.on('pageerror', error => pageErrors.push(error.message));
-    page.on('request', request => {
-        const pathname = new URL(request.url()).pathname;
-        if (pathname.endsWith('.json')) jsonRequests.push(pathname);
-    });
-
-    const semesterResponse = await page.goto('/semesters/fall-2026/');
-    expect(semesterResponse?.ok()).toBe(true);
-    await expect(page).toHaveURL(/\/semesters\/fall-2026\/$/);
-    await expect(page.locator('body')).not.toContainText('Loading enrollment data...');
-    await expect(page.locator('#courseGrid')).toBeVisible();
-    await expect(page.locator('#toastContainer')).toHaveAttribute('role', 'status');
-    await expect(page.locator('#toastContainer')).toHaveAttribute('aria-live', 'polite');
-    await expect(page.locator('#courseSearch')).toHaveAccessibleName('Search courses');
-    await expect(page.locator('#sortSelect')).toHaveAccessibleName('Sort courses');
-    await expect(page.locator('.milestone-details')).not.toHaveAttribute('open', '');
-    await expect(page.locator('#milestoneSummaryValue')).not.toHaveText('View milestones');
-    await page.locator('.milestone-details summary').click();
-    await expect(page.locator('.milestone-details')).toHaveAttribute('open', '');
-    const milestoneLabels = await page.locator('.mp-dot-label').allTextContents();
-    expect(milestoneLabels).toContain('P1 · Y4+');
-    expect(milestoneLabels).toContain('P2 · Y4+');
-    expect(milestoneLabels).toContain('P3 · ALL');
-    const timelineColors = await page.locator('.mp-fill').evaluate(element => (
-        getComputedStyle(element).backgroundImage
-    ));
-    const timelineReveal = await page.locator('.mp-fill').evaluate(element => ({
-        clipPath: element.style.clipPath,
-        transform: getComputedStyle(element).transform,
-    }));
-    expect(timelineReveal.clipPath).toMatch(/^inset\(/);
-    expect(timelineReveal.transform).toBe('none');
-    const passedDotColors = await page.locator('.mp-dot.passed').evaluateAll(dots => (
-        dots.map(dot => getComputedStyle(dot).backgroundColor)
-    ));
-    for (const dotColor of passedDotColors) expect(timelineColors).toContain(dotColor);
-
-    const departmentToggle = page.locator('#departmentToggle');
-    await expect(departmentToggle).toBeVisible();
-    await expect(departmentToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#jumpToNav')).toBeHidden();
-    await departmentToggle.click();
-    await expect(departmentToggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#jumpToNav')).toBeVisible();
-    expect(await page.locator('#jumpToNav a').count()).toBeGreaterThan(0);
-    const departmentSearch = page.locator('#departmentSearch');
-    await expect(departmentSearch).toBeVisible();
-    await expect(departmentSearch).toBeFocused();
-    await departmentSearch.fill('math');
-    await expect(page.locator('#jumpToNav a:visible')).toHaveCount(1);
-    await expect(page.locator('#jumpToNav a:visible')).toHaveText('MATH');
-    await page.locator('#jumpToNav a:visible').click();
-    await expect(page.locator('#departmentPanel')).toBeHidden();
-    await waitForScrollToSettle(page);
-    await expect(page.locator('#dept-MATH')).toBeInViewport();
-    const departmentHeadingY = (await page.locator('#dept-MATH').boundingBox())?.y;
-    expect(departmentHeadingY).toBeGreaterThanOrEqual(12);
-    expect(departmentHeadingY).toBeLessThanOrEqual(32);
-
-    await page.keyboard.press('/');
-    await expect(page.locator('#courseSearch')).toBeFocused();
-    await page.locator('#courseSearch').fill('ANT');
-    await expect(page.locator('#clearSearch')).toBeVisible();
-    const clearButtonGeometry = await page.locator('#clearSearch').evaluate(element => {
-        const inputRect = document.querySelector('#courseSearch').getBoundingClientRect();
-        const buttonRect = element.getBoundingClientRect();
-        const visual = getComputedStyle(element, '::before');
-        return {
-            contained: buttonRect.top >= inputRect.top
-                && buttonRect.right <= inputRect.right
-                && buttonRect.bottom <= inputRect.bottom,
-            hitTarget: Math.round(buttonRect.width),
-            rightInset: Math.round(inputRect.right - buttonRect.right),
-            visualWidth: Math.round(buttonRect.width
-                - parseFloat(visual.left) - parseFloat(visual.right)),
-        };
-    });
-    expect(clearButtonGeometry).toEqual({
-        contained: true,
-        hitTarget: 44,
-        rightInset: 2,
-        visualWidth: 34,
-    });
-    await page.locator('#clearSearch').click();
-    await expect(page.locator('#courseSearch')).toHaveValue('');
-    await expect(page.locator('#clearSearch')).toBeHidden();
-
-    const manifestPointerUrl = await page.locator('body').getAttribute('data-manifest-url');
-    expect(manifestPointerUrl).toBeTruthy();
-    expect(manifestPointerUrl).toMatch(/^\/data\/[^/]+\/manifest\.json$/);
-    const manifestPointerResponse = await page.request.get(
-        new URL(manifestPointerUrl, page.url()).href,
-    );
-    expect(manifestPointerResponse.ok()).toBe(true);
-    expect(await manifestPointerResponse.json()).toBeTruthy();
-
-    expect(jsonRequests.some(url => /\/data\/[^/]+\/manifest\.json$/.test(url))).toBe(true);
-    // The pointer inlines the current manifest, so no manifest file is fetched.
-    expect(jsonRequests.some(url => /\/data\/[^/]+\/manifests\/.+\.json$/.test(url))).toBe(false);
-    const blobRequests = () => jsonRequests.filter(
-        url => /\/data\/blobs\/.+\.json$/.test(url),
-    );
-    // The first blob is the summary. No department history is fetched at startup.
-    expect(blobRequests()).toHaveLength(1);
-    expect(jsonRequests.some(url => /^\/[^/]+\.json$/.test(url))).toBe(false);
-
-    const firstCourse = page.locator('.course-cell').first();
-    await expect(firstCourse).toHaveJSProperty('tagName', 'BUTTON');
-    const firstCode = await firstCourse.getAttribute('data-course');
-    const firstDepartment = firstCode.split(' ')[0];
-    await firstCourse.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
-    await expect(page).toHaveURL(/\/courses\/fall-2026\/.+\/\?v=[A-Za-z0-9_-]{8}$/);
-    await expect.poll(() => page.evaluate(() => (
-        document.querySelector('#modalOverlay')?.contains(document.activeElement)
-    ))).toBe(true);
-    expect(blobRequests()).toHaveLength(2);
-    await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(/\/semesters\/fall-2026\/$/);
-    await expect(firstCourse).toBeFocused();
-
-    const sameDepartmentCourses = page.locator(
-        `.course-cell[data-course^="${firstDepartment} "]`,
-    );
-    if (await sameDepartmentCourses.count() > 1) {
-        await sameDepartmentCourses.nth(1).click();
-        await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
-    } else {
-        await firstCourse.click();
-        await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
-    }
-    expect(blobRequests()).toHaveLength(2);
-
-    const duplicateIds = await page.locator('[id]').evaluateAll(elements => {
-        const counts = new Map();
-        for (const element of elements) {
-            counts.set(element.id, (counts.get(element.id) || 0) + 1);
-        }
-        return [...counts.entries()].filter(([, count]) => count > 1);
-    });
-    expect(duplicateIds).toEqual([]);
-    await expect(page.locator('#modalOverlay')).toHaveAttribute('role', 'dialog');
-    await expect(page.locator('#modalCloseBtn')).toHaveAccessibleName(/close/i);
-    const semesterReminder = page.locator('#modalSemester');
-    const openCourseCode = await page.locator('#modalCourseCode').textContent();
-    await expect(semesterReminder).toHaveText('Fall 2026');
-    await expect(page.locator('#modalOverlay')).toHaveAccessibleName(
-        new RegExp(`${openCourseCode}.*Fall 2026`),
-    );
-    expect(await semesterReminder.evaluate(element => ({
-        followsCourseName: element.previousElementSibling?.id === 'modalCourseName',
-        isVisuallySecondary: (
-            Number.parseFloat(getComputedStyle(element).fontSize)
-            < Number.parseFloat(getComputedStyle(element.previousElementSibling).fontSize)
-        ),
-    }))).toEqual({ followsCourseName: true, isVisuallySecondary: true });
-    await expect(page.locator('#enrollment-chart')).toHaveAttribute(
-        'aria-describedby',
-        'chartSummary',
-    );
-    await expect(page.locator('#chartSummary')).toContainText(/observations\. Latest:/);
-
-    const firstSection = page.locator('.section-item').first();
-    await expect(firstSection).toHaveJSProperty('tagName', 'BUTTON');
-    await firstSection.click();
-    await expect(firstSection).toHaveAttribute('aria-pressed', 'true');
-
-    await page.keyboard.press('Escape');
-    await expect(page.locator('html')).not.toHaveClass(/modal-open/);
-
-    const allFilter = page.locator('.filter-btn[data-filter="all"]');
-    const openFilter = page.locator('.filter-btn[data-filter="open"]');
-    await openFilter.click();
-    await expect(openFilter).toHaveClass(/active/);
-    await expect(openFilter).toHaveAttribute('aria-pressed', 'true');
-    await expect(allFilter).not.toHaveClass(/active/);
-    await expect(allFilter).toHaveAttribute('aria-pressed', 'false');
-    await allFilter.click();
-    await expect(allFilter).toHaveClass(/active/);
-    await expect(allFilter).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#courseSearch').fill(firstCode);
-    await expect(page.locator('.course-cell:not(.hidden)')).toHaveCount(1);
-    await page.locator('#courseSearch').fill('');
-
-    await page.locator('.filter-btn[data-filter="starred"]').click();
-    await expect(page.locator('.empty-state')).toContainText('No bookmarked courses yet');
-    await expect(page.locator('#jumpToNav a')).toHaveCount(0);
-    await expect(departmentToggle).toBeDisabled();
-
-    await page.locator('.filter-btn[data-filter="all"]').click();
-    await page.locator('.course-cell').first().click();
-    await page.locator('#modalBookmark').click();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('html')).not.toHaveClass(/modal-open/);
-    const telegramAction = page.locator('#telegramBookmarkImport');
-    await expect(telegramAction).toBeVisible();
-    await expect(telegramAction).toHaveText('Copy for bot');
-    await expect(telegramAction).toHaveAccessibleName(
-        'Copy 1 starred course for the Telegram bot',
-    );
-    expect(await telegramAction.evaluate(element => (
-        !element.closest('.filter-buttons') && element.getBoundingClientRect().height >= 44
-    ))).toBe(true);
-    await telegramAction.focus();
-    await expect(telegramAction).toBeFocused();
-
-    expect(failedRequests).toEqual([]);
-    expect(pageErrors).toEqual([]);
 });
 
 test('clean live course route opens the existing modal on a narrow viewport', async ({ page }) => {
@@ -270,9 +28,8 @@ test('explicit Share copies the same current state identity as the visible live 
     });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date(clocks.live));
-    const response = await page.goto('/semesters/fall-2026/');
+    const response = await page.goto('/courses/fall-2026/ant-101/');
     expect(response?.ok()).toBe(true);
-    await page.locator('.course-cell[data-course="ANT 101"]').click();
     await expect(page).toHaveURL(/\/courses\/fall-2026\/ant-101\/\?v=[A-Za-z0-9_-]{8}$/);
     const visibleUrl = page.url();
 
@@ -283,68 +40,6 @@ test('explicit Share copies the same current state identity as the visible live 
     await context.close();
 });
 
-test('catalog search explains title and instructor results and restores normal sort', async ({ page }) => {
-    const requested = [];
-    page.on('request', request => requested.push(new URL(request.url()).pathname));
-    await page.goto('/semesters/fall-2026/');
-    const cells = page.locator('.course-cell:not(.hidden)');
-    const search = page.getByRole('searchbox', { name: 'Search courses', exact: true });
-    await expect(cells.first()).toBeVisible();
-    await page.locator('#sortSelect').selectOption('fill-desc');
-    const normalOrder = await cells.evaluateAll(items => items.map(item => item.dataset.course));
-    const beforeSearch = [...requested];
-    await search.fill('test instructor');
-    await expect(page.locator('#searchAnnouncement')).toContainText('Sorted by relevance');
-    const codes = await cells.evaluateAll(items => items.map(item => item.dataset.course));
-    expect(codes.length).toBeGreaterThan(1);
-    expect(codes).toEqual([...codes].sort());
-    await expect(cells.first().locator('.search-reason')).toHaveText('Prof. Test Instructor');
-    expect(new Set(await cells.evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().height))))).toEqual(new Set([76]));
-    await page.locator('#electiveFilter').selectOption('humanities');
-    await expect(page.locator('[data-course="LING 131"]')).toBeVisible();
-    await page.locator('.filter-btn[data-filter="open"]').click();
-    expect(await cells.evaluateAll(items => items.every(item => item.dataset.status === 'open'))).toBe(true);
-    await page.locator('.filter-btn[data-filter="all"]').click();
-    await page.locator('#electiveFilter').selectOption('all');
-    await search.fill('ANT 101');
-    await expect(page.locator('.course-cell:visible')).toHaveCount(await cells.count());
-    await expect(cells.first()).toHaveAttribute('data-course', 'ANT 101');
-    await expect(cells.first().locator('.search-reason')).toBeEmpty();
-    await search.fill('anthropology');
-    await expect(cells.first().locator('.search-reason')).toContainText(/anthropology/i);
-    expect(requested.filter(path => !beforeSearch.includes(path))).toEqual([]);
-    await page.locator('#clearSearch').click();
-    expect(await cells.evaluateAll(items => items.map(item => item.dataset.course))).toEqual(normalOrder);
-    await expect(page.locator('#courseGrid')).not.toHaveClass(/search-active/);
-});
-
-test('elective filters compose and either-category courses appear in both groups', async ({ page }) => {
-    const response = await page.goto('/semesters/fall-2026/');
-    expect(response?.ok()).toBe(true);
-    const electiveFilter = page.locator('#electiveFilter');
-    await expect(electiveFilter).toHaveAccessibleName('Filter by elective requirement');
-    await expect(page.locator('.elective-disclaimer')).toContainText(
-        'Double-check the electives against your degree requirements (handbooks).',
-    );
-
-    await electiveFilter.selectOption('social-science');
-    await expect(page.locator('.course-cell[data-course="LING 131"]')).toBeVisible();
-    await expect(page.locator('.course-cell[data-course="HST 104"]')).toBeHidden();
-    await expect(page.locator('.course-cell:not(.hidden)')).not.toHaveCount(0);
-
-    await electiveFilter.selectOption('humanities');
-    await expect(page.locator('.course-cell[data-course="LING 131"]')).toBeVisible();
-    await expect(page.locator('.course-cell[data-course="HST 104"]')).toBeVisible();
-    await expect(page.locator('.course-cell[data-course="HST 100"]')).toBeHidden();
-
-    await electiveFilter.selectOption('natural-science');
-    await expect(page.locator('.course-cell[data-course^="BIOL "]:not(.hidden)').first()).toBeVisible();
-    await expect(page.locator('.course-cell[data-course="LING 131"]')).toBeHidden();
-
-    await electiveFilter.selectOption('all');
-    await expect(page.locator('.course-cell[data-course="HST 100"]')).toBeVisible();
-});
-
 test('archived clean course route stays unversioned and opens its final modal', async ({ page }) => {
     const response = await page.goto('/courses/summer-2026/ant-110/');
     expect(response?.ok()).toBe(true);
@@ -353,19 +48,9 @@ test('archived clean course route stays unversioned and opens its final modal', 
     await expect(page.locator('#modalCourseCode')).toHaveText('ANT 110');
 });
 
-test('required-type-full courses use compact cards and an explained chart interval', async ({ page }) => {
-    const response = await page.goto('/semesters/summer-2026/');
+test('required-type-full course shows an explained chart interval', async ({ page }) => {
+    const response = await page.goto('/courses/summer-2026/chme-403/');
     expect(response?.ok()).toBe(true);
-    await page.locator('#courseSearch').fill('CHME 403');
-    const course = page.locator('.course-cell[data-course="CHME 403"]');
-    await expect(course).toBeVisible();
-    await expect(course.locator('.course-fill')).toHaveText('FULL');
-    await expect(course).toHaveAttribute(
-        'aria-label',
-        'CHME 403: LAB + LECTURE FULL. No registration places - all Lab and Lecture sections are full.',
-    );
-
-    await course.click();
     await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
     await expect(page.locator('#courseState')).toBeHidden();
     await expect(page.locator('#enrollment-chart')).toHaveAttribute(
@@ -379,203 +64,6 @@ test('required-type-full courses use compact cards and an explained chart interv
     await expect(page.locator('#registrationUnavailableGuide')).toHaveText(
         'Required sections full',
     );
-
-    await page.locator('#modalCloseBtn').click();
-    await expect(page.locator('html')).not.toHaveClass(/modal-open/);
-    await page.locator('#courseSearch').fill('ANT 110');
-    const ordinaryFullCourse = page.locator('.course-cell[data-course="ANT 110"]');
-    await expect(ordinaryFullCourse.locator('.course-fill')).toHaveText('FULL');
-    await ordinaryFullCourse.click();
-    await expect(page.locator('#courseState')).toBeHidden();
-    await expect(page.locator('#registrationUnavailableGuide')).toBeHidden();
-
-    await page.locator('#modalCloseBtn').click();
-    await expect(page.locator('html')).not.toHaveClass(/modal-open/);
-    await page.locator('#courseSearch').fill('ANT 111');
-    const overCapacityCourse = page.locator('.course-cell[data-course="ANT 111"]');
-    await expect(overCapacityCourse.locator('.course-fill')).toHaveText('125%');
-    await expect(overCapacityCourse).toHaveAttribute('aria-label', 'ANT 111: 125% full');
-});
-
-test('mobile dashboard keeps stats, timeline, and controls precisely aligned', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const response = await page.goto('/semesters/fall-2026/');
-    expect(response?.ok()).toBe(true);
-    await expect(page.locator('#courseGrid')).toBeVisible();
-    await page.locator('.milestone-details summary').click();
-
-    const layout = await page.evaluate(() => {
-        const centerX = element => {
-            const rect = element.getBoundingClientRect();
-            return rect.left + (rect.width / 2);
-        };
-        const detailsRect = document.querySelector('.milestone-details').getBoundingClientRect();
-        const labels = [...document.querySelectorAll('.mp-dot-label')]
-            .filter(element => getComputedStyle(element).display !== 'none')
-            .map(element => element.getBoundingClientRect());
-        const statsAligned = [...document.querySelectorAll('.stat')].every(stat => (
-            Math.abs(centerX(stat.querySelector('.stat-value'))
-                - centerX(stat.querySelector('.stat-label'))) < 1
-        ));
-        const timelineTitle = document.querySelector('.milestone-details summary > span');
-        const firstDot = document.querySelector('.mp-dot');
-        const departmentToggle = document.querySelector('#departmentToggle');
-        const departmentCount = document.querySelector('#departmentCount');
-        const toolbarControls = [
-            document.querySelector('#courseSearch'),
-            document.querySelector('.filter-btn'),
-            document.querySelector('#electiveFilter'),
-            document.querySelector('#sortSelect'),
-            departmentToggle,
-        ];
-        const feedbackControls = [
-            document.querySelector('.filter-btn'),
-            document.querySelector('#electiveFilter'),
-            document.querySelector('#sortSelect'),
-            departmentToggle,
-        ];
-        return {
-            controlsAligned: toolbarControls.every(control => (
-                Math.abs(control.getBoundingClientRect().height - 44) < 1
-            )),
-            controlsStayStill: feedbackControls.every(control => (
-                !getComputedStyle(control).transitionProperty.includes('transform')
-            )),
-            departmentFontMatches: getComputedStyle(departmentToggle).fontSize
-                === getComputedStyle(departmentCount).fontSize,
-            labelsContained: labels.every(rect => (
-                rect.left >= detailsRect.left
-                && rect.right <= detailsRect.right
-                && rect.top >= detailsRect.top
-                && rect.bottom <= detailsRect.bottom
-            )),
-            statsAligned,
-            timelineAligned: Math.abs(
-                timelineTitle.getBoundingClientRect().left - centerX(firstDot),
-            ) <= 4,
-        };
-    });
-
-    expect(layout).toEqual({
-        controlsAligned: true,
-        controlsStayStill: true,
-        departmentFontMatches: true,
-        labelsContained: true,
-        statsAligned: true,
-        timelineAligned: true,
-    });
-
-    const primaryGeometry = () => page.locator('.controls-row').evaluate(element => {
-        const bounds = element.getBoundingClientRect();
-        return [...element.querySelectorAll('input, button, select')].map(control => {
-            const rect = control.getBoundingClientRect();
-            return [rect.x - bounds.x, rect.y - bounds.y, rect.width, rect.height];
-        });
-    });
-    const beforeExport = await primaryGeometry();
-    await page.locator('.course-cell').first().click();
-    await page.locator('#modalBookmark').click();
-    await page.locator('#modalCloseBtn').click();
-    await expect(page.locator('html')).not.toHaveClass(/modal-open/);
-    expect(await primaryGeometry()).toEqual(beforeExport);
-    expect(await page.locator('#telegramBookmarkImport').evaluate(element => {
-        const rect = element.getBoundingClientRect();
-        const primary = document.querySelector('.controls-row').getBoundingClientRect();
-        return rect.top >= primary.bottom && Math.abs(rect.width - primary.width) < 1;
-    })).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-
-    await page.locator('#departmentToggle').click();
-    await page.locator('#departmentSearch').fill('math');
-    await page.locator('#jumpToNav a:visible').click();
-    await waitForScrollToSettle(page);
-    const mobileDepartmentHeadingY = (await page.locator('#dept-MATH').boundingBox())?.y;
-    expect(mobileDepartmentHeadingY).toBeGreaterThanOrEqual(12);
-    expect(mobileDepartmentHeadingY).toBeLessThanOrEqual(32);
-
-    await expect(page.locator('.course-cell').first()).toBeVisible();
-    for (const filter of ['full', 'near', 'open']) {
-        const button = page.locator(`.filter-btn[data-filter="${filter}"]`);
-        await button.click();
-        await expect.poll(() => button.evaluate(element => (
-            getComputedStyle(element, '::before').backgroundColor
-                === getComputedStyle(element).color
-        ))).toBe(true);
-        await expect(button).toHaveAttribute('aria-pressed', 'true');
-    }
-});
-
-test('course deep links open the modal after the verified summary loads', async ({ page }) => {
-    const response = await page.goto('/semesters/summer-2026/');
-    expect(response?.ok()).toBe(true);
-    await expect(page.locator('.course-cell').first()).toBeVisible();
-
-    const firstCourse = page.locator('.course-cell').first();
-    const firstCode = await firstCourse.getAttribute('data-course');
-    const deepLink = firstCode.replace(/\s+/g, '-');
-    await page.goto(`/semesters/summer-2026/#${deepLink}`);
-
-    await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
-    await expect(page.locator('#modalCourseCode')).toHaveText(firstCode);
-    await expect(page.locator('#modalCourseName')).not.toBeEmpty();
-    await expect(page.locator('#modalTitle')).toHaveAccessibleName(
-        new RegExp(`^${firstCode}.*Summer 2026$`),
-    );
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#modalOverlay')).not.toHaveClass(/active/);
-});
-
-test('broken current manifest falls back with a visible stale-data state', async ({ page }) => {
-    const { pointer } = readManifestFixture();
-    await page.route('**/data/summer-2026/manifest.json', async route => {
-        await route.fulfill({
-            contentType: 'application/json',
-            body: JSON.stringify({
-                ...pointer,
-                current: 'manifests/broken-current.json',
-                previous: pointer.current,
-            }),
-        });
-    });
-
-    const response = await page.goto('/semesters/summer-2026/');
-    expect(response?.ok()).toBe(true);
-    await expect(page.locator('#courseGrid')).toBeVisible();
-    await expect(page.locator('#lastUpdated')).toContainText('Stale data');
-});
-
-test('course modal keeps the page stable until its close transition finishes', async ({ page }) => {
-    await page.goto('/semesters/fall-2026/');
-    const course = page.locator('.course-cell').first();
-    await course.click();
-    await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
-    const firstSection = page.locator('#sectionTypeSelector .section-item').first();
-    await expect(firstSection).toBeVisible();
-    const sectionText = await firstSection.textContent();
-
-    await page.evaluate(() => {
-        document.documentElement.style.setProperty('--transition-normal', '1s linear');
-    });
-    await page.locator('#modalCloseBtn').click();
-
-    await expect(page.locator('#modalOverlay')).not.toHaveClass(/active/);
-    await expect(firstSection).toHaveText(sectionText);
-    expect(await page.evaluate(() => ({
-        scrollLocked: document.documentElement.classList.contains('modal-open'),
-        mainInert: document.querySelector('#main-content')?.hasAttribute('inert'),
-        openerFocused: document.activeElement?.classList.contains('course-cell'),
-    }))).toEqual({
-        scrollLocked: true,
-        mainInert: true,
-        openerFocused: false,
-    });
-
-    await expect(page.locator('html')).not.toHaveClass(/modal-open/, { timeout: 2_000 });
-    await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
-    await expect(course).toBeFocused();
-    await expect(page.locator('#sectionTypeSelector')).toBeHidden();
-    await expect(page.locator('#sectionTypeSelector')).toBeEmpty();
-    await expect(page).toHaveURL(/\/semesters\/fall-2026\/$/);
 });
 
 const MINIAPP_API = 'https://bot.smoke.test/miniapp';
@@ -611,8 +99,7 @@ async function stubMiniApp(page, calls) {
 test('Telegram launch shows Watch controls that call the bot API', async ({ page }) => {
     const calls = [];
     await stubMiniApp(page, calls);
-    await page.goto('/semesters/fall-2026/#tgWebAppData=user%3D1&tgWebAppVersion=8.0');
-    await page.locator('.course-cell').first().click();
+    await page.goto('/courses/fall-2026/ant-101/#tgWebAppData=user%3D1&tgWebAppVersion=8.0');
 
     const watch = page.getByRole('button', { name: 'Watch course' });
     await expect(watch).toBeVisible();
@@ -637,8 +124,7 @@ test('ordinary visitors never load Telegram or see Watch controls', async ({ pag
             telegramRequests.push(request.url());
         }
     });
-    await page.goto('/semesters/fall-2026/');
-    await page.locator('.course-cell').first().click();
+    await page.goto('/courses/fall-2026/ant-101/');
 
     await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
     await expect(page.locator('#watchBar')).toBeHidden();
@@ -646,7 +132,8 @@ test('ordinary visitors never load Telegram or see Watch controls', async ({ pag
 });
 
 for (const [state, time] of Object.entries(clocks)) {
-    test(`redesign shell renders at the fixture's ${state} clock`, async ({ page }) => {
+    test(`Overview renders at the fixture's ${state} clock`, async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
         await page.clock.setFixedTime(new Date(time));
         const offOriginRequests = [];
         const errors = [];
@@ -656,21 +143,59 @@ for (const [state, time] of Object.entries(clocks)) {
             }
         });
         page.on('pageerror', error => errors.push(error.message));
-        const response = await page.goto(shellRoute);
+        page.on('console', message => {
+            if (message.type() === 'error') errors.push(message.text());
+        });
+        const response = await page.goto(overviewRoute);
         expect(response?.ok()).toBe(true);
         await page.evaluate(() => document.fonts.ready);
         await expect(page.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
         await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
         await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
+        await expect(page.locator('h1')).toHaveText('Fall 2026 registration');
+        await expect(page.locator('main .h2 h2')).toHaveText(['So far', 'Seats taken by slot']);
+        await expect(page.locator('.overview-graph .lab')).toHaveText('All courses');
+        await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
+        await expect(page.locator('#overview-kpis dt')).toHaveText(['Seats left', 'Sections full']);
+        await expect(page.locator('#overview-kpis .display')).toHaveText(['208', '1 of 27']);
+        await expect(page.locator('.slot')).toHaveCount(9);
+
+        const graph = page.getByRole('img', { name: /^All courses:/ });
+        await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+        const strip = await page.locator('.slot-band').boundingBox();
+        const top = await page.locator('.overview-top').boundingBox();
+        expect(top.y - strip.y - strip.height).toBeCloseTo(32, 0);
+        if (state === 'before') {
+            await expect(graph.getByText('No seats taken yet')).toBeVisible();
+            await expect(graph.locator('.graph-taken, .graph-previous, .graph-open')).toHaveCount(0);
+            await expect(page.locator('#overview-kpis small')).toHaveText(['61% taken']);
+        } else {
+            await expect(graph).toHaveAccessibleName(/Fall 2025 shown for comparison/);
+            await expect(graph.locator('.graph-previous').first()).toHaveAttribute('d', /^M.+H/);
+            await expect(graph.locator('.graph-taken')).toHaveAttribute('d', /^M.+H/);
+            if (state === 'live') {
+                await expect(graph.getByText('OPEN NOW')).toBeVisible();
+                await expect(page.locator('.slot[aria-current="step"]')).toHaveCount(1);
+                await expect(page.locator('#overview-kpis small')).toHaveText([
+                    '61% taken, +50 in P3 slot', '0 in P3 slot',
+                ]);
+                await expect(page.locator('#overview-kpis .kf').last().locator('small')).toHaveClass('mute');
+            } else {
+                await expect(page.locator('.slot-clock')).toContainText('Ended');
+                await expect(page.locator('#overview-kpis small')).toHaveText([/taken at end$/, 'at end']);
+                await expect(graph.locator('.graph-open')).toHaveCount(0);
+            }
+        }
         expect(await page.evaluate(() => new Date().toISOString())).toBe(new Date(time).toISOString());
         expect(offOriginRequests).toEqual([]);
         expect(errors).toEqual([]);
     });
 }
 
-test('redesign shell margins and controls reflow on desktop and phone', async ({ page }) => {
-    await page.goto(shellRoute);
+test('Overview margins and controls reflow on desktop and phone', async ({ page }) => {
+    await page.goto(overviewRoute);
     const main = page.getByRole('main');
+    await expect(page.locator('.slot-strip')).toBeVisible();
     for (const width of [320, 390, 768, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 800 });
         const geometry = await main.evaluate(element => {
@@ -693,6 +218,17 @@ test('redesign shell margins and controls reflow on desktop and phone', async ({
         }
     }
     await page.setViewportSize({ width: 390, height: 800 });
+    await expect(page.locator('.slot:visible')).toHaveCount(4);
+    await expect(page.locator('.overview-graph')).toBeHidden();
+    await expect(page.locator('#overview-kpis .kfs')).toHaveCSS('border-top', '2px solid rgb(21, 21, 21)');
+    const slots = await page.locator('.slot-band').boundingBox();
+    const kpis = await page.locator('#overview-kpis').boundingBox();
+    expect(kpis.y - slots.y - slots.height).toBeCloseTo(16, 0);
+    const [seats, sections] = await Promise.all(
+        (await page.locator('#overview-kpis .kf').all()).map(kpi => kpi.boundingBox()),
+    );
+    expect(sections.y).toBe(seats.y);
+    expect(sections.x).toBeGreaterThan(seats.x);
     const summary = page.locator('.site-term summary');
     const nav = page.getByRole('navigation', { name: 'Main' });
     const bounds = await summary.boundingBox();
@@ -705,9 +241,10 @@ test('redesign shell margins and controls reflow on desktop and phone', async ({
     await expect(terms).toHaveCount(5);
 });
 
-test('redesign shell resolves theme overrides and an exact course search', async ({ page }) => {
+test('Overview resolves theme overrides and an exact course search', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto(shellRoute);
+    await page.goto(overviewRoute);
+    await expect(page.locator('html')).toHaveCSS('--paper', '#161615');
     await expect(page.locator('body')).toHaveCSS('color', 'rgb(235, 235, 232)');
     await page.locator('html').evaluate(element => { element.dataset.theme = 'light'; });
     await expect(page.locator('body')).toHaveCSS('color', 'rgb(21, 21, 21)');
@@ -716,3 +253,128 @@ test('redesign shell resolves theme overrides and an exact course search', async
     await search.press('Enter');
     await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\//);
 });
+
+test('Overview announces a load error and offers to reload', async ({ page }) => {
+    const pointer = `**/data/${semester}/manifest.json`;
+    await page.route(pointer, route => route.fulfill({ status: 503 }));
+    await page.goto(overviewRoute);
+    const message = "Couldn't load Fall 2026 data. Reload the page to try again.";
+    await expect(page.locator('#status')).toHaveText(message);
+    await expect(page.getByRole('paragraph').filter({ hasText: message })).toBeVisible();
+    await page.unroute(pointer);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.locator('.slot-strip')).toBeVisible();
+});
+
+test('Overview shows the stale line for an older observation during registration', async ({ page }) => {
+    const staleTime = new Date(Date.parse(clocks.live) + 4 * 60 * 60 * 1000);
+    await page.clock.setFixedTime(staleTime);
+    await page.goto(overviewRoute);
+    await expect(page.locator('.slot-strip .stale')).toHaveText(
+        'Data as of 12:00. Seats update here when the registrar file changes.',
+    );
+});
+
+test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) => {
+    await page.goto(overviewRoute);
+    const graph = page.getByRole('img', { name: /^All courses:/ });
+    await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+    await graph.hover({ position: { x: 100, y: 100 } });
+    const readout = page.locator('.step-graph-readout');
+    await expect(readout).toContainText(/of [\d,]+ taken/);
+    await graph.press('ArrowRight');
+    await expect(readout).toContainText('P1 Y4+');
+    await graph.press('ArrowRight');
+    await expect(readout).toContainText('P1 Y3');
+    await graph.press('Escape');
+    await expect(readout).toBeHidden();
+    await expect(page.locator('.overview-graph .lab')).toBeVisible();
+});
+
+test('Overview plots the comparison fixture without drops or overlapping labels', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(overviewRoute);
+    await page.evaluate(() => document.fonts.ready);
+    const comparison = page.locator('.graph-previous');
+    await expect(comparison.first()).toHaveAttribute('d', /^M.+H/);
+    const levels = await comparison.evaluateAll(paths => paths.flatMap(path => (
+        Array.from(path.getAttribute('d').matchAll(/M[\d.]+,([\d.]+)|V([\d.]+)/g),
+            ([, start, step]) => Number(start ?? step))
+    )));
+    expect(new Set(levels).size).toBeGreaterThan(1);
+    expect(levels).toEqual([...levels].sort((a, b) => b - a));
+
+    const graph = page.getByRole('img', { name: /^All courses:/ });
+    const annotations = '.graph-open-label, .graph-capacity-label, .graph-left, .graph-taken-label, .graph-previous-label, .graph-now-label';
+    await expect(graph.locator(annotations)).toHaveCount(6);
+    await expect(graph.locator('.graph-deadline-label')).toHaveCount(2);
+    const { anchors, collisions } = await graph.evaluate((svg, annotations) => {
+        const nowX = Number(svg.querySelector('.graph-now').getAttribute('x1'));
+        const labels = [...svg.querySelectorAll('text')].map(node => ({ node, box: node.getBBox() }));
+        const verticals = [...svg.querySelectorAll('line')].filter(line => line.x1.baseVal.value === line.x2.baseVal.value);
+        const anchors = new Set();
+        const collisions = [];
+
+        for (const { node, box } of labels) {
+            if (node.matches(annotations)) {
+                anchors.add(`${node.getAttribute('text-anchor')} ${node.getAttribute('x')}`);
+                if (box.x + box.width > nowX - 4) collisions.push(`${node.textContent} lacks clearance from now`);
+            } else if (!node.matches('.graph-deadline-label')) continue;
+
+            for (const { node: other, box: b } of labels) {
+                if (node !== other && box.x < b.x + b.width && b.x < box.x + box.width
+                    && box.y < b.y + b.height && b.y < box.y + box.height) {
+                    collisions.push(`${node.textContent} overlaps ${other.textContent}`);
+                }
+            }
+            for (const line of verticals) {
+                const x = line.x1.baseVal.value;
+                if (box.x < x && x < box.x + box.width && box.y < line.y2.baseVal.value
+                    && line.y1.baseVal.value < box.y + box.height) {
+                    collisions.push(`${node.textContent} crosses ${line.getAttribute('class')}`);
+                }
+            }
+        }
+        return { anchors: [...anchors], collisions };
+    }, annotations);
+    expect(anchors).toEqual([expect.stringMatching(/^end /)]);
+    expect(collisions).toEqual([]);
+});
+
+for (const width of [1280, 390]) {
+    test(`Overview reserves room for data during load at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        if (width === 390) await page.clock.setFixedTime(new Date(Date.parse(clocks.live) + 4 * 60 * 60 * 1000));
+        await checkOverviewLayoutShift(page, width);
+    });
+}
+
+async function checkOverviewLayoutShift(page, width) {
+    await page.addInitScript(() => {
+        window.overviewLayoutShift = 0;
+        new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+                if (!entry.hadRecentInput) window.overviewLayoutShift += entry.value;
+            }
+        }).observe({ type: 'layout-shift', buffered: true });
+    });
+
+    const pointer = `**/data/${semester}/manifest.json`;
+    let release;
+    const loading = new Promise(resolve => { release = resolve; });
+    await page.route(pointer, async route => {
+        await loading;
+        await route.continue();
+    });
+    await page.goto(overviewRoute);
+    try {
+        await expect(page.locator('#overview-kpis .skeleton')).toBeVisible();
+    } finally {
+        release();
+    }
+    if (width === 1280) await expect(page.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+    else await expect(page.locator('.slot-strip .stale')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await page.evaluate(() => window.overviewLayoutShift)).toBeLessThanOrEqual(0.05);
+}

@@ -158,7 +158,12 @@ def _course(
 
 
 def _common_courses(semester: str, step: int) -> dict[str, Course]:
-    enrollment = 8 + (step % 11)
+    # The long Fall 2025 history is the Overview's comparison reference.
+    enrollment = 8 + (
+        10 * step // (len(_SNAPSHOT_TIMESTAMPS[semester]) - 1)
+        if semester == "Fall 2025"
+        else step % 11
+    )
     return {
         "MATH 161": _course(
             "MATH 161",

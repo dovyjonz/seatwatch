@@ -1,8 +1,38 @@
 {% extends "base.html.jinja" %}
 
-{% block body_attrs %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% if preview_hash %} data-preview-hash="{{ preview_hash }}"{% endif %} data-page-archived="{{ 'true' if archived else 'false' }}"{% if initial_course %} data-initial-course="{{ initial_course }}" data-preview-state-url="{{ preview_state_url }}"{% endif %}{% endblock %}
+{% block body_attrs %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% if preview_hash %} data-preview-hash="{{ preview_hash }}"{% endif %} data-page-archived="{{ 'true' if archived else 'false' }}"{% if design_page == 'overview' %} data-is-latest="{{ 'true' if is_latest else 'false' }}"{% if previous_manifest_url %} data-previous-manifest-url="{{ previous_manifest_url }}"{% endif %}{% elif initial_course %} data-initial-course="{{ initial_course }}" data-preview-state-url="{{ preview_state_url }}"{% endif %}{% endblock %}
+
+{% block page_content %}
+    <h1 class="visually-hidden">{{ semester }} registration</h1>
+    <div class="overview-slots" id="overview-slots">
+        <div class="skeleton" aria-hidden="true"></div>
+    </div>
+    <div class="overview-top" id="overview-top">
+        <section class="overview-kpis">
+            <div class="h2"><h2>So far</h2></div>
+            <div id="overview-kpis">
+                <div class="skeleton" aria-hidden="true"></div>
+            </div>
+        </section>
+        <section class="overview-graph">
+            <div class="h2"><h2>Seats taken by slot</h2><span class="lab">All courses</span></div>
+            <div class="overview-graph-plot" id="overview-graph">
+                <div class="skeleton" aria-hidden="true"></div>
+            </div>
+        </section>
+    </div>
+    <div class="overview-middle">
+        <div id="overview-watching"></div>
+        <div id="overview-activity"></div>
+    </div>
+    <div id="overview-departments"></div>
+{% endblock %}
 
 {% block content %}
+{% if design_page == 'overview' %}
+{{ super() }}
+{% else %}
+    {# Clean Course routes still use the existing dashboard until ticket 06. #}
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <header>
@@ -222,4 +252,5 @@
         </div>
     </div>
 
+{% endif %}
 {% endblock %}

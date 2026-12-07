@@ -37,12 +37,44 @@ export function beforeLabelX(before, fiveMinute) {
     return axis - Math.max(0, overlap);
 }
 
-export function capacityLabelY(lineY, label, open) {
-    const y = lineY - 6;
-    const openBottom = open.y + open.height;
-    const overlaps = label.x < open.x + open.width && open.x < label.x + label.width
-        && label.y < openBottom && open.y < label.y + label.height;
-    return overlaps ? y + Math.max(lineY, openBottom) + 2 - label.y : y;
+/** Choose a clear span between the reference line and the other vertical rules. */
+export function graphLabelAnchor(referenceX, width, plotEnd, rules, preferred = 'start') {
+    const gap = 7;
+    const boundaries = [axis, referenceX, plotEnd, ...rules].sort((a, b) => a - b);
+    const spans = boundaries.slice(1).map((end, index) => ({ start: boundaries[index], end }));
+    const fits = span => span.end - span.start >= width + 2 * gap;
+    const right = spans.find(span => span.start >= referenceX && fits(span));
+    const left = spans.findLast(span => span.end <= referenceX && fits(span));
+    if (right && (preferred === 'start' || !left)) return { x: right.start + gap, anchor: 'start' };
+    if (left) return { x: left.end - gap, anchor: 'end' };
+    // At narrower chart widths even a whole slot may be smaller than the label.
+    return plotEnd - referenceX >= width + gap
+        ? { x: referenceX + gap, anchor: 'start' }
+        : { x: referenceX - gap, anchor: 'end' };
+}
+
+/** Keep each annotation as close to its data mark as the other measured labels allow. */
+export function graphLabelOffsets(labels, obstacles) {
+    const gap = 2;
+    const positioned = [...obstacles];
+    return labels.map(label => {
+        const { x, y, width, height } = label;
+        const preferred = clamp(y, top, base - height);
+        const blocked = positioned.filter(box => x < box.x + box.width + gap && box.x < x + width + gap)
+            .map(box => [box.y - height - gap, box.y + box.height + gap])
+            .sort(([a], [b]) => a - b);
+        const merged = [];
+        for (const [from, to] of blocked) {
+            const last = merged.at(-1);
+            if (last && from < last[1]) last[1] = Math.max(last[1], to);
+            else merged.push([from, to]);
+        }
+        const conflict = merged.find(([from, to]) => preferred > from && preferred < to);
+        const actual = conflict?.filter(candidate => candidate >= top && candidate + height <= base)
+            .sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0] ?? preferred;
+        positioned.push({ ...label, y: actual });
+        return actual - y;
+    });
 }
 
 export function slotName(slot) {

@@ -5,12 +5,13 @@ import {
     beforeLabelX,
     buildPreviousSeries,
     buildRegistrationUnavailableIntervals,
-    capacityLabelY,
     createTimeScale,
     createValueScale,
     formatGraphReadout,
     formatSlotDate,
     GRAPH_FRAME,
+    graphLabelAnchor,
+    graphLabelOffsets,
     mergeGraphMarkers,
     rescalePrevious,
     valueAt,
@@ -79,12 +80,42 @@ test('the before label shifts left only when it needs clearance from the first t
     assert.equal(beforeLabelX(before, { x: 82 }), 46);
 });
 
-test('the capacity label drops below overlapping OPEN NOW text at Overview width', () => {
-    const open = { x: 268, y: 46, width: 65, height: 13 };
-    const capacity = { x: 318, y: 47, width: 92, height: 13 };
-    assert.equal(capacityLabelY(64, capacity, open), 77);
-    assert.equal(capacityLabelY(64, { ...capacity, x: 338 }, open), 58);
-    assert.equal(capacityLabelY(83, { ...capacity, y: 66 }, open), 77);
+const overviewRules = [74, 168, 262, 356, 450, 545, 639, 733, 827];
+const overviewPlotEnd = 922;
+
+test('last-column labels share a right-aligned anchor left of the now line and slot divider', () => {
+    const nowX = 893;
+    const placement = graphLabelAnchor(nowX, 79, overviewPlotEnd, overviewRules);
+    assert.deepEqual(placement, { x: 820, anchor: 'end' });
+    assert.deepEqual(graphLabelAnchor(917, 28, overviewPlotEnd, [...overviewRules, nowX, 912], 'end'),
+        { x: 886, anchor: 'end' });
+});
+
+test('middle-column labels stay right of the now line when there is room', () => {
+    assert.deepEqual(graphLabelAnchor(451, 79, overviewPlotEnd, overviewRules), { x: 458, anchor: 'start' });
+});
+
+test('stacked graph annotations clear the slot header, series strokes and each other', () => {
+    const labels = [
+        { x: 758, y: 46, width: 64, height: 13 }, // Open now
+        { x: 743, y: 43, width: 79, height: 13 }, // Capacity
+        { x: 763, y: 75, width: 59, height: 17 }, // Left
+        { x: 762, y: 126, width: 60, height: 13 }, // Taken
+        { x: 767, y: 121, width: 55, height: 13 }, // Previous term
+    ];
+    const obstacles = [
+        { x: 738, y: 28, width: 77, height: 14 }, // Slot date
+        { x: 74, y: 53, width: 819, height: 3 }, // Capacity stroke
+        { x: 450, y: 121, width: 443, height: 3 }, // Taken stroke
+    ];
+    const offsets = graphLabelOffsets(labels, obstacles);
+    const positions = labels.map((label, index) => ({ ...label, y: label.y + offsets[index] }));
+    for (const [index, label] of positions.entries()) {
+        assert.ok(label.y >= top && label.y + label.height <= base);
+        for (const later of [...positions.slice(index + 1), ...obstacles]) {
+            assert.ok(label.y + label.height + 2 <= later.y || later.y + later.height + 2 <= label.y);
+        }
+    }
 });
 
 test('markers 7 px apart merge while those 9 px apart get their own lanes', () => {

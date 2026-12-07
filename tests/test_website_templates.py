@@ -2,8 +2,10 @@ import json
 from unittest.mock import patch
 
 from seatwatch.config import get_settings
+from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.templates import (
     _build_nav_html,
+    build_not_found_page,
     build_semester_page,
 )
 
@@ -11,7 +13,21 @@ from seatwatch.website.templates import (
 def manifest(tmp_path):
     path = tmp_path / "manifest.json"
     path.write_text(
-        json.dumps({"src/main.js": {"file": "main-test.js", "css": ["main-test.css"]}})
+        json.dumps(
+            {
+                "src/main.js": {"file": "main-test.js", "css": ["main-test.css"]},
+                "src/pages/overview.ts": {
+                    "file": "overview-test.js",
+                    "css": ["overview-test.css"],
+                    "imports": ["_shell-test.js"],
+                },
+                "_shell-test.js": {"file": "shell-test.js", "css": ["shell-test.css"]},
+                "src/components/header.ts": {
+                    "file": "header-test.js",
+                    "imports": ["_shell-test.js"],
+                },
+            }
+        )
     )
     return path
 
@@ -65,33 +81,36 @@ def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_pat
         preview_state={"hash": "obLD1OX2"},
     )
 
-    assert 'href="/assets/main-test.css"' in html
-    assert 'src="/assets/main-test.js"' in html
+    assert 'href="/assets/overview-test.css"' in html
+    assert 'href="/assets/shell-test.css"' in html
+    assert html.index("/assets/shell-test.css") < html.index(
+        "/assets/overview-test.css"
+    )
+    assert 'rel="modulepreload" href="/assets/shell-test.js"' in html
+    assert 'src="/assets/overview-test.js"' in html
+    assert "main-test" not in html
     assert 'data-manifest-url="/data/fall-2026/manifest.json"' in html
-    assert 'title="Literal elapsed time"' in html
-    assert 'id="registrationUnavailableGuide"' in html
-    assert "Required sections full" in html
-    assert "long gaps shortened" not in html
+    assert '<h1 class="visually-hidden">Fall 2026 registration</h1>' in html
+    assert "<h2>So far</h2>" in html
+    assert "<h2>Seats taken by slot</h2>" in html
+    assert 'id="overview-slots"' in html
+    assert 'id="courseGrid"' not in html
+    assert 'data-preview-hash="obLD1OX2"' in html
     assert "/semesters/fall-2026/?v=" not in html
     assert '<meta name="robots" content="noindex, nofollow">' in html
 
 
-def test_semester_shell_exposes_portable_telegram_bookmark_import(tmp_path):
+def test_overview_compares_the_most_recent_older_same_season(tmp_path):
     html = build_semester_page(
-        {"cr": {"ANT 140": {}}, "lrt": None},
+        {},
         [],
         "Fall 2026",
         manifest_path=manifest(tmp_path),
-        semesters=["Fall 2026"],
-        preview_state={"hash": "obLD1OX2"},
+        semesters=["Fall 2027", "Fall 2026", "Spring 2026", "Fall 2024", "Fall 2023"],
     )
 
-    assert 'data-semester="Fall 2026"' in html
-    assert 'id="telegramBookmarkImport"' in html
-    assert "Copy for bot" in html
-    assert html.index('class="filter-buttons"') < html.index(
-        'id="telegramBookmarkImport"'
-    )
+    assert 'data-is-latest="false"' in html
+    assert 'data-previous-manifest-url="/data/fall-2024/manifest.json"' in html
 
 
 def test_course_shell_opens_existing_modal_and_uses_clean_canonical(tmp_path):
@@ -105,6 +124,8 @@ def test_course_shell_opens_existing_modal_and_uses_clean_canonical(tmp_path):
     )
 
     assert 'data-initial-course="ANT 140"' in html
+    assert 'src="/assets/main-test.js"' in html
+    assert 'id="modalOverlay"' in html
     assert 'data-preview-state-url="/data/previews/course/obLD1OX2.json"' in html
     assert (
         '<link rel="canonical" href="https://seatwatch.fyi/courses/fall-2026/ant-140/">'
@@ -140,6 +161,28 @@ def test_archived_semester_uses_unversioned_og_url_and_page_state(tmp_path):
     assert 'content="https://seatwatch.fyi/semesters/spring-2026/"' in html
     assert "/semesters/spring-2026/?v=" not in html
     assert "142 sections were full at the final update" in html
+
+
+def test_not_found_page_uses_latest_routes_and_is_only_allowed_at_root(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    for name in ("header-test.js", "shell-test.js", "shell-test.css"):
+        (assets / name).touch()
+    manifest_path = manifest(assets)
+    html = build_not_found_page(
+        ["Fall 2026", "Spring 2026"], manifest_path=manifest_path
+    )
+
+    assert '<main id="main-content" class="page page--not-found"' in html
+    assert "<h1>Page not found.</h1>" in html
+    assert '<a href="/semesters/fall-2026/">Overview</a>' in html
+    assert '<a href="/semesters/fall-2026/courses/">Courses</a>' in html
+
+    (tmp_path / "404.html").write_text(html)
+    service = WebsiteService(output_dir=tmp_path)
+    assert service.validate_public_output() == []
+    (assets / "404.html").write_text(html)
+    assert service.validate_public_output() == ["Obsolete HTML route: assets/404.html"]
 
 
 def test_web_analytics_beacon_is_present_only_with_a_configured_token(tmp_path):
