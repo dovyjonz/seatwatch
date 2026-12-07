@@ -4,7 +4,7 @@ import logging
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from itertools import pairwise
-from typing import Any
+from typing import Any, NamedTuple
 
 from seatwatch.config import get_timezone
 from seatwatch.data.checkpointed_state import CheckpointedStateStore
@@ -88,6 +88,36 @@ def _history_indices_for_website(
 # history position in ``first..last`` with constant enrollment and capacity.
 _Run = tuple[int, int, int, int]
 _AVERAGE_FILL_TOLERANCE = 1e-9
+
+
+class _SectionRunState(NamedTuple):
+    enrollment: int
+    capacity: int
+    section_type: str
+    department: str
+
+
+class _SectionRun(NamedTuple):
+    first: int
+    last: int
+    state: _SectionRunState
+
+
+def _chart_runs(runs: Sequence[_SectionRun], first: int, last: int) -> list[_Run]:
+    return (
+        [
+            (
+                max(run.first, first),
+                min(run.last, last),
+                run.state.enrollment,
+                run.state.capacity,
+            )
+            for run in runs
+            if run.first <= last and run.last >= first
+        ]
+        if first <= last
+        else []
+    )
 
 
 def _compact_section_history(
@@ -313,22 +343,7 @@ def _checkpointed_semester_data(
             )
         }
 
-    stored_snapshot_ids = [item["id"] for item in metadata]
     milestones = get_milestones(semester)
-    selected_indices: set[int] | None = None
-    if archive_window and metadata:
-        selected_indices = _history_indices_for_website(
-            metadata,
-            milestones,
-            buffer_hours=WEBSITE_HISTORY_BUFFER_HOURS,
-        )
-        if selected_indices is not None:
-            metadata = [
-                value
-                for index, value in enumerate(metadata)
-                if index in selected_indices
-            ]
-
     data: dict[str, Any] = {
         "semester": semester,
         "lastReportTime": None,
@@ -344,52 +359,60 @@ def _checkpointed_semester_data(
         milestones,
         buffer_hours=WEBSITE_HISTORY_BUFFER_HOURS,
     )
-    selected_global_indices = (
-        list(range(len(metadata)))
-        if selected_indices is None
-        else sorted(selected_indices)
+    snapshot_indices = range(len(metadata))
+    chart_first = (
+        min(history_indices, default=len(metadata))
+        if history_indices is not None
+        else 0
     )
-    local_index_by_global = {
-        global_index: local_index
-        for local_index, global_index in enumerate(selected_global_indices)
-    }
-    # Snapshot indices that contribute history points, in order; a history
-    # position is an offset into this list.
-    history_snapshot_indices = (
-        list(range(len(metadata)))
-        if history_indices is None
-        else sorted(history_indices)
+    chart_last = (
+        max(history_indices, default=-1)
+        if history_indices is not None
+        else snapshot_indices[-1]
     )
-    history_position = {
-        snapshot_index: position
-        for position, snapshot_index in enumerate(history_snapshot_indices)
-    }
+    # An archived term's first in-window observation is its raw-event baseline.
+    event_first, event_last = (
+        (chart_first, chart_last) if archive_window else (0, snapshot_indices[-1])
+    )
 
     replay = store.read_state_replay()
     courses = replay.courses
     sections = replay.sections
     events_by_course: dict[str, list[dict[str, Any]]] = {}
-    # Touched since the previous observation (for events) or history position.
-    changed_courses: dict[str, bool] = {}
-    changed_sections: dict[tuple[str, str], _SectionState | None] = {}
-    changed_since_history: set[tuple[str, str]] = set()
-    open_runs: dict[tuple[str, str], tuple[int, int, int]] = {}
-    runs: dict[tuple[str, str], list[_Run]] = {}
+    open_runs: dict[tuple[str, str], tuple[int, _SectionRunState]] = {}
+    runs: dict[str, dict[str, list[_SectionRun]]] = {}
 
-    for global_index in range(selected_global_indices[-1] + 1):
-        snapshot_id = stored_snapshot_ids[global_index]
-        if global_index > 0:
+    def close_run(key: tuple[str, str], last: int) -> None:
+        first, state = open_runs.pop(key)
+        course_code, section_code = key
+        runs.setdefault(course_code, {}).setdefault(section_code, []).append(
+            _SectionRun(first, last, state)
+        )
+
+    def department_for(code: str) -> str:
+        return courses[code][1] or (code.split()[0] if code else "")
+
+    for index, snapshot in enumerate(metadata):
+        snapshot_id = snapshot["id"]
+        changed_courses: dict[str, bool] = {}
+        changed_sections: dict[tuple[str, str], _SectionState | None] = {}
+        moved_departments = set()
+        if index > 0:
             for row in replay.course_events.get(snapshot_id, ()):
                 code = row["course_code"]
                 changed_courses.setdefault(code, code in courses)
                 if row["event_kind"] == "REMOVE":
                     courses.pop(code, None)
                 else:
+                    old_department = department_for(code) if code in courses else None
                     courses[code] = (row["new_title"] or "", row["new_department"])
+                    if old_department is not None and old_department != department_for(
+                        code
+                    ):
+                        moved_departments.add(code)
             for row in replay.section_events.get(snapshot_id, ()):
                 key = (row["course_code"], row["section_code"])
                 changed_sections.setdefault(key, sections.get(key))
-                changed_since_history.add(key)
                 if row["event_kind"] == "REMOVE":
                     sections.pop(key, None)
                 else:
@@ -400,61 +423,58 @@ def _checkpointed_semester_data(
                         row["new_instructor"],
                     )
 
-        snapshot_index = local_index_by_global.get(global_index)
-        if snapshot_index is None:
-            continue
+        touched = set(changed_sections) if index else set(sections)
+        if moved_departments:
+            touched.update(key for key in sections if key[0] in moved_departments)
+        for key in touched:
+            section = sections.get(key)
+            state = (
+                _SectionRunState(
+                    section[1], section[2], section[0], department_for(key[0])
+                )
+                if section is not None
+                else None
+            )
+            opened = open_runs.get(key)
+            if opened is not None:
+                if opened[1] == state:
+                    continue
+                close_run(key, index - 1)
+            if state is not None:
+                open_runs[key] = (index, state)
 
-        position = history_position.get(snapshot_index)
-        if position == 0:
-            for key, state in sections.items():
-                open_runs[key] = (0, state[1], state[2])
-        elif position is not None:
-            for key in changed_since_history:
-                state = sections.get(key)
-                opened = open_runs.get(key)
-                if opened is not None and (
-                    state is None or (state[1], state[2]) != opened[1:]
-                ):
-                    runs.setdefault(key, []).append(
-                        (opened[0], position - 1, opened[1], opened[2])
-                    )
-                    del open_runs[key]
-                    opened = None
-                if opened is None and state is not None:
-                    open_runs[key] = (position, state[1], state[2])
-        if position is not None:
-            changed_since_history.clear()
-
-        if snapshot_index > 0:
+        if event_first < index <= event_last:
             _append_change_events(
                 events_by_course,
-                metadata[snapshot_index]["timestamp"],
+                snapshot["timestamp"],
                 courses=courses,
                 sections=sections,
                 changed_courses=changed_courses,
                 changed_sections=changed_sections,
             )
-        changed_courses.clear()
-        changed_sections.clear()
-
-    last_position = len(history_snapshot_indices) - 1
-    for key, (first, enrollment, capacity) in open_runs.items():
-        runs.setdefault(key, []).append((first, last_position, enrollment, capacity))
+    for key in list(open_runs):
+        close_run(key, snapshot_indices[-1])
+    data["sectionRuns"] = runs
 
     data["lastReportTime"] = metadata[-1]["timestamp"]
     sections_by_course: dict[str, list[tuple[str, _SectionState]]] = {}
     for (course_code, section_code), state in sections.items():
         if course_code in courses:
             sections_by_course.setdefault(course_code, []).append((section_code, state))
-    for course_code, (title, department) in courses.items():
+    for course_code, (title, _) in courses.items():
         course_data = {
-            "department": department or (course_code.split()[0] if course_code else ""),
+            "department": department_for(course_code),
             "title": title or "",
             "averageFill": 0.0,
             "sections": {},
         }
+        chart_runs = []
         for section_code, state in sections_by_course.get(course_code, ()):
             section_type, enrollment, capacity, instructor = state
+            section_runs = _chart_runs(
+                runs[course_code][section_code], chart_first, chart_last
+            )
+            chart_runs.append(section_runs)
             course_data["sections"][section_code] = {
                 "type": section_type or "",
                 "instructor": instructor or "",
@@ -463,15 +483,12 @@ def _checkpointed_semester_data(
                 "currentFill": enrollment / capacity,
                 "sectionId": section_ids[(course_code, section_code)],
                 "history": _compact_section_history(
-                    runs.get((course_code, section_code), ()),
-                    history_snapshot_indices,
+                    section_runs,
+                    snapshot_indices,
                 ),
             }
         if course_code in events_by_course:
             course_data["events"] = events_by_course[course_code]
-        data["courses"][course_code] = course_data
-
-    for course_code, course_data in data["courses"].items():
         course_sections = course_data["sections"]
         total_fill = sum(section["currentFill"] for section in course_sections.values())
         course_data["averageFill"] = (
@@ -487,9 +504,10 @@ def _checkpointed_semester_data(
             for fills in sections_by_type.values()
         )
         course_data["averageHistory"] = _compact_average_history(
-            [runs.get((course_code, code), ()) for code in course_sections],
-            history_snapshot_indices,
+            chart_runs,
+            snapshot_indices,
         )
+        data["courses"][course_code] = course_data
 
     return _minify_keys(data) if minify else data
 

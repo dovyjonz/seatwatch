@@ -3,9 +3,11 @@
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 from seatwatch.data.database_manager import DatabaseManager
 
+from . import static_manifest
 from .config import OUTPUT_DIR, get_configured_semesters, get_milestones
 
 CHECKSUMS_FILE = OUTPUT_DIR / ".checksums.json"
@@ -15,15 +17,15 @@ def compute_semester_hash(
     semester: str,
     *,
     database: DatabaseManager | None = None,
-    milestones: list[dict[str, str]] | None = None,
+    milestones: list[dict[str, Any]] | None = None,
     archived: bool = False,
 ) -> str:
     """
     Compute a hash representing everything a semester's pages are built from.
 
     Combines the snapshot count and last snapshot timestamp with the semester's
-    milestones and its archived state, so a settings edit or a newer semester
-    regenerates the pages even when no snapshot changed. Counting snapshots is
+    milestones, archived state, and publication schemas, so their changes
+    regenerate the pages even when no snapshot changed. Counting snapshots is
     fast and avoids loading all enrollment data.
 
     Call this before reading the data being published: a snapshot stored while
@@ -43,7 +45,11 @@ def compute_semester_hash(
     milestone_state = json.dumps(milestones, sort_keys=True, separators=(",", ":"))
     hash_input = (
         f"{semester}:{snapshot_count}:{last_timestamp}:"
-        f"{'archived' if archived else 'current'}:{milestone_state}"
+        f"{'archived' if archived else 'current'}:{milestone_state}:"
+        f"{static_manifest.SUMMARY_SCHEMA_VERSION}:"
+        f"{static_manifest.DEPARTMENT_SCHEMA_VERSION}:"
+        f"{static_manifest.MANIFEST_VERSION}:"
+        f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}"
     )
     return hashlib.md5(hash_input.encode()).hexdigest()[:12]
 

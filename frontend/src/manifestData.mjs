@@ -1,8 +1,9 @@
 const MANIFEST_VERSION = 1;
 const DATA_MODEL_VERSION_V3 = 3;
-const SUMMARY_SCHEMA_VERSION = 1;
+const SUMMARY_SCHEMA_VERSION = 2;
 const DEPARTMENT_SCHEMA_VERSION = 1;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
 
 export class UnsupportedSchemaError extends Error {
     constructor(contract, version) {
@@ -94,12 +95,28 @@ function validateSnapshot(value, context) {
 }
 
 function validateMilestones(milestones, context) {
+    let slotCount = 0;
     for (const [index, milestoneValue] of requireArray(milestones, context).entries()) {
-        const milestone = requireRecord(milestoneValue, `${context}[${index}]`);
-        for (const [key, value] of Object.entries(milestone)) {
-            requireText(value, `${context}[${index}].${key}`);
+        const field = `${context}[${index}]`;
+        const milestone = requireRecord(milestoneValue, field);
+        for (const key of ['time', 'label', 'color']) {
+            requireText(milestone[key], `${field}.${key}`);
+        }
+        if (milestone.kind === 'slot') {
+            requireText(milestone.round, `${field}.round`);
+            requireText(milestone.group, `${field}.group`);
+            slotCount += 1;
+        } else if (milestone.kind !== 'deadline' || milestone.round !== null || milestone.group !== null) {
+            throw new Error(`${field} must be a slot or a deadline with null round and group`);
+        }
+        if (milestone.fullSectionsAt !== null) {
+            requireNonNegativeInteger(milestone.fullSectionsAt, `${field}.fullSectionsAt`);
+        }
+        if (milestone.totalsAt !== null) {
+            validateCounts(milestone.totalsAt, `${field}.totalsAt`, ['enrolled', 'capacity']);
         }
     }
+    return slotCount;
 }
 
 function validateBlobReference(
@@ -176,7 +193,67 @@ export function validateManifest(manifest) {
     return value;
 }
 
-function validateSummaryCourse(code, courseValue, context) {
+function validateCounts(value, context, fields) {
+    const record = requireRecord(value, context);
+    for (const field of fields) {
+        requireNonNegativeInteger(record[field], `${context}.${field}`);
+    }
+}
+
+function validateDepartmentTotals(value, context) {
+    const department = requireRecord(value, context);
+    validateCounts(department, context, SEAT_COUNT_FIELDS);
+    for (const field of ['atDayStart', 'atSlotStart']) {
+        if (department[field] !== null) requireNonNegativeInteger(department[field], `${context}.${field}`);
+    }
+    const spark = requireArray(department.spark, `${context}.spark`);
+    if (spark.length !== 24 || !spark.every(point => Number.isInteger(point) && point >= 0)) {
+        throw new Error(`${context}.spark must contain 24 non-negative integers`);
+    }
+}
+
+function validateSummaryAggregates(summary, slotCount) {
+    for (const field of ['asOf', 'termEnd']) {
+        if (summary[field] !== null) requireText(summary[field], `summary.${field}`);
+    }
+    if (summary.openSlotIndex !== null && !isValidTimestampIndex(summary.openSlotIndex, slotCount)) {
+        throw new Error('summary.openSlotIndex is outside the slot list');
+    }
+    for (const name of Object.values(requireRecord(summary.sectionTypeNames, 'summary.sectionTypeNames'))) {
+        requireText(name, 'summary.sectionTypeNames value');
+    }
+    validateCounts(summary.totals, 'summary.totals', [...SEAT_COUNT_FIELDS, 'courses', 'coursesWithSeats']);
+    const day = requireRecord(summary.dayWindow, 'summary.dayWindow');
+    for (const field of ['start', 'end']) {
+        if (day[field] !== null) requireText(day[field], `summary.dayWindow.${field}`);
+    }
+    const history = requireRecord(summary.semesterHistory, 'summary.semesterHistory');
+    const timestamps = requireArray(history.timestamps, 'summary.semesterHistory.timestamps');
+    for (const time of timestamps) requireText(time, 'summary.semesterHistory timestamp');
+    for (const run of requireArray(history.runs, 'summary.semesterHistory.runs')) {
+        if (!Array.isArray(run) || run.length !== 3
+            || !isValidTimestampIndex(run[0], timestamps.length)
+            || !run.every(value => Number.isInteger(value) && value >= 0)) {
+            throw new Error('summary.semesterHistory.runs must contain [timestamp index, enrolled, capacity]');
+        }
+    }
+    for (const [index, value] of requireArray(summary.slotRecap, 'summary.slotRecap').entries()) {
+        const context = `summary.slotRecap[${index}]`;
+        const recap = requireRecord(value, context);
+        if (!isValidTimestampIndex(recap.slotIndex, slotCount)) {
+            throw new Error(`${context}.slotIndex is outside the slot list`);
+        }
+        requireNonNegativeInteger(recap.filled, `${context}.filled`);
+        if (!Number.isInteger(recap.takenRest) || (recap.takenFirst5m !== null && !Number.isInteger(recap.takenFirst5m))) {
+            throw new Error(`${context} must have an integer takenRest and a null or integer takenFirst5m`);
+        }
+    }
+    for (const [code, value] of Object.entries(requireRecord(summary.departments, 'summary.departments'))) {
+        validateDepartmentTotals(value, `summary.departments.${code}`);
+    }
+}
+
+function validateSummaryCourse(code, courseValue, context, slotCount) {
     const course = requireRecord(courseValue, context);
     if (course.code !== code) {
         throw new Error(`${context}.code does not match its course key`);
@@ -192,8 +269,11 @@ function validateSummaryCourse(code, courseValue, context) {
     if (typeof course.isFilled !== 'boolean') {
         throw new Error(`${context}.isFilled must be a boolean`);
     }
-    for (const field of ['sectionCount', 'fullSectionCount']) {
-        requireNonNegativeInteger(course[field], `${context}.${field}`);
+    validateCounts(course, context, ['sectionCount', 'fullSectionCount', 'enrolled', 'capacity', 'left']);
+    if (course.atSlotStart !== null) requireNonNegativeInteger(course.atSlotStart, `${context}.atSlotStart`);
+    if (course.limitingType !== null) requireText(course.limitingType, `${context}.limitingType`);
+    if (course.fullBy !== -1 && !isValidTimestampIndex(course.fullBy, slotCount)) {
+        throw new Error(`${context}.fullBy must be -1 or an index into the slot list`);
     }
 }
 
@@ -214,12 +294,13 @@ function validateV3Summary(summary, semester) {
     }
     requireNonNegativeInteger(summary.snapshotCount, 'summary.snapshotCount');
     validateSnapshot(summary.currentSnapshot, 'summary.currentSnapshot');
-    validateMilestones(summary.milestones, 'summary.milestones');
+    const slotCount = validateMilestones(summary.milestones, 'summary.milestones');
+    validateSummaryAggregates(summary, slotCount);
 
     const courses = requireRecord(summary.courses, 'summary.courses');
     for (const [code, course] of Object.entries(courses)) {
         requireString(code, 'summary course code');
-        validateSummaryCourse(code, course, `summary.courses.${code}`);
+        validateSummaryCourse(code, course, `summary.courses.${code}`, slotCount);
     }
     return summary;
 }
@@ -395,8 +476,7 @@ async function fetchVerifiedJson(url, reference, options) {
     }
 }
 
-function adaptV3Summary(payload, semester) {
-    const summary = validateV3Summary(payload, semester);
+function adaptV3Summary(summary) {
     const courses = Object.fromEntries(
         Object.entries(summary.courses).map(([code, course]) => [
             code,
@@ -537,8 +617,8 @@ async function loadManifestVersion(reference, pointerUrl, options, inlined = nul
         manifest.summary,
         options,
     );
-    const payload = adaptV3Summary(rawPayload, manifest.semester);
-    return { manifest, manifestUrl, payload };
+    const summary = validateV3Summary(requireRecord(rawPayload, 'summary'), manifest.semester);
+    return { manifest, manifestUrl, summary, payload: adaptV3Summary(summary) };
 }
 
 /**

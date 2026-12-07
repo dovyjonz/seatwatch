@@ -13,7 +13,7 @@ RUNTIME_ENV = PATH="$(PATH)"
 UV = $(RUNTIME_ENV) uv
 NPM = $(RUNTIME_ENV) npm
 
-.PHONY: help bootstrap check-fast check test-browser design-shots site-generate worker-check deploy-vm clean
+.PHONY: help bootstrap check-fast check test-browser design-shots site-generate site-sizes worker-check deploy-vm clean
 
 help:
 	@printf '%s\n' \
@@ -24,6 +24,7 @@ help:
 		'  test-browser    Run Chromium smoke tests against generated output' \
 		'  design-shots    Capture fixture pages (PAGE=overview|courses|course, default all)' \
 		'  site-generate   Build the dashboard and generate the site (frontend/public)' \
+		'  site-sizes      Report generated site data sizes and check budgets' \
 		'  worker-check    Run site Worker types, tests, TypeScript, and deploy dry-run' \
 		'  deploy-vm       Sync REV to the VM; with UNIT, restart it if active (make deploy-vm REV=main UNIT=<unit>.service)' \
 		'  clean           Remove reproducible website output artifacts'
@@ -48,6 +49,9 @@ check: check-fast
 site-generate:
 	$(NPM) --prefix frontend run build
 	$(UV) run seatwatch deploy --force
+
+site-sizes:
+	$(UV) run python scripts/site_sizes.py
 
 test-browser:
 	$(NPM) --prefix frontend run build

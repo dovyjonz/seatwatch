@@ -53,12 +53,21 @@ async function artifact(body, url) {
 
 function emptyV3Summary(semester = SEMESTER) {
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         kind: 'semester-summary',
         semester,
         lastReportTime: null,
         snapshotCount: 0,
         currentSnapshot: null,
+        asOf: null,
+        openSlotIndex: null,
+        termEnd: null,
+        sectionTypeNames: { L: 'Lecture' },
+        totals: { enrolled: 0, capacity: 0, sections: 0, fullSections: 0, courses: 0, coursesWithSeats: 0 },
+        semesterHistory: { timestamps: [], runs: [] },
+        slotRecap: [],
+        dayWindow: { start: null, end: null },
+        departments: {},
         milestones: [],
         courses: {},
     };
@@ -83,7 +92,7 @@ function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
         semester: SEMESTER,
         generatedAt: '2026-06-01T00:00:00+00:00',
         currentSnapshot: null,
-        summary: { schemaVersion: 1, ...summaryArtifact.reference },
+        summary: { schemaVersion: 2, ...summaryArtifact.reference },
         departments: Object.fromEntries(
             Object.entries(departmentArtifacts).map(([department, value]) => [
                 department,
@@ -125,6 +134,7 @@ test('startup fetches pointer, current manifest, and verified summary only', asy
     );
 
     assert.equal(loaded.stale, false);
+    assert.deepEqual(loaded.summary, emptyV3Summary());
     assert.deepEqual(loaded.payload, {
         data: {
             sem: SEMESTER,
@@ -153,7 +163,7 @@ test('inlined current manifest skips the manifest fetch and resolves blob URLs a
     );
     const manifest = v3Manifest(summaryArtifact, {}, {
         summary: {
-            schemaVersion: 1,
+            schemaVersion: 2,
             ...summaryArtifact.reference,
             url: '../../blobs/summary.json',
         },
@@ -190,7 +200,7 @@ test('inlined manifest for a different build than current is ignored', async () 
     );
     const manifest = v3Manifest(summaryArtifact, {}, {
         summary: {
-            schemaVersion: 1,
+            schemaVersion: 2,
             ...summaryArtifact.reference,
             url: '../../blobs/summary.json',
         },
@@ -333,6 +343,20 @@ test('unsupported data model versions are rejected without loading blobs', async
 
 test('summary hash success and schema validation are enforced', async () => {
     const summary = emptyV3Summary();
+    const time = '2026-05-12T10:00:00+05:00';
+    summary.milestones = [
+        { time, label: 'Y4+', color: '#fff', kind: 'slot', round: 'P1', group: 'Y4+', fullSectionsAt: 0, totalsAt: { enrolled: 5, capacity: 10 } },
+        { time: '2026-06-05T17:30:00+05:00', label: 'Close', color: '#fff', kind: 'deadline', round: null, group: null, fullSectionsAt: null, totalsAt: null },
+    ];
+    summary.asOf = time;
+    summary.openSlotIndex = 0;
+    summary.termEnd = '2026-06-06T17:30:00+05:00';
+    summary.slotRecap = [{ slotIndex: 0, takenFirst5m: 0, takenRest: 0, filled: 0 }];
+    summary.semesterHistory = { timestamps: [time], runs: [[0, 5, 10]] };
+    summary.departments.CSCI = {
+        enrolled: 5, capacity: 10, sections: 1, fullSections: 0,
+        atDayStart: null, atSlotStart: 5, spark: Array(24).fill(50),
+    };
     summary.courses['CSCI 101'] = {
         code: 'CSCI 101',
         department: 'CSCI',
@@ -342,6 +366,12 @@ test('summary hash success and schema validation are enforced', async () => {
         isFilled: false,
         sectionCount: 1,
         fullSectionCount: 0,
+        enrolled: 5,
+        capacity: 10,
+        left: 5,
+        limitingType: 'Lecture',
+        atSlotStart: 5,
+        fullBy: -1,
     };
     const summaryArtifact = await artifact(
         summary,
@@ -358,6 +388,7 @@ test('summary hash success and schema validation are enforced', async () => {
         'https://example.test/data/summer-2026/manifest.json',
         { fetchImpl, cryptoImpl: webcrypto },
     );
+    assert.deepEqual(loaded.summary, summary);
     assert.deepEqual(loaded.payload.data.cr['CSCI 101'], {
         code: 'CSCI 101',
         d: 'CSCI',
@@ -396,7 +427,7 @@ test('hash mismatch and byte-length mismatch reject verified blobs', async () =>
         'https://example.test/data/blobs/summary.json',
     );
     const mismatchManifest = v3Manifest(summaryArtifact, {}, {
-        summary: { schemaVersion: 1, ...summaryArtifact.reference, sha256: '0'.repeat(64) },
+        summary: { schemaVersion: 2, ...summaryArtifact.reference, sha256: '0'.repeat(64) },
     });
     const mismatchFetch = async url => {
         if (String(url).endsWith('/manifest.json')) return jsonResponse(pointer());
@@ -412,7 +443,7 @@ test('hash mismatch and byte-length mismatch reject verified blobs', async () =>
     );
 
     const lengthManifest = v3Manifest(summaryArtifact, {}, {
-        summary: { schemaVersion: 1, ...summaryArtifact.reference, bytes: summaryArtifact.reference.bytes + 1 },
+        summary: { schemaVersion: 2, ...summaryArtifact.reference, bytes: summaryArtifact.reference.bytes + 1 },
     });
     const lengthFetch = async url => {
         if (String(url).endsWith('/manifest.json')) return jsonResponse(pointer());
@@ -718,27 +749,33 @@ test('department hash success is accepted and a hash mismatch is rejected', asyn
     );
 });
 
-test('unknown versions are never silently accepted', async () => {
-    const summaryArtifact = await artifact(
-        emptyV3Summary(),
-        'https://example.test/data/blobs/summary.json',
-    );
-    const manifest = v3Manifest(summaryArtifact, {}, {
-        summary: { schemaVersion: 2, ...summaryArtifact.reference },
-    });
-    const fetchImpl = async url => {
-        if (String(url).endsWith('/manifest.json')) return jsonResponse(pointer());
-        if (String(url).endsWith('/manifests/current.json')) return jsonResponse(manifest);
-        return bytesResponse(summaryArtifact);
-    };
-
-    await assert.rejects(
-        loadSemesterManifest(
-            'https://example.test/data/summer-2026/manifest.json',
-            { fetchImpl, cryptoImpl: webcrypto },
-        ),
-        error => error instanceof UnsupportedSchemaError,
-    );
+test('summary version 1 is rejected in both the manifest and the blob', async t => {
+    for (const [name, referenceVersion, summaryVersion] of [
+        ['reference', 1, 2],
+        ['blob', 2, 1],
+    ]) {
+        await t.test(name, async () => {
+            const summaryArtifact = await artifact(
+                { ...emptyV3Summary(), schemaVersion: summaryVersion },
+                'https://example.test/data/blobs/summary.json',
+            );
+            const manifest = v3Manifest(summaryArtifact, {}, {
+                summary: { schemaVersion: referenceVersion, ...summaryArtifact.reference },
+            });
+            const fetchImpl = async url => {
+                if (String(url).endsWith('/manifest.json')) return jsonResponse(pointer());
+                if (String(url).endsWith('/manifests/current.json')) return jsonResponse(manifest);
+                return bytesResponse(summaryArtifact);
+            };
+            await assert.rejects(
+                loadSemesterManifest(
+                    'https://example.test/data/summer-2026/manifest.json',
+                    { fetchImpl, cryptoImpl: webcrypto },
+                ),
+                error => error instanceof UnsupportedSchemaError && error.version === 1,
+            );
+        });
+    }
 });
 
 function previewState(mutate) {

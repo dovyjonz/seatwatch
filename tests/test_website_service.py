@@ -487,7 +487,7 @@ class TestGenerateSemesterPage:
             .read_text()
         )
         assert manifest["dataModelVersion"] == 3
-        assert manifest["summary"]["schemaVersion"] == 1
+        assert manifest["summary"]["schemaVersion"] == 2
         assert summary["kind"] == "semester-summary"
         assert manifest["departments"]["CS"]["schemaVersion"] == 1
         department = json.loads(

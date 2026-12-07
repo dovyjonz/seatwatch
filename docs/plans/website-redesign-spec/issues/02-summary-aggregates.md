@@ -68,3 +68,15 @@ field. Every "now" is `asOf`, the latest snapshot, never the wall clock (Decisio
   the cadence measurements are in Comments.
 
 ## Comments
+
+- This worktree has no enrollment databases. Spring 2026 and Fall 2025 cadence
+  and the before/after summary sizes await a real-data run.
+- The summary uses the complete folded section runs, including retired courses
+  and sections and the true latest observation for archived terms. The published
+  history series and archived raw events retain the configured milestone window.
+  A temporary SQLite fixture verifies both behaviors.
+- Milestone metadata comes from `get_milestones`. The summary builder copies and
+  sorts the records by time, and the publication validator requires the v2 fields.
+- Modern Web Guidance's JavaScript guide was retrieved from the offline cache.
+  The cross-check covered collection handling and JSON validation. The new code
+  validates the existing decoded JSON and uses the loader's URL and decoding APIs.

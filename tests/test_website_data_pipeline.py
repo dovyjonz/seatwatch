@@ -15,6 +15,7 @@ from seatwatch.website.data import (
     _minify_keys,
     get_semester_data,
 )
+from seatwatch.website.static_manifest import build_frontend_payloads_v3
 
 
 class TestMinifyKeys:
@@ -230,7 +231,7 @@ class TestGetSemesterDataWindowing:
             ("course_added", None, "2024-03-05 12:00:00")
         ]
 
-    def test_archived_semester_drops_snapshots_and_events_outside_the_window(
+    def test_archived_semester_keeps_latest_state_and_windows_histories_and_events(
         self, timeline_db
     ):
         with patch("seatwatch.website.data.get_milestones", return_value=MILESTONE):
@@ -239,13 +240,15 @@ class TestGetSemesterDataWindowing:
             )
 
         assert [s["timestamp"] for s in data["snapshots"]] == [
+            "2024-03-01 00:00:00",
             "2024-03-05 12:00:00",
             "2024-03-05 13:00:00",
+            "2024-03-20 00:00:00",
         ]
-        assert data["lastReportTime"] == "2024-03-05 13:00:00"
+        assert data["lastReportTime"] == "2024-03-20 00:00:00"
         cs = data["courses"]["CS 101"]
-        assert cs["sections"]["10L"]["currentEnrollment"] == 20
-        assert [p["snapshotIdx"] for p in cs["sections"]["10L"]["history"]] == [0, 1]
+        assert cs["sections"]["10L"]["currentEnrollment"] == 25
+        assert [p["snapshotIdx"] for p in cs["sections"]["10L"]["history"]] == [1, 2]
         assert _event_summary(cs) == [
             ("capacity_changed", "10L", "2024-03-05 13:00:00"),
             ("instructor_changed", "10L", "2024-03-05 13:00:00"),
@@ -262,6 +265,97 @@ class TestGetSemesterDataWindowing:
         history = data["courses"]["CS 101"]["sections"]["10L"]["history"]
         assert [p["snapshotIdx"] for p in history] == [0, 1, 2, 3]
         assert "MATH 1" not in data["courses"]
+
+
+def test_archived_summary_folds_removed_sections_and_uses_true_as_of(tmp_path):
+    semester = "Spring 2024"
+    db = DatabaseManager(db_path=str(tmp_path / "retired.db"), semester=semester)
+    milestones = [
+        {
+            "time": "2024-03-05T09:00:00",
+            "label": "Y4+",
+            "color": "#FF1744",
+            "priority": "1",
+            "kind": "slot",
+            "round": "P1",
+            "group": "Y4+",
+        },
+        {
+            "time": "2024-03-05T11:00:00",
+            "label": "Y3",
+            "color": "#FF5722",
+            "priority": "1",
+            "kind": "slot",
+            "round": "P1",
+            "group": "Y3",
+        },
+    ]
+    for timestamp, cs, math in (
+        ("2024-03-03 07:55:00", {"10L": (8, 10, "Prof"), "11L": (10, 10, "Prof")}, 3),
+        ("2024-03-05 09:03:00", {"10L": (10, 10, "Prof"), "11L": (10, 10, "Prof")}, 3),
+        ("2024-03-05 09:04:00", {"10L": (10, 10, "Prof"), "11L": (10, 10, "Prof")}, 5),
+        ("2024-03-05 10:00:00", {"10L": (10, 10, "Prof")}, None),
+        ("2024-03-11 10:00:00", {"10L": (6, 10, "Another Prof")}, None),
+        ("2024-03-20 07:50:00", {"10L": (7, 10, "Another Prof")}, None),
+        ("2024-03-20 10:00:00", {"10L": (8, 10, "Another Prof")}, None),
+    ):
+        courses = {"CS 101": ("Intro", cs)}
+        if math is not None:
+            courses["MATH 1"] = ("Calc", {"1L": (math, 5, "Prof")})
+        _store(db, timestamp, courses)
+
+    with patch("seatwatch.website.data.get_milestones", return_value=milestones):
+        data = get_semester_data(semester, database=db, archive_window=True)
+    summary, departments = build_frontend_payloads_v3(
+        data=data, milestones=milestones, semester=semester
+    )
+    assert (
+        summary["asOf"]
+        == summary["currentSnapshot"]["observedAt"]
+        == "2024-03-20 10:00:00"
+    )
+    assert summary["totals"] == {
+        "enrolled": 8,
+        "capacity": 10,
+        "sections": 1,
+        "fullSections": 0,
+        "courses": 1,
+        "coursesWithSeats": 1,
+    }
+    assert summary["milestones"][0]["totalsAt"] == {"enrolled": 21, "capacity": 25}
+    assert summary["milestones"][0]["fullSectionsAt"] == 1
+    assert summary["milestones"][1]["totalsAt"] == {"enrolled": 10, "capacity": 10}
+    assert summary["milestones"][1]["fullSectionsAt"] == 1
+    assert summary["semesterHistory"] == {
+        "timestamps": [
+            "2024-03-05T09:03:00+05:00",
+            "2024-03-05T09:04:00+05:00",
+            "2024-03-05T10:00:00+05:00",
+        ],
+        "runs": [[0, 23, 25], [1, 25, 25], [2, 10, 10]],
+    }
+    assert summary["slotRecap"] == [
+        {"slotIndex": 0, "takenFirst5m": 4, "takenRest": -15, "filled": 2},
+        {"slotIndex": 1, "takenFirst5m": 0, "takenRest": -2, "filled": 0},
+    ]
+    assert summary["dayWindow"]["start"] == "2024-03-20T08:00:00+05:00"
+    assert summary["departments"]["CS"]["atDayStart"] == 7
+    assert summary["departments"]["CS"]["spark"] == [70] * 23 + [80]
+    assert summary["courses"]["CS 101"]["atSlotStart"] == 10
+    assert summary["courses"]["CS 101"]["fullBy"] == 0
+    assert list(summary["courses"]) == ["CS 101"]
+    assert list(departments) == ["CS"]
+    course = departments["CS"]["courses"]["CS 101"]
+    assert list(course["sections"]) == ["10L"]
+    assert course["events"] == [
+        {
+            "eventType": "section_removed",
+            "sectionCode": "11L",
+            "timestampIdx": departments["CS"]["timestamps"].index(
+                "2024-03-05 10:00:00"
+            ),
+        }
+    ]
 
 
 def test_course_without_sections_has_zero_average_fill(tmp_path):

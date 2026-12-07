@@ -252,3 +252,68 @@ def make_settings():
         return base.model_copy(update=updates)
 
     return build
+
+
+@pytest.fixture
+def build_summary_fixture(tmp_path):
+    """Publish summary payloads from a temporary semester with real folded history."""
+    from seatwatch.data.database_manager import DatabaseManager
+    from seatwatch.website.config import get_milestones
+    from seatwatch.website.data import get_semester_data
+    from seatwatch.website.static_manifest import build_frontend_payloads_v3
+
+    def build(*, first_history_index=0, last_history_index=None, archived=False):
+        semester = "Spring 2027"
+        database = DatabaseManager(
+            db_path=str(tmp_path / "summary.db"), semester=semester
+        )
+        observations = [
+            ("07:55", 8, 4, 2, "Prof"),
+            ("09:03", 10, 4, 2, "Prof"),
+            ("09:20", 10, 5, 2, "Prof"),
+            ("10:00", 8, 5, 2, "Prof"),
+            ("10:20", 10, 5, 2, "Prof"),
+            ("11:07", 10, 7, 2, "Prof"),
+            ("11:15", 10, 7, 3, "Prof"),
+            ("12:30", 10, 7, 3, "Another Prof"),
+        ]
+        for time, lecture, lab, seminar, instructor in observations[
+            first_history_index:last_history_index
+        ]:
+            math = Course(
+                "MATH 101",
+                "MATH",
+                {
+                    "1L": Section("1L", "L", lecture, 10, lecture / 10, instructor),
+                    "2L": Section("2L", "L", 12, 10, 1.2, ""),
+                    "1B": Section("1B", "B", lab, 8, lab / 8, ""),
+                },
+                0.0,
+                "Math",
+            )
+            philosophy = Course(
+                "PHIL 101",
+                "PHIL",
+                {
+                    "1S": Section("1S", "S", seminar, 10, seminar / 10, ""),
+                },
+                0.0,
+                "Philosophy",
+            )
+            database.store_enrollment_snapshot(
+                EnrollmentSnapshot(
+                    f"2026-12-22 {time}:00",
+                    semester,
+                    (lecture + lab + seminar + 12) / 38,
+                    {course.course_code: course for course in (math, philosophy)},
+                )
+            )
+        return build_frontend_payloads_v3(
+            data=get_semester_data(
+                semester, database=database, archive_window=archived
+            ),
+            milestones=get_milestones(semester),
+            semester=semester,
+        )[0]
+
+    return build

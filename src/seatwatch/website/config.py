@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from seatwatch.config import get_settings, get_timezone
@@ -146,12 +147,11 @@ def _assign_deadline_colors(
     return result
 
 
-def get_milestones(semester: str) -> list[dict[str, str]]:
+def get_milestones(semester: str) -> list[dict[str, Any]]:
     """
     Load milestones + deadlines for a semester from settings.toml.
 
-    Returns a list of dicts with keys: time, label, color, and optional priority.
-    Colors are auto-assigned based on explicit priority groups in TOML.
+    Slot metadata comes from the priority keys and labels in TOML.
     """
     settings = get_settings()
     registrar_timezone = get_timezone(settings)
@@ -166,14 +166,15 @@ def get_milestones(semester: str) -> list[dict[str, str]]:
         palette_idx = max(0, int(priority) - 1)
         palette = _PRIORITY_PALETTES[min(palette_idx, len(_PRIORITY_PALETTES) - 1)]
         label = milestone["label"]
-        if label.startswith("_"):
-            continue
         index = priority_indices.get(priority, 0)
         priority_indices[priority] = index + 1
         colored_milestones.append(
             {
                 **milestone,
                 "color": palette[min(index, len(palette) - 1)],
+                "kind": "slot",
+                "round": f"P{priority}",
+                "group": label.lstrip("_"),
             }
         )
 
@@ -185,7 +186,10 @@ def get_milestones(semester: str) -> list[dict[str, str]]:
         }
         for d in (sem_data.deadlines if sem_data else [])
     ]
-    colored_deadlines = _assign_deadline_colors(raw_deadlines)
+    colored_deadlines = [
+        {**item, "kind": "deadline", "round": None, "group": None}
+        for item in _assign_deadline_colors(raw_deadlines)
+    ]
 
     return colored_milestones + colored_deadlines
 

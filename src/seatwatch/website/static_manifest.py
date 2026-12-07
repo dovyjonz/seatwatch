@@ -14,13 +14,16 @@ from typing import Any
 
 from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
+from .aggregates import build_summary_aggregates
+from .data import _parse_registrar_timestamp
 
 PublicationHook = Callable[[str, str], None]
 
 MANIFEST_VERSION = 1
 DATA_MODEL_VERSION_V3 = 3
-SUMMARY_SCHEMA_VERSION = 1
+SUMMARY_SCHEMA_VERSION = 2
 DEPARTMENT_SCHEMA_VERSION = 1
+COURSE_INDEX_SCHEMA_VERSION = 1
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
@@ -243,29 +246,17 @@ def _latest_snapshot(data: dict[str, Any]) -> dict[str, Any] | None:
     ]
     candidates.sort(
         key=lambda snapshot: (
-            _snapshot_timestamp(snapshot, "data.snapshots"),
+            _parse_registrar_timestamp(_snapshot_timestamp(snapshot, "data.snapshots")),
             _value(snapshot, "id", "snapshotId", default=-1),
         )
     )
     return _normalise_snapshot(candidates[-1], "data.currentSnapshot")
 
 
-def _normalise_milestones(milestones: list[dict[str, str]]) -> list[dict[str, str]]:
-    result: list[dict[str, str]] = []
-    for index, milestone in enumerate(milestones):
-        item = _mapping(milestone, f"milestones[{index}]")
-        normalised: dict[str, str] = {}
-        for key, value in item.items():
-            normalised[_text(key, f"milestones[{index}] key")] = _text(
-                value, f"milestones[{index}].{key}"
-            )
-        result.append(normalised)
+def _normalise_milestones(milestones: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
-        result,
-        key=lambda item: (
-            item.get("time", ""),
-            _canonical_bytes(item),
-        ),
+        (dict(milestone) for milestone in milestones),
+        key=lambda milestone: _parse_registrar_timestamp(milestone["time"]),
     )
 
 
@@ -565,6 +556,98 @@ def _validate_snapshot(value: Any, context: str, *, allow_none: bool = False) ->
     _normalise_snapshot(snapshot, context)
 
 
+def _require_fields(
+    value: Any,
+    context: str,
+    expected: type,
+    *fields: str,
+    nullable: bool = False,
+    minimum: int | None = None,
+) -> None:
+    record = _mapping(value, context)
+    for field in fields:
+        item = record.get(field, _MISSING)
+        if nullable and item is None:
+            continue
+        if type(item) is not expected:
+            raise TypeError(f"{context}.{field} must be {expected.__name__}")
+        if minimum is not None and item < minimum:
+            raise ValueError(f"{context}.{field} must be at least {minimum}")
+
+
+def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> None:
+    _require_fields(summary, "summary", str, "asOf", "termEnd", nullable=True)
+    _require_fields(summary, "summary", int, "openSlotIndex", nullable=True, minimum=0)
+    if summary["openSlotIndex"] is not None and summary["openSlotIndex"] >= slot_count:
+        raise ValueError("summary.openSlotIndex is outside the slot list")
+    for name in _mapping(
+        summary.get("sectionTypeNames"), "summary.sectionTypeNames"
+    ).values():
+        if not isinstance(name, str):
+            raise TypeError("summary.sectionTypeNames values must be strings")
+
+    seat_fields = ("enrolled", "capacity", "sections", "fullSections")
+    _require_fields(
+        summary.get("totals"),
+        "summary.totals",
+        int,
+        *seat_fields,
+        "courses",
+        "coursesWithSeats",
+        minimum=0,
+    )
+    _require_fields(
+        summary.get("dayWindow"),
+        "summary.dayWindow",
+        str,
+        "start",
+        "end",
+        nullable=True,
+    )
+    history = _mapping(summary.get("semesterHistory"), "summary.semesterHistory")
+    timestamps = _list(history.get("timestamps"), "summary.semesterHistory.timestamps")
+    if any(not isinstance(time, str) for time in timestamps):
+        raise TypeError("summary.semesterHistory.timestamps must be strings")
+    for run in _list(history.get("runs"), "summary.semesterHistory.runs"):
+        if (
+            not isinstance(run, list)
+            or len(run) != 3
+            or any(type(value) is not int or value < 0 for value in run)
+            or run[0] >= len(timestamps)
+        ):
+            raise ValueError(
+                "summary.semesterHistory.runs must contain [timestamp index, enrolled, capacity]"
+            )
+
+    for index, recap in enumerate(_list(summary.get("slotRecap"), "summary.slotRecap")):
+        field = f"summary.slotRecap[{index}]"
+        _require_fields(recap, field, int, "slotIndex", "filled", minimum=0)
+        if recap["slotIndex"] >= slot_count:
+            raise ValueError(f"{field}.slotIndex is outside the slot list")
+        _require_fields(recap, field, int, "takenRest")
+        _require_fields(recap, field, int, "takenFirst5m", nullable=True)
+
+    for code, department in _mapping(
+        summary.get("departments"), "summary.departments"
+    ).items():
+        field = f"summary.departments.{code}"
+        _require_fields(department, field, int, *seat_fields, minimum=0)
+        _require_fields(
+            department,
+            field,
+            int,
+            "atDayStart",
+            "atSlotStart",
+            nullable=True,
+            minimum=0,
+        )
+        spark = _list(department.get("spark"), f"{field}.spark")
+        if len(spark) != 24 or any(
+            type(point) is not int or point < 0 for point in spark
+        ):
+            raise ValueError(f"{field}.spark must contain 24 non-negative integers")
+
+
 def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
     if not isinstance(summary, dict):
         raise TypeError("semester summary must be an object")
@@ -594,8 +677,34 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
         summary.get("currentSnapshot"), "summary.currentSnapshot", allow_none=True
     )
     milestones = _list(summary.get("milestones"), "summary.milestones")
+    slot_count = 0
     for index, milestone in enumerate(milestones):
-        _mapping(milestone, f"summary.milestones[{index}]")
+        field = f"summary.milestones[{index}]"
+        _require_fields(milestone, field, str, "time", "label", "color", "kind")
+        if milestone["kind"] == "slot":
+            _require_fields(milestone, field, str, "round", "group")
+            slot_count += 1
+        elif (
+            milestone["kind"] != "deadline"
+            or milestone.get("round", _MISSING) is not None
+            or milestone.get("group", _MISSING) is not None
+        ):
+            raise ValueError(
+                f"{field} must be a slot or a deadline with null round and group"
+            )
+        _require_fields(
+            milestone, field, int, "fullSectionsAt", nullable=True, minimum=0
+        )
+        if milestone.get("totalsAt", _MISSING) is not None:
+            _require_fields(
+                milestone.get("totalsAt"),
+                f"{field}.totalsAt",
+                int,
+                "enrolled",
+                "capacity",
+                minimum=0,
+            )
+    _validate_summary_aggregates(summary, slot_count)
     courses = _mapping(summary.get("courses"), "summary.courses")
     required = {
         "code",
@@ -637,6 +746,13 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
                 raise ValueError(
                     f"summary.courses.{code}.{key} must be a non-negative integer"
                 )
+        field = f"summary.courses.{code}"
+        _require_fields(course, field, int, "enrolled", "capacity", "left", minimum=0)
+        _require_fields(course, field, str, "limitingType", nullable=True)
+        _require_fields(course, field, int, "atSlotStart", nullable=True, minimum=0)
+        _require_fields(course, field, int, "fullBy", minimum=-1)
+        if course["fullBy"] >= slot_count:
+            raise ValueError(f"{field}.fullBy is outside the slot list")
 
 
 def _validate_index(index: Any, timestamp_count: int, context: str) -> int:
@@ -776,7 +892,7 @@ def _validate_department_v3(
 def build_frontend_payloads_v3(
     *,
     data: dict[str, Any],
-    milestones: list[dict[str, str]],
+    milestones: list[dict[str, Any]],
     semester: str,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     """Build the versioned summary and lazy department-detail payloads."""
@@ -795,6 +911,7 @@ def build_frontend_payloads_v3(
         "data.courses",
     )
     summary_courses: dict[str, dict[str, Any]] = {}
+    normalised_courses: dict[str, dict[str, Any]] = {}
     departments: dict[str, dict[str, Any]] = {}
     for raw_code, raw_course in sorted(
         source_courses.items(), key=lambda item: str(item[0])
@@ -807,6 +924,7 @@ def build_frontend_payloads_v3(
             snapshot_timestamps,
         )
         department = course_payload["department"]
+        normalised_courses[code] = course_payload
         department_payload = departments.setdefault(
             department,
             {
@@ -843,6 +961,16 @@ def build_frontend_payloads_v3(
             "availability": course_payload["availability"],
         }
 
+    summary_milestones = _normalise_milestones(milestones)
+    aggregates = build_summary_aggregates(
+        courses=normalised_courses,
+        summary_courses=summary_courses,
+        milestones=summary_milestones,
+        snapshot_timestamps=snapshot_timestamps,
+        as_of_text=latest_snapshot["observedAt"] if latest_snapshot else None,
+        section_runs=data.get("sectionRuns", {}),
+    )
+
     for department_payload in departments.values():
         timestamps = sorted(set(department_payload["timestamps"]))
         department_payload["timestamps"] = timestamps
@@ -861,8 +989,9 @@ def build_frontend_payloads_v3(
         "lastReportTime": last_report_time,
         "snapshotCount": len(snapshot_timestamps),
         "currentSnapshot": latest_snapshot,
-        "milestones": _normalise_milestones(milestones),
+        "milestones": summary_milestones,
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
+        **aggregates,
     }
     # publish_semester validates both payloads before anything is written.
     return summary, departments

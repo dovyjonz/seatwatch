@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from seatwatch.data.database_manager import DatabaseManager
 from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.website import static_manifest
 from seatwatch.website.checksums import (
     compute_semester_hash,
     get_semesters_needing_update,
@@ -75,6 +76,22 @@ class TestSemesterHashInputs:
 
     def test_unchanged_inputs_keep_hash(self, database):
         assert self.hash(database) == self.hash(database)
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            "SUMMARY_SCHEMA_VERSION",
+            "DEPARTMENT_SCHEMA_VERSION",
+            "MANIFEST_VERSION",
+            "COURSE_INDEX_SCHEMA_VERSION",
+        ],
+    )
+    def test_schema_version_changes_hash(self, database, monkeypatch, version):
+        before = self.hash(database)
+        monkeypatch.setattr(
+            static_manifest, version, getattr(static_manifest, version) + 1
+        )
+        assert self.hash(database) != before
 
 
 class TestUpdateChecksum:

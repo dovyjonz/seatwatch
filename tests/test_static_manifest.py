@@ -201,12 +201,27 @@ def _v3_data(*, csci_enrollment: int = 5) -> dict:
 def _build_v3(
     data: dict,
     *,
-    milestones: list[dict[str, str]] | None = None,
+    milestones: list[dict[str, str | None]] | None = None,
 ) -> tuple[dict, dict[str, dict]]:
     if milestones is None:
         milestones = [
-            {"time": "2026-06-03T00:00:00+00:00", "label": "Close"},
-            {"time": "2026-06-01T00:00:00+00:00", "label": "Open"},
+            {
+                "time": "2026-06-03T00:00:00+00:00",
+                "label": "Close",
+                "color": "#78909C",
+                "kind": "deadline",
+                "round": None,
+                "group": None,
+            },
+            {
+                "time": "2026-06-01T00:00:00+00:00",
+                "label": "Y4+",
+                "color": "#FF1744",
+                "priority": "1",
+                "kind": "slot",
+                "round": "P1",
+                "group": "Y4+",
+            },
         ]
     return build_frontend_payloads_v3(
         data=data,
@@ -240,6 +255,69 @@ def _canonical_json(value: object) -> bytes:
     ).encode("utf-8")
 
 
+def test_v2_summary_size_growth_is_bounded(build_summary_fixture):
+    summary = build_summary_fixture()
+    baseline = {
+        key: summary[key]
+        for key in (
+            "schemaVersion",
+            "kind",
+            "semester",
+            "lastReportTime",
+            "snapshotCount",
+            "currentSnapshot",
+        )
+    }
+    course_fields = {
+        "enrolled",
+        "capacity",
+        "left",
+        "limitingType",
+        "atSlotStart",
+        "fullBy",
+    }
+    baseline["courses"] = {
+        code: {key: value for key, value in course.items() if key not in course_fields}
+        for code, course in summary["courses"].items()
+    }
+    baseline["milestones"] = [
+        {
+            key: value
+            for key, value in milestone.items()
+            if key in {"time", "label", "color", "priority"}
+        }
+        for milestone in summary["milestones"]
+    ]
+    growth = len(_canonical_json(summary)) - len(_canonical_json(baseline))
+    assert growth <= 2500 + 105 * len(summary["courses"]) + 230 * len(
+        summary["departments"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"schemaVersion": 1}, "unsupported schemaVersion"),
+        ({"totals": {}}, "summary.totals.enrolled"),
+        (
+            {"milestones": [{"time": "2026-06-01", "label": "Y1", "color": "#fff"}]},
+            "milestones.*kind",
+        ),
+    ],
+)
+def test_publication_rejects_invalid_summary_v2(tmp_path, change, message):
+    summary, departments = _build_v3(_v3_data())
+    with pytest.raises((TypeError, ValueError), match=message):
+        publish_semester(
+            tmp_path,
+            semester_slug="summer-2026",
+            semester="Summer 2026",
+            current_snapshot=summary["currentSnapshot"],
+            summary={**summary, **change},
+            departments=departments,
+        )
+
+
 def test_v3_builder_emits_small_summary_and_local_department_histories() -> None:
     data = _v3_data()
     sections = data["courses"]["CSCI 101"]["sections"]
@@ -257,10 +335,14 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
     assert summary["courses"]["CSCI 101"]["title"] == "Computer Science"
     assert summary["courses"]["CSCI 101"]["instructors"] == ["A. Instructor"]
 
-    assert summary["schemaVersion"] == 1
+    assert summary["schemaVersion"] == 2
     assert summary["kind"] == "semester-summary"
     assert summary["snapshotCount"] == 3
     assert summary["currentSnapshot"]["id"] == 3
+    assert [
+        (milestone["kind"], milestone["round"], milestone["group"], milestone["color"])
+        for milestone in summary["milestones"]
+    ] == [("slot", "P1", "Y4+", "#FF1744"), ("deadline", None, None, "#78909C")]
     assert set(summary) == {
         "schemaVersion",
         "kind",
@@ -270,6 +352,15 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         "currentSnapshot",
         "milestones",
         "courses",
+        "asOf",
+        "openSlotIndex",
+        "termEnd",
+        "sectionTypeNames",
+        "totals",
+        "semesterHistory",
+        "slotRecap",
+        "dayWindow",
+        "departments",
     }
     assert all(
         not {"history", "averageHistory", "sectionHistory", "events", "sn"}
@@ -335,7 +426,7 @@ def test_v3_publication_keeps_unchanged_department_hashes_stable(
     assert first_manifest["dataModelVersion"] == 3
     assert first_manifest["generatedAt"] == "2026-06-03T00:00:00+00:00"
     assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 1
-    assert first_manifest["summary"]["schemaVersion"] == 1
+    assert first_manifest["summary"]["schemaVersion"] == 2
     assert (
         first_manifest["departments"]["CSCI"]["sha256"]
         != second_manifest["departments"]["CSCI"]["sha256"]
