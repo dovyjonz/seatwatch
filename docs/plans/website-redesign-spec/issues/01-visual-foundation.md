@@ -1,6 +1,6 @@
 # 01: Visual foundation: tokens, fonts, light/dark, page shell, header, smoke fixtures
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: subtle
 Touches: `frontend/src/ui/` (new: `tokens.css`, `base.css`, `layout.css`), `frontend/src/components/header.ts` (new), `frontend/src/model/format.mjs` (new), `src/seatwatch/website/templates/base.html.jinja`, `src/seatwatch/website/templates.py` (`_get_asset_info`), `frontend/test/viteBuild.test.mjs`, `frontend/package.json` + lock (@fontsource), `frontend/vite.config.mjs`, `frontend/scripts/lint-css-scale.mjs` (new), `frontend/test/tokens.test.mjs` (new), `scripts/seed_smoke_data.py`, `scripts/generate_smoke_site.py`, `frontend/test/browser-smoke.spec.mjs`, `docs/plans/website-redesign-spec/evidence/artboards/*.png` (new), `frontend/scripts/design-shots.mjs` (new), `Makefile` (`design-shots` target); hot: templates.py, vite.config.mjs, package.json, browser-smoke, Makefile
@@ -86,3 +86,28 @@ other UI pattern you build. Record what you used in Comments (spec Acceptance 18
 - `make check` is green.
 
 ## Comments
+
+- Modern Web Guidance Step 3 reviewed all twelve supplied guides against the shell,
+  CSS and header behavior. The dark-mode and color checks covered the early scheme
+  meta, system preference, explicit overrides, forced colors and both contrast palettes.
+- The CSS layout, responsive design and OS text scale checks covered the fluid shell,
+  mobile rows, rem type, text-scale opt-in and flexible control heights. The spec's
+  pixel breakpoints, 100% root size and 44px mobile target take precedence.
+- The font fallback and performance checks covered the Fontsource unicode ranges, swap,
+  scalable Arial and Georgia fallbacks, two same-origin WOFF2 preloads, deferred modules
+  and static CSS. The pinned Plex Sans Condensed package has no base Cyrillic subset.
+  Cyrillic glyphs outside the supplied ranges use the font stack's fallback.
+- The accessibility, accordion, forms and HTML checks covered native disclosure,
+  named navigation and search, the keyboard skip link, current-page underline and
+  ARIA state, focus ring and a single polite live region. The spec calls for
+  `role="search"` on the form and the artboard's single search field. The field uses
+  native GET submission and a visually hidden label. The term menu follows DOM focus
+  order on both layouts.
+- The cross-document transition check covered a header-only transition at 120ms,
+  gated on reduced-motion preference. Ordinary links provide the navigation fallback.
+  The additional Intl date/time formatting guidance was unavailable offline.
+- Compared shell measurements with SysHome and SysPhoneHome. The spec widens the
+  gutters and adds the term disclosure and phone navigation. Registration content
+  is assigned to later tickets. Chromium launch and loopback binding were sandbox-blocked,
+  so the browser assertions, PNG generation and visual comparison remain unverified.
+- 2026-12-07: resolved in jj change xkzvltssqytz.

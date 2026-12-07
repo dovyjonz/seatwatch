@@ -11,11 +11,15 @@
         "test": "npm run test:unit",
         "test:unit": "node --test test/*.test.mjs",
         "test:e2e": "playwright test",
-        "lint": "eslint .",
+        "lint": "eslint . && npm run lint:css-scale",
+        "lint:css-scale": "node scripts/lint-css-scale.mjs",
         "typecheck": "tsc --noEmit",
         "build": "vite build"
     },
     "dependencies": {
+        "@fontsource/eb-garamond": "^5.3.1",
+        "@fontsource/ibm-plex-sans": "^5.3.1",
+        "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
         "chart.js": "^4.6.1",
         "chartjs-plugin-annotation": "^3.0.1",
         "chartjs-plugin-zoom": "^2.2.0"
@@ -29,6 +33,7 @@
         "@playwright/test": "1.64.1",
         "eslint": "10.14.0",
         "globals": "17.14.0",
+        "postcss": "8.5.32",
         "typescript": "^7.0.2",
         "vite": "8.3.6",
         "wrangler": "4.157.0"

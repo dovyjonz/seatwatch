@@ -13,7 +13,7 @@ RUNTIME_ENV = PATH="$(PATH)"
 UV = $(RUNTIME_ENV) uv
 NPM = $(RUNTIME_ENV) npm
 
-.PHONY: help bootstrap check-fast check test-browser site-generate worker-check deploy-vm clean
+.PHONY: help bootstrap check-fast check test-browser design-shots site-generate worker-check deploy-vm clean
 
 help:
 	@printf '%s\n' \
@@ -22,6 +22,7 @@ help:
 		'  check-fast      Run Ruff format check, Ruff lint, ty, and pytest' \
 		'  check           Run check-fast plus frontend lint, typecheck, unit tests, and build' \
 		'  test-browser    Run Chromium smoke tests against generated output' \
+		'  design-shots    Capture fixture pages (PAGE=overview|courses|course, default all)' \
 		'  site-generate   Build the dashboard and generate the site (frontend/public)' \
 		'  worker-check    Run site Worker types, tests, TypeScript, and deploy dry-run' \
 		'  deploy-vm       Sync REV to the VM; with UNIT, restart it if active (make deploy-vm REV=main UNIT=<unit>.service)' \
@@ -52,7 +53,12 @@ test-browser:
 	$(NPM) --prefix frontend run build
 	$(UV) run python scripts/generate_smoke_site.py
 	$(NPM) --prefix frontend exec -- playwright install chromium
-	$(NPM) --prefix frontend run test:e2e
+	SEATWATCH_SITE_DIR=../output/generated-site-smoke/site \
+		PLAYWRIGHT_HTML_OUTPUT_DIR="$(CURDIR)/output/playwright/report" \
+		$(NPM) --prefix frontend run test:e2e -- --output ../output/playwright/test-results
+
+design-shots:
+	@$(RUNTIME_ENV) node frontend/scripts/design-shots.mjs $(PAGE)
 
 worker-check:
 	$(NPM) --prefix workers/site run check

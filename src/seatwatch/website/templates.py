@@ -49,32 +49,48 @@ def _format_astana_timestamp(value: str | None) -> str | None:
 
 def _get_asset_info(
     entry: str = "src/main.js", manifest_path: Path | None = None
-) -> tuple[str | None, str | None]:
-    """
-    Get JS and CSS filenames from Vite manifest.
-
-    Returns:
-        Tuple of (js_filename, css_filename)
-    """
+) -> tuple[str | None, tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Resolve an entry's script, stylesheets, module preloads and font preloads."""
     manifest_path = manifest_path or MANIFEST_PATH
     if not manifest_path.exists():
         logger.warning("Vite manifest not found path=%s", manifest_path)
-        return None, None
+        return None, (), (), ()
 
     try:
         manifest = json.loads(manifest_path.read_text())
         info = manifest.get(entry)
         if not info:
-            return None, None
+            return None, (), (), ()
 
-        js_file = info.get("file")
-        css_files = info.get("css", [])
-        css_file = css_files[0] if css_files else None
+        seen = {entry}
+        styles: dict[str, None] = {}
+        modules: dict[str, None] = {}
+        fonts: dict[str, None] = {}
 
-        return js_file, css_file
+        def collect(chunk: dict[str, Any]) -> None:
+            for css in chunk.get("css", []):
+                styles[css] = None
+            for asset in chunk.get("assets", []):
+                if asset.endswith(".woff2") and asset.startswith(
+                    (
+                        "ibm-plex-sans-latin-400-normal-",
+                        "ibm-plex-sans-condensed-latin-600-normal-",
+                    )
+                ):
+                    fonts[asset] = None
+            for key in chunk.get("imports", []):
+                if key in seen:
+                    continue
+                seen.add(key)
+                imported = manifest[key]
+                modules[imported["file"]] = None
+                collect(imported)
+
+        collect(info)
+        return info.get("file"), tuple(styles), tuple(modules), tuple(fonts)
     except Exception:
         logger.exception("Error reading Vite manifest path=%s", manifest_path)
-        return None, None
+        return None, (), (), ()
 
 
 def _build_nav_html(current_semester: str, semesters: list[str] | None = None) -> str:
@@ -107,8 +123,10 @@ def build_page_shell(
     semesters: list[str] | None = None,
 ) -> PageShell:
     """Read the Vite manifest and render the navigation once for a semester."""
-    js_file, css_file = _get_asset_info(manifest_path=manifest_path)
-    return PageShell(js_file, css_file, _build_nav_html(semester, semesters))
+    js_file, styles, *_ = _get_asset_info(manifest_path=manifest_path)
+    return PageShell(
+        js_file, next(iter(styles or ()), None), _build_nav_html(semester, semesters)
+    )
 
 
 def build_semester_page(

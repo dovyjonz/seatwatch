@@ -456,7 +456,7 @@ class TestGenerateSemesterPage:
             ),
             patch(
                 "seatwatch.website.templates._get_asset_info",
-                return_value=(None, None),
+                return_value=(None, (), (), ()),
             ),
             patch(
                 "seatwatch.services.website_service.compute_semester_hash",
@@ -612,7 +612,7 @@ class TestUnchangedPagesAreNotRewritten:
 
         with patch(
             "seatwatch.website.templates._get_asset_info",
-            return_value=("main.js", "main.css"),
+            return_value=("main.js", ("main.css",), (), ()),
         ) as asset_info:
             count = service._publish_course_routes(
                 semester="Fall 2026",
@@ -627,6 +627,9 @@ class TestUnchangedPagesAreNotRewritten:
 
         assert count == 25
         assert asset_info.call_count == 1
+        pages = list(tmp_path.rglob("index.html"))
+        assert pages
+        assert all("main.css" in page.read_text() for page in pages)
 
 
 class TestDeployDryRun:

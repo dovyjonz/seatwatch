@@ -3,6 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const siteDirectory = process.env.SEATWATCH_SITE_DIR || 'public';
+const { clocks, shellRoute } = JSON.parse(
+    readFileSync(new URL('../../output/generated-site-smoke/states.json', import.meta.url), 'utf8'),
+);
+
+test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date(clocks.live));
+});
 
 function readSiteJson(relativePath) {
     return JSON.parse(readFileSync(resolve(siteDirectory, relativePath), 'utf8'));
@@ -262,6 +269,7 @@ test('explicit Share copies the same current state identity as the visible live 
         permissions: ['clipboard-read', 'clipboard-write'],
     });
     const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(clocks.live));
     const response = await page.goto('/semesters/fall-2026/');
     expect(response?.ok()).toBe(true);
     await page.locator('.course-cell[data-course="ANT 101"]').click();
@@ -635,4 +643,76 @@ test('ordinary visitors never load Telegram or see Watch controls', async ({ pag
     await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
     await expect(page.locator('#watchBar')).toBeHidden();
     expect(telegramRequests).toEqual([]);
+});
+
+for (const [state, time] of Object.entries(clocks)) {
+    test(`redesign shell renders at the fixture's ${state} clock`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date(time));
+        const offOriginRequests = [];
+        const errors = [];
+        page.on('request', request => {
+            if (new URL(request.url()).origin !== 'http://127.0.0.1:4173') {
+                offOriginRequests.push(request.url());
+            }
+        });
+        page.on('pageerror', error => errors.push(error.message));
+        const response = await page.goto(shellRoute);
+        expect(response?.ok()).toBe(true);
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
+        await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
+        expect(await page.evaluate(() => new Date().toISOString())).toBe(new Date(time).toISOString());
+        expect(offOriginRequests).toEqual([]);
+        expect(errors).toEqual([]);
+    });
+}
+
+test('redesign shell margins and controls reflow on desktop and phone', async ({ page }) => {
+    await page.goto(shellRoute);
+    const main = page.getByRole('main');
+    for (const width of [320, 390, 768, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        const geometry = await main.evaluate(element => {
+            const box = element.getBoundingClientRect();
+            const { paddingLeft, paddingRight } = getComputedStyle(element);
+            return {
+                left: box.left + parseFloat(paddingLeft),
+                right: box.right - parseFloat(paddingRight),
+                scroll: document.documentElement.scrollWidth,
+                client: document.documentElement.clientWidth,
+            };
+        });
+        expect(geometry.scroll).toBe(geometry.client);
+        if (width === 390) expect(geometry.left).toBe(16);
+        if (width === 1280) expect(geometry.left).toBeGreaterThanOrEqual(48);
+        if (width === 1440) {
+            expect(geometry.left).toBeGreaterThanOrEqual(112);
+            expect(geometry.right - geometry.left).toBeLessThanOrEqual(1200);
+            expect(geometry.client - geometry.right).toBeCloseTo(geometry.left, 0);
+        }
+    }
+    await page.setViewportSize({ width: 390, height: 800 });
+    const summary = page.locator('.site-term summary');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    const bounds = await summary.boundingBox();
+    expect((await nav.boundingBox()).y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+    expect((await nav.getByRole('link', { name: 'Overview' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    const terms = page.locator('.site-term a');
+    await expect(terms.first()).toHaveText('Fall 2026');
+    await expect(terms).toHaveCount(5);
+});
+
+test('redesign shell resolves theme overrides and an exact course search', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(shellRoute);
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(235, 235, 232)');
+    await page.locator('html').evaluate(element => { element.dataset.theme = 'light'; });
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(21, 21, 21)');
+    const search = page.getByRole('searchbox', { name: 'Search courses' });
+    await search.fill(' mAth   161 ');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\//);
 });

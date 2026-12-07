@@ -2,12 +2,79 @@
 
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from seatwatch.config import get_settings
+from seatwatch.config import Semester
 from seatwatch.data.checkpointed_state import CheckpointedStateStore
 from seatwatch.data.database_manager import DatabaseManager
 from seatwatch.models import Course, EnrollmentSnapshot, Section
-from seatwatch.website.config import get_configured_semesters
+
+SMOKE_SEMESTER = "Fall 2026"
+SMOKE_ROOT = Path("output/generated-site-smoke")
+
+
+def _slots(
+    day: str, hours: tuple[int, ...], groups: tuple[str, ...]
+) -> list[tuple[str, str]]:
+    return [
+        (f"{day}T{hour:02}:00:00", group)
+        for hour, group in zip(hours, groups, strict=True)
+    ]
+
+
+_YEARS = ("Y4+", "Y3", "Y2", "Y1")
+
+SMOKE_SEMESTERS = {
+    SMOKE_SEMESTER: Semester(
+        registrar_url="https://registrar.smoke.test/fall-2026",
+        priorities={
+            "1": [
+                *_slots("2026-08-05", (9, 11, 14), _YEARS[:3]),
+                ("2026-08-12T09:00:00", "Y1"),
+            ],
+            "2": _slots("2026-08-13", (9, 11, 13, 15), _YEARS),
+            "3": [("2026-08-14T09:00:00", "ALL")],
+        },
+        deadlines=[("2026-08-26T12:00:00", "Drop"), ("2026-08-28T17:30:00", "Close")],
+    ),
+    "Summer 2026": Semester(
+        registrar_url="https://registrar.smoke.test/summer-2026",
+        priorities={
+            "1": _slots("2026-05-12", (10, 11, 12, 13), _YEARS),
+            "2": _slots("2026-05-13", (10, 11), ("Y3+", "Y1+")),
+            "3": [("2026-05-14T10:00:00", "ALL")],
+            "4": [("2026-05-18T15:00:00", "_Cap+")],
+        },
+        deadlines=[("2026-06-03T12:00:00", "Drop"), ("2026-06-05T17:30:00", "Close")],
+    ),
+    "Spring 2026": Semester(
+        registrar_url="https://registrar.smoke.test/spring-2026",
+        priorities={
+            "1": _slots("2025-12-17", (9, 11, 13, 15), _YEARS),
+            "2": _slots("2025-12-18", (9, 11, 13, 15), _YEARS),
+            "3": [("2025-12-19T09:00:00", "ALL")],
+        },
+    ),
+    "Fall 2025": Semester(
+        registrar_url="https://registrar.smoke.test/fall-2025",
+        priorities={
+            "1": [
+                *_slots("2025-08-06", (9, 11, 13), _YEARS[:3]),
+                ("2025-08-13T09:00:00", "Y1"),
+            ],
+            "2": _slots("2025-08-14", (9, 11, 13, 15), _YEARS),
+            "3": [("2025-08-15T09:00:00", "ALL")],
+        },
+    ),
+    "Summer 2025": Semester(
+        registrar_url="https://registrar.smoke.test/summer-2025",
+        priorities={
+            "1": _slots("2025-05-12", (10, 11, 12, 13), _YEARS),
+            "2": _slots("2025-05-13", (10, 11), ("Y3+", "Y1+")),
+            "3": [("2025-05-14T10:00:00", "ALL")],
+        },
+    ),
+}
 
 
 def _seed_semester(
@@ -267,17 +334,24 @@ def _courses_for_semester(semester: str, step: int) -> dict[str, Course]:
     return courses
 
 
-def main(
-    *,
-    data_dir: Path | None = None,
-) -> None:
-    if data_dir is None:
-        data_dir = Path(get_settings().directories.data_storage)
+def smoke_clocks() -> dict[str, str]:
+    zone = ZoneInfo("Asia/Almaty")
+    term = SMOKE_SEMESTERS[SMOKE_SEMESTER]
+    opens = datetime.fromisoformat(term.priorities["1"][0][0])
+    closes = datetime.fromisoformat(term.deadlines[-1][0])
+    return {
+        state: value.replace(tzinfo=zone).isoformat()
+        for state, value in {
+            "before": opens - timedelta(minutes=1),
+            "live": datetime.fromisoformat(_SNAPSHOT_TIMESTAMPS[SMOKE_SEMESTER][-1]),
+            "ended": closes + timedelta(days=1, minutes=1),
+        }.items()
+    }
 
-    for semester in get_configured_semesters():
-        timestamps = _SNAPSHOT_TIMESTAMPS.get(semester)
-        if timestamps is None:
-            raise ValueError(f"no smoke-fixture timestamps for {semester!r}")
+
+def main(*, data_dir: Path = SMOKE_ROOT / "data") -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    for semester, timestamps in _SNAPSHOT_TIMESTAMPS.items():
         for step, timestamp in enumerate(timestamps):
             courses = _courses_for_semester(semester, step)
             snapshot = EnrollmentSnapshot(
