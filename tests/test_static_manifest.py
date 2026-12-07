@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.static_manifest import (
     _canonical_bytes,
     _compact_timestamped_points,
@@ -85,6 +86,7 @@ def _publish(
         current_snapshot=summary["currentSnapshot"],
         summary=summary,
         departments=departments,
+        data=data,
         hook=hook,
     )
 
@@ -241,6 +243,7 @@ def _publish_v3(root: Path, data: dict, *, hook=None):
         current_snapshot=summary["currentSnapshot"],
         summary=summary,
         departments=departments,
+        data=data,
         hook=hook,
     )
 
@@ -254,6 +257,7 @@ def test_v2_published_summary_size_is_bounded(tmp_path, build_summary_fixture):
         current_snapshot=summary["currentSnapshot"],
         summary=summary,
         departments={},
+        data={},
     )
     reference = json.loads(publication.manifest_path.read_text())["summary"]
     path = publication.manifest_path.parent / reference["url"]
@@ -306,6 +310,7 @@ def test_publication_rejects_invalid_summary_v2(tmp_path, change, message):
             current_snapshot=summary["currentSnapshot"],
             summary={**summary, **change},
             departments=departments,
+            data={},
         )
 
 
@@ -522,6 +527,32 @@ def test_pointer_inlines_current_manifest_and_keeps_rollback_reference(
     assert pointer["previous"] == f"manifests/{first.build_id}.json"
     assert pointer["currentManifest"] == json.loads(second.manifest_path.read_text())
     assert len(second.pointer_path.read_bytes()) < 10_000
+
+
+def test_publication_replaces_v1_pointer_without_a_v1_rollback_reference(tmp_path):
+    first = _publish(tmp_path)
+    pointer = json.loads(first.pointer_path.read_bytes())
+    pointer["manifestVersion"] = 1
+    pointer["currentManifest"]["manifestVersion"] = 1
+    pointer["currentManifest"].pop("courseIndex")
+    first.pointer_path.write_text(json.dumps(pointer))
+
+    second = _publish(tmp_path, enrollment=11)
+    pointer = json.loads(second.pointer_path.read_bytes())
+    assert (
+        pointer["manifestVersion"] == pointer["currentManifest"]["manifestVersion"] == 2
+    )
+    assert pointer["previous"] is None
+
+
+def test_pruning_keeps_current_and_previous_course_indexes(tmp_path):
+    blobs = []
+    for enrollment in (10, 11, 12):
+        result = _publish(tmp_path, enrollment=enrollment)
+        manifest = json.loads(result.manifest_path.read_bytes())
+        blobs.append(result.manifest_path.parent / manifest["courseIndex"]["url"])
+    WebsiteService(output_dir=tmp_path)._prune_unreferenced_publication_files()
+    assert [blob.is_file() for blob in blobs] == [False, True, True]
 
 
 def test_legacy_pointer_without_inline_manifest_is_upgraded_in_place(

@@ -6,6 +6,7 @@ import {
     IntegrityError,
     UnsupportedSchemaError,
     adaptPreviewCourseState,
+    loadCourseIndex,
     loadDepartmentPayload,
     loadSemesterManifest,
     validateManifest,
@@ -92,13 +93,14 @@ function emptyV3Department(department, semester = SEMESTER) {
 
 function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
     return {
-        manifestVersion: 1,
+        manifestVersion: 2,
         dataModelVersion: 3,
         buildId: 'v3-build',
         semester: SEMESTER,
         generatedAt: '2026-06-01T00:00:00+00:00',
         currentSnapshot: null,
         summary: { schemaVersion: 2, ...summaryArtifact.reference },
+        courseIndex: { schemaVersion: 1, ...summaryArtifact.reference },
         departments: Object.fromEntries(
             Object.entries(departmentArtifacts).map(([department, value]) => [
                 department,
@@ -110,7 +112,7 @@ function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
 }
 
 function pointer(current = 'manifests/current.json', previous = null) {
-    return { manifestVersion: 1, current, previous };
+    return { manifestVersion: 2, current, previous };
 }
 
 test('startup fetches pointer, current manifest, and verified summary only', async () => {
@@ -306,7 +308,7 @@ test('unsupported pointer versions are rejected before following references', as
     let manifestFetches = 0;
     const fetchImpl = async url => {
         if (String(url).endsWith('/manifest.json')) {
-            return jsonResponse({ ...pointer(), manifestVersion: 2 });
+            return jsonResponse({ ...pointer(), manifestVersion: 1 });
         }
         manifestFetches += 1;
         return jsonResponse({});
@@ -906,4 +908,65 @@ test('a caller joining a request aborted by another caller retries instead of fa
     assert.equal((await second).department, 'CSCI');
     assert.equal(fetchCount, 2);
     assert.equal(cache.has('CSCI'), true);
+});
+
+test('manifest v1 and missing course index references are rejected', async () => {
+    const manifest = v3Manifest(await artifact(emptyV3Summary(), '/summary.json'));
+    assert.throws(
+        () => validateManifest({ ...manifest, manifestVersion: 1 }),
+        UnsupportedSchemaError,
+    );
+    assert.throws(
+        () => validateManifest({ ...manifest, courseIndex: undefined }),
+        /manifest.courseIndex must be an object/,
+    );
+});
+
+test('the lazy course index loader verifies and decodes positional course rows', async () => {
+    const manifestUrl = 'https://example.test/data/summer-2026/manifests/build.json';
+    const change = { t: 0, course: 'CSCI 101', section: '1L', kind: 'capRaised', value: 5, old: 20, new: 25 };
+    const sections = [['1L', 'L', 10, 25]];
+    const spark = [30, 40];
+    const capDeltas = [5];
+    const chips = [change];
+    const payload = {
+        schemaVersion: 1,
+        semester: SEMESTER,
+        generatedAt: '2026-06-01T00:00:00+00:00',
+        timestamps: ['2026-06-01T00:00:00+00:00'],
+        courses: { 'CSCI 101': [sections, spark, capDeltas, chips, 100] },
+    };
+    const summary = await artifact(emptyV3Summary(), '/summary.json');
+    const blob = await artifact(payload, '../../blobs/course-index.json');
+    const manifest = v3Manifest(summary, {}, {
+        courseIndex: { schemaVersion: 1, ...blob.reference },
+    });
+    const options = {
+        cryptoImpl: webcrypto,
+        fetchImpl: async url => {
+            assert.equal(url, 'https://example.test/data/blobs/course-index.json');
+            return bytesResponse(blob);
+        },
+    };
+    assert.deepEqual(await loadCourseIndex(manifest, manifestUrl, options), {
+        ...payload,
+        courses: { 'CSCI 101': { sections, spark, capDeltas, chips, level: 100 } },
+    });
+
+    const invalid = await artifact({
+        ...payload,
+        courses: { 'CSCI 101': [sections, spark, capDeltas, Array(4).fill(change), 100] },
+    }, blob.reference.url);
+    await assert.rejects(
+        loadCourseIndex(manifest, manifestUrl, { ...options, fetchImpl: async () => bytesResponse(invalid) }),
+        IntegrityError,
+    );
+    await assert.rejects(
+        loadCourseIndex(
+            { ...manifest, courseIndex: { schemaVersion: 1, ...invalid.reference } },
+            manifestUrl,
+            { ...options, fetchImpl: async () => bytesResponse(invalid) },
+        ),
+        /at most three events/,
+    );
 });

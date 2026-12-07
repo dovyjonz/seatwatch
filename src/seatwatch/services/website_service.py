@@ -211,6 +211,8 @@ class WebsiteService:
                 current_snapshot=summary_payload["currentSnapshot"],
                 summary=summary_payload,
                 departments=departments,
+                data=data,
+                archived=archived,
             )
 
         semester_preview = build_semester_preview_state(
@@ -700,6 +702,7 @@ class WebsiteService:
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 references = [
                     manifest.get("summary"),
+                    manifest.get("courseIndex"),
                     *manifest.get("departments", {}).values(),
                 ]
                 for item in references:

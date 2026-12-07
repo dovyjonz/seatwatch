@@ -1,7 +1,8 @@
-const MANIFEST_VERSION = 1;
+const MANIFEST_VERSION = 2;
 const DATA_MODEL_VERSION_V3 = 3;
 const SUMMARY_SCHEMA_VERSION = 2;
 const DEPARTMENT_SCHEMA_VERSION = 2;
+const COURSE_INDEX_SCHEMA_VERSION = 1;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
 const CHANGE_KINDS = new Set([
@@ -192,6 +193,7 @@ export function validateManifest(manifest) {
         'manifest.summary',
         SUMMARY_SCHEMA_VERSION,
     );
+    validateBlobReference(value.courseIndex, 'manifest.courseIndex', COURSE_INDEX_SCHEMA_VERSION);
 
     const departments = requireRecord(value.departments, 'manifest.departments');
     for (const [department, reference] of Object.entries(departments)) {
@@ -364,6 +366,53 @@ function validateChanges(value, timestampCount, context) {
             }
         }
     }
+}
+
+function decodeCourseIndex(payload, manifest) {
+    const index = requireRecord(payload, 'course index');
+    requireSupportedVersion(index.schemaVersion, COURSE_INDEX_SCHEMA_VERSION, 'course index');
+    if (index.semester !== manifest.semester || index.generatedAt !== manifest.generatedAt) {
+        throw new Error('course index does not match the manifest');
+    }
+    const timestamps = requireArray(index.timestamps, 'course index.timestamps');
+    for (const timestamp of timestamps) {
+        if (Number.isNaN(Date.parse(requireString(timestamp, 'course index timestamp')))) {
+            throw new Error('course index timestamp must be a date');
+        }
+    }
+    const courses = Object.fromEntries(
+        Object.entries(requireRecord(index.courses, 'course index.courses')).map(([code, row]) => {
+            const field = `course index.courses.${code}`;
+            if (!code || requireArray(row, field).length !== 5) {
+                throw new Error(`${field} must be a five-field course row`);
+            }
+            const [sections, spark, capDeltas, chips, level] = row;
+            for (const section of requireArray(sections, `${field}.sections`)) {
+                if (requireArray(section, `${field} section`).length !== 4) {
+                    throw new Error(`${field} contains an invalid section row`);
+                }
+                const [sectionCode, type, enrolled, capacity] = section;
+                requireString(sectionCode, `${field} section code`);
+                requireText(type, `${field} section type`);
+                requireNonNegativeInteger(enrolled, `${field} section enrollment`);
+                requireNonNegativeInteger(capacity, `${field} section capacity`);
+            }
+            for (const point of requireArray(spark, `${field}.spark`)) {
+                requireNonNegativeInteger(point, `${field}.spark point`);
+            }
+            if (requireArray(capDeltas, `${field}.capDeltas`).some(delta => !Number.isInteger(delta) || delta === 0)) {
+                throw new Error(`${field}.capDeltas must contain nonzero integers`);
+            }
+            validateChanges(chips, timestamps.length, `${field}.chips`);
+            if (chips.length > 3 || chips.some(chip => chip.course !== code)) {
+                throw new Error(`${field}.chips must contain at most three events for ${code}`);
+            }
+            requireNonNegativeInteger(level, `${field}.level`);
+            if (level % 100 !== 0) throw new Error(`${field}.level must be a multiple of 100`);
+            return [code, { sections, spark, capDeltas, chips, level }];
+        }),
+    );
+    return { ...index, courses };
 }
 
 // Wire rows are [timestampIdx, fill] or [timestampIdx, enrollment, capacity, fill?].
@@ -733,6 +782,22 @@ export async function loadSemesterManifest(
             stale: true,
         };
     }
+}
+
+/**
+ * @param {any} manifest Validated by loadSemesterManifest.
+ * @param {string} manifestUrl
+ * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal, cryptoImpl?: Crypto }} [options]
+ */
+export async function loadCourseIndex(
+    manifest,
+    manifestUrl,
+    { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {},
+) {
+    const reference = manifest.courseIndex;
+    const url = new URL(reference.url, manifestUrl).href;
+    const payload = await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl });
+    return decodeCourseIndex(payload, manifest);
 }
 
 /**

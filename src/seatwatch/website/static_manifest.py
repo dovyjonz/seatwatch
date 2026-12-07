@@ -16,6 +16,7 @@ from typing import Any
 from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
 from .aggregates import build_summary_aggregates
+from .course_index import build_course_index
 from .data import _parse_registrar_timestamp
 from .events import (
     CHANGE_KINDS,
@@ -27,7 +28,7 @@ from .events import (
 
 PublicationHook = Callable[[str, str], None]
 
-MANIFEST_VERSION = 1
+MANIFEST_VERSION = 2
 DATA_MODEL_VERSION_V3 = 3
 SUMMARY_SCHEMA_VERSION = 2
 DEPARTMENT_SCHEMA_VERSION = 2
@@ -1173,6 +1174,56 @@ def build_frontend_payloads_v3(
     return summary, departments
 
 
+def _validate_course_index(
+    payload: dict[str, Any], semester: str, generated_at: str
+) -> None:
+    if type(payload.get("schemaVersion")) is not int or (
+        payload["schemaVersion"] != COURSE_INDEX_SCHEMA_VERSION
+    ):
+        raise ValueError("course index has an unsupported schemaVersion")
+    if (
+        payload.get("semester") != semester
+        or payload.get("generatedAt") != generated_at
+    ):
+        raise ValueError("course index does not match the manifest")
+    timestamps = _list(payload.get("timestamps"), "course index.timestamps")
+    for timestamp in timestamps:
+        _parse_registrar_timestamp(timestamp)
+    for code, value in _mapping(payload.get("courses"), "course index.courses").items():
+        context = f"course index.courses.{code}"
+        row = _list(value, context)
+        if not code or len(row) != 5:
+            raise ValueError(f"{context} must be a five-field course row")
+        sections, spark, deltas, chips, level = row
+        for section in _list(sections, f"{context}.sections"):
+            if (
+                not isinstance(section, list)
+                or len(section) != 4
+                or not isinstance(section[0], str)
+                or not section[0]
+                or not isinstance(section[1], str)
+                or any(type(count) is not int or count < 0 for count in section[2:])
+            ):
+                raise ValueError(f"{context}.sections contains an invalid section row")
+        if any(
+            type(point) is not int or point < 0
+            for point in _list(spark, f"{context}.spark")
+        ):
+            raise ValueError(f"{context}.spark must contain non-negative integers")
+        if any(
+            type(delta) is not int or not delta
+            for delta in _list(deltas, f"{context}.capDeltas")
+        ):
+            raise ValueError(f"{context}.capDeltas must contain nonzero integers")
+        _validate_changes(chips, len(timestamps), f"{context}.chips")
+        if len(chips) > 3 or any(change["course"] != code for change in chips):
+            raise ValueError(
+                f"{context}.chips must contain at most three events for {code}"
+            )
+        if type(level) is not int or level < 0 or level % 100:
+            raise ValueError(f"{context}.level must be a non-negative multiple of 100")
+
+
 def publish_semester(
     output_root: Path,
     *,
@@ -1181,6 +1232,8 @@ def publish_semester(
     current_snapshot: dict[str, Any] | None,
     summary: dict[str, Any],
     departments: dict[str, dict[str, Any]],
+    data: dict[str, Any],
+    archived: bool = False,
     generated_at: str | None = None,
     hook: PublicationHook | None = None,
 ) -> PublicationResult:
@@ -1224,6 +1277,18 @@ def publish_semester(
                 "generated_at is required when currentSnapshot.observedAt is unavailable"
             )
 
+    course_index = build_course_index(
+        summary=summary,
+        departments=departments,
+        section_runs=data.get("sectionRuns", {}),
+        snapshot_timestamps=_source_snapshot_timestamps(data),
+        generated_at=effective_generated_at,
+        schema_version=COURSE_INDEX_SCHEMA_VERSION,
+        archived=archived,
+    )
+    _validate_course_index(course_index, semester, effective_generated_at)
+    course_index_payload = _canonical_bytes(course_index)
+    course_index_hash = _sha256(course_index_payload)
     summary_payload = _canonical_bytes(wire_summary)
     summary_hash = _sha256(summary_payload)
     department_payloads = {
@@ -1241,6 +1306,7 @@ def publish_semester(
         "semester": semester,
         "currentSnapshot": normalised_snapshot,
         "summary": summary_hash,
+        "courseIndex": course_index_hash,
         "departments": department_hashes,
     }
     build_id = _sha256(_canonical_bytes(identity))[:24]
@@ -1259,6 +1325,12 @@ def publish_semester(
             "sha256": summary_hash,
             "bytes": len(summary_payload),
         },
+        "courseIndex": {
+            "schemaVersion": COURSE_INDEX_SCHEMA_VERSION,
+            "url": f"../../blobs/{course_index_hash}.json",
+            "sha256": course_index_hash,
+            "bytes": len(course_index_payload),
+        },
         "departments": {
             name: {
                 "schemaVersion": DEPARTMENT_SCHEMA_VERSION,
@@ -1270,6 +1342,8 @@ def publish_semester(
         },
     }
     prior_pointer = _read_json(pointer_path) if pointer_path.exists() else None
+    if prior_pointer and prior_pointer.get("manifestVersion") != MANIFEST_VERSION:
+        prior_pointer = None
     if (
         prior_pointer
         and prior_pointer.get("current") == current_ref
@@ -1287,6 +1361,9 @@ def publish_semester(
         hook("blobs", "before")
     blobs_written = int(
         _write_once(blobs_root / f"{summary_hash}.json", summary_payload)
+    )
+    blobs_written += int(
+        _write_once(blobs_root / f"{course_index_hash}.json", course_index_payload)
     )
     for name, payload in department_payloads.items():
         blobs_written += int(
