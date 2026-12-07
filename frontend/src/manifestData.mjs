@@ -4,6 +4,12 @@ const SUMMARY_SCHEMA_VERSION = 2;
 const DEPARTMENT_SCHEMA_VERSION = 1;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
+// Wire order for summary.courses rows. Keep in sync with static_manifest.py.
+const SUMMARY_COURSE_FIELDS = [
+    'department', 'title', 'instructors', 'averageFill', 'isFilled',
+    'sectionCount', 'fullSectionCount', 'enrolled', 'capacity', 'left',
+    'limitingType', 'atSlotStart', 'fullBy', 'availability',
+];
 
 export class UnsupportedSchemaError extends Error {
     constructor(contract, version) {
@@ -253,17 +259,17 @@ function validateSummaryAggregates(summary, slotCount) {
     }
 }
 
-function validateSummaryCourse(code, courseValue, context, slotCount) {
-    const course = requireRecord(courseValue, context);
-    if (course.code !== code) {
-        throw new Error(`${context}.code does not match its course key`);
+function decodeSummaryCourse(code, value, slotCount) {
+    const context = `summary.courses.${code}`;
+    const row = requireArray(value, context);
+    if (row.length !== SUMMARY_COURSE_FIELDS.length) {
+        throw new Error(`${context} must contain ${SUMMARY_COURSE_FIELDS.length} fields`);
     }
+    const course = Object.fromEntries(SUMMARY_COURSE_FIELDS.map((field, index) => [field, row[index]]));
     requireString(course.department, `${context}.department`);
     requireText(course.title, `${context}.title`);
-    if (course.instructors !== undefined) {
-        for (const name of requireArray(course.instructors, `${context}.instructors`)) {
-            requireText(name, `${context}.instructors[]`);
-        }
+    for (const name of requireArray(course.instructors, `${context}.instructors`)) {
+        requireText(name, `${context}.instructors[]`);
     }
     requireFiniteNumber(course.averageFill, `${context}.averageFill`);
     if (typeof course.isFilled !== 'boolean') {
@@ -275,6 +281,15 @@ function validateSummaryCourse(code, courseValue, context, slotCount) {
     if (course.fullBy !== -1 && !isValidTimestampIndex(course.fullBy, slotCount)) {
         throw new Error(`${context}.fullBy must be -1 or an index into the slot list`);
     }
+    if (course.availability !== null) {
+        const availability = requireRecord(course.availability, `${context}.availability`);
+        if (availability.status !== 'full' && availability.status !== 'required-type-full') {
+            throw new Error(`${context}.availability.status must describe a full course`);
+        }
+        requireText(availability.compact, `${context}.availability.compact`);
+        requireText(availability.sentence, `${context}.availability.sentence`);
+    }
+    return { code, ...course };
 }
 
 function validateV3Summary(summary, semester) {
@@ -297,12 +312,12 @@ function validateV3Summary(summary, semester) {
     const slotCount = validateMilestones(summary.milestones, 'summary.milestones');
     validateSummaryAggregates(summary, slotCount);
 
-    const courses = requireRecord(summary.courses, 'summary.courses');
-    for (const [code, course] of Object.entries(courses)) {
+    const courseRows = Object.entries(requireRecord(summary.courses, 'summary.courses'));
+    const courses = Object.fromEntries(courseRows.map(([code, row]) => {
         requireString(code, 'summary course code');
-        validateSummaryCourse(code, course, `summary.courses.${code}`, slotCount);
-    }
-    return summary;
+        return [code, decodeSummaryCourse(code, row, slotCount)];
+    }));
+    return { ...summary, courses };
 }
 
 function validateTimestampIndex(value, timestampCount, context) {

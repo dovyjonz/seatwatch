@@ -8,6 +8,7 @@ import os
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import isfinite
 from numbers import Real
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,23 @@ _SUMMARY_FORBIDDEN_KEYS = {
     "h",
     "ev",
 }
+# Wire order for summary.courses rows. Keep in sync with manifestData.mjs.
+_SUMMARY_COURSE_FIELDS = (
+    "department",
+    "title",
+    "instructors",
+    "averageFill",
+    "isFilled",
+    "sectionCount",
+    "fullSectionCount",
+    "enrolled",
+    "capacity",
+    "left",
+    "limitingType",
+    "atSlotStart",
+    "fullBy",
+    "availability",
+)
 
 
 @dataclass(frozen=True)
@@ -706,53 +724,46 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
             )
     _validate_summary_aggregates(summary, slot_count)
     courses = _mapping(summary.get("courses"), "summary.courses")
-    required = {
-        "code",
-        "department",
-        "title",
-        "averageFill",
-        "isFilled",
-        "sectionCount",
-        "fullSectionCount",
-    }
     for code, value in courses.items():
-        course = _mapping(value, f"summary.courses.{code}")
-        forbidden_course_fields = _SUMMARY_FORBIDDEN_KEYS.intersection(course)
-        if forbidden_course_fields:
-            raise ValueError(
-                f"summary course {code} contains lazy fields: "
-                + ", ".join(sorted(forbidden_course_fields))
-            )
-        if course.get("code") != code:
-            raise ValueError(f"summary course key {code!r} does not match its code")
-        missing = required.difference(course)
-        if missing:
-            raise ValueError(
-                f"summary.courses.{code} is missing {', '.join(sorted(missing))}"
-            )
-        _text(course["department"], f"summary.courses.{code}.department")
-        _text(course["title"], f"summary.courses.{code}.title")
-        if "instructors" in course:
-            for name in _list(
-                course["instructors"], f"summary.courses.{code}.instructors"
-            ):
-                _text(name, f"summary.courses.{code}.instructors[]")
-        _number(course["averageFill"], f"summary.courses.{code}.averageFill")
-        if not isinstance(course["isFilled"], bool):
-            raise TypeError(f"summary.courses.{code}.isFilled must be a boolean")
-        for key in ("sectionCount", "fullSectionCount"):
-            count = course[key]
-            if isinstance(count, bool) or not isinstance(count, int) or count < 0:
-                raise ValueError(
-                    f"summary.courses.{code}.{key} must be a non-negative integer"
-                )
         field = f"summary.courses.{code}"
-        _require_fields(course, field, int, "enrolled", "capacity", "left", minimum=0)
+        row = _list(value, field)
+        if len(row) != len(_SUMMARY_COURSE_FIELDS):
+            raise ValueError(
+                f"{field} must contain {len(_SUMMARY_COURSE_FIELDS)} fields"
+            )
+        course = dict(zip(_SUMMARY_COURSE_FIELDS, row, strict=True))
+        _require_fields(course, field, str, "department", "title")
+        if not code or not course["department"]:
+            raise ValueError(f"{field} requires a course code and department")
+        for name in _list(course["instructors"], f"{field}.instructors"):
+            if not isinstance(name, str):
+                raise TypeError(f"{field}.instructors must contain strings")
+        fill = course["averageFill"]
+        if type(fill) not in (int, float) or not isfinite(fill):
+            raise TypeError(f"{field}.averageFill must be a finite number")
+        _require_fields(course, field, bool, "isFilled")
+        _require_fields(
+            course,
+            field,
+            int,
+            "sectionCount",
+            "fullSectionCount",
+            "enrolled",
+            "capacity",
+            "left",
+            minimum=0,
+        )
         _require_fields(course, field, str, "limitingType", nullable=True)
         _require_fields(course, field, int, "atSlotStart", nullable=True, minimum=0)
         _require_fields(course, field, int, "fullBy", minimum=-1)
         if course["fullBy"] >= slot_count:
             raise ValueError(f"{field}.fullBy is outside the slot list")
+        availability = course["availability"]
+        if availability is not None:
+            context = f"{field}.availability"
+            _require_fields(availability, context, str, "status", "compact", "sentence")
+            if availability["status"] not in {"full", "required-type-full"}:
+                raise ValueError(f"{context}.status must describe a full course")
 
 
 def _validate_index(index: Any, timestamp_count: int, context: str) -> int:
@@ -947,6 +958,7 @@ def build_frontend_payloads_v3(
             for section in sections.values()
             if instructor_identity(section["instructor"])
         }
+        availability = course_payload["availability"]
         summary_courses[code] = {
             "code": code,
             "department": department,
@@ -958,7 +970,13 @@ def build_frontend_payloads_v3(
             "fullSectionCount": sum(
                 1 for section in sections.values() if section["currentFill"] >= 1.0
             ),
-            "availability": course_payload["availability"],
+            # The dashboard grid reads this copy for full courses. Other
+            # availability details are available in the department blob.
+            "availability": (
+                {key: availability[key] for key in ("status", "compact", "sentence")}
+                if availability["status"] in {"full", "required-type-full"}
+                else None
+            ),
         }
 
     summary_milestones = _normalise_milestones(milestones)
@@ -1017,7 +1035,16 @@ def publish_semester(
 
     if not isinstance(departments, dict):
         raise TypeError("departments must be an object")
-    _validate_summary_v3(summary, semester)
+    wire_summary = {
+        **summary,
+        "courses": {
+            code: [course.get(field, _MISSING) for field in _SUMMARY_COURSE_FIELDS]
+            for code, course in _mapping(
+                summary.get("courses"), "summary.courses"
+            ).items()
+        },
+    }
+    _validate_summary_v3(wire_summary, semester)
     for department, payload in departments.items():
         _validate_department_v3(payload, semester, department)
 
@@ -1035,7 +1062,7 @@ def publish_semester(
                 "generated_at is required when currentSnapshot.observedAt is unavailable"
             )
 
-    summary_payload = _canonical_bytes(summary)
+    summary_payload = _canonical_bytes(wire_summary)
     summary_hash = _sha256(summary_payload)
     department_payloads = {
         name: (_canonical_bytes(payload))

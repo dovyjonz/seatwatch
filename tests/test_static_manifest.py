@@ -243,55 +243,41 @@ def _publish_v3(root: Path, data: dict, *, hook=None):
     )
 
 
-def _canonical_json(value: object) -> bytes:
-    return (
-        json.dumps(
-            value,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-        + "\n"
-    ).encode("utf-8")
-
-
-def test_v2_summary_size_growth_is_bounded(build_summary_fixture):
+def test_v2_published_summary_size_is_bounded(tmp_path, build_summary_fixture):
     summary = build_summary_fixture()
-    baseline = {
-        key: summary[key]
-        for key in (
-            "schemaVersion",
-            "kind",
-            "semester",
-            "lastReportTime",
-            "snapshotCount",
-            "currentSnapshot",
-        )
-    }
-    course_fields = {
-        "enrolled",
-        "capacity",
-        "left",
-        "limitingType",
-        "atSlotStart",
-        "fullBy",
-    }
-    baseline["courses"] = {
-        code: {key: value for key, value in course.items() if key not in course_fields}
-        for code, course in summary["courses"].items()
-    }
-    baseline["milestones"] = [
-        {
-            key: value
-            for key, value in milestone.items()
-            if key in {"time", "label", "color", "priority"}
-        }
-        for milestone in summary["milestones"]
-    ]
-    growth = len(_canonical_json(summary)) - len(_canonical_json(baseline))
-    assert growth <= 2500 + 105 * len(summary["courses"]) + 230 * len(
-        summary["departments"]
+    publication = publish_semester(
+        tmp_path / "site",
+        semester_slug="spring-2027",
+        semester="Spring 2027",
+        current_snapshot=summary["currentSnapshot"],
+        summary=summary,
+        departments={},
     )
+    reference = json.loads(publication.manifest_path.read_text())["summary"]
+    path = publication.manifest_path.parent / reference["url"]
+    assert path.stat().st_size == reference["bytes"]
+    assert reference["bytes"] <= (
+        2500
+        + 200 * len(summary["courses"])
+        + 230 * len(summary["departments"])
+        + 50 * len(summary["semesterHistory"]["runs"])
+    )
+    assert json.loads(path.read_bytes())["courses"]["PHIL 101"] == [
+        "PHIL",
+        "Philosophy",
+        [],
+        0.3,
+        False,
+        1,
+        0,
+        3,
+        10,
+        7,
+        "Seminar",
+        2,
+        -1,
+        None,
+    ]
 
 
 @pytest.mark.parametrize(
@@ -299,6 +285,7 @@ def test_v2_summary_size_growth_is_bounded(build_summary_fixture):
     [
         ({"schemaVersion": 1}, "unsupported schemaVersion"),
         ({"totals": {}}, "summary.totals.enrolled"),
+        ({"courses": {"CSCI 101": {}}}, "summary.courses.CSCI 101.department"),
         (
             {"milestones": [{"time": "2026-06-01", "label": "Y1", "color": "#fff"}]},
             "milestones.*kind",

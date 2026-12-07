@@ -1,6 +1,7 @@
 """Report the raw JSON sizes of the current blobs in a generated SeatWatch site."""
 
 import argparse
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -28,21 +29,15 @@ def _blob_size(
     return _resolve_reference(manifest, reference["url"], data_root).stat().st_size
 
 
-def _size_cell(size: int | None, budget: int) -> tuple[str, bool]:
-    if size is None:
-        return "—", False
-    over = size > budget * _BYTES_PER_KB
-    mark = "OVER" if over else "OK"
-    return f"{size / _BYTES_PER_KB:.1f} {mark}", over
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, default=OUTPUT_DIR)
     data_root = (parser.parse_args().site / "data").resolve()
 
-    rows = [("Semester", "Summary KB", "Largest department KB", "Course index KB")]
-    over_budget = False
+    rows: list[tuple[str, ...]] = [
+        ("Semester", "Summary KB", "Largest department KB", "Course index KB")
+    ]
+    failures = []
     for pointer_file in sorted(data_root.glob("*/manifest.json")):
         pointer = _read_json(pointer_file)
         manifest_file = _resolve_reference(pointer_file, pointer["current"], data_root)
@@ -55,20 +50,29 @@ def main() -> int:
             ((size, code) for code, size in departments.items() if size is not None),
             default=(None, None),
         )
-        summary, summary_over = _size_cell(
-            _blob_size(manifest_file, manifest.get("summary"), data_root),
-            SUMMARY_BUDGET_KB,
+        semester = manifest["semester"]
+        summary_size = _blob_size(manifest_file, manifest.get("summary"), data_root)
+        course_index_size = _blob_size(
+            manifest_file, manifest.get("courseIndex"), data_root
         )
-        department, department_over = _size_cell(department_size, DEPARTMENT_BUDGET_KB)
-        course_index, course_index_over = _size_cell(
-            _blob_size(manifest_file, manifest.get("courseIndex"), data_root),
-            COURSE_INDEX_BUDGET_KB,
-        )
-        department_label = (
-            f"{department_code} {department}" if department_code else department
-        )
-        rows.append((manifest["semester"], summary, department_label, course_index))
-        over_budget |= summary_over or department_over or course_index_over
+        cells = []
+        for label, size, budget, code in (
+            ("summary", summary_size, SUMMARY_BUDGET_KB, None),
+            ("department", department_size, DEPARTMENT_BUDGET_KB, department_code),
+            ("course index", course_index_size, COURSE_INDEX_BUDGET_KB, None),
+        ):
+            if size is None:
+                cells.append("—")
+                continue
+            limit = budget * _BYTES_PER_KB
+            over = size > limit
+            mark = "OVER" if over else "OK"
+            prefix = f"{code} " if code else ""
+            cells.append(f"{prefix}{size / _BYTES_PER_KB:.1f} {mark}")
+            if over:
+                name = f"{label} {code}" if code else label
+                failures.append(f"{semester} {name}: {size:,} bytes exceeds {limit:,}")
+        rows.append((semester, *cells))
 
     widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
     for row in rows:
@@ -77,7 +81,9 @@ def main() -> int:
                 cell.ljust(width) for cell, width in zip(row, widths, strict=True)
             ).rstrip()
         )
-    return int(over_budget)
+    for failure in failures:
+        print(failure, file=sys.stderr)
+    return int(bool(failures))
 
 
 if __name__ == "__main__":

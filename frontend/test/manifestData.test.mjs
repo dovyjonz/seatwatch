@@ -357,22 +357,26 @@ test('summary hash success and schema validation are enforced', async () => {
         enrolled: 5, capacity: 10, sections: 1, fullSections: 0,
         atDayStart: null, atSlotStart: 5, spark: Array(24).fill(50),
     };
-    summary.courses['CSCI 101'] = {
+    const availability = { status: 'full', compact: 'FULL', sentence: '0 seats open; 10/10 enrolled.' };
+    const course = {
         code: 'CSCI 101',
         department: 'CSCI',
         title: 'Intro',
         instructors: ['Ada Lovelace'],
-        averageFill: 0.5,
-        isFilled: false,
+        averageFill: 1,
+        isFilled: true,
         sectionCount: 1,
-        fullSectionCount: 0,
-        enrolled: 5,
+        fullSectionCount: 1,
+        enrolled: 10,
         capacity: 10,
-        left: 5,
+        left: 0,
         limitingType: 'Lecture',
         atSlotStart: 5,
         fullBy: -1,
+        availability,
     };
+    const courseRow = ['CSCI', 'Intro', ['Ada Lovelace'], 1, true, 1, 1, 10, 10, 0, 'Lecture', 5, -1, availability];
+    summary.courses['CSCI 101'] = courseRow;
     const summaryArtifact = await artifact(
         summary,
         'https://example.test/data/blobs/summary.json',
@@ -388,37 +392,42 @@ test('summary hash success and schema validation are enforced', async () => {
         'https://example.test/data/summer-2026/manifest.json',
         { fetchImpl, cryptoImpl: webcrypto },
     );
-    assert.deepEqual(loaded.summary, summary);
+    assert.deepEqual(loaded.summary, { ...summary, courses: { 'CSCI 101': course } });
     assert.deepEqual(loaded.payload.data.cr['CSCI 101'], {
         code: 'CSCI 101',
         d: 'CSCI',
         ti: 'Intro',
         instructors: ['Ada Lovelace'],
-        af: 0.5,
-        if: false,
+        af: 1,
+        if: true,
         s: {},
         sectionCount: 1,
-        fullSectionCount: 0,
+        fullSectionCount: 1,
+        availability,
     });
 
-    const invalidSummary = { ...summary, courses: { 'CSCI 101': { ...summary.courses['CSCI 101'], fullSectionCount: undefined } } };
-    const invalidArtifact = await artifact(
-        invalidSummary,
-        'https://example.test/data/blobs/invalid-summary.json',
-    );
-    const invalidManifest = v3Manifest(invalidArtifact);
-    const invalidFetch = async url => {
-        if (String(url).endsWith('/manifest.json')) return jsonResponse(pointer());
-        if (String(url).endsWith('/manifests/current.json')) return jsonResponse(invalidManifest);
-        return bytesResponse(invalidArtifact);
-    };
-    await assert.rejects(
-        loadSemesterManifest(
-            'https://example.test/data/summer-2026/manifest.json',
-            { fetchImpl: invalidFetch, cryptoImpl: webcrypto },
-        ),
-        /fullSectionCount/,
-    );
+    for (const [invalidRow, error] of [
+        [course, /must be an array/],
+        [courseRow.slice(0, -1), /must contain 14 fields/],
+        [courseRow.with(6, null), /fullSectionCount/],
+    ]) {
+        const invalidArtifact = await artifact(
+            { ...summary, courses: { 'CSCI 101': invalidRow } },
+            'https://example.test/data/blobs/invalid-summary.json',
+        );
+        const invalidFetch = async url => {
+            if (String(url).endsWith('/manifest.json')) return jsonResponse(pointer());
+            if (String(url).endsWith('/manifests/current.json')) return jsonResponse(v3Manifest(invalidArtifact));
+            return bytesResponse(invalidArtifact);
+        };
+        await assert.rejects(
+            loadSemesterManifest(
+                'https://example.test/data/summer-2026/manifest.json',
+                { fetchImpl: invalidFetch, cryptoImpl: webcrypto },
+            ),
+            error,
+        );
+    }
 });
 
 test('hash mismatch and byte-length mismatch reject verified blobs', async () => {

@@ -1,6 +1,6 @@
 # 02: Summary v2: totals, per-slot values, departments, semester history, slot recap
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: subtle
 Touches: `src/seatwatch/website/aggregates.py` (new), `src/seatwatch/website/static_manifest.py`, `src/seatwatch/website/config.py` (milestone round/group/kind), `src/seatwatch/website/checksums.py` (semester hash), `frontend/src/manifestData.mjs`, `tests/test_website_aggregates.py` (new), `tests/test_static_manifest.py`, `tests/test_website_checksums.py`, `tests/conftest.py`, `frontend/test/manifestData.test.mjs`, `scripts/site_sizes.py` (new), `tests/test_site_sizes.py` (new), `Makefile` (`site-sizes` target); hot: static_manifest.py, manifestData.mjs, Makefile; reserved: `SUMMARY_SCHEMA_VERSION = 2`
@@ -69,8 +69,6 @@ field. Every "now" is `asOf`, the latest snapshot, never the wall clock (Decisio
 
 ## Comments
 
-- This worktree has no enrollment databases. Spring 2026 and Fall 2025 cadence
-  and the before/after summary sizes await a real-data run.
 - The summary uses the complete folded section runs, including retired courses
   and sections and the true latest observation for archived terms. The published
   history series and archived raw events retain the configured milestone window.
@@ -80,3 +78,64 @@ field. Every "now" is `asOf`, the latest snapshot, never the wall clock (Decisio
 - Modern Web Guidance's JavaScript guide was retrieved from the offline cache.
   The cross-check covered collection handling and JSON validation. The new code
   validates the existing decoded JSON and uses the loader's URL and decoding APIs.
+
+### Real-data budget check
+
+`make site-generate && make site-sizes` after compaction. Sizes are raw bytes divided
+by 1,024. The three department overages make `site-sizes` exit 1. Course index blobs
+are pending ticket 04.
+
+```text
+Semester     Summary KB  Largest department KB  Course index KB
+Fall 2025    88.0 OK     MATH 196.1 OVER        —
+Fall 2026    128.5 OK    MATH 330.3 OVER        —
+Spring 2026  100.4 OK    MATH 251.5 OVER        —
+Spring 2027  59.1 OK     MATH 21.8 OK           —
+Summer 2025  17.5 OK     MATH 17.5 OK           —
+Summer 2026  40.6 OK     CHEM 72.6 OK           —
+```
+
+| Semester | Summary v1 at `31d68ccb` | Summary v2 before compaction | Courses | Course availability within courses | Semester history | Departments |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fall 2025 | 220.8 | 286.1 | 261.7 | 135.2 | 13.9 | 7.6 |
+| Fall 2026 | 220.9 | 317.2 | 256.6 | 133.3 | 49.8 | 7.5 |
+| Spring 2026 | 232.3 | 304.1 | 273.7 | 140.6 | 19.3 | 8.1 |
+| Spring 2027 | 214.0 | 259.6 | 250.6 | 130.2 | <0.1 | 6.5 |
+| Summer 2025 | 30.7 | 46.6 | 38.2 | 20.0 | 2.1 | 3.8 |
+| Summer 2026 | 37.1 | 72.0 | 42.3 | 21.7 | 21.9 | 4.8 |
+
+Course rows are now fixed-order arrays on disk. The manifest loader restores named
+fields and gets the course code from the map key. The summary carries availability
+status and copy for full courses because the grid reads them. The department blobs
+carry the detailed availability data. A Node check ran the frontend loader against
+all six generated semesters and verified 1,841 course records and their grid state
+against the previous publication.
+
+Rebuilding `31d68ccb`'s website data and blob builders in memory against the same
+databases showed that all three MATH blobs already exceeded 175 KB. Fall 2026 MATH
+is byte-identical. Spring 2026 MATH grew by 1,931 bytes and Fall 2025 MATH by 997 bytes
+in ticket 02. The replay now uses the latest stored course and section state for
+archived terms, which primarily changed their current sections and availability.
+The compact summary publication preserves every department blob reference from
+`e6957f63`.
+
+Fall 2026 MATH is 338,205 bytes. Its largest fields are `sectionHistory` (220,221),
+`averageHistory` (71,637), `timestamps` (18,152), `sections` (9,518), `availability`
+(9,266), and `events` (5,645). Object keys, separators, and smaller fields make up
+the remaining bytes.
+
+Seconds from each slot start to the first and second subsequent stored snapshots.
+The database records observations only when data changes.
+
+| Slot | Spring 2026 | Fall 2025 |
+| --- | ---: | ---: |
+| P1 Y4+ | 80 / 104 | 228 / 288 |
+| P1 Y3 | 90 / 127 | 126 / 163 |
+| P1 Y2 | 141 / 164 | 155 / 180 |
+| P1 Y1 | 138 / 169 | 229 / 259 |
+| P2 Y4+ | 20 / 42 | 29 / 53 |
+| P2 Y3 | 27 / 50 | 1850 / 3082 |
+| P2 Y2 | 37 / 61 | 48 / 82 |
+| P2 Y1 | 23 / 46 | 41 / 72 |
+| P3 ALL | 42 / 66 | 42 / 69 |
+- 2026-12-07 (lead): summary ≤160 KB in all six semesters (max Fall 2026 128.5 KB). Department MATH blobs (Fall 2025 196, Fall 2026 330, Spring 2026 252 KB) exceed 175 KB but predate this ticket; moved to ticket 03. Wire format changed without a hash bump: regenerate site output from scratch before the first deploy. Resolved in change xvotmxunxsto.
