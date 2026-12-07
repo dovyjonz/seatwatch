@@ -1,9 +1,14 @@
 const MANIFEST_VERSION = 1;
 const DATA_MODEL_VERSION_V3 = 3;
 const SUMMARY_SCHEMA_VERSION = 2;
-const DEPARTMENT_SCHEMA_VERSION = 1;
+const DEPARTMENT_SCHEMA_VERSION = 2;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
+const CHANGE_KINDS = new Set([
+    'reopened', 'capRaised', 'capCut', 'reopenedByCap', 'capReverted',
+    'added', 'removed', 'moved', 'replaced', 'typeChanged',
+    'profAssigned', 'profReplaced', 'profNowTBA', 'coTeacher',
+]);
 // Wire order for summary.courses rows. Keep in sync with static_manifest.py.
 const SUMMARY_COURSE_FIELDS = [
     'department', 'title', 'instructors', 'averageFill', 'isFilled',
@@ -311,6 +316,12 @@ function validateV3Summary(summary, semester) {
     validateSnapshot(summary.currentSnapshot, 'summary.currentSnapshot');
     const slotCount = validateMilestones(summary.milestones, 'summary.milestones');
     validateSummaryAggregates(summary, slotCount);
+    const recent = requireArray(summary.recentEvents, 'summary.recentEvents');
+    if (recent.length > 150) throw new Error('summary.recentEvents exceeds the event limit');
+    const timestamps = requireArray(summary.timestamps, 'summary.timestamps');
+    for (const time of timestamps) requireText(time, 'summary.timestamps entry');
+    validateChanges(recent, timestamps.length, 'summary.recentEvents');
+    validateCounts(summary.reopenSummary, 'summary.reopenSummary', ['seats', 'sections']);
 
     const courseRows = Object.entries(requireRecord(summary.courses, 'summary.courses'));
     const courses = Object.fromEntries(courseRows.map(([code, row]) => {
@@ -329,6 +340,45 @@ function validateTimestampIndex(value, timestampCount, context) {
 
 function isValidTimestampIndex(value, timestampCount) {
     return Number.isInteger(value) && value >= 0 && value < timestampCount;
+}
+
+function validateChanges(value, timestampCount, context) {
+    for (const [index, entry] of requireArray(value, context).entries()) {
+        const field = `${context}[${index}]`;
+        const change = requireRecord(entry, field);
+        requireString(change.course, `${field}.course`);
+        requireString(change.section, `${field}.section`);
+        if (!CHANGE_KINDS.has(change.kind)) throw new Error(`${field}.kind is unsupported`);
+        if (!isValidTimestampIndex(change.t, timestampCount)) {
+            throw new Error(`${field}.t is outside the timestamp table`);
+        }
+        for (const key of ['value', 'over']) {
+            if (Object.hasOwn(change, key) && !Number.isInteger(change[key])) {
+                throw new Error(`${field}.${key} must be an integer`);
+            }
+        }
+        if (Object.hasOwn(change, 'related')) requireText(change.related, `${field}.related`);
+        for (const key of ['old', 'new']) {
+            if (Object.hasOwn(change, key) && typeof change[key] !== 'string' && !Number.isInteger(change[key])) {
+                throw new Error(`${field}.${key} must be a string or integer`);
+            }
+        }
+    }
+}
+
+// Wire rows are [timestampIdx, fill] or [timestampIdx, enrollment, capacity, fill?].
+function decodeHistoryRows(value, context, section) {
+    return requireArray(value, context).map((row, index) => {
+        if (!Array.isArray(row) || (section ? row.length !== 3 && row.length !== 4 : row.length !== 2)) {
+            throw new Error(`${context}[${index}] has an invalid history row length`);
+        }
+        const [timestampIdx, enrollment, capacity, fill] = row;
+        if (!section) return { timestampIdx, fill: enrollment };
+        if (row.length === 3 && capacity === 0) {
+            throw new Error(`${context}[${index}] requires explicit fill when capacity is zero`);
+        }
+        return { timestampIdx, enrollment, capacity, fill: row.length === 3 ? enrollment / capacity : fill };
+    });
 }
 
 // Contexts are only built when a point is invalid: valid points take the
@@ -434,11 +484,34 @@ function validateV3Department(payload, semester, department) {
     for (const [index, timestamp] of timestamps.entries()) {
         requireText(timestamp, `department.timestamps[${index}]`);
     }
-    const courses = requireRecord(payload.courses, 'department.courses');
-    for (const [code, course] of Object.entries(courses)) {
-        validateV3DepartmentCourse(code, course, department, timestamps.length);
+    const extra = requireArray(payload.extraChangeTimestamps, 'department.extraChangeTimestamps');
+    const existing = new Set(timestamps);
+    for (const [index, timestamp] of extra.entries()) {
+        requireText(timestamp, `department.extraChangeTimestamps[${index}]`);
+        if (existing.has(timestamp) || (index && timestamp <= extra[index - 1])) {
+            throw new Error('department.extraChangeTimestamps must be sorted and distinct');
+        }
     }
-    return payload;
+    const changeTimestamps = timestamps.concat(extra);
+    validateChanges(payload.changes, changeTimestamps.length, 'department.changes');
+    const courses = Object.entries(requireRecord(payload.courses, 'department.courses'));
+    return {
+        ...payload,
+        changeTimestamps,
+        courses: Object.fromEntries(courses.map(([code, value]) => {
+            const context = `department ${department}.courses.${code}`;
+            const course = requireRecord(value, context);
+            const sectionContext = `${context}.sectionHistory`;
+            const expanded = {
+                ...course,
+                averageHistory: decodeHistoryRows(course.averageHistory, `${context}.averageHistory`, false),
+                sectionHistory: Object.fromEntries(Object.entries(requireRecord(course.sectionHistory, sectionContext))
+                    .map(([section, rows]) => [section, decodeHistoryRows(rows, `${sectionContext}.${section}`, true)])),
+            };
+            validateV3DepartmentCourse(code, expanded, department, timestamps.length);
+            return [code, expanded];
+        })),
+    };
 }
 
 async function fetchJson(url, { fetchImpl, signal, cache } = {}) {
@@ -530,8 +603,7 @@ function adaptV3HistoryPoint(point, section) {
     };
 }
 
-function adaptV3Department(payload, semester, department) {
-    const value = validateV3Department(payload, semester, department);
+function adaptDepartmentCourses(value) {
     const snapshots = value.timestamps.map(timestamp => ({ ts: timestamp }));
     return {
         ...value,
@@ -591,19 +663,11 @@ export function adaptPreviewCourseState(state) {
     const timestamps = requireArray(value.timestamps, 'preview state timestamps');
     const course = requireRecord(value.course, 'preview state course');
     const department = requireString(course.department, 'preview course department');
-    // adaptV3Department validates the wrapped course.
-    const payload = adaptV3Department(
-        {
-            schemaVersion: DEPARTMENT_SCHEMA_VERSION,
-            kind: 'department-detail',
-            semester: value.semester,
-            department,
-            timestamps,
-            courses: { [course.code]: course },
-        },
-        value.semester,
-        department,
-    );
+    for (const [index, timestamp] of timestamps.entries()) {
+        requireText(timestamp, `preview state timestamps[${index}]`);
+    }
+    validateV3DepartmentCourse(course.code, course, department, timestamps.length);
+    const payload = adaptDepartmentCourses({ timestamps, courses: { [course.code]: course } });
     return payload.courses[course.code];
 }
 
@@ -705,7 +769,7 @@ export async function loadDepartmentPayload(
                     signal,
                     cryptoImpl,
                 });
-                return adaptV3Department(rawPayload, manifest.semester, department);
+                return adaptDepartmentCourses(validateV3Department(rawPayload, manifest.semester, department));
             });
             const started = request;
             cache.set(department, started);

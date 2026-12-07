@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from seatwatch.website.static_manifest import (
+    _canonical_bytes,
     _compact_timestamped_points,
+    _validate_department_v3,
     build_frontend_payloads_v3,
     publish_semester,
 )
@@ -261,6 +263,8 @@ def test_v2_published_summary_size_is_bounded(tmp_path, build_summary_fixture):
         + 200 * len(summary["courses"])
         + 230 * len(summary["departments"])
         + 50 * len(summary["semesterHistory"]["runs"])
+        + 200 * len(summary["recentEvents"])
+        + 28 * len(summary["timestamps"])
     )
     assert json.loads(path.read_bytes())["courses"]["PHIL 101"] == [
         "PHIL",
@@ -348,6 +352,9 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         "slotRecap",
         "dayWindow",
         "departments",
+        "timestamps",
+        "recentEvents",
+        "reopenSummary",
     }
     assert all(
         not {"history", "averageHistory", "sectionHistory", "events", "sn"}
@@ -378,6 +385,61 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         for point in points
     )
     assert departments["CSCI"]["courses"]["CSCI 101"]["events"][0]["timestampIdx"] == 1
+
+
+def test_department_v2_wire_history_round_trips_without_reindexing_raw_events(tmp_path):
+    data = _v3_data()
+    raw_course = data["courses"]["CSCI 101"]
+    history = raw_course["sections"]["1L"]["history"]
+    history[1]["fill"] = 0.1234567890123456
+    data["changeEvents"] = {
+        "CSCI 101": [
+            {
+                "eventType": "instructor_changed",
+                "snapshotTimestamp": "2026-06-01T09:00:00+05:00",
+                "sectionCode": "1L",
+                "oldValue": "TBA",
+                "newValue": "Dana Lee",
+            },
+            *raw_course["events"],
+        ]
+    }
+    published = _publish_v3(tmp_path, data)
+    manifest = json.loads(published.manifest_path.read_bytes())
+    ref = manifest["departments"]["CSCI"]
+    wire = json.loads((published.manifest_path.parent / ref["url"]).read_bytes())
+    course = wire["courses"]["CSCI 101"]
+    assert course["averageHistory"] == [[0, 0.5], [2, 0.5]]
+    assert course["sectionHistory"]["1L"] == [
+        [0, 5, 10],
+        [1, 5, 10, 0.1234567890123456],
+        [2, 5, 10],
+    ]
+    _, expanded = _build_v3(data)
+    assert expanded["CSCI"]["courses"]["CSCI 101"]["sectionHistory"]["1L"] == [
+        {
+            "timestampIdx": time,
+            "enrollment": enrolled,
+            "capacity": capacity,
+            "fill": explicit[0] if explicit else enrolled / capacity,
+        }
+        for time, enrolled, capacity, *explicit in course["sectionHistory"]["1L"]
+    ]
+    assert _canonical_bytes(course["events"]) == (
+        b'[{"eventType":"capacity_changed","newValue":"10","oldValue":"8",'
+        b'"sectionCode":"1L","timestampIdx":2}]\n'
+    )
+    assert wire["extraChangeTimestamps"] == ["2026-06-01T09:00:00+05:00"]
+    assert [change["kind"] for change in wire["changes"]] == [
+        "profAssigned",
+        "capRaised",
+    ]
+    assert wire["changes"][0]["t"] == len(wire["timestamps"])
+    with pytest.raises(ValueError, match="unsupported schemaVersion"):
+        _validate_department_v3({**wire, "schemaVersion": 1}, "Summer 2026", "CSCI")
+    course["sectionHistory"]["1L"][0] = [0, 5, 0]
+    with pytest.raises(ValueError, match="requires explicit fill"):
+        _validate_department_v3(wire, "Summer 2026", "CSCI")
 
 
 @pytest.mark.parametrize(
@@ -412,7 +474,7 @@ def test_v3_publication_keeps_unchanged_department_hashes_stable(
 
     assert first_manifest["dataModelVersion"] == 3
     assert first_manifest["generatedAt"] == "2026-06-03T00:00:00+00:00"
-    assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 1
+    assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 2
     assert first_manifest["summary"]["schemaVersion"] == 2
     assert (
         first_manifest["departments"]["CSCI"]["sha256"]

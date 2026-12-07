@@ -8,6 +8,7 @@ import {
     adaptPreviewCourseState,
     loadDepartmentPayload,
     loadSemesterManifest,
+    validateManifest,
 } from '../src/manifestData.mjs';
 
 const SEMESTER = 'Summer 2026';
@@ -67,6 +68,9 @@ function emptyV3Summary(semester = SEMESTER) {
         semesterHistory: { timestamps: [], runs: [] },
         slotRecap: [],
         dayWindow: { start: null, end: null },
+        timestamps: [],
+        recentEvents: [],
+        reopenSummary: { seats: 0, sections: 0 },
         departments: {},
         milestones: [],
         courses: {},
@@ -75,11 +79,13 @@ function emptyV3Summary(semester = SEMESTER) {
 
 function emptyV3Department(department, semester = SEMESTER) {
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         kind: 'department-detail',
         semester,
         department,
         timestamps: [],
+        extraChangeTimestamps: [],
+        changes: [],
         courses: {},
     };
 }
@@ -96,7 +102,7 @@ function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
         departments: Object.fromEntries(
             Object.entries(departmentArtifacts).map(([department, value]) => [
                 department,
-                { schemaVersion: 1, ...value.reference },
+                { schemaVersion: 2, ...value.reference },
             ]),
         ),
         ...overrides,
@@ -353,6 +359,9 @@ test('summary hash success and schema validation are enforced', async () => {
     summary.termEnd = '2026-06-06T17:30:00+05:00';
     summary.slotRecap = [{ slotIndex: 0, takenFirst5m: 0, takenRest: 0, filled: 0 }];
     summary.semesterHistory = { timestamps: [time], runs: [[0, 5, 10]] };
+    summary.timestamps = [time];
+    summary.recentEvents = [{ t: 0, course: 'CSCI 101', section: '1L', kind: 'reopened', value: 2 }];
+    summary.reopenSummary = { seats: 2, sections: 1 };
     summary.departments.CSCI = {
         enrolled: 5, capacity: 10, sections: 1, fullSections: 0,
         atDayStart: null, atSlotStart: 5, spark: Array(24).fill(50),
@@ -575,13 +584,18 @@ test('department payload is validated, promise-cached, and fetched once', async 
     assert.equal(first.department, 'CSCI');
 });
 
-test('v3 department payload adapts local timestamps and detail to the dashboard shape', async () => {
+test('department v2 decodes positional history without changing raw event timestamps', async () => {
     const summaryArtifact = await artifact(
         emptyV3Summary(),
         'https://example.test/data/blobs/summary.json',
     );
     const department = emptyV3Department('CSCI');
-    department.timestamps = ['2026-06-01T00:00:00+00:00'];
+    const first = '2026-06-01T00:00:00+00:00';
+    const second = '2026-06-02T00:00:00+00:00';
+    const between = '2026-06-01T09:00:00+00:00';
+    department.timestamps = [first, second];
+    department.extraChangeTimestamps = [between];
+    department.changes = [{ t: 2, course: 'CSCI 101', section: '1L', kind: 'reopened', value: 5 }];
     department.courses['CSCI 101'] = {
         code: 'CSCI 101',
         department: 'CSCI',
@@ -598,9 +612,9 @@ test('v3 department payload adapts local timestamps and detail to the dashboard 
                 currentFill: 0.5,
             },
         },
-        averageHistory: [{ timestampIdx: 0, fill: 0.5 }],
+        averageHistory: [[0, 0.5], [1, 0.1234567890123456]],
         sectionHistory: {
-            '1L': [{ timestampIdx: 0, fill: 0.5, enrollment: 5, capacity: 10 }],
+            '1L': [[0, 5, 10], [1, 5, 10, 0.1234567890123456]],
         },
         events: [{
             timestampIdx: 0,
@@ -627,6 +641,9 @@ test('v3 department payload adapts local timestamps and detail to the dashboard 
         },
     );
 
+    assert.deepEqual(loaded.timestamps, [first, second]);
+    assert.deepEqual(loaded.changeTimestamps, [first, second, between]);
+    assert.deepEqual(loaded.changes, department.changes);
     assert.deepEqual(loaded.courses['CSCI 101'], {
         code: 'CSCI 101',
         d: 'CSCI',
@@ -641,10 +658,10 @@ test('v3 department payload adapts local timestamps and detail to the dashboard 
                 ce: 5,
                 cc: 10,
                 cf: 0.5,
-                h: [{ i: 0, f: 0.5, e: 5, c: 10 }],
+                h: [{ i: 0, f: 0.5, e: 5, c: 10 }, { i: 1, f: 0.1234567890123456, e: 5, c: 10 }],
             },
         },
-        ah: [{ i: 0, f: 0.5 }],
+        ah: [{ i: 0, f: 0.5 }, { i: 1, f: 0.1234567890123456 }],
         ev: [{
             timestampIdx: 0,
             eventType: 'capacity_changed',
@@ -655,9 +672,9 @@ test('v3 department payload adapts local timestamps and detail to the dashboard 
             sc: '1L',
             ov: '8',
             nv: '10',
-            st: '2026-06-01T00:00:00+00:00',
+            st: first,
         }],
-        sn: [{ ts: '2026-06-01T00:00:00+00:00' }],
+        sn: [{ ts: first }, { ts: second }],
     });
 });
 
@@ -785,6 +802,28 @@ test('summary version 1 is rejected in both the manifest and the blob', async t 
             );
         });
     }
+});
+
+test('department version 1 is rejected in both the manifest and the blob', async () => {
+    const summary = await artifact(emptyV3Summary(), 'https://example.test/data/blobs/summary.json');
+    const department = await artifact(
+        { ...emptyV3Department('CSCI'), schemaVersion: 1 },
+        'https://example.test/data/blobs/csci.json',
+    );
+    const manifest = v3Manifest(summary, { CSCI: department });
+    const invalidReference = {
+        ...manifest,
+        departments: { CSCI: { ...manifest.departments.CSCI, schemaVersion: 1 } },
+    };
+    const isVersionOne = error => error instanceof UnsupportedSchemaError && error.version === 1;
+    assert.throws(() => validateManifest(invalidReference), isVersionOne);
+    await assert.rejects(
+        loadDepartmentPayload('CSCI', manifest, 'https://example.test/data/manifests/current.json', new Map(), {
+            fetchImpl: async () => bytesResponse(department),
+            cryptoImpl: webcrypto,
+        }),
+        isVersionOne,
+    );
 });
 
 function previewState(mutate) {

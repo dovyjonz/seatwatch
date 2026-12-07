@@ -8,7 +8,7 @@ import os
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
-from math import isfinite
+from math import copysign, isfinite
 from numbers import Real
 from pathlib import Path
 from typing import Any
@@ -17,13 +17,20 @@ from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
 from .aggregates import build_summary_aggregates
 from .data import _parse_registrar_timestamp
+from .events import (
+    CHANGE_KINDS,
+    RECENT_EVENT_LIMIT,
+    TimedChange,
+    classify_course_events,
+    summarise_events,
+)
 
 PublicationHook = Callable[[str, str], None]
 
 MANIFEST_VERSION = 1
 DATA_MODEL_VERSION_V3 = 3
 SUMMARY_SCHEMA_VERSION = 2
-DEPARTMENT_SCHEMA_VERSION = 1
+DEPARTMENT_SCHEMA_VERSION = 2
 COURSE_INDEX_SCHEMA_VERSION = 1
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
@@ -567,6 +574,39 @@ def _materialise_course_history(
     return result
 
 
+def _encode_department_history(payload: dict[str, Any]) -> dict[str, Any]:
+    """Pack only the wire copies. The preview builder reads the expanded points."""
+
+    def section_row(point: dict[str, Any]) -> list[Any]:
+        enrollment, capacity, fill = (
+            point["enrollment"],
+            point["capacity"],
+            point["fill"],
+        )
+        row = [point["timestampIdx"], enrollment, capacity]
+        if not capacity or fill != enrollment / capacity or copysign(1, fill) < 0:
+            row.append(fill)
+        return row
+
+    return {
+        **payload,
+        "courses": {
+            code: {
+                **course,
+                "averageHistory": [
+                    [point["timestampIdx"], point["fill"]]
+                    for point in course["averageHistory"]
+                ],
+                "sectionHistory": {
+                    section: [section_row(point) for point in points]
+                    for section, points in course["sectionHistory"].items()
+                },
+            }
+            for code, course in payload["courses"].items()
+        },
+    }
+
+
 def _validate_snapshot(value: Any, context: str, *, allow_none: bool = False) -> None:
     if value is None and allow_none:
         return
@@ -723,6 +763,21 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
                 minimum=0,
             )
     _validate_summary_aggregates(summary, slot_count)
+    recent = _list(summary.get("recentEvents"), "summary.recentEvents")
+    if len(recent) > RECENT_EVENT_LIMIT:
+        raise ValueError("summary.recentEvents exceeds the event limit")
+    timestamps = _list(summary.get("timestamps"), "summary.timestamps")
+    if any(not isinstance(time, str) for time in timestamps):
+        raise TypeError("summary.timestamps must contain strings")
+    _validate_changes(recent, len(timestamps), "summary.recentEvents")
+    _require_fields(
+        summary.get("reopenSummary"),
+        "summary.reopenSummary",
+        int,
+        "seats",
+        "sections",
+        minimum=0,
+    )
     courses = _mapping(summary.get("courses"), "summary.courses")
     for code, value in courses.items():
         field = f"summary.courses.{code}"
@@ -774,6 +829,50 @@ def _validate_index(index: Any, timestamp_count: int, context: str) -> int:
     return index
 
 
+def _validate_changes(value: Any, timestamp_count: int, context: str) -> None:
+    for index, event in enumerate(_list(value, context)):
+        field = f"{context}[{index}]"
+        change = _mapping(event, field)
+        _require_fields(change, field, str, "course", "section", "kind")
+        if (
+            not change["course"]
+            or not change["section"]
+            or change["kind"] not in CHANGE_KINDS
+        ):
+            raise ValueError(f"{field} has an invalid course, section, or kind")
+        if type(change.get("t")) is not int or not 0 <= change["t"] < timestamp_count:
+            raise ValueError(f"{field}.t is outside the timestamp table")
+        for key in ("value", "over"):
+            if key in change:
+                _require_fields(change, field, int, key)
+        if "related" in change:
+            _require_fields(change, field, str, "related")
+        for key in ("old", "new"):
+            if key in change and type(change[key]) not in (str, int):
+                raise TypeError(f"{field}.{key} must be a string or integer")
+
+
+def _validate_history_row(
+    value: Any, timestamp_count: int, context: str, *, section: bool
+) -> int:
+    row = _list(value, context)
+    if len(row) not in ((3, 4) if section else (2,)):
+        raise ValueError(f"{context} has an invalid history row length")
+    index = _validate_index(row[0], timestamp_count, context)
+    if section:
+        if any(type(count) is not int or count < 0 for count in row[1:3]):
+            raise ValueError(
+                f"{context} enrollment and capacity must be non-negative integers"
+            )
+        if len(row) == 3 and row[2] == 0:
+            raise ValueError(f"{context} requires explicit fill when capacity is zero")
+    if (not section or len(row) == 4) and (
+        type(row[-1]) not in (int, float) or not isfinite(row[-1])
+    ):
+        raise ValueError(f"{context}.fill must be a finite number")
+    return index
+
+
 def _validate_department_v3(
     department_payload: dict[str, Any], semester: str, department: str
 ) -> None:
@@ -799,6 +898,19 @@ def _validate_department_v3(
         raise ValueError(
             f"department {department}.timestamps must be sorted and unique"
         )
+    extra = _list(
+        department_payload.get("extraChangeTimestamps"),
+        "department.extraChangeTimestamps",
+    )
+    if any(not isinstance(time, str) for time in extra):
+        raise TypeError("department.extraChangeTimestamps must contain strings")
+    if extra != sorted(set(extra) - set(timestamps)):
+        raise ValueError("department.extraChangeTimestamps must be sorted and distinct")
+    _validate_changes(
+        department_payload.get("changes"),
+        len(timestamps) + len(extra),
+        "department.changes",
+    )
     courses = _mapping(
         department_payload.get("courses"),
         f"department {department}.courses",
@@ -837,18 +949,14 @@ def _validate_department_v3(
             f"department {department}.courses.{code}.averageHistory",
         )
         for index, point in enumerate(average_history):
-            point = _mapping(
-                point,
-                f"department {department}.courses.{code}.averageHistory[{index}]",
-            )
             referenced.add(
-                _validate_index(
-                    point.get("timestampIdx"),
+                _validate_history_row(
+                    point,
                     len(timestamps),
                     f"department {department}.courses.{code}.averageHistory[{index}]",
+                    section=False,
                 )
             )
-            _number(point.get("fill"), "history.fill")
 
         section_history = _mapping(
             course.get("sectionHistory"),
@@ -861,20 +969,14 @@ def _validate_department_v3(
                     f"department {department}.courses.{code}.sectionHistory.{section_code}",
                 )
             ):
-                point = _mapping(
-                    point,
-                    f"department {department}.courses.{code}.sectionHistory.{section_code}[{index}]",
-                )
                 referenced.add(
-                    _validate_index(
-                        point.get("timestampIdx"),
+                    _validate_history_row(
+                        point,
                         len(timestamps),
                         f"department {department}.courses.{code}.sectionHistory.{section_code}[{index}]",
+                        section=True,
                     )
                 )
-                _number(point.get("fill"), "section history.fill")
-                _integer(point.get("enrollment"), "section history.enrollment")
-                _integer(point.get("capacity"), "section history.capacity")
 
         for index, event in enumerate(
             _list(
@@ -989,6 +1091,40 @@ def build_frontend_payloads_v3(
         section_runs=data.get("sectionRuns", {}),
     )
 
+    snapshot_indices = {time: index for index, time in enumerate(snapshot_timestamps)}
+    all_events = data.get("changeEvents")
+    section_runs = data.get("sectionRuns", {})
+    changes_by_department: defaultdict[str, list[TimedChange]] = defaultdict(list)
+    for code in sorted(normalised_courses.keys() | section_runs.keys()):
+        course = normalised_courses.get(code)
+        runs = section_runs.get(code, {})
+        if all_events is None:
+            events = course["events"] if course is not None else []
+        else:
+            events = [
+                _normalise_event(
+                    event, snapshot_timestamps, f"course {code} change event"
+                )
+                for event in all_events.get(code, ())
+            ]
+        changes = classify_course_events(
+            code,
+            events,
+            runs,
+            snapshot_timestamps,
+            snapshot_indices,
+            course["sections"] if course is not None else {},
+        )
+        if changes:
+            department = (
+                course["department"]
+                if course is not None
+                else max(
+                    (history[-1] for history in runs.values()), key=lambda run: run.last
+                ).state.department
+            )
+            changes_by_department[department].extend(changes)
+
     for department_payload in departments.values():
         timestamps = sorted(set(department_payload["timestamps"]))
         department_payload["timestamps"] = timestamps
@@ -999,6 +1135,20 @@ def build_frontend_payloads_v3(
             code: _materialise_course_history(course, timestamp_indices)
             for code, course in sorted(department_payload["courses"].items())
         }
+        changes = changes_by_department.get(department_payload["department"], [])
+        # Keep the original indexes for raw events and legacy history points.
+        extra = sorted({time for time, _ in changes} - timestamp_indices.keys())
+        change_indices = {
+            **timestamp_indices,
+            **{time: index for index, time in enumerate(extra, start=len(timestamps))},
+        }
+        department_payload["extraChangeTimestamps"] = extra
+        department_payload["changes"] = [
+            {"t": change_indices[time], **change}
+            for time, change in sorted(
+                changes, key=lambda item: _parse_registrar_timestamp(item[0])
+            )
+        ]
 
     summary = {
         "schemaVersion": SUMMARY_SCHEMA_VERSION,
@@ -1010,6 +1160,14 @@ def build_frontend_payloads_v3(
         "milestones": summary_milestones,
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
         **aggregates,
+        **summarise_events(
+            [
+                change
+                for changes in changes_by_department.values()
+                for change in changes
+            ],
+            aggregates["dayWindow"],
+        ),
     }
     # publish_semester validates both payloads before anything is written.
     return summary, departments
@@ -1045,7 +1203,11 @@ def publish_semester(
         },
     }
     _validate_summary_v3(wire_summary, semester)
-    for department, payload in departments.items():
+    wire_departments = {
+        department: _encode_department_history(payload)
+        for department, payload in departments.items()
+    }
+    for department, payload in wire_departments.items():
         _validate_department_v3(payload, semester, department)
 
     if current_snapshot is None:
@@ -1066,7 +1228,7 @@ def publish_semester(
     summary_hash = _sha256(summary_payload)
     department_payloads = {
         name: (_canonical_bytes(payload))
-        for name, payload in sorted(departments.items())
+        for name, payload in sorted(wire_departments.items())
     }
     department_hashes = {
         name: _sha256(payload) for name, payload in department_payloads.items()

@@ -443,7 +443,7 @@ def _checkpointed_semester_data(
             if state is not None:
                 open_runs[key] = (index, state)
 
-        if event_first < index <= event_last:
+        if index > 0:
             _append_change_events(
                 events_by_course,
                 snapshot["timestamp"],
@@ -455,6 +455,10 @@ def _checkpointed_semester_data(
     for key in list(open_runs):
         close_run(key, snapshot_indices[-1])
     data["sectionRuns"] = runs
+    data["changeEvents"] = events_by_course
+    raw_event_times = {
+        metadata[index]["timestamp"] for index in range(event_first + 1, event_last + 1)
+    }
 
     data["lastReportTime"] = metadata[-1]["timestamp"]
     sections_by_course: dict[str, list[tuple[str, _SectionState]]] = {}
@@ -487,8 +491,13 @@ def _checkpointed_semester_data(
                     snapshot_indices,
                 ),
             }
-        if course_code in events_by_course:
-            course_data["events"] = events_by_course[course_code]
+        raw_events = [
+            event
+            for event in events_by_course.get(course_code, ())
+            if event["snapshotTimestamp"] in raw_event_times
+        ]
+        if raw_events:
+            course_data["events"] = raw_events
         course_sections = course_data["sections"]
         total_fill = sum(section["currentFill"] for section in course_sections.values())
         course_data["averageFill"] = (
