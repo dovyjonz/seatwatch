@@ -12,6 +12,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 
 from ..config import get_settings
@@ -42,6 +43,7 @@ from ..website.static_manifest import (
     write_if_changed,
 )
 from ..website.templates import (
+    COURSE_ENTRY,
     PageShell,
     _get_asset_info,
     build_not_found_page,
@@ -258,7 +260,6 @@ class WebsiteService:
                     "observedAt"
                 ),
                 minify_assets=minify_assets,
-                shell=shell,
             )
 
         update_checksum(semester, checksum, self.checksums_file)
@@ -362,7 +363,8 @@ class WebsiteService:
                 or previous.get("semester") != semester
             ):
                 continue
-            if previous.get("archived"):
+            if previous.get("status") == "removed":
+                states[page.parent.name] = previous
                 continue
             states[page.parent.name] = build_course_preview_state(
                 semester=semester,
@@ -378,6 +380,7 @@ class WebsiteService:
                 semester,
                 manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
                 semesters=semesters,
+                entry=COURSE_ENTRY,
             )
         # Previews are content-addressed: an unchanged course hashes to the file
         # already on disk, which is verified rather than rewritten, and its page
@@ -435,11 +438,42 @@ class WebsiteService:
             logger.warning("No JS entry in manifest; skipping asset hash patch")
             return False
 
+        course_shell = build_page_shell(
+            "", manifest_path=manifest_path, semesters=[], entry=COURSE_ENTRY
+        )
+        course_js = course_shell.js_file
+        course_links = [
+            f'<link rel="preload" href="/assets/{escape(font)}" as="font" type="font/woff2" crossorigin>'
+            for font in course_shell.font_preloads
+        ] + [
+            f'<link rel="stylesheet" href="/assets/{escape(css)}">'
+            for css in course_shell.css_files
+        ]
+        if course_js:
+            course_links.extend(
+                f'<link rel="modulepreload" href="/assets/{escape(module)}">'
+                for module in (course_js, *course_shell.modulepreloads)
+            )
+
         output_dir = self.output_dir
         patched = 0
         for html_file in output_dir.rglob("*.html"):
             text = html_file.read_text(encoding="utf-8")
             original = text
+
+            if 'class="page page--course"' in text and course_js:
+                text = re.sub(
+                    r'(?:    <link rel="(?:preload|stylesheet|modulepreload)" href="/assets/[^"]+"[^>]*>\n)+',
+                    lambda _: "".join(f"    {link}\n" for link in course_links),
+                    text,
+                    count=1,
+                )
+                text = re.sub(
+                    r'(<script type="module" src="/assets/)[^"]+',
+                    lambda match: match[1] + escape(course_js),
+                    text,
+                    count=1,
+                )
 
             # Replace executable and module-preload JS references.
             text = re.sub(

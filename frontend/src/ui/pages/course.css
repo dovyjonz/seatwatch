@@ -1,0 +1,147 @@
+@layer tokens, base, components, pages;
+
+@layer pages {
+    .course-slot-skeleton { --skeleton-height: 4rem; }
+    .course-kpi-skeleton { --skeleton-height: 6rem; }
+    .course-table-skeleton { --skeleton-height: 12rem; }
+    .course-graph-space { min-block-size: 17rem; }
+
+    .course-intro {
+        display: grid;
+        gap: var(--s-3);
+    }
+
+    .course-breadcrumb, .course-title-row, .course-title-row h1, .course-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+    }
+
+    .course-breadcrumb { gap: var(--s-1); }
+    .course-breadcrumb a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 24px;
+    }
+
+    .course-title-row, .course-actions { gap: var(--s-5); }
+    .course-title-row h1 {
+        gap: var(--s-4);
+        overflow-wrap: anywhere;
+    }
+
+    .course-actions { margin-inline-start: auto; }
+    #course-watch:empty, #course-tag:empty { display: none; }
+    .course-your-slot { display: grid; gap: var(--s-1); }
+    .course-your-slot .btn { padding-inline: var(--s-1); }
+    #course-unavailable a, .course-table a { text-decoration: underline; }
+    #course-sections { container: course-sections / inline-size; }
+    .course-phone-caption, .course-phone-label { display: none; }
+
+    .course-table { --table-min: 640px; }
+
+    .course-table th[scope="row"] {
+        position: sticky;
+        inset-inline-start: 0;
+        background: var(--paper);
+        color: var(--ink);
+    }
+
+    .course-section-code {
+        font-size: 1.0625rem;
+        letter-spacing: normal;
+        text-transform: none;
+        overflow-wrap: anywhere;
+    }
+
+    .course-professor { max-inline-size: 24rem; }
+    .course-professor-name { display: block; }
+    .course-taken .bar { margin-inline-end: var(--s-3); }
+    .course-taken { white-space: nowrap; }
+    .course-table .course-removed { color: var(--ink-2); }
+    .course-table .course-removed th { color: inherit; }
+    .course-table .course-removed s { text-decoration-color: var(--ink-3); }
+
+    .course-table a.chg {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 24px;
+        min-inline-size: 24px;
+    }
+
+    @media (pointer: coarse), (width < 600px) {
+        .course-breadcrumb a, .course-table a.chg { min-block-size: 44px; }
+        .course-table a.chg { min-inline-size: 44px; }
+    }
+
+    @media (width < 600px) {
+        .course-title-row h1 { gap: var(--s-3); }
+        .course-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--s-2);
+            inline-size: 100%;
+        }
+
+        .course-terms {
+            display: grid;
+            grid-column: span 2;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--s-2);
+        }
+
+        .course-terms:has(> :only-child) {
+            grid-column: span 1;
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .course-terms .btn + .btn { margin: 0; }
+        .course-actions .btn {
+            inline-size: 100%;
+            min-inline-size: 0;
+            padding-inline: var(--s-1);
+            overflow-wrap: anywhere;
+        }
+
+        .course-graph-space, .page--course .kf:nth-child(n + 3) { display: none; }
+    }
+
+    @container course-sections (inline-size < 552px) {
+        .course-phone-caption, .course-phone-label { display: inline; }
+        .course-heading-end, .course-sort, .course-spark, .course-gain, .course-table thead { display: none; }
+        .course-table { display: block; min-inline-size: 0; }
+        .course-table tbody { display: block; }
+
+        .course-table tbody tr {
+            display: grid;
+            grid-template-columns: 2.375rem minmax(0, 1fr) auto minmax(2.375rem, auto);
+            column-gap: var(--s-10);
+            align-items: start;
+            padding-block: var(--s-2);
+            border-block-end: 1px solid var(--rule);
+        }
+
+        .course-table tbody :is(th, td) {
+            border: 0;
+            padding: 0;
+            min-inline-size: 0;
+        }
+
+        .course-table th[scope="row"] { position: static; }
+        .course-section-code { grid-area: 1 / 1 / span 2; }
+        .course-professor { grid-area: 1 / 2; }
+        .course-row-status { grid-area: 1 / 3 / span 2; }
+        .course-left { grid-area: 1 / 4 / span 2; }
+        .course-taken { grid-area: 2 / 2; }
+        .course-taken .bar { --bar-width: 100%; margin: 0; }
+        .course-taken .small { display: none; }
+        .course-professor-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .course-table tbody tr.course-removed {
+            grid-template-columns: 2.375rem minmax(0, 1fr) auto;
+        }
+
+        .course-removed .course-removal-note { grid-area: 1 / 3; }
+        .course-removed .course-left,
+        .course-removed .course-row-status { display: none; }
+    }
+}

@@ -19,6 +19,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, 'src/main.js'),
         header: resolve(import.meta.dirname, 'src/components/header.ts'),
         overview: resolve(import.meta.dirname, 'src/pages/overview.ts'),
+        course: resolve(import.meta.dirname, 'src/pages/course.ts'),
       }
     }
   },

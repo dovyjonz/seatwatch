@@ -26,6 +26,16 @@ def manifest(tmp_path):
                     "file": "header-test.js",
                     "imports": ["_shell-test.js"],
                 },
+                "src/pages/course.ts": {
+                    "file": "course-test.js",
+                    "css": ["course-test.css"],
+                    "imports": ["_shared.js"],
+                },
+                "_shared.js": {
+                    "file": "shared-test.js",
+                    "css": ["shared-test.css"],
+                    "assets": ["ibm-plex-sans-latin-400-normal-test.woff2"],
+                },
             }
         )
     )
@@ -41,6 +51,7 @@ def course_state(*, archived=False):
         "slug": "ant-140",
         "code": "ANT 140",
         "title": "Introduction to Anthropology",
+        "course": {"department": "ANT"},
         "status": "removed" if archived else "current",
         "archived": archived,
         "availability": {
@@ -113,19 +124,20 @@ def test_overview_compares_the_most_recent_older_same_season(tmp_path):
     assert 'data-previous-manifest-url="/data/fall-2024/manifest.json"' in html
 
 
-def test_course_shell_opens_existing_modal_and_uses_clean_canonical(tmp_path):
+def test_course_shell_uses_its_own_entry_and_clean_canonical(tmp_path):
     html = build_semester_page(
         {"cr": {}, "lrt": "2026-08-12T10:00:00+05:00"},
         [],
         "Fall 2026",
         manifest_path=manifest(tmp_path),
-        semesters=["Fall 2026"],
+        semesters=["Fall 2026", "Summer 2026", "Spring 2026", "Fall 2025"],
         course_state=course_state(),
     )
 
     assert 'data-initial-course="ANT 140"' in html
-    assert 'src="/assets/main-test.js"' in html
-    assert 'id="modalOverlay"' in html
+    assert 'data-manifest-url="/data/fall-2026/manifest.json"' in html
+    assert 'data-page-archived="false"' in html
+    assert 'data-preview-hash="obLD1OX2"' in html
     assert 'data-preview-state-url="/data/previews/course/obLD1OX2.json"' in html
     assert (
         '<link rel="canonical" href="https://seatwatch.fyi/courses/fall-2026/ant-140/">'
@@ -139,6 +151,66 @@ def test_course_shell_opens_existing_modal_and_uses_clean_canonical(tmp_path):
         'content="Introduction to Anthropology. 1 registration place available. '
         'Limited by labs."' in html
     )
+    assert 'class="page page--course"' in html
+    assert html.count("<h1>") == 1
+    assert "modalOverlay" not in html
+    assert 'href="/semesters/fall-2026/courses/?d=ANT"' in html
+    assert 'value="fall-2025" aria-pressed="false"' in html
+    assert 'value="summer-2026"' not in html
+    assert 'href="/assets/course-test.css"' in html
+    assert 'href="/assets/shared-test.css"' in html
+    assert 'rel="modulepreload" href="/assets/shared-test.js"' in html
+    assert 'href="/assets/ibm-plex-sans-latin-400-normal-test.woff2"' in html
+    assert 'src="/assets/course-test.js"' in html
+    assert 'src="/assets/main-test.js"' not in html
+
+
+def test_removed_course_shell_keeps_preview_and_links_to_courses(tmp_path):
+    html = build_semester_page(
+        {},
+        [],
+        "Fall 2026",
+        manifest_path=manifest(tmp_path),
+        semesters=["Fall 2026", "Spring 2026"],
+        course_state=course_state(archived=True),
+    )
+
+    assert 'data-page-archived="true"' in html
+    assert 'data-preview-hash="obLD1OX2"' in html
+    assert 'content="https://seatwatch.fyi/courses/fall-2026/ant-140/"' in html
+    assert 'id="course-unavailable" class="prose">' in html
+    assert "ANT 140 isn't offered in Fall 2026." in html
+    assert 'href="/semesters/fall-2026/courses/">Browse Courses</a>' in html
+    assert html.count('name="term" value=') == 1
+
+
+def test_course_bundle_refresh_replaces_imported_assets(tmp_path):
+    manifest_path = tmp_path / "assets" / ".vite" / "manifest.json"
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text(manifest(tmp_path).read_text())
+    course_page = tmp_path / "courses" / "fall-2026" / "ant-140" / "index.html"
+    course_page.parent.mkdir(parents=True)
+    course_page.write_text(
+        build_semester_page(
+            {},
+            [],
+            "Fall 2026",
+            manifest_path=manifest_path,
+            semesters=["Fall 2026"],
+            course_state=course_state(),
+        )
+    )
+    manifest_path.write_text(manifest_path.read_text().replace("-test.", "-new."))
+
+    service = WebsiteService(output_dir=tmp_path)
+    assert service._patch_asset_hashes_in_html()
+
+    html = course_page.read_text()
+    assert "-test." not in html
+    assert 'src="/assets/course-new.js"' in html
+    assert 'href="/assets/shared-new.js"' in html
+    assert 'href="/assets/shared-new.css"' in html
+    assert 'href="/assets/ibm-plex-sans-latin-400-normal-new.woff2"' in html
 
 
 def test_archived_semester_uses_unversioned_og_url_and_page_state(tmp_path):

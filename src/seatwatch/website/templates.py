@@ -16,12 +16,14 @@ from .config import (
     WEB_ANALYTICS_TOKEN,
     content_security_policy,
     get_configured_semesters,
+    semester_sort_key,
     semester_to_slug,
 )
 
 logger = logging.getLogger(__name__)
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
+COURSE_ENTRY = "src/pages/course.ts"
 # Output is frontend/public. Assets are in frontend/public/assets.
 # We need to find manifest relative to this file.
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
@@ -114,6 +116,9 @@ class PageShell:
     js_file: str | None
     css_file: str | None
     nav_html: str
+    css_files: tuple[str, ...] = ()
+    modulepreloads: tuple[str, ...] = ()
+    font_preloads: tuple[str, ...] = ()
 
 
 def build_page_shell(
@@ -121,11 +126,17 @@ def build_page_shell(
     *,
     manifest_path: Path | None = None,
     semesters: list[str] | None = None,
+    entry: str = "src/main.js",
 ) -> PageShell:
     """Read the Vite manifest and render the navigation once for a semester."""
-    js_file, styles, *_ = _get_asset_info(manifest_path=manifest_path)
+    js_file, styles, modules, fonts = _get_asset_info(entry, manifest_path)
     return PageShell(
-        js_file, next(iter(styles or ()), None), _build_nav_html(semester, semesters)
+        js_file,
+        next(iter(styles), None),
+        _build_nav_html(semester, semesters),
+        styles,
+        modules,
+        fonts,
     )
 
 
@@ -155,7 +166,10 @@ def build_semester_page(
     if course_state:
         if shell is None:
             shell = build_page_shell(
-                semester, manifest_path=manifest_path, semesters=semesters
+                semester,
+                manifest_path=manifest_path,
+                semesters=semesters,
+                entry=COURSE_ENTRY,
             )
         last_report_time = data.get("lrt")
         last_updated = (
@@ -187,6 +201,36 @@ def build_semester_page(
             f"{course_state['hash']}.png"
         )
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
+        published = semesters if semesters is not None else get_configured_semesters()
+        season, _ = semester.split()
+        previous = max(
+            (
+                label
+                for label in published
+                if label.startswith(f"{season} ")
+                and semester_sort_key(label) < semester_sort_key(semester)
+            ),
+            key=semester_sort_key,
+            default=None,
+        )
+        department = course_state.get("course", {}).get("department") or ""
+        page_context |= {
+            "design_page": "course",
+            "semester_slug": sem_slug,
+            "published_semesters": [
+                (semester_to_slug(label), label) for label in published
+            ],
+            "is_latest": not published or semester == published[0],
+            "previous_term": (semester_to_slug(previous), previous)
+            if previous
+            else None,
+            "course_title": course_title,
+            "department": department,
+            "course_removed": course_state.get("status") == "removed",
+            "css_files": shell.css_files,
+            "modulepreloads": shell.modulepreloads,
+            "font_preloads": shell.font_preloads,
+        }
     else:
         published = semesters if semesters is not None else get_configured_semesters()
         season, _, _ = semester.partition(" ")
@@ -244,7 +288,9 @@ def build_semester_page(
         image_alt = f"SeatWatch overview for {semester}"
 
     # Render template
-    template = env.get_template("semester.html.jinja")
+    template = env.get_template(
+        "course.html.jinja" if course_state else "semester.html.jinja"
+    )
     return template.render(
         page_title=title,
         page_description=description,

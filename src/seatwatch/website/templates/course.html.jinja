@@ -1,0 +1,48 @@
+{% extends "base.html.jinja" %}
+
+{% block body_attrs %}{{ super() }} data-initial-course="{{ initial_course }}" data-preview-hash="{{ preview_hash }}" data-page-archived="{{ 'true' if archived else 'false' }}" data-preview-state-url="{{ preview_state_url }}"{% endblock %}
+
+{% block page_content %}
+    <div id="course-slot-strip" class="skeleton course-slot-skeleton" aria-hidden="true"></div>
+
+    <div class="course-intro">
+        <nav class="course-breadcrumb lab" aria-label="Breadcrumb">
+            <a href="/semesters/{{ semester_slug }}/courses/">Courses</a>
+            {% if department %}
+            <span aria-hidden="true">/</span>
+            <a href="/semesters/{{ semester_slug }}/courses/?d={{ department | urlencode }}">{{ department }}</a>
+            {% endif %}
+        </nav>
+        <div class="course-title-row">
+            <h1><span class="code-hero">{{ initial_course }}</span>
+                <span id="course-title">{{ course_title }}</span>
+                <span id="course-tag"></span>
+            </h1>
+            <div class="course-actions">
+                <form class="seg course-terms" method="get" role="group" aria-label="Term" data-latest="{{ 'true' if is_latest else 'false' }}">
+                    <button type="submit" class="btn" name="term" value="{{ semester_slug }}" aria-pressed="true">{{ semester }}</button>
+                    {% if previous_term %}
+                    <button type="submit" class="btn" name="term" value="{{ previous_term[0] }}" aria-pressed="false">{{ previous_term[1] }}</button>
+                    {% endif %}
+                </form>
+                <span id="course-watch"></span>
+            </div>
+        </div>
+    </div>
+
+    <p id="course-unavailable" class="prose"{% if not course_removed %} hidden{% endif %}>
+        <span>{{ initial_course }} isn't offered in {{ semester }}.</span>
+        <a href="/semesters/{{ semester_slug }}/courses/">Browse Courses</a>
+    </p>
+    <div id="course-error" hidden></div>
+
+    <div id="course-kpis" class="skeleton course-kpi-skeleton" aria-hidden="true"{% if course_removed %} hidden{% endif %}></div>
+    <div id="course-graph" class="course-graph-space" aria-hidden="true"{% if course_removed %} hidden{% endif %}></div>
+    <section id="course-sections" aria-labelledby="course-sections-title"{% if course_removed %} hidden{% endif %}>
+        <div class="h2">
+            <h2 id="course-sections-title">Sections</h2>
+            <span class="lab course-phone-caption">Left</span>
+        </div>
+        <div class="skeleton course-table-skeleton" aria-hidden="true"></div>
+    </section>
+{% endblock %}
