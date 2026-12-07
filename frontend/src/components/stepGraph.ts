@@ -1,0 +1,413 @@
+import {
+    beforeLabelX,
+    buildPreviousSeries,
+    capacityLabelY,
+    createTimeScale,
+    createValueScale,
+    formatGraphNumber,
+    formatGraphReadout,
+    formatGraphTime,
+    formatSlotDate,
+    GRAPH_FRAME,
+    mergeGraphMarkers,
+    slotName,
+    valueAt,
+} from '../model/graphScale.mjs';
+import '../ui/graph.css';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const { height, axis, start, top, base } = GRAPH_FRAME;
+const keyboardInstructions = 'Use the arrow keys to read each slot. Home and End go to the first and last slot. Escape clears the readout.';
+
+type Point = readonly [t: number, value: number | null];
+type Slot = { t: number; round: string; group: string };
+type Deadline = { t: number; label: string };
+type GraphEvent = { t: number; colour: 'ink' | 'ink-3' | 'up' | 'down'; label?: string };
+type Series = { taken: readonly Point[]; capacity: readonly Point[] };
+type PreviousSeries = Series & { slots: readonly Slot[]; termEnd?: number; deadlines?: readonly Deadline[] };
+
+type GraphOptions = {
+    // Epoch milliseconds, with slots and series sorted by time. Event text and
+    // colours come from the caller's eventText formatter.
+    slots: readonly Slot[];
+    now: number; // Latest observation (asOf).
+    termEnd?: number;
+    deadlines?: readonly Deadline[];
+    termState: 'before' | 'live' | 'ended';
+    series: Series & { prev?: PreviousSeries };
+    bands?: { unavailable?: readonly (readonly [number, number])[] };
+    events?: readonly GraphEvent[];
+    ariaName: string;
+    prevName?: string;
+    limitingLeft?: number;
+    caption?: HTMLElement;
+};
+
+const mounted = new WeakMap<HTMLElement, () => void>();
+
+function svgElement<K extends keyof SVGElementTagNameMap>(
+    tag: K, attributes: Record<string, string | number>, content?: string,
+) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+    if (content !== undefined) node.textContent = content;
+    return node;
+}
+
+function stepPath(points: readonly Point[], end: number, yAt: (value: number) => number, area = false) {
+    let path = '';
+    let first: Point | undefined;
+    let previous: Point | undefined;
+    function finish(x: number) {
+        if (!previous || !first) return;
+        path += `H${x}`;
+        if (area) path += `V${base}H${first[0]}Z`;
+        first = previous = undefined;
+    }
+    for (const point of points) {
+        const [x, value] = point;
+        if (value == null) {
+            finish(x);
+        } else if (!previous) {
+            path += `M${x},${yAt(value)}`;
+            first = previous = point;
+        } else if (value !== previous[1]) {
+            path += `H${x}V${yAt(value)}`;
+            previous = point;
+        }
+    }
+    finish(end);
+    return path;
+}
+
+function graphTable(options: GraphOptions) {
+    const { slots, now, ariaName, series } = options;
+    const table = document.createElement('table');
+    table.className = 'graph-visually-hidden';
+    table.createCaption().textContent = `${ariaName} seats taken and capacity by slot`;
+
+    function header(row: HTMLTableRowElement, label: string, scope: 'col' | 'row') {
+        const cell = document.createElement('th');
+        cell.scope = scope;
+        cell.textContent = label;
+        row.append(cell);
+    }
+
+    const columns = table.createTHead().insertRow();
+    for (const label of ['Time', 'Taken', 'Capacity']) header(columns, label, 'col');
+
+    const body = table.createTBody();
+    function addRow(label: string, t: number) {
+        const row = body.insertRow();
+        header(row, label, 'row');
+        for (const points of [series.taken, series.capacity]) {
+            row.insertCell().textContent = formatGraphNumber(t <= now ? valueAt(points, t) : null);
+        }
+    }
+    for (const slot of slots) addRow(slotName(slot), slot.t);
+    addRow(`As of ${formatSlotDate(now, undefined)}`, now);
+    return table;
+}
+
+function defaultCaption(el: HTMLElement) {
+    const heading = el.previousElementSibling;
+    return heading?.matches('.h2')
+        ? heading.querySelector<HTMLElement>('[data-graph-caption]') ?? heading.querySelector<HTMLElement>(':scope > .lab')
+        : null;
+}
+
+export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
+    mounted.get(el)?.();
+    const {
+        slots, now, termState, series, bands, events = [], deadlines = [],
+        ariaName, prevName, limitingLeft, termEnd, caption = defaultCaption(el),
+    } = options;
+    if (!slots.length) return () => {};
+
+    const unavailable = bands?.unavailable ?? [];
+    const visibleEvents = events.filter(event => event.t <= now);
+    const before = Math.min(now, series.taken[0]?.[0] ?? now, series.capacity[0]?.[0] ?? now,
+        ...visibleEvents.map(({ t }) => t), ...unavailable.map(([t]) => t));
+    const takenNow = valueAt(series.taken, now);
+    const capacityNow = valueAt(series.capacity, now);
+    const hasPrevious = termState !== 'before' && capacityNow !== null && series.prev?.slots.length > 0
+        && series.prev.taken.length > 0 && series.prev.capacity.some(([, value]) => value > 0);
+    const nowText = formatGraphTime(now);
+    const name = `${ariaName}: ${formatGraphNumber(takenNow)} of ${formatGraphNumber(capacityNow)} seats taken`
+        + (termState === 'ended' ? ' by the end' : ` by ${nowText}`)
+        + (hasPrevious && prevName ? `; ${prevName} shown for comparison` : '');
+    const announcement = document.createElement('span');
+    announcement.className = 'graph-visually-hidden';
+    announcement.setAttribute('role', 'status');
+    const readout = document.createElement('span');
+    readout.className = caption ? 'step-graph-readout' : 'step-graph-readout step-graph-readout-inline';
+    readout.hidden = true;
+    const svg = svgElement('svg', {
+        class: 'step-graph-surface',
+        height,
+        role: 'img',
+        'aria-label': name,
+        'aria-description': keyboardInstructions,
+        tabindex: 0,
+    });
+    const crosshair = svgElement('line', { y1: top, y2: base, class: 'graph-scrub' });
+    let peak = 0;
+    for (const points of [series.taken, series.capacity]) {
+        for (const [t, value] of points) {
+            if (t > now) break;
+            peak = Math.max(peak, value ?? 0);
+        }
+    }
+
+    el.classList.add('step-graph');
+    el.replaceChildren(svg, announcement, graphTable(options));
+    if (caption) caption.after(readout);
+    else el.append(readout);
+
+    let width = 0;
+    let scale: ReturnType<typeof createTimeScale>;
+    let previous: ReturnType<typeof buildPreviousSeries> | undefined;
+    let selected: number | null = null;
+    let pointer: PointerEvent | null = null;
+    let frame = 0;
+
+    function clearReadout() {
+        selected = null;
+        pointer = null;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        crosshair.remove();
+        readout.hidden = true;
+        caption?.removeAttribute('data-graph-scrubbing');
+        announcement.textContent = '';
+    }
+
+    function showReadout(t: number, x: number, keyboard: boolean) {
+        const observed = t <= now || termState === 'ended';
+        const sample = Math.min(t, now);
+        const text = formatGraphReadout({
+            t, now, termState, slots,
+            index: scale.slotIndex(t),
+            taken: observed ? valueAt(series.taken, sample) : null,
+            capacity: observed ? valueAt(series.capacity, sample) : null,
+            prevName,
+            prevTaken: previous?.takenAt(t),
+        });
+        crosshair.setAttribute('x1', String(x));
+        crosshair.setAttribute('x2', String(x));
+        if (!crosshair.parentNode) svg.append(crosshair);
+        if (readout.textContent !== text) readout.textContent = text;
+        readout.hidden = false;
+        caption?.setAttribute('data-graph-scrubbing', '');
+        if (keyboard) announcement.textContent = text;
+    }
+
+    function draw(renderedWidth: number) {
+        if (renderedWidth <= start + GRAPH_FRAME.right || renderedWidth === width) return;
+        width = renderedWidth;
+        scale = createTimeScale(slots, width, { before, termEnd, deadlines });
+        const { xAt, columnX, plotEnd, columnWidth } = scale;
+        const cutoff = termState === 'ended' ? scale.end : now;
+        const nowX = xAt(cutoff);
+        const open = termState === 'live' ? scale.slotIndex(now) : -1;
+        previous = hasPrevious ? buildPreviousSeries(slots, scale, series.prev, capacityNow) : undefined;
+        let highest = peak;
+        for (const segment of previous?.segments ?? []) {
+            for (const [, value] of segment) highest = Math.max(highest, value);
+        }
+        const { ticks, yAt } = createValueScale(highest);
+        const marks = document.createDocumentFragment();
+
+        function line(x1: number, x2: number, y1: number, y2: number, css: string) {
+            marks.append(svgElement('line', { x1, x2, y1, y2, class: css }));
+        }
+        function text(x: number, y: number, label: string, css = '', anchor = 'start') {
+            const node = svgElement('text', { x, y, class: css, 'text-anchor': anchor }, label);
+            marks.append(node);
+            return node;
+        }
+        function band(left: number, right: number, css: string) {
+            if (right > left) {
+                marks.append(svgElement('rect', { x: left, y: top, width: right - left, height: base - top, class: css }));
+            }
+        }
+        function path(d: string, css: string) {
+            if (d) marks.append(svgElement('path', { d, class: css }));
+        }
+
+        band(nowX, plotEnd, 'graph-future');
+        if (open >= 0) band(columnX(open), columnX(open + 1), 'graph-open');
+        for (const [from, to] of unavailable) band(xAt(from), xAt(Math.min(to, cutoff)), 'graph-unavailable');
+
+        for (const tick of ticks) {
+            const y = yAt(tick);
+            if (tick) line(axis, plotEnd, y, y, 'graph-grid');
+            text(axis - 4, y + 4, formatGraphNumber(tick), 'graph-muted', 'end');
+        }
+        const slotDates = slots.map((slot, index) => {
+            const x = columnX(index);
+            const roundBoundary = index > 0 && slot.round !== slots[index - 1].round;
+            line(x, x, 14, base, roundBoundary ? 'graph-axis' : 'graph-divider');
+            const header = text(x + 5, 26, `${slot.group} `, 'graph-emphasis');
+            header.append(svgElement('tspan', { class: 'graph-muted graph-regular' }, slot.round));
+            const previous = slots[index - 1]?.t;
+            const label = text(x + 5, 39, formatSlotDate(slot.t, previous), 'graph-muted');
+            for (const fraction of [0.2, 0.5]) {
+                const tickX = x + columnWidth * fraction;
+                line(tickX, tickX, base, base + 5, 'graph-tick');
+            }
+            return { t: slot.t, previous, label };
+        });
+        line(plotEnd, plotEnd, 14, base, 'graph-divider');
+        line(axis, plotEnd, base, base, 'graph-axis');
+        const beforeLabel = text(axis, base + 17, 'before', 'graph-muted');
+        const fiveMinuteLabel = text(start + columnWidth * 0.2, base + 17, '+5m', 'graph-muted', 'middle');
+        text(start + columnWidth * 0.5, base + 17, '+30m', 'graph-muted', 'middle');
+
+        const taken = series.taken.filter(([t]) => t <= now).map(([t, value]) => [xAt(t), value] as const);
+        const capacity = series.capacity.filter(([t]) => t <= now).map(([t, value]) => [xAt(t), value] as const);
+        if (termState !== 'before') path(stepPath(taken, nowX, yAt, true), 'graph-area');
+        for (const segment of previous?.segments ?? []) {
+            path(stepPath(segment, segment.at(-1)[0], yAt), 'graph-previous');
+        }
+        const lastPrevious = previous?.segments.at(-1)?.at(-1);
+        if (lastPrevious && prevName) text(lastPrevious[0], yAt(lastPrevious[1]) - 7, prevName, 'graph-muted', 'end');
+        if (termState !== 'before') path(stepPath(taken, nowX, yAt), 'graph-taken');
+        path(stepPath(capacity, nowX, yAt), 'graph-capacity');
+
+        const openLabel = open >= 0
+            ? text(columnX(open) + 5, 57, 'OPEN NOW', 'graph-emphasis graph-open-label')
+            : null;
+        const lastSlotStart = slots.at(-1).t;
+        const lastDeadlines = deadlines.filter(({ t }) => t > lastSlotStart && t <= scale.end);
+        lastDeadlines.forEach((deadline, index) => {
+            const x = xAt(deadline.t);
+            const y = base - 26 - index * 18;
+            line(x, x, y - 12, base + 5, 'graph-tick');
+            text(x - 5, y, deadline.label, 'graph-muted', 'end');
+        });
+        const markers = mergeGraphMarkers(visibleEvents.map(event => ({ ...event, x: xAt(event.t) })), plotEnd - axis);
+        for (const marker of markers) {
+            const colour = `graph-colour-${marker.colour}`;
+            line(marker.x, marker.x, marker.y - 12, base, `graph-event-line ${colour}`);
+            const offset = marker.anchor === 'end' ? -5 : 5;
+            if (marker.label) {
+                text(marker.x + offset, marker.y, marker.label, `graph-event-label graph-emphasis ${colour}`, marker.anchor);
+            }
+        }
+
+        line(nowX, nowX, top, base, 'graph-now');
+        const toLeft = nowX > axis + (plotEnd - axis) * 0.85;
+        const labelX = nowX + (toLeft ? -7 : 7);
+        const anchor = toLeft ? 'end' : 'start';
+        const capY = capacityNow == null ? base : yAt(capacityNow);
+        let capLabelNode: SVGTextElement | undefined;
+        if (capacityNow != null) {
+            const capLabel = termState !== 'before' && capacityNow === takenNow
+                ? `${formatGraphNumber(capacityNow)} seats, all taken`
+                : `Capacity ${formatGraphNumber(capacityNow)}`;
+            capLabelNode = text(labelX, capY - 6, capLabel, 'graph-capacity-label', anchor);
+        }
+        if (termState === 'before') {
+            text(labelX, base - 25, 'No seats taken yet', 'graph-muted', anchor);
+        } else if (takenNow != null && capacityNow != null && capacityNow !== takenNow) {
+            const takenY = yAt(takenNow);
+            const left = limitingLeft ?? capacityNow - takenNow;
+            line(nowX, nowX, capY, takenY, 'graph-gap');
+            text(labelX, (capY + takenY) / 2 + 5, `${formatGraphNumber(left)} left`, 'graph-left graph-emphasis', anchor);
+            text(labelX, takenY + (takenY + 16 > base - 18 ? -6 : 16),
+                `Taken ${formatGraphNumber(takenNow)}`, '', anchor);
+        }
+        text(labelX, base - 6, termState === 'ended' ? 'End' : nowText, 'graph-emphasis', anchor);
+        const note = 'Equal width per slot · first minutes stretched'
+            + (hasPrevious ? ` · solid grey: ${prevName || 'previous term'}` : '')
+            + (markers.length ? ' · dashed: section changes' : '');
+        text(plotEnd, base + 34, note, 'graph-muted', 'end');
+
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.replaceChildren(marks);
+
+        // Measure the actual SVG font and anchors together before updating the labels.
+        const fittedDates = slotDates.map(({ t, previous, label }) => formatSlotDate(t, previous, {
+            labelWidth: label.getComputedTextLength(),
+            maxWidth: columnWidth - 5,
+        }));
+        const beforeX = beforeLabelX(beforeLabel.getBBox(), fiveMinuteLabel.getBBox());
+        const capacityY = capLabelNode && openLabel
+            ? capacityLabelY(capY, capLabelNode.getBBox(), openLabel.getBBox())
+            : capY - 6;
+
+        slotDates.forEach(({ label }, index) => {
+            if (label.textContent !== fittedDates[index]) label.textContent = fittedDates[index];
+        });
+        if (beforeX !== axis) beforeLabel.setAttribute('x', String(beforeX));
+        if (capLabelNode && capacityY !== capY - 6) capLabelNode.setAttribute('y', String(capacityY));
+
+        if (selected !== null) showReadout(slots[selected].t, columnX(selected), true);
+        else clearReadout();
+    }
+
+    function scrub() {
+        frame = 0;
+        if (!pointer || !scale) return;
+        const bounds = svg.getBoundingClientRect();
+        const x = pointer.clientX - bounds.left;
+        const y = pointer.clientY - bounds.top;
+        if (x < axis || x > scale.plotEnd || y < top || y > base) {
+            clearReadout();
+            return;
+        }
+        selected = null;
+        showReadout(scale.tAt(x), x, false);
+    }
+
+    function queueScrub(event: PointerEvent) {
+        if (!event.isPrimary || (event.pointerType === 'touch' && !event.buttons)) return;
+        pointer = event;
+        if (!frame) frame = requestAnimationFrame(scrub);
+    }
+
+    svg.addEventListener('pointermove', queueScrub, { passive: true });
+    svg.addEventListener('pointerleave', clearReadout);
+    svg.addEventListener('pointercancel', clearReadout);
+    svg.addEventListener('pointerup', event => {
+        if (event.pointerType === 'touch') clearReadout();
+    });
+    svg.addEventListener('blur', clearReadout);
+    svg.addEventListener('keydown', event => {
+        if (!scale || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const last = slots.length - 1;
+        let index: number;
+        switch (event.key) {
+            case 'ArrowLeft': index = selected === null ? 0 : Math.max(0, selected - 1); break;
+            case 'ArrowRight': index = selected === null ? 0 : Math.min(last, selected + 1); break;
+            case 'Home': index = 0; break;
+            case 'End': index = last; break;
+            case 'Escape': clearReadout(); return;
+            default: return;
+        }
+        event.preventDefault();
+        cancelAnimationFrame(frame);
+        frame = 0;
+        pointer = null;
+        selected = index;
+        showReadout(slots[index].t, scale.columnX(index), true);
+    });
+
+    const observer = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === 0) clearReadout();
+        else draw(entry.contentRect.width);
+    });
+    observer.observe(svg);
+
+    function dispose() {
+        observer.disconnect();
+        clearReadout();
+        readout.remove();
+        el.replaceChildren();
+        el.classList.remove('step-graph');
+        mounted.delete(el);
+    }
+    mounted.set(el, dispose);
+    return dispose;
+}

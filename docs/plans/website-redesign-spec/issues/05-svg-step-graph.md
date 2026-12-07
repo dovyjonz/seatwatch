@@ -1,6 +1,6 @@
 # 05: SVG step graph, sparklines and scrub readout
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none (use fixture series; ticket 01's tokens are only CSS variables, so reference them by name)
 Size: subtle
 Touches: `frontend/src/model/graphScale.mjs` (new), `frontend/src/components/stepGraph.ts` (new), `frontend/src/components/sparkline.ts` (new), `frontend/test/graphScale.test.mjs` (new), `frontend/src/ui/graph.css` (new, own file to avoid the components.css hot file)
@@ -45,3 +45,34 @@ Load the `modern-web-guidance` skill before writing code (spec §2). Retrieve: a
 - `make check` is green.
 
 ## Comments
+
+- Modern Web Guidance Step 3 cross-check used all six offline guides.
+  `accessibility` and `accessible-generated-content` informed the SVG name,
+  scoped data table, DOM text, focus outline, keyboard announcements and
+  touch handling. `complex-shapes` informed the SVG marks. `motion` and
+  `performance` informed the static frame, resize-driven redraw and
+  frame-batched pointer updates. `interactions-in-complex-layouts` was checked
+  for containment. CSS masking serves clipped artwork, so the marks use SVG
+  paths and rectangles. The graph is small and above the fold, so it does
+  not need deferred rendering or paint containment, which would clip focus
+  outlines. It uses no transitions. The keyboard-only status region lives
+  with the graph because the component can render before it has a page shell.
+  Spec §12 excludes adding axe. The separate `js` guide for Intl formatting
+  was unavailable offline.
+- Compared geometry, marks and fixture series with SysHome and SysCourse.
+  Spec §6 sets the 2px taken line, rendered-size type, last-column time scale
+  and deadlines. The dev page uses a main landmark, nested headings and
+  labelled reference SVGs. From the repo root, run
+  `cd frontend && npx --offline vite --base / --strictPort` and open
+  `http://localhost:5173/dev/graph.html`. The `?variant=fixture` and
+  `?variant=artboard` views show each version at the same width. The lead
+  will capture the 1280px light and dark screenshots.
+- At Overview width, SVG text is measured in one pass after redraw. Wide
+  slot dates use weekday and time, the before label clears the first tick,
+  and the capacity label drops below the line if it overlaps OPEN NOW.
+  Ended-term scrub readouts include the Astana date and time.
+- Graph times are epoch milliseconds and `now` is `asOf`. Previous-term
+  readout numbers are the observed seat counts. The plotted line uses the
+  rescaled values. The legacy unavailable-interval helper remains in the old
+  chart module until ticket 12 removes it.
+- 2026-12-07: resolved in jj change lmmszvpklwww. Lead allowed frontend/dev/graph.html + fixtures beyond Touches. Known polish for 09/16 (check with real fonts): at Overview width the now line runs through the "N left" label and the "OPEN NOW" label. Screenshots: .scratch/website-redesign/run/shots/05/.

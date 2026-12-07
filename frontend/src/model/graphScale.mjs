@@ -1,0 +1,275 @@
+import { getHistoricalMilestoneAlignment } from '../historicalComparison.mjs';
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const EARLY = 5 * MINUTE;
+const MIDDLE = 30 * MINUTE;
+const LATE = 120 * MINUTE;
+
+export const GRAPH_FRAME = { height: 262, axis: 58, start: 74, right: 24, top: 44, base: 214 };
+const { axis, start, right, top, base } = GRAPH_FRAME;
+
+const almaty = { timeZone: 'Asia/Almaty' };
+const clock = new Intl.DateTimeFormat('en-GB', { ...almaty, timeStyle: 'short' });
+const date = new Intl.DateTimeFormat('en-GB', { ...almaty, day: 'numeric', month: 'short', weekday: 'short' });
+const calendarDay = new Intl.DateTimeFormat('en-GB', { ...almaty, dateStyle: 'short' });
+const weekday = new Intl.DateTimeFormat('en-GB', { ...almaty, weekday: 'short' });
+const number = new Intl.NumberFormat('en-US');
+
+export function formatGraphNumber(value) {
+    return typeof value === 'number' ? number.format(value).replace('-', '−') : '—';
+}
+
+export function formatGraphTime(t, reference = t) {
+    const hhmm = clock.format(t);
+    return calendarDay.format(t) === calendarDay.format(reference) ? hhmm : `${weekday.format(t)} ${hhmm}`;
+}
+
+export function formatSlotDate(t, previous, { labelWidth = 0, maxWidth = Infinity } = {}) {
+    const hhmm = clock.format(t);
+    if (typeof previous === 'number' && calendarDay.format(t) === calendarDay.format(previous)) return hhmm;
+    const dayLabel = labelWidth > maxWidth ? weekday.format(t) : date.format(t).replace(',', '');
+    return `${dayLabel} ${hhmm}`;
+}
+
+export function beforeLabelX(before, fiveMinute) {
+    const overlap = before.x + before.width + 2 - fiveMinute.x;
+    return axis - Math.max(0, overlap);
+}
+
+export function capacityLabelY(lineY, label, open) {
+    const y = lineY - 6;
+    const openBottom = open.y + open.height;
+    const overlaps = label.x < open.x + open.width && open.x < label.x + label.width
+        && label.y < openBottom && open.y < label.y + label.height;
+    return overlaps ? y + Math.max(lineY, openBottom) + 2 - label.y : y;
+}
+
+export function slotName(slot) {
+    return `${slot.round} ${slot.group}`;
+}
+
+function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+}
+
+function lastAtOrBefore(items, t, getTime) {
+    let low = 0;
+    let high = items.length;
+    while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (getTime(items[mid]) <= t) low = mid + 1;
+        else high = mid;
+    }
+    return low - 1;
+}
+
+export function valueAt(points, t) {
+    return points[lastAtOrBefore(points, t, point => point[0])]?.[1] ?? null;
+}
+
+/**
+ * All inputs use epoch milliseconds. Slot and series order is chronological.
+ * @param {readonly {t: number}[]} slots
+ * @param {number} width
+ * @param {{before?: number, termEnd?: number, deadlines?: readonly {t: number}[]}} [options]
+ */
+export function createTimeScale(slots, width, { before, termEnd, deadlines = [] } = {}) {
+    const first = slots[0].t;
+    const last = slots.at(-1).t;
+    const end = termEnd ?? (deadlines.length ? Math.max(...deadlines.map(({ t }) => t)) + DAY : last + 7 * DAY);
+    const beforeStart = Math.min(before ?? first, first - MINUTE);
+    const plotEnd = width - right;
+    const columnWidth = (plotEnd - start) / slots.length;
+    const slotIndex = t => lastAtOrBefore(slots, t, slot => slot.t);
+    const columnX = index => start + index * columnWidth;
+    const duration = index => index === slots.length - 1 ? end - last : LATE;
+
+    function fraction(t, index) {
+        const elapsed = Math.max(0, t - slots[index].t);
+        if (elapsed <= EARLY) return 0.2 * elapsed / EARLY;
+        if (elapsed <= MIDDLE) return 0.2 + 0.3 * (elapsed - EARLY) / (MIDDLE - EARLY);
+        return 0.5 + 0.5 * clamp((elapsed - MIDDLE) / (duration(index) - MIDDLE), 0, 1);
+    }
+
+    function timeAt(index, f) {
+        if (f <= 0.2) return slots[index].t + f / 0.2 * EARLY;
+        if (f <= 0.5) return slots[index].t + EARLY + (f - 0.2) / 0.3 * (MIDDLE - EARLY);
+        const t = slots[index].t + MIDDLE + (f - 0.5) / 0.5 * (duration(index) - MIDDLE);
+        return Math.min(t, slots[index + 1]?.t ?? end);
+    }
+
+    function xAt(t) {
+        const index = slotIndex(t);
+        if (index < 0) return axis + clamp((t - beforeStart) / (first - beforeStart), 0, 1) * (start - axis);
+        return columnX(index) + fraction(t, index) * columnWidth;
+    }
+
+    function tAt(x) {
+        if (x < start) return beforeStart + clamp((x - axis) / (start - axis), 0, 1) * (first - beforeStart);
+        const column = clamp((x - start) / columnWidth, 0, slots.length);
+        // Snapping the boundary also avoids floating point drift one column over.
+        const snapped = Math.abs(column - Math.round(column)) < 1e-9 ? Math.round(column) : column;
+        const index = Math.min(slots.length - 1, Math.floor(snapped));
+        return Math.round(timeAt(index, snapped - index));
+    }
+
+    return { first, beforeStart, end, plotEnd, columnWidth, columnX, slotIndex, fraction, timeAt, xAt, tAt };
+}
+
+export function createValueScale(peak) {
+    // Use two round grid values and a little headroom over the highest series point.
+    const half = Math.max(1, peak / 2);
+    const magnitude = 10 ** Math.floor(Math.log10(half));
+    const step = [1, 2, 2.5, 3, 5, 10].map(value => value * magnitude)
+        .reduce((best, value) => Math.abs(half - value) < Math.abs(half - best) ? value : best);
+    const max = Math.max(step * 2, Math.ceil(peak * 1.05 / (step / 10)) * (step / 10));
+    return { max, ticks: [0, step, step * 2], yAt: value => base - value / max * (base - top) };
+}
+
+export function alignPreviousSlots(slots, previousSlots) {
+    if (slots.length === previousSlots.length) return slots.map((_, index) => index);
+    // Match the compound label so the same group appearing in two rounds is distinct.
+    const milestones = items => items.map((slot, index) => ({ time: slot.t, label: slotName(slot), index }));
+    const matches = getHistoricalMilestoneAlignment({
+        historicalMilestones: milestones(previousSlots),
+        currentMilestones: milestones(slots),
+    });
+    const byIndex = new Map(matches.map(({ historical, current }) => [current.index, historical.index]));
+    return slots.map((_, index) => byIndex.get(index) ?? null);
+}
+
+export function rescalePrevious(taken, capacity, currentCapacity) {
+    if (typeof taken !== 'number' || !capacity || typeof currentCapacity !== 'number') return null;
+    return taken / capacity * currentCapacity;
+}
+
+export function buildPreviousSeries(slots, scale, previous, currentCapacity) {
+    const { slots: priorSlots, taken, capacity } = previous;
+    const prior = createTimeScale(priorSlots, scale.plotEnd + right, {
+        before: Math.min(taken[0]?.[0] ?? Infinity, capacity[0]?.[0] ?? Infinity),
+        termEnd: previous.termEnd,
+        deadlines: previous.deadlines,
+    });
+    const alignment = alignPreviousSlots(slots, priorSlots);
+    const segments = [];
+    const times = [...new Set([...taken, ...capacity].map(([t]) => t))].sort((a, b) => a - b);
+
+    function addSegment(priorStart, priorEnd, xAt, xEnd, join) {
+        const points = [[priorStart, valueAt(taken, priorStart), valueAt(capacity, priorStart)]];
+        for (const t of times) {
+            if (t > priorStart && t < priorEnd) points.push([t, valueAt(taken, t), valueAt(capacity, t)]);
+        }
+        let segment;
+        for (const [t, takenAt, capAt] of points) {
+            const value = rescalePrevious(takenAt, capAt, currentCapacity);
+            if (value === null) {
+                if (segment) {
+                    segment.push([xAt(t), segment.at(-1)[1]]);
+                    segments.push(segment);
+                    segment = undefined;
+                }
+                continue;
+            }
+            (segment ??= []).push([xAt(t), value]);
+        }
+        if (!segment) return;
+        segment.push([xEnd, segment.at(-1)[1]]);
+        const preceding = segments.at(-1);
+        if (join && preceding?.at(-1)[0] === segment[0][0]) preceding.push(...segment);
+        else segments.push(segment);
+    }
+
+    addSegment(prior.beforeStart, prior.first, prior.xAt, start, false);
+    alignment.forEach((priorIndex, index) => {
+        if (priorIndex === null) return;
+        const priorStart = priorSlots[priorIndex].t;
+        const priorEnd = priorSlots[priorIndex + 1]?.t ?? prior.end + 1;
+        const column = scale.columnX(index);
+        const join = index === 0 ? priorIndex === 0 : alignment[index - 1] === priorIndex - 1;
+        addSegment(priorStart, priorEnd, t => column + prior.fraction(t, priorIndex) * scale.columnWidth,
+            scale.columnX(index + 1), join);
+    });
+
+    function takenAt(t) {
+        const index = scale.slotIndex(t);
+        if (index < 0) {
+            const fraction = (t - scale.beforeStart) / (scale.first - scale.beforeStart);
+            return valueAt(taken, prior.beforeStart + fraction * (prior.first - prior.beforeStart));
+        }
+        const priorIndex = alignment[index];
+        if (priorIndex === null) return null;
+        const priorTime = Math.min(prior.timeAt(priorIndex, scale.fraction(t, index)),
+            (priorSlots[priorIndex + 1]?.t ?? prior.end + 1) - 1);
+        return valueAt(taken, priorTime);
+    }
+    return { segments, takenAt };
+}
+
+export function mergeGraphMarkers(markers, plotWidth) {
+    const groups = [];
+    let previousX = -Infinity;
+    for (const marker of [...markers].sort((a, b) => a.x - b.x)) {
+        if (marker.x - previousX < 8) {
+            const group = groups.at(-1);
+            group.count += 1;
+            group.label = `${group.count} changes`;
+            if (group.colour !== marker.colour) group.colour = 'ink';
+        } else {
+            groups.push({ ...marker, count: 1 });
+        }
+        previousX = marker.x;
+    }
+
+    // Use successive lanes for nearby labels and reuse lanes for dense charts.
+    const lanes = Array.from({ length: 7 }, () => []);
+    return groups.map((marker, index) => {
+        const anchor = marker.x > axis + 0.75 * plotWidth ? 'end' : 'start';
+        const length = (marker.label?.length ?? 0) * 6.5;
+        const left = anchor === 'end' ? marker.x - 5 - length : marker.x + 5;
+        const rightEdge = left + length;
+        const preferred = Math.min(index, lanes.length - 1);
+        const fits = lane => lane.every(([a, b]) => rightEdge + 8 <= a || left >= b + 8);
+        const available = lanes.findIndex(fits);
+        const lane = fits(lanes[preferred]) || available === -1 ? preferred : available;
+        lanes[lane].push([left, rightEdge]);
+        return { ...marker, anchor, lane, y: top + 38 + lane * 18 };
+    });
+}
+
+export function formatGraphReadout({ t, now, termState, slots, index, taken, capacity, prevName, prevTaken }) {
+    const slot = slots[index];
+    const next = slots[index + 1];
+    const minutes = slot ? Math.floor((t - slot.t) / MINUTE) : 0;
+    let context = slot ? slotName(slot) : `before ${slots[0].round}`;
+    if (minutes >= 120 && next) context += ` → ${slotName(next)}`;
+    else if (minutes > 0) context += ` +${number.format(minutes)} min`;
+
+    const time = termState === 'ended' ? formatSlotDate(t, undefined) : formatGraphTime(t, now);
+    const parts = [time, context, `${formatGraphNumber(taken)} of ${formatGraphNumber(capacity)} taken`];
+    if (prevName && typeof prevTaken === 'number') parts.push(`${prevName} ${formatGraphNumber(prevTaken)}`);
+    return parts.join(' · ');
+}
+
+export function buildRegistrationUnavailableIntervals(points, domainEnd) {
+    const intervals = [];
+    let start = null;
+    let limitingTypes = new Set();
+    for (const point of points || []) {
+        if (!Number.isFinite(point?.x)) continue;
+        if (point.registrationUnavailable) {
+            if (start === null) start = point.x;
+            for (const value of point.limitingTypes || []) limitingTypes.add(value);
+            continue;
+        }
+        if (start !== null && point.x > start) {
+            intervals.push({ xMin: start, xMax: point.x, limitingTypes: [...limitingTypes] });
+        }
+        start = null;
+        limitingTypes = new Set();
+    }
+    if (start !== null && Number.isFinite(domainEnd) && domainEnd > start) {
+        intervals.push({ xMin: start, xMax: domainEnd, limitingTypes: [...limitingTypes] });
+    }
+    return intervals;
+}

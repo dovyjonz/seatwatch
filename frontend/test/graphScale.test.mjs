@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    alignPreviousSlots,
+    beforeLabelX,
+    buildPreviousSeries,
+    buildRegistrationUnavailableIntervals,
+    capacityLabelY,
+    createTimeScale,
+    createValueScale,
+    formatGraphReadout,
+    formatSlotDate,
+    GRAPH_FRAME,
+    mergeGraphMarkers,
+    rescalePrevious,
+    valueAt,
+} from '../src/model/graphScale.mjs';
+
+const minute = 60_000;
+const hour = 60 * minute;
+const day = 24 * hour;
+const first = Date.parse('2025-12-17T09:00:00+05:00');
+const slots = [
+    { t: first, round: 'P1', group: 'Y4+' },
+    { t: first + 2 * hour, round: 'P1', group: 'Y3' },
+    { t: first + 4 * hour, round: 'P1', group: 'Y2' },
+    { t: first + 2 * day, round: 'P3', group: 'ALL' },
+];
+const { axis, start, right, base, top } = GRAPH_FRAME;
+const width = start + right + 100 * slots.length;
+
+test('slot columns stretch the first five and thirty minutes and reserve a before gutter', () => {
+    const scale = createTimeScale(slots, width, { before: first - hour });
+    const t = slots[2].t;
+    assert.equal(scale.xAt(t), 274);
+    assert.equal(scale.xAt(t + 5 * minute), 294);
+    assert.equal(scale.xAt(t + 30 * minute), 324);
+    assert.ok(Math.abs(scale.xAt(t + hour) - (324 + 50 / 3)) < 1e-9);
+    assert.equal(scale.xAt(t + day), 374);
+    assert.equal(scale.xAt(first - hour), axis);
+    assert.equal(scale.xAt(first - 30 * minute), axis + 8);
+    for (const time of [t, t + 4 * minute, t + 22 * minute, t + hour, first - 30 * minute]) {
+        assert.equal(scale.tAt(scale.xAt(time)), time);
+    }
+});
+
+test('the last slot keeps the early ticks and stretches the final half to term end', () => {
+    const last = slots.at(-1).t;
+    const drop = last + 30 * day;
+    const scale = createTimeScale(slots, width, { deadlines: [{ t: drop, label: 'Drop' }] });
+    const thirty = last + 30 * minute;
+    assert.equal(scale.end, drop + day);
+    assert.equal(scale.xAt(last + 5 * minute), 394);
+    assert.equal(scale.xAt(thirty), 424);
+    assert.equal(scale.xAt((thirty + scale.end) / 2), 449);
+    assert.equal(scale.xAt(scale.end), 474);
+    assert.equal(scale.tAt(474), scale.end);
+    assert.equal(createTimeScale(slots, width).end, last + 7 * day);
+});
+
+test('the y axis uses round ticks with room for the largest observed value', () => {
+    const scale = createValueScale(37_044);
+    assert.deepEqual(scale.ticks, [0, 20_000, 40_000]);
+    assert.ok(scale.max >= 37_044);
+    assert.equal(scale.yAt(0), base);
+    assert.equal(scale.yAt(scale.max), top);
+});
+
+test('slot dates shorten only when the measured text exceeds the available column width', () => {
+    const maxWidth = (950 - start - right) / 9 - 5;
+    assert.equal(formatSlotDate(first, undefined, { labelWidth: maxWidth, maxWidth }), 'Wed 17 Dec 09:00');
+    assert.equal(formatSlotDate(first, undefined, { labelWidth: 96, maxWidth }), 'Wed 09:00');
+    assert.equal(formatSlotDate(first + 2 * hour, first, { labelWidth: 28, maxWidth }), '11:00');
+});
+
+test('the before label shifts left only when it needs clearance from the first tick', () => {
+    const before = { x: axis, width: 34 };
+    assert.equal(beforeLabelX(before, { x: 97 }), axis);
+    assert.equal(beforeLabelX(before, { x: 82 }), 46);
+});
+
+test('the capacity label drops below overlapping OPEN NOW text at Overview width', () => {
+    const open = { x: 268, y: 46, width: 65, height: 13 };
+    const capacity = { x: 318, y: 47, width: 92, height: 13 };
+    assert.equal(capacityLabelY(64, capacity, open), 77);
+    assert.equal(capacityLabelY(64, { ...capacity, x: 338 }, open), 58);
+    assert.equal(capacityLabelY(83, { ...capacity, y: 66 }, open), 77);
+});
+
+test('markers 7 px apart merge while those 9 px apart get their own lanes', () => {
+    const markers = [
+        { x: 67, label: 'New professor', colour: 'ink' },
+        { x: 60, label: '−50 seats', colour: 'down' },
+        { x: 76, label: '+10 seats', colour: 'up' },
+        { x: 430, label: 'One section removed', colour: 'down' },
+    ];
+    const merged = mergeGraphMarkers(markers, 400);
+    assert.deepEqual(merged.map(({ label, x, y, anchor }) => [label, x, y, anchor]), [
+        ['2 changes', 60, 82, 'start'],
+        ['+10 seats', 76, 100, 'start'],
+        ['One section removed', 430, 118, 'end'],
+    ]);
+    assert.equal(mergeGraphMarkers([{ x: 60, label: 'one' }, { x: 68, label: 'two' }], 400).length, 2);
+});
+
+test('previous terms align by position for equal counts and by round and group for different counts', () => {
+    const historical = [
+        { t: first - 365 * day, round: 'P1', group: 'Y4+' },
+        { t: first - 365 * day + 3 * hour, round: 'P1', group: 'Y2' },
+        { t: first - 363 * day, round: 'P3', group: 'ALL' },
+    ];
+    assert.deepEqual(alignPreviousSlots(slots, historical), [0, null, 1, 2]);
+    assert.deepEqual(alignPreviousSlots(slots, [...historical, { t: first, round: 'P4', group: 'Cap+' }]),
+        [0, 1, 2, 3]);
+    const [begin, y2, all] = historical.map(slot => slot.t);
+    const scale = createTimeScale(slots, width);
+    const compare = buildPreviousSeries(slots, scale, {
+        slots: historical,
+        taken: [[begin, 25], [begin + 5 * minute, 30], [y2, 90], [all, 140]],
+        capacity: [[begin, 50], [y2, 100], [all, 200]],
+    }, 200);
+    assert.deepEqual(compare.segments, [
+        [[74, 100], [94, 120], [174, 120]],
+        [[274, 180], [374, 180], [374, 140], [474, 140]],
+    ]);
+    assert.equal(compare.takenAt(first + 5 * minute), 30);
+    assert.equal(compare.takenAt(slots[1].t), null);
+    assert.equal(compare.takenAt(slots[2].t), 90);
+    assert.equal(rescalePrevious(50, 0, 200), null);
+});
+
+test('scrub text uses Astana times, slot context, and actual previous-term values', () => {
+    const now = first + 4.5 * hour;
+    const fixture = {
+        t: slots[1].t + 4 * minute, now, termState: 'live', slots, index: 1,
+        taken: 17_206, capacity: 37_044, prevName: 'Fall 2025', prevTaken: 12_100,
+    };
+    assert.equal(formatGraphReadout(fixture),
+        '11:04 · P1 Y3 +4 min · 17,206 of 37,044 taken · Fall 2025 12,100');
+    assert.equal(formatGraphReadout({ ...fixture, termState: 'ended' }),
+        'Wed 17 Dec 11:04 · P1 Y3 +4 min · 17,206 of 37,044 taken · Fall 2025 12,100');
+    assert.equal(formatGraphReadout({ ...fixture, t: first - day, index: -1, prevTaken: null }),
+        'Tue 09:00 · before P1 · 17,206 of 37,044 taken');
+    assert.match(formatGraphReadout({ ...fixture, t: first + day, index: 2 }), /P1 Y2 → P3 ALL/u);
+    assert.equal(valueAt([[1, 2], [5, 9]], 4), 2);
+});
+
+test('registration unavailable intervals retain the limiting types and extend to the observed end', () => {
+    assert.deepEqual(buildRegistrationUnavailableIntervals([
+        { x: 10, registrationUnavailable: true, limitingTypes: ['Rec'] },
+        { x: 20, registrationUnavailable: true, limitingTypes: ['Lab', 'Rec'] },
+        { x: 30 },
+        { x: 40, registrationUnavailable: true },
+    ], 50), [
+        { xMin: 10, xMax: 30, limitingTypes: ['Rec', 'Lab'] },
+        { xMin: 40, xMax: 50, limitingTypes: [] },
+    ]);
+});
