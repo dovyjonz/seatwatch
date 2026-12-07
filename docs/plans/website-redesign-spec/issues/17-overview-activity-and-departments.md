@@ -1,6 +1,6 @@
 # 17: Overview: Slots so far, Section changes, departments
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 09 (the page), 03 (`recentEvents`, `reopenSummary`), 15 (wording)
 Size: subtle
 Touches: `frontend/src/pages/overview.ts`, `frontend/src/ui/pages/overview.css`, `frontend/src/components/{slotRecap,sectionChanges,deptTiles}.ts` (new), `frontend/src/model/deptSort.mjs` (new), `frontend/test/deptSort.test.mjs` (new), `frontend/test/browser-smoke.spec.mjs`; hot: browser-smoke
@@ -36,3 +36,34 @@ build. Record what you used in Comments (Acceptance 18).
 - `make check` and `make test-browser` are green.
 
 ## Comments
+
+- Modern Web Guidance Step 3 checked all five supplied guides. `responsive-table`
+  informed the caption-named scrolling regions, scoped headers and sticky recap
+  headers. The phone artboard omits both activity tables, so they use the page
+  breakpoint without a stacked-table variant.
+- `card` informed the native department links and articles, with no nested controls.
+  The code and percent precede the sparkline as drawn. The regular tile grid needs
+  no subgrid. `toolbar` informed the named `.seg`, mutually exclusive pressed
+  buttons, native `focusgroup` and feature-detected arrow-key and Home/End fallback.
+  All controls fit without an overflow menu or tooltips.
+- `content-first-noise-reduction` informed the batch limit, shared status line
+  and compact phone tiles. The activity sections use the reserved Overview mounts.
+  No sticky page chrome or disclosure controls were needed. `accessibility` was
+  checked against the heading order, retained table and list semantics, link and
+  button names, shared focus rings, decorative graphics and status announcement.
+  Spec Acceptance 12 uses Playwright assertions in place of axe-core. The related
+  `js`, `css-layout` and `color` guides were unavailable offline. The code uses the
+  existing locale helpers, grid tokens and color tokens.
+- Compared markup and styles with SysHome at 1280 and SysPhoneHome at 390 and
+  design.md §§2.14, 3.1 and 4. Spacing uses the spec tokens, batch wording uses
+  `eventText.mjs`, and the sort buttons form a joined group. Activity takes the
+  available width until Watching is rendered. The department gain and its sort
+  appear during live registration when there is a build-time open slot.
+- Live browser checks and side-by-side captures were blocked by sandbox loopback
+  and Chromium launch permissions.
+- The lead's browser snapshot exposed unnamed links around the department articles.
+  Rechecked the `card` and `accessibility` guides. Each whole-tile link now uses
+  `aria-labelledby` to reference its visible department heading. The smoke tests
+  assert the link name on desktop and phone and verify its destination.
+
+- 2026-12-08: resolved in trsqnxqo. Review notes left open: the department heading still says "since 08:00" in the ended state (spec does not define it).

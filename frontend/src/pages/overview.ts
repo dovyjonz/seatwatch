@@ -1,14 +1,55 @@
 import '../components/header';
+import { renderDeptTiles } from '../components/deptTiles';
 import { renderKPIs } from '../components/kpi';
+import { renderSectionChanges } from '../components/sectionChanges';
+import { renderSlotRecap } from '../components/slotRecap';
 import { renderLoadError, renderSlotStrip, renderStaleLine } from '../components/slotStrip';
 import { renderStepGraph } from '../components/stepGraph';
 import { loadSemesterManifest } from '../manifestData.mjs';
-import { formatDelta, formatNumber } from '../model/format.mjs';
-import { getSlotState, getSlots, slotGainHeader, toInstant } from '../model/slots.mjs';
-import { getManifestUrl } from '../urlSlugs.mjs';
+import { overviewRows } from '../model/eventText.mjs';
+import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { getDayWindow, getSlotState, getSlots, slotGainHeader, toInstant } from '../model/slots.mjs';
+import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 import '../ui/pages/overview.css';
 
 type Summary = Awaited<ReturnType<typeof loadSemesterManifest>>['summary'];
+
+const activityDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
+});
+
+function formatActivityDate(time: string) {
+    return activityDate.format(toInstant(time)).replace(',', '');
+}
+
+function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSlotState>) {
+    const semester = semesterToSlug(summary.semester);
+    const dayWindow = getDayWindow(summary, state.now);
+    const first = state.slots[0];
+    const beforeCopy = first
+        ? `Nothing yet. Priority registration opens ${formatActivityDate(first.time)}, ${formatTime(first.time)}.`
+        : 'Nothing yet.';
+    const activity = document.getElementById('overview-activity');
+    activity.replaceChildren(renderSlotRecap(summary.slotRecap, state, beforeCopy));
+    if (state.termState !== 'ended') {
+        const before = state.termState === 'before';
+        const rows = before ? [] : overviewRows(summary.recentEvents, {
+            timestamps: summary.timestamps.map(time => new Date(toInstant(time)).toISOString()),
+            now: state.now,
+            termState: state.termState,
+            sectionTypeNames: summary.sectionTypeNames,
+        });
+        activity.append(renderSectionChanges(
+            dayWindow.heading, semester, rows, summary.reopenSummary,
+            dayWindow.today ? 'today' : `on ${formatActivityDate(summary.asOf)}`,
+            before ? beforeCopy : null,
+        ));
+    }
+    document.getElementById('overview-departments').replaceChildren(renderDeptTiles(
+        summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`, dayWindow.label,
+        state.termState === 'live' ? slotGainHeader(state)?.sortLabel : undefined,
+    ));
+}
 
 function renderOverviewKPIs(summary: Summary, state: ReturnType<typeof getSlotState>) {
     const { enrolled, capacity, sections, fullSections } = summary.totals;
@@ -101,6 +142,7 @@ async function initOverview(top: HTMLElement) {
     }
     slots.replaceChildren(strip);
     kpis.replaceChildren(renderOverviewKPIs(summary, state));
+    renderOverviewActivity(summary, state);
 
     const desktop = matchMedia('(width >= 600px)');
     if (desktop.matches) await renderOverviewGraph(graph, summary, state);

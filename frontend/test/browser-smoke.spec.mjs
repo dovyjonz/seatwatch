@@ -40,7 +40,7 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
         await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
         await expect(page.locator('h1')).toHaveText('Fall 2026 registration');
-        await expect(page.locator('main .h2 h2')).toHaveText(['So far', 'Seats taken by slot']);
+        await expect(page.locator('#overview-top .h2 h2')).toHaveText(['So far', 'Seats taken by slot']);
         await expect(page.locator('.overview-graph .lab')).toHaveText('All courses');
         await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
         await expect(page.locator('#overview-kpis dt')).toHaveText(['Seats left', 'Sections full']);
@@ -631,5 +631,133 @@ test.describe('Courses redesign', () => {
         expect(label).toEqual({ lines: 1, fits: true });
         await watching.click();
         await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    });
+});
+
+test.describe('Overview activity and departments', () => {
+    for (const [state, time] of Object.entries(clocks)) {
+        test(`matches the desktop and phone sections in ${state}`, async ({ page }) => {
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.clock.setFixedTime(new Date(time));
+            await page.goto(overviewRoute);
+
+            const activity = page.locator('#overview-watching + #overview-activity');
+            const recap = activity.getByRole('region', { name: 'Slots so far' });
+            const changes = activity.getByRole('region', { name: /^Section changes/ });
+            const departments = page.locator('.overview-middle + #overview-departments');
+            await expect(recap.locator('.lab')).toHaveText('Seats taken');
+            await expect(departments.getByRole('heading', { name: 'Departments, % of seats taken since 08:00' }))
+                .toBeVisible();
+            await expect(departments.getByRole('heading', { level: 3 }).first()).toHaveText('ANT');
+            const ant = departments.getByRole('link', { name: 'ANT', exact: true });
+            await expect(ant).toHaveAttribute('href', `${overviewRoute}courses/?d=ANT`);
+            await expect(departments.locator('.graph-sparkline-tile').first()).toBeVisible();
+            const toolbar = departments.getByRole('toolbar', { name: 'Sort departments' });
+            await expect(toolbar.getByRole('button')).toHaveText(
+                state === 'live' ? ['A–Z', 'Fill', 'Since 09:00'] : ['A–Z', 'Fill'],
+            );
+
+            if (state === 'before') {
+                const empty = 'Nothing yet. Priority registration opens Wed 5 Aug, 09:00.';
+                await expect(recap.getByText(empty)).toBeVisible();
+                await expect(changes.getByText(empty)).toBeVisible();
+                await expect(recap.getByRole('table')).toHaveCount(0);
+            } else {
+                await expect(recap.getByRole('columnheader')).toHaveText(['Slot', 'First 5 min', 'Rest', 'Filled']);
+                await expect(recap.locator('tbody tr')).toHaveCount(9);
+                const open = recap.locator('.overview-recap-open');
+                await expect(open).toHaveCount(state === 'live' ? 1 : 0);
+                if (state === 'live') {
+                    await expect(open.getByRole('cell')).toHaveText(['25', '25 so far', '0']);
+                    await expect(changes.getByRole('heading')).toHaveText('Section changes today');
+                    await expect(changes.locator('.lab')).toHaveText('Seats');
+                    await expect(changes.getByText('0 seats reopened in 0 full sections today')).toBeVisible();
+                } else {
+                    await expect(recap.locator('tbody tr').last().getByRole('cell')).toHaveText(['25', '+25', '0']);
+                    await expect(changes).toHaveCount(0);
+                }
+            }
+
+            await page.setViewportSize({ width: 390, height: 844 });
+            await expect(activity).toBeHidden();
+            await expect(toolbar).toBeHidden();
+            await expect(departments.getByRole('heading', { name: 'Departments, % taken', exact: true })).toBeVisible();
+            await expect(ant).toBeVisible();
+            await expect(departments.locator('.bar--phone').first()).toBeVisible();
+            await expect(departments.locator('.graph-sparkline-tile').first()).toBeHidden();
+            const [a, b, c, d] = await Promise.all(
+                (await departments.getByRole('link').all()).slice(0, 4).map(tile => tile.boundingBox()),
+            );
+            expect([b.y, c.y]).toEqual([a.y, a.y]);
+            expect(d.y).toBeGreaterThan(a.y);
+        });
+    }
+
+    test('department sorting supports the keyboard and keeps the selection in the toolbar', async ({ page }) => {
+        await page.goto(overviewRoute);
+        const sorts = page.getByRole('toolbar', { name: 'Sort departments' });
+        const az = sorts.getByRole('button', { name: 'A–Z' });
+        const fill = sorts.getByRole('button', { name: 'Fill' });
+        const since = sorts.getByRole('button', { name: 'Since 09:00' });
+        const firstTile = page.locator('#overview-dept-grid li').first();
+        await expect(az).toHaveAttribute('aria-pressed', 'true');
+        await az.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(fill).toBeFocused();
+        await expect(fill).toHaveCSS('outline-width', '2px');
+        await page.keyboard.press('Enter');
+        await expect(fill).toHaveAttribute('aria-pressed', 'true');
+        await expect(firstTile.getByRole('heading')).toHaveText('TEST');
+        await page.keyboard.press('End');
+        await expect(since).toBeFocused();
+        await page.keyboard.press('Space');
+        await expect(firstTile.getByRole('heading')).toHaveText('ZOO');
+        await expect(sorts.getByRole('button', { pressed: true })).toHaveText('Since 09:00');
+        await expect(page.locator('#status')).toHaveText('Departments sorted by Since 09:00.');
+        await page.keyboard.press('Tab');
+        await expect(firstTile.getByRole('link')).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(since).toBeFocused();
+    });
+
+    test('groups changes on a quiet day and shows unknown first-five-minute counts', async ({ page }) => {
+        // The generated fixture has no events in its latest day window. Replace just
+        // the summary and its integrity metadata to exercise a representative batch.
+        const site = new URL('../../output/generated-site-smoke/site/', import.meta.url);
+        const pointerPath = `/data/${semester}/manifest.json`;
+        const pointerUrl = new URL(pointerPath.slice(1), site);
+        const pointer = JSON.parse(readFileSync(pointerUrl, 'utf8'));
+        const reference = pointer.currentManifest.summary;
+        const summaryUrl = new URL(reference.url, new URL(pointer.current, pointerUrl));
+        const summary = JSON.parse(readFileSync(summaryUrl, 'utf8'));
+        summary.slotRecap[0].takenFirst5m = null;
+        summary.timestamps = ['2026-08-20T10:42:00', '2026-08-20T11:09:00'];
+        summary.recentEvents = [
+            { t: 1, course: 'MATH 161', section: '1L', kind: 'reopened', value: 3 },
+            ...Array.from({ length: 6 }, (_, index) => ({
+                t: 0, course: 'ANT 101', section: `${index + 1}L`, kind: 'added', value: 20,
+            })),
+        ];
+        summary.reopenSummary = { seats: 5, sections: 2 };
+        const body = JSON.stringify(summary);
+        reference.bytes = Buffer.byteLength(body);
+        reference.sha256 = createHash('sha256').update(body).digest('hex');
+        await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+        await page.route(`**/${summaryUrl.pathname.split('/').at(-1)}`, route => route.fulfill({
+            contentType: 'application/json', body,
+        }));
+        await page.clock.setFixedTime(new Date('2026-08-21T09:00:00+05:00'));
+        await page.goto(overviewRoute);
+
+        const recap = page.getByRole('region', { name: 'Slots so far' });
+        await expect(recap.locator('tbody tr').first().getByRole('cell').first()).toHaveText('—');
+        const changes = page.getByRole('region', { name: 'Section changes, Thu 20 Aug' });
+        const batches = changes.locator('tbody');
+        await expect(batches.getByRole('rowheader')).toHaveText(['Thu 11:09', 'Thu 10:42']);
+        await expect(batches.first().getByRole('cell', { name: 'Reopened' })).toBeVisible();
+        await expect(batches.first().getByRole('cell', { name: '+3' })).toBeVisible();
+        await expect(batches.last().getByRole('link', { name: 'ANT 101' })).toHaveCount(5);
+        await expect(batches.last().getByText('+1 more', { exact: true })).toBeVisible();
+        await expect(changes.getByText('5 seats reopened in 2 full sections on Thu 20 Aug')).toBeVisible();
     });
 });

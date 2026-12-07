@@ -41,11 +41,123 @@
         gap: var(--section-gap) var(--gutter);
     }
 
-    .overview-middle > div { min-block-size: 22rem; }
+    .overview-middle > div { min-inline-size: 0; }
+    #overview-watching:empty { display: none; }
+    #overview-activity:empty { min-block-size: 22rem; }
     #overview-departments { min-block-size: 16rem; }
 
+    #overview-activity {
+        display: grid;
+        align-content: start;
+        gap: var(--section-gap);
+    }
+
+    #overview-activity .table-wrap {
+        --table-min: 0;
+        max-block-size: min(30rem, 80vh);
+    }
+    #overview-activity .table-wrap:focus-visible { outline-offset: -2px; }
+
+    .overview-recap thead {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--paper);
+    }
+
+    .overview-recap tbody th {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+        background: var(--paper);
+        color: var(--ink);
+        font: inherit;
+        letter-spacing: normal;
+        text-transform: none;
+        white-space: nowrap;
+    }
+
+    .overview-recap-open {
+        background: var(--tint);
+        background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+    }
+
+    .overview-recap-open th { background: inherit; }
+
+    .overview-first-five {
+        --bar-width: 90px;
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+    }
+
+    .overview-first-five--no-bar { padding-inline-start: calc(var(--bar-width) + var(--s-3)); }
+
+    .overview-changes tbody th {
+        inline-size: 3rem;
+        vertical-align: top;
+        font: inherit;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .overview-changes tbody + tbody tr:first-child > :is(th, td) {
+        border-block-start: 1px solid var(--rule-strong);
+    }
+
+    .overview-changes td a {
+        display: inline-block;
+        min-block-size: 24px;
+        font: 600 1rem/1.25 var(--font-condensed);
+    }
+
+    .overview-changes td.r { font-weight: 500; }
+    .overview-changes .dn { color: var(--down); }
+    .overview-changes .mu { color: var(--ink-2); }
+
+    .overview-activity-note {
+        margin-block-start: var(--s-2);
+        font-size: 0.8125rem;
+    }
+
+    .overview-dept-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+        gap: 0 var(--s-5);
+        padding: 0;
+        list-style: none;
+    }
+
+    .overview-dept-link { display: block; }
+    .overview-dept-tile {
+        display: grid;
+        gap: var(--s-0);
+        padding-block: var(--s-3);
+        border-block-end: 1px solid var(--rule);
+    }
+
+    .overview-dept-tile :is(header, p) {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s-1);
+    }
+
+    .overview-dept-tile header { font-size: 1rem; font-weight: 500; }
+    .overview-dept-tile h3 {
+        margin: 0;
+        font: 600 1rem/1.25 var(--font-condensed);
+        overflow-wrap: anywhere;
+    }
+
+    .overview-dept-tile p { font-size: 0.75rem; }
+    .overview-dept-tile .bar, .overview-dept-phone { display: none; }
+    .overview-dept-sort .btn { min-inline-size: 24px; }
+
     @media (width >= 1024px) {
-        .overview-middle { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); }
+        .overview-middle:has(> #overview-watching:not(:empty)) {
+            grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+        }
     }
 
     @media (width < 600px) {
@@ -56,7 +168,19 @@
         .overview-top { grid-template-columns: minmax(0, 1fr); }
         .overview-kpis { min-block-size: 7.75rem; }
         .overview-kpis .skeleton { min-block-size: 7.75rem; }
-        .overview-kpis .h2, .overview-graph, #overview-activity { display: none; }
+        .overview-kpis .h2, .overview-graph, #overview-activity,
+        .overview-middle:has(> #overview-watching:empty),
+        .overview-dept-sort, .overview-dept-desktop, .overview-dept-gain,
+        .overview-dept-tile .graph-sparkline { display: none; }
+
+        .overview-dept-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            column-gap: var(--s-4);
+        }
+
+        .overview-dept-phone, .overview-dept-tile .bar { display: inline-block; }
+        .overview-dept-tile { gap: var(--s-1); }
+        .overview-dept-tile p { font-size: 0.6875rem; }
 
         .overview-kpis .kfs {
             grid-template-columns: repeat(2, minmax(0, 1fr));
