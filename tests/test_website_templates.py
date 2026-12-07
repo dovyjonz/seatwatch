@@ -5,6 +5,7 @@ from seatwatch.config import get_settings
 from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.templates import (
     _build_nav_html,
+    build_courses_page,
     build_not_found_page,
     build_semester_page,
 )
@@ -80,6 +81,40 @@ def test_navigation_uses_publishable_clean_semester_routes():
     assert 'href="/semesters/fall-2026/"' in html
     assert 'href="/semesters/summer-2026/"' in html
     assert html.count('aria-current="page"') == 1
+
+
+def test_courses_shell_uses_its_entry_and_clean_route(tmp_path):
+    path = tmp_path / "manifest.json"
+    path.write_text(
+        json.dumps(
+            {
+                "src/pages/courses.ts": {
+                    "file": "courses-test.js",
+                    "css": ["courses-test.css"],
+                    "imports": ["header"],
+                },
+                "header": {"file": "header-test.js", "css": ["header-test.css"]},
+            }
+        )
+    )
+    html = build_courses_page(
+        "Fall 2026", semesters=["Fall 2026", "Summer 2026"], manifest_path=path
+    )
+
+    assert 'href="https://seatwatch.fyi/semesters/fall-2026/courses/"' in html
+    assert 'href="/semesters/fall-2026/courses/" aria-current="page"' in html
+    assert 'data-manifest-url="/data/fall-2026/manifest.json"' in html
+    assert 'src="/assets/courses-test.js"' in html
+    assert 'rel="modulepreload" href="/assets/header-test.js"' in html
+    assert 'href="/assets/courses-test.css"' in html
+    assert 'href="/assets/header-test.css"' in html
+    assert 'data-term="summer-2026"' in html
+    assert 'id="site-search"' not in html
+    assert "<h1>All courses</h1>" in html
+    assert (
+        '<caption class="visually-hidden">Courses and seat availability</caption>'
+        in html
+    )
 
 
 def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_path):

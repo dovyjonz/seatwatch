@@ -1,0 +1,67 @@
+{% extends "base.html.jinja" %}
+
+{% block page_content %}
+    <div id="courses-slots" class="skeleton" aria-hidden="true"></div>
+    <div class="courses-title">
+        <h1>All courses</h1>
+        <p id="courses-as-of" class="mute">{{ semester }}</p>
+        <div id="courses-terms" class="seg" role="group" aria-label="Term">
+            {% for slug, label in published_semesters %}
+            <button type="button" class="btn" data-term="{{ slug }}" aria-pressed="{{ 'true' if slug == semester_slug else 'false' }}" hidden>{{ label }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    <div id="courses-kpis" class="skeleton" aria-hidden="true"></div>
+    <div id="courses-loading" class="skeleton">
+        <span class="visually-hidden">Loading courses</span>
+    </div>
+    <div id="courses-body" class="courses-body" hidden>
+        <nav id="courses-departments" aria-label="Departments"></nav>
+        <section class="courses-results" aria-labelledby="courses-count">
+            <search>
+                <form id="courses-filters" action="/semesters/{{ semester_slug }}/courses/" method="get">
+                    <div class="courses-department-field field">
+                        <label for="courses-department" class="lab">Department</label>
+                        <select id="courses-department" name="d" class="input"></select>
+                    </div>
+                    <div class="courses-query">
+                        <label for="courses-query" class="visually-hidden">Filter courses</label>
+                        <input id="courses-query" class="input" type="search" name="q" placeholder="Filter by code, title or professor" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false">
+                    </div>
+                    <fieldset id="courses-level" class="seg">
+                        <legend class="visually-hidden">Level</legend>
+                    </fieldset>
+                    <div class="check">
+                        <input id="courses-seats" type="checkbox" name="seats" value="1">
+                        <label for="courses-seats">With seats</label>
+                    </div>
+                </form>
+            </search>
+            <div class="h2">
+                <h2 id="courses-count">Courses</h2>
+                <span class="lab">Sections, by type</span>
+            </div>
+            <table id="courses-table" role="table">
+                <caption class="visually-hidden">Courses and seat availability</caption>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader" data-sort="code">Course</th>
+                        <th scope="col" role="columnheader" class="courses-stacked-label">Sections</th>
+                        <th scope="col" role="columnheader" class="courses-wide" id="courses-spark-label"></th>
+                        <th scope="col" role="columnheader" class="courses-wide">Professors</th>
+                        <th scope="col" role="columnheader" class="r" data-sort="left">Left</th>
+                        <th scope="col" role="columnheader" class="r courses-slot-column" data-sort="gain"></th>
+                        <th scope="col" role="columnheader" class="r courses-stacked-label">Status</th>
+                        <th scope="col" role="columnheader" class="r courses-stacked-label"><span class="visually-hidden">Watch</span></th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup"></tbody>
+            </table>
+            <div id="courses-empty" class="courses-empty prose" hidden>
+                <p></p>
+                <button type="button" class="btn">Clear filters</button>
+            </div>
+            <button type="button" id="courses-more" class="btn" hidden></button>
+        </section>
+    </div>
+{% endblock %}

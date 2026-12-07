@@ -46,6 +46,7 @@ from ..website.templates import (
     COURSE_ENTRY,
     PageShell,
     _get_asset_info,
+    build_courses_page,
     build_not_found_page,
     build_page_shell,
     build_redirect_index,
@@ -248,6 +249,7 @@ class WebsiteService:
         )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         self._write_page(output_path, html)
+        self._write_courses_page(semester, semesters)
         with self._phase(f"{semester}: course routes"):
             course_count = self._publish_course_routes(
                 semester=semester,
@@ -275,6 +277,21 @@ class WebsiteService:
         )
 
         return output_path, file_size_kb
+
+    def _write_courses_page(self, semester: str, semesters: list[str]) -> None:
+        path = (
+            self.output_dir
+            / "semesters"
+            / semester_to_slug(semester)
+            / "courses"
+            / "index.html"
+        )
+        html = build_courses_page(
+            semester,
+            semesters=semesters,
+            manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
+        )
+        self._write_page(path, html)
 
     def _published_course_state(self, page: Path) -> dict | None:
         """Read the exact preview state referenced by an existing course route."""
@@ -1053,6 +1070,11 @@ class WebsiteService:
                         len(semesters_to_update),
                         total_size,
                     )
+
+                # Refresh independent Courses shells when only assets or term links changed.
+                for semester in publishable_semesters:
+                    if semester not in semesters_to_update:
+                        self._write_courses_page(semester, publishable_semesters)
 
                 # Always regenerate index.html (redirect page)
                 index_html = build_redirect_index(publishable_semesters[0])

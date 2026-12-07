@@ -342,6 +342,35 @@ def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
     )
 
 
+def build_courses_page(
+    semester: str,
+    *,
+    semesters: list[str],
+    manifest_path: Path | None = None,
+) -> str:
+    """Render the Courses route with its own Vite entry and shared header."""
+    slug = semester_to_slug(semester)
+    js, styles, modules, fonts = _get_asset_info("src/pages/courses.ts", manifest_path)
+    return env.get_template("courses.html.jinja").render(
+        design_page="courses",
+        page_title=f"All courses: {semester} SeatWatch",
+        page_description=f"Browse courses and seat availability for {semester}.",
+        semester=semester,
+        semester_slug=slug,
+        published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        manifest_filename=f"/data/{slug}/manifest.json",
+        canonical_url=f"{BASE_URL}/semesters/{slug}/courses/",
+        js_file=js,
+        css_files=styles,
+        modulepreloads=modules,
+        font_preloads=fonts,
+        asset_base_url="/assets/",
+        web_analytics_token=WEB_ANALYTICS_TOKEN,
+        csp=content_security_policy(header=False),
+        miniapp_api_url=get_settings().website.miniapp_api_url,
+    )
+
+
 def build_redirect_index(latest_semester: str) -> str:
     """
     Build index.html that redirects to the latest semester.

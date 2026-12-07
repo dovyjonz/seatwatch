@@ -472,3 +472,164 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await expect(seatsLeft.locator('.display')).toHaveText('0');
     await expect(seatsLeft.locator('small')).toHaveText('all sections removed');
 });
+
+const coursesRoute = '/semesters/fall-2026/courses/';
+
+test.describe('Courses redesign', () => {
+    for (const [state, time] of Object.entries(clocks)) {
+        test(`matches the Courses block order and copy in ${state}`, async ({ page }) => {
+            await page.clock.setFixedTime(new Date(time));
+            await page.setViewportSize({ width: 1280, height: 900 });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            page.on('console', message => {
+                if (message.type() === 'error') errors.push(message.text());
+            });
+            expect((await page.goto(coursesRoute))?.ok()).toBe(true);
+            const main = page.getByRole('main');
+            await expect(main.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
+            await expect(main.getByRole('heading', { level: 1 })).toHaveText('All courses');
+            await expect(main.locator('#courses-kpis dt')).toHaveText([
+                'Courses', 'Sections full', 'Seats left',
+                ...(state === 'live' ? ['Taken in P3 slot'] : state === 'ended' ? ['Full before Y1 P1'] : []),
+            ]);
+            expect(await main.locator(':scope > :visible').evaluateAll(blocks => blocks.map(block => block.id)))
+                .toEqual(['courses-slots', '', 'courses-kpis', 'courses-body']);
+            await expect(main.locator('.h2')).toContainText('Sections, by type');
+            await expect(main.getByRole('heading', { level: 2 })).toHaveText(/^\d+ courses$/);
+            const headers = main.getByRole('columnheader');
+            await expect(headers).toHaveText([
+                'Course', 'Sections', /^\d\d:\d\d–\d\d:\d\d$/, 'Professors', 'Left',
+                ...(state === 'live' ? ['P3 slotSince 09:00'] : state === 'ended' ? ['Full by'] : []),
+                'Status', 'Watch',
+            ]);
+            await expect(main.getByRole('navigation', { name: 'Departments' }).getByRole('button').first())
+                .toHaveAttribute('aria-pressed', 'true');
+            if (state === 'live') {
+                const pointer = readSiteJson('data/fall-2026/manifest.json');
+                const manifestPath = `data/fall-2026/${pointer.current}`;
+                const manifest = readSiteJson(manifestPath);
+                const summaryPath = new URL(manifest.summary.url, `https://fixture.test/${manifestPath}`).pathname;
+                const summary = readSiteJson(summaryPath.slice(1));
+                const firstFive = summary.slotRecap.find(slot => slot.slotIndex === summary.openSlotIndex).takenFirst5m;
+                await expect(main.locator('#courses-kpis small').last()).toHaveText(
+                    `${firstFive === null ? '—' : firstFive.toLocaleString('en-US')} in the first 5 min`,
+                );
+            }
+            if (state === 'ended') await expect(main.locator('#courses-as-of')).toContainText('end of registration');
+            expect(errors).toEqual([]);
+        });
+    }
+
+    test('filters and sorts courses, restores URL state, and resets the slot sort on term change', async ({ page }) => {
+        await page.goto(coursesRoute);
+        const rows = page.locator('.courses-row');
+        const filter = page.getByRole('searchbox', { name: 'Filter courses' });
+        await filter.fill('fixture');
+        await expect(page).toHaveURL(/q=fixture/);
+        await expect(rows.first()).toBeVisible();
+        const filteredCount = await rows.count();
+        await page.getByRole('checkbox', { name: 'With seats' }).check();
+        await expect(page).toHaveURL(/seats=1/);
+        expect(await rows.count()).toBeLessThan(filteredCount);
+        await page.getByRole('button', { name: '500+', exact: true }).click();
+        await expect(page).toHaveURL(/level=500/);
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText('0 courses');
+        await page.getByRole('button', { name: 'Clear filters' }).click();
+        await expect(filter).toBeFocused();
+        await expect(page).toHaveURL(coursesRoute);
+
+        await page.getByRole('navigation', { name: 'Departments' }).getByRole('button', { name: /^MATH / }).click();
+        await expect(page).toHaveURL(/d=MATH/);
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 course in MATH');
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 course in MATH');
+        await page.getByRole('navigation', { name: 'Departments' }).getByRole('button').first().click();
+
+        const left = page.getByRole('columnheader', { name: 'Left', exact: true });
+        const before = await page.locator('[data-course="MATH 161"]').elementHandle();
+        await left.getByRole('button').focus();
+        await page.keyboard.press('Enter');
+        await expect(left).toHaveAttribute('aria-sort', 'descending');
+        await expect(left.getByRole('button')).toBeFocused();
+        await expect(page.locator('#status')).toContainText('Sorted by Left, descending');
+        expect(await before.evaluate(row => row === document.querySelector('[data-course="MATH 161"]'))).toBe(true);
+        await expect(page.locator('.courses-group')).toHaveCount(0);
+
+        await page.getByRole('button', { name: /Since 09:00/ }).click();
+        await expect(page).toHaveURL(/sort=gain/);
+        await page.getByRole('group', { name: 'Term', exact: true }).getByRole('button', { name: 'Summer 2026' }).click();
+        await expect(page).toHaveURL(/\?term=summer-2026$/);
+        await expect(page.getByRole('columnheader', { name: 'Full by' })).toBeVisible();
+        await expect(page.getByRole('columnheader', { name: 'Taken by slot' })).toBeVisible();
+        await expect(page.getByRole('columnheader', { name: 'Course', exact: true })).toHaveAttribute('aria-sort', 'ascending');
+        await expect(page.getByRole('link', { name: 'MATH 161' })).toHaveAttribute('href', '/courses/summer-2026/math-161/');
+    });
+
+    test('header search opens an exact course or reaches the Courses empty state', async ({ page }) => {
+        await page.goto(overviewRoute);
+        const search = page.getByRole('searchbox', { name: 'Search courses' });
+        await search.fill(' mAtH   161 ');
+        await search.press('Enter');
+        await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\//);
+
+        await page.goto(overviewRoute);
+        await search.fill('MATH 999');
+        await search.press('Enter');
+        await expect(page).toHaveURL(/\/semesters\/fall-2026\/courses\/\?q=MATH\+999/);
+        await expect(page.locator('#courses-empty')).toContainText('No courses match "MATH 999" in All.');
+        await expect(page.locator('#status')).toHaveText('No courses match "MATH 999" in All.');
+    });
+
+    test('maintains the shell margins and uses the phone row and department controls', async ({ page }) => {
+        await page.goto(coursesRoute);
+        const main = page.getByRole('main');
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText(/^\d+ courses$/);
+        for (const width of [320, 390, 768, 1280, 1440, 1920]) {
+            await page.setViewportSize({ width, height: 800 });
+            const box = await main.evaluate(element => {
+                const { left, right } = element.getBoundingClientRect();
+                const { paddingLeft, paddingRight } = getComputedStyle(element);
+                return {
+                    left: left + parseFloat(paddingLeft),
+                    right: right - parseFloat(paddingRight),
+                    scroll: document.documentElement.scrollWidth,
+                    client: document.documentElement.clientWidth,
+                };
+            });
+            expect(box.scroll).toBe(box.client);
+            if (width === 390) expect(box.left).toBe(16);
+            if (width === 1280) expect(box.left).toBeGreaterThanOrEqual(48);
+            if (width === 1440) {
+                expect(box.left).toBeGreaterThanOrEqual(112);
+                expect(box.right - box.left).toBeLessThanOrEqual(1200);
+                expect(box.client - box.right).toBeCloseTo(box.left, 0);
+            }
+        }
+        await page.setViewportSize({ width: 390, height: 800 });
+        const department = page.getByRole('combobox', { name: 'Department' });
+        await department.selectOption('MATH');
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 course in MATH');
+        await expect(page.locator('.courses-row')).toHaveCSS('display', 'grid');
+        await expect(page.locator('.courses-row .courses-wide').first()).toBeHidden();
+        await expect(page.getByRole('columnheader', { name: 'Professors' })).toHaveCount(0);
+
+        const watch = page.getByRole('button', { name: 'Watch MATH 161' });
+        expect((await watch.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await watch.click();
+        await page.reload();
+        const watching = page.getByRole('button', { name: 'Watching MATH 161' });
+        await expect(watching).toHaveAttribute('aria-pressed', 'true');
+        await page.evaluate(() => document.fonts.ready);
+        const label = await watching.evaluate(button => {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const text = range.getBoundingClientRect();
+            const control = button.getBoundingClientRect();
+            return { lines: range.getClientRects().length, fits: text.left >= control.left && text.right <= control.right };
+        });
+        expect(label).toEqual({ lines: 1, fits: true });
+        await watching.click();
+        await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    });
+});
