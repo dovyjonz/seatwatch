@@ -42,3 +42,5 @@ Load the `modern-web-guidance` skill before writing code (spec §2). Retrieve: t
 - `make check` and `make test-browser` are green.
 
 ## Comments
+
+- 2026-12-08 (lead): also fix in this ticket, carried from 16 review: (1) stepGraph.ts last-column label collisions on the short course graph — "Fall 2025" overlaps "Close" (live) and "Capacity 20" (ended); see run/shots/16/*-1280-light.png; extend the graphScale.mjs label placement 09 added and add a browser check that no label box intersects another on the course graph; (2) course.ts renderCourseGraph: when the selected type is missing in the previous term, hide the grey comparison line rather than comparing a different type; (3) renderAllChanges: skip a group heading whose entries all render null. stepGraph.ts and graphScale.mjs (+test) are allowed for this.
