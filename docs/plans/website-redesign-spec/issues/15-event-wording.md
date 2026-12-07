@@ -1,6 +1,6 @@
 # 15: Event wording module
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none (write against the §5.2 change shape with fixture objects)
 Size: subtle
 Touches: `frontend/src/model/eventText.mjs` (new), `frontend/test/eventText.test.mjs` (new)
@@ -42,3 +42,16 @@ hand-rolled formatting). Record what you used in Comments (spec Acceptance 18).
 - `make check` is green.
 
 ## Comments
+
+- Used the pre-retrieved Modern Web Guidance `js` guide. Step 3 cross-check passed
+  for the pure JavaScript module and tests. Sorting and reverse lookup leave
+  caller-owned data intact via `toSorted` and `findLast`. `Map.groupBy` and
+  `Object.groupBy` partition changes, and reductions only sum counts. The ticket's
+  `Intl.NumberFormat` and `Intl.DateTimeFormat` patterns supply grouped counts and
+  24-hour Asia/Almaty labels. The spec supplies the U+2212 sign and slot wording.
+- No applicable guidance was skipped. The guide's cloning, async, URL, encoding,
+  and DOM patterns do not apply to this formatter. It adds no markup or styles.
+- Compared all wording columns with SysEvents and design.md §5.1, applying
+  Decision 13. Same-day repeat totals depend on the supplied changes. An Overview
+  feed that discards one-seat reopens cannot reconstruct their contribution.
+- 2026-12-07: resolved in jj change wkmsywtkupxk.
