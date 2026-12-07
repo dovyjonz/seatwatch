@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component gallery | SeatWatch dev</title>
+<!--
+    Ticket 14 gallery: every spec §4.5 component built by ticket 14, in the
+    system colour scheme. Add ?theme=dark or ?theme=light to force one.
+    From frontend/: npx --offline vite --base / --strictPort, then open
+    http://localhost:5173/dev/gallery.html. Not built into public/.
+-->
+<style>
+    /* Gallery chrome only. */
+    .gallery-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+    .gallery-stack { display: grid; align-content: start; gap: 12px; }
+    .gallery-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px; }
+    .gallery-side { max-inline-size: 200px; }
+    .gallery-name { margin-block-start: 8px; }
+</style>
+</head>
+<body>
+<main class="page">
+    <h1 class="gallery-name">Components</h1>
+    <p id="status" role="status" class="visually-hidden"></p>
+
+    <section aria-labelledby="g-slots" class="gallery-stack">
+        <div class="h2"><h2 id="g-slots">Slot strip</h2><span class="lab">before, live, live and stale, ended</span></div>
+        <div id="strips" class="gallery-stack"></div>
+    </section>
+
+    <section aria-labelledby="g-h2" class="gallery-stack">
+        <div class="h2"><h2 id="g-h2">Headings</h2><span class="lab">Caption on the right</span></div>
+        <div class="h2">
+            <h2 id="g-h2-controls">With controls</h2>
+            <div class="seg" role="group" aria-label="Term">
+                <button type="button" class="btn" aria-pressed="true">Spring 2027</button>
+                <button type="button" class="btn" aria-pressed="false">Spring 2026</button>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="g-table" class="gallery-stack">
+        <div class="h2"><h2 id="g-table">Table</h2><span class="lab">Sort a column</span></div>
+        <table id="gallery-table">
+            <caption class="visually-hidden">Watched courses</caption>
+            <thead>
+                <tr>
+                    <th scope="col" data-type="text">Course</th>
+                    <th scope="col">Sections</th>
+                    <th scope="col">Taken</th>
+                    <th scope="col" data-type="number" class="r">Left</th>
+                    <th scope="col" data-type="number" data-sort-label="Since 13:00" class="r">Y2 slot</th>
+                    <th scope="col">08:00–13:30</th>
+                    <th scope="col">Changes</th>
+                    <th scope="col" class="r">Status</th>
+                    <th scope="col"><span class="visually-hidden">Watch</span></th>
+                </tr>
+            </thead>
+            <tbody id="gallery-rows"></tbody>
+        </table>
+    </section>
+
+    <section aria-labelledby="g-tags" class="gallery-cols">
+        <div class="gallery-stack">
+            <div class="h2"><h2 id="g-tags">Tags and chips</h2></div>
+            <div id="tags" class="gallery-row"></div>
+            <div id="chips" class="gallery-stack"></div>
+        </div>
+        <div class="gallery-stack">
+            <div class="h2"><h2 id="g-strips">Seat strips and bars</h2></div>
+            <div id="seat-strips" class="gallery-stack"></div>
+        </div>
+    </section>
+
+    <section aria-labelledby="g-kpi" class="gallery-stack">
+        <div class="h2"><h2 id="g-kpi">KPIs</h2><span class="lab">Row, phone 2 columns, stack</span></div>
+        <div id="kpis" class="gallery-stack"></div>
+    </section>
+
+    <section aria-labelledby="g-controls" class="gallery-stack">
+        <div class="h2"><h2 id="g-controls">Buttons and inputs</h2></div>
+        <div class="gallery-row" role="group" aria-label="Button states">
+            <button type="button" class="btn" aria-pressed="false">Unpressed</button>
+            <button type="button" class="btn" aria-pressed="true">Pressed</button>
+            <button type="button" class="btn">Show 20 more</button>
+            <button type="button" class="btn" disabled>Disabled</button>
+            <button type="button" class="btn" aria-disabled="true">Aria disabled</button>
+            <span id="watch"></span>
+        </div>
+        <div class="gallery-row">
+            <div class="seg" role="group" aria-label="Level">
+                <button type="button" class="btn" aria-pressed="true">Any</button>
+                <button type="button" class="btn" aria-pressed="false">100</button>
+                <button type="button" class="btn" aria-pressed="false">200</button>
+                <button type="button" class="btn" aria-pressed="false">300</button>
+                <button type="button" class="btn" aria-pressed="false">400</button>
+            </div>
+        </div>
+        <div class="seg seg--slots" role="group" aria-label="Heatmap column">
+            <button type="button" class="btn" aria-pressed="false">P1 Y4+</button>
+            <button type="button" class="btn" aria-pressed="false">P1 Y3</button>
+            <button type="button" class="btn" aria-pressed="true">P1 Y2</button>
+            <button type="button" class="btn" aria-pressed="false">P1 Y1</button>
+        </div>
+        <div class="gallery-cols">
+            <search>
+                <form class="field" action="#" method="get">
+                    <label class="lab" for="g-filter">Filter courses</label>
+                    <input class="input" id="g-filter" name="q" type="search"
+                        placeholder="Course, title or professor" autocomplete="off" spellcheck="false">
+                </form>
+            </search>
+            <label class="check" for="g-seats"><input id="g-seats" type="checkbox" checked> With seats</label>
+        </div>
+    </section>
+
+    <section aria-labelledby="g-states" class="gallery-stack">
+        <div class="h2"><h2 id="g-states">Loading, error, stale</h2></div>
+        <div class="skeleton" style="--skeleton-height: 96px"></div>
+        <div id="states" class="gallery-stack"></div>
+    </section>
+</main>
+
+<script type="module">
+import '../src/ui/tokens.css';
+import '../src/ui/base.css';
+import '../src/ui/layout.css';
+import { renderChips } from '../src/components/chips.ts';
+import { renderKPIs } from '../src/components/kpi.ts';
+import { renderSeatBar, renderSeatStrip } from '../src/components/seatStrip.ts';
+import { renderLoadError, renderSlotStrip, renderStaleLine } from '../src/components/slotStrip.ts';
+import { renderSparkline } from '../src/components/sparkline.ts';
+import { enableTableSort, wrapTable } from '../src/components/table.ts';
+import { renderStatusTag } from '../src/components/tags.ts';
+import { renderWatchToggle } from '../src/components/watchToggle.ts';
+import { formatDelta, formatNumber } from '../src/model/format.mjs';
+import { fullByLabel, getSlotState, getYourSlot, slotGainHeader } from '../src/model/slots.mjs';
+import { createWatchStore } from '../src/model/watchStore.mjs';
+
+const theme = new URLSearchParams(location.search).get('theme');
+if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+
+const at = text => Date.parse(`${text}+05:00`);
+const slot = (time, round, group) => ({ time, label: group, color: '', kind: 'slot', round, group });
+const summary = {
+    semester: 'Spring 2027',
+    asOf: '2026-12-22T13:30:00',
+    openSlotIndex: 2,
+    termEnd: '2027-01-23T17:30:00',
+    dayWindow: { start: '2026-12-22T08:00:00', end: '2026-12-22T13:30:00' },
+    milestones: [
+        slot('2026-12-22T09:00:00', 'P1', 'Y4+'), slot('2026-12-22T11:00:00', 'P1', 'Y3'),
+        slot('2026-12-22T13:00:00', 'P1', 'Y2'), slot('2026-12-22T15:00:00', 'P1', 'Y1'),
+        slot('2026-12-23T09:00:00', 'P2', 'Y4+'), slot('2026-12-23T11:00:00', 'P2', 'Y3'),
+        slot('2026-12-23T13:00:00', 'P2', 'Y2'), slot('2026-12-23T15:00:00', 'P2', 'Y1'),
+        slot('2026-12-24T09:00:00', 'P3', 'ALL'),
+        { time: '2027-01-20T12:00:00', label: 'Drop', color: '', kind: 'deadline', round: null, group: null },
+        { time: '2027-01-22T17:30:00', label: 'Close', color: '', kind: 'deadline', round: null, group: null },
+    ],
+    slotRecap: [
+        { slotIndex: 0, takenFirst5m: 310, takenRest: 820, filled: 0 },
+        { slotIndex: 1, takenFirst5m: 702, takenRest: 1416, filled: 60 },
+        { slotIndex: 2, takenFirst5m: 655, takenRest: 240, filled: 31 },
+    ],
+    totals: { enrolled: 19838, capacity: 37044, sections: 1520, fullSections: 146, courses: 447, coursesWithSeats: 301 },
+    sectionTypeNames: { L: 'Lecture', S: 'Seminar', R: 'Recitation', B: 'Lab', T: 'Tutorial' },
+    courses: { 'PHIL 210': {}, 'ECON 101': {}, 'WCS 200': {}, 'MATH 161': {} },
+};
+
+const strips = document.getElementById('strips');
+for (const [now, isLatest, data] of [
+    [at('2026-12-21T18:00:00'), true, { ...summary, openSlotIndex: null, asOf: '2026-12-21T17:12:00', slotRecap: [] }],
+    [at('2026-12-22T13:30:00'), true, summary],
+    [at('2026-12-22T15:05:00'), true, summary],
+    [at('2027-02-01T12:00:00'), true, { ...summary, openSlotIndex: 8 }],
+]) {
+    strips.append(renderSlotStrip(data, { isLatest, now }));
+}
+
+const liveState = getSlotState(summary, { now: at('2026-12-22T13:30:00') });
+const gain = slotGainHeader(liveState);
+const sections = (spec) => spec.flatMap(([type, cells]) => cells.map(([enrolled, capacity], index) => ({
+    code: `${index + 1}${type}`, type, enrolled, capacity,
+})));
+const rows = [
+    { code: 'PHIL 210', title: 'Ethics', sections: sections([['L', [[50, 50], [48, 50], [30, 50]]], ['R', [[25, 25], [24, 25], [20, 25], [12, 25]]]]),
+        enrolled: 81, capacity: 100, gain: 23, spark: [10, 12, 18, 30, 44, 61, 70, 81] },
+    { code: 'ECON 101', title: 'Principles', sections: sections([['L', [[120, 120], [119, 120]]], ['T', [[30, 30], [30, 30], [29, 30]]]]),
+        enrolled: 89, capacity: 90, gain: -1, spark: [40, 60, 70, 80, 90, 98, 99, 100] },
+    { code: 'WCS 200', title: 'Writing', sections: sections([['S', [[20, 20], [20, 20], [20, 20]]]]),
+        enrolled: 60, capacity: 60, gain: 0, spark: [90, 95, 100, 100, 100, 100, 100, 100] },
+    { code: 'MATH 161', title: 'Calculus I', sections: sections([['L', [[12, 150], [40, 150]]], ['B', [[3, 24], [10, 24]]]]),
+        enrolled: 13, capacity: 48, gain: 1240, spark: [2, 3, 4, 6, 8, 12, 20, 27] },
+];
+const chipsFor = [
+    [{ text: 'New 10:42', className: 'people', strike: 'A. Karimova' }, { text: '+10 seats', className: 'up' }],
+    [{ text: '−10 seats', className: 'dn' }],
+    [],
+    [{ text: 'Moved', className: 'mu' }, { text: 'Type changed', className: 'mu' }, { text: '+3 more', className: 'mu' }],
+];
+
+const store = createWatchStore(summary);
+const table = document.getElementById('gallery-table');
+const body = document.getElementById('gallery-rows');
+table.querySelector('th[data-sort-label]').textContent = gain.label;
+for (const [index, row] of rows.entries()) {
+    const tr = document.createElement('tr');
+    const cell = (content, { value, right } = {}) => {
+        const td = document.createElement('td');
+        if (right) td.className = 'r';
+        if (value !== undefined) td.dataset.value = String(value);
+        td.append(content);
+        tr.append(td);
+        return td;
+    };
+    const code = document.createElement('th');
+    code.scope = 'row';
+    code.innerHTML = `<a href="#">${row.code}</a>`;
+    tr.append(code);
+    cell(renderSeatStrip(row.sections, summary));
+    cell(renderSeatBar(row.enrolled, row.capacity));
+    cell(formatNumber(row.capacity - row.enrolled), { value: row.capacity - row.enrolled, right: true });
+    cell(formatDelta(row.gain), { value: row.gain, right: true }).classList.add(row.gain > 0 ? 'up' : 'fl');
+    const spark = document.createElement('span');
+    renderSparkline(spark, { values: row.spark });
+    cell(spark);
+    cell(renderChips(chipsFor[index]));
+    cell(renderStatusTag(row.capacity - row.enrolled, row.capacity), { right: true });
+    cell(renderWatchToggle(store, row.code));
+    body.append(tr);
+}
+wrapTable(table).style.setProperty('--table-min', '900px');
+enableTableSort(table);
+
+const tags = document.getElementById('tags');
+tags.append(renderStatusTag(40, 50), renderStatusTag(3, 50), renderStatusTag(0, 50), renderStatusTag(40, 50, true));
+const chips = document.getElementById('chips');
+chips.append(
+    renderChips([{ text: 'New 10:42', className: 'people' }, { text: 'Reopened +3 11:09', className: 'up' }]),
+    renderChips([{ text: '−10 seats 13:12', className: 'dn' }, { text: 'Moved', className: 'mu' }, { text: '+4 more', className: 'mu' }], { moreHref: '#' }),
+    renderChips([{ text: 'New 10:42 · was A. Karimova · +31 since', className: 'people', strike: 'A. Karimova' }]),
+);
+
+const seatStrips = document.getElementById('seat-strips');
+const label = text => Object.assign(document.createElement('span'), { className: 'lab', textContent: text });
+const side = document.createElement('div');
+side.className = 'gallery-side';
+side.append(renderSeatStrip(rows[0].sections, summary, 'side'));
+seatStrips.append(
+    label('Table'), renderSeatStrip(rows[1].sections, summary),
+    label('Side'), side,
+    label('Course KPI'), renderSeatStrip(rows[0].sections, summary, 'kpi'),
+    label('Bars: table, phone, nav'),
+    renderSeatBar(33, 50), renderSeatBar(50, 50, 'phone'), renderSeatBar(19838, 37044, 'nav'),
+);
+
+const year = getYourSlot(liveState, 'Y2');
+const kpis = document.getElementById('kpis');
+const totals = summary.totals;
+const fullBy = fullByLabel(liveState.slots, 1);
+const items = [
+    { label: 'Seats taken', value: totals.enrolled, caption: `of ${formatNumber(totals.capacity)} seats` },
+    { label: 'Full sections', value: totals.fullSections, caption: `+31 in the ${gain.label}`, tone: 'fl' },
+    { label: 'Your slot', value: `${year.slot.round} ${year.slot.group}`, caption: year.text, tone: 'up' },
+    { label: 'Full by', value: fullBy.text, caption: 'Example caption', tone: fullBy.className },
+];
+const stack = document.createElement('div');
+stack.className = 'gallery-side';
+stack.append(renderKPIs(items.slice(0, 3), 'stack'));
+kpis.append(renderKPIs(items), renderKPIs(items, '2'), stack);
+
+const watch = document.getElementById('watch');
+watch.append(renderWatchToggle(store, 'PHIL 210'));
+
+document.getElementById('states').append(
+    renderStaleLine(summary.asOf, at('2026-12-22T15:05:00')),
+    renderLoadError(summary.semester),
+);
+document.getElementById('status').textContent = '';
+</script>
+</body>
+</html>
