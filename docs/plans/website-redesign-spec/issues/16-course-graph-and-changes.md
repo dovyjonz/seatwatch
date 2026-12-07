@@ -1,6 +1,6 @@
 # 16: Course page: graph, previous term, event markers, All changes
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 06 (the page), 05 (graph component), 03 (`changes`), 15 (wording)
 Size: subtle
 Touches: `frontend/src/pages/course.ts`, `frontend/src/ui/pages/course.css`, `frontend/src/model/courseSeries.mjs` (new), `frontend/src/model/unavailable.mjs` (new, moved from `chartMapping.mjs:452`), `frontend/test/courseSeries.test.mjs` (new), `frontend/test/browser-smoke.spec.mjs`; hot: browser-smoke
@@ -45,3 +45,25 @@ other UI pattern you build. Record what you used in Comments (Acceptance 18).
 - `make check` and `make test-browser` are green.
 
 ## Comments
+
+- Modern Web Guidance Step 3 cross-check used the offline `accordion`,
+  `interactions-in-complex-layouts`, `accessibility`, and `motion` guides. All
+  changes uses native `details` with a native marker and no heading or custom
+  keyboard handling in `summary`. The grouped lists have accessible names and
+  section links focus the destination. The graph uses the shared named SVG,
+  scoped data table, visible focus, keyboard announcements and frame-batched
+  pointer handling. The section-type buttons expose their selected state.
+- The disclosure and legend are static. Accordion animations, exclusive
+  behavior and expand-all controls were unnecessary. The modest graph and
+  native disclosure did not need extra CSS containment. The separate `js`
+  guide for `Intl` day formatting was unavailable offline.
+- Compared the graph heading, legend, order, and phone omission against
+  SysCourse and SysPhoneCourse. The spec adds the type control, All changes
+  and the solid-line footnote wording to the artboards. The published
+  department blob omits the runs of removed sections, so the final removal
+  can be marked but the enrollment leading up to it cannot be reconstructed
+  when every section is gone.
+- The fixture site built. The sandbox blocked the Playwright server's loopback
+  bind and Chromium's Mach port registration, so no design captures were produced.
+
+- 2026-12-08: resolved in sozvnwzp. Carried to ticket 07 (lead): stepGraph.ts last-column labels collide on the short course graph ("Fall 2025" over "Close" in live, over "Capacity 20" in ended); course.ts renderCourseGraph compares a different type when the selected type is missing in the previous term; renderAllChanges can emit an empty group heading.

@@ -5,24 +5,27 @@ import { renderKPIs } from '../components/kpi';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
+import { renderStepGraph } from '../components/stepGraph';
 import { enableTableSort, wrapTable } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { renderWatchToggle } from '../components/watchToggle';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
 import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
-import { allChangesEntry, sectionChips } from '../model/eventText.mjs';
+import { buildCourseSeries } from '../model/courseSeries.mjs';
+import { allChangesEntry, graphMarkers, sectionChips } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import {
-    fullByLabel, getDayWindow, getSlotState, getYourSlot, readYear, saveYear,
+    fullByLabel, getDayWindow, getSlots, getSlotState, getYourSlot, openSlotAt, readYear, saveYear,
     slotGainHeader, slotGroupLabel, toInstant, YEARS,
 } from '../model/slots.mjs';
 import { createWatchStore } from '../model/watchStore.mjs';
-import { getManifestUrl } from '../urlSlugs.mjs';
+import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
 type Summary = Awaited<ReturnType<typeof loadSemesterManifest>>['summary'];
 type Course = Summary['courses'][string];
 type SlotState = ReturnType<typeof getSlotState>;
+type GraphOptions = Parameters<typeof renderStepGraph>[1];
 type Section = {
     t: string;
     in: string;
@@ -34,6 +37,12 @@ type Detail = { s: Record<string, Section>; ev: { et: string; sc: string; nv?: s
 type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string };
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const changeDay = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
+});
+const markerColours = {
+    'var(--ink)': 'ink', 'var(--ink-2)': 'ink-3', 'var(--up)': 'up', 'var(--down)': 'down',
+} as const;
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
     const node = document.createElement(tag);
@@ -133,9 +142,37 @@ function renderCourseKPIs(summary: Summary, course: Course, detail: Detail, stat
     return renderKPIs(items, '2');
 }
 
+function courseEvents(code: string, summary: Summary, state: SlotState, detail: Detail, changeTimestamps: string[]) {
+    // Classified events may use additional timestamps beyond the history table.
+    // Give eventText a chronological index shared by events and history points.
+    const chronological = changeTimestamps.map((time, index) => ({ time: toInstant(time), index }))
+        .sort((a, b) => a.time - b.time);
+    const eventIndex = new Map(chronological.map(({ index }, position) => [index, position]));
+    const eventContext = {
+        termState: state.termState, now: state.now,
+        timestamps: chronological.map(({ time }) => new Date(time).toISOString()),
+        slots: state.slots.map(slot => ({ ...slot, time: new Date(toInstant(slot.time)).toISOString() })),
+        sectionTypeNames: summary.sectionTypeNames,
+        sectionHistory: {
+            [code]: Object.fromEntries(Object.entries(detail.s).map(([section, { h }]) => [
+                section, h.map(point => ({ timestampIdx: eventIndex.get(point.i), enrollment: point.e })),
+            ])),
+        },
+    };
+    return { eventIndex, eventContext };
+}
+
+function appendChips(cell: HTMLElement, code: string, chips: ReturnType<typeof sectionChips>) {
+    if (!chips.length) return;
+    const group = renderChips(chips, { moreHref: `#changes-${encodeURIComponent(code)}` });
+    const link = group.querySelector('a');
+    if (link) link.setAttribute('aria-label', `${link.textContent} for section ${code}`);
+    cell.append(group);
+}
+
 function renderSections(
     root: HTMLElement, code: string, summary: Summary, state: SlotState, detail: Detail,
-    timestamps: string[], changeTimestamps: string[], changes: Change[],
+    timestamps: string[], changeTimestamps: string[], changes: Change[], events: ReturnType<typeof courseEvents>,
 ) {
     const heading = root.querySelector('h2');
     const ended = state.termState === 'ended';
@@ -156,23 +193,7 @@ function renderSections(
     ));
     const slotStartIndex = snapshotAt(starts[open]);
     const gainHeader = slotGainHeader(state);
-
-    // Classified events may use additional timestamps beyond the history table.
-    // Give eventText a chronological index shared by events and history points.
-    const chronological = changeTimestamps.map((time, index) => ({ time: toInstant(time), index }))
-        .sort((a, b) => a.time - b.time);
-    const eventIndex = new Map(chronological.map(({ index }, position) => [index, position]));
-    const eventContext = {
-        termState: state.termState, now: state.now,
-        timestamps: chronological.map(({ time }) => new Date(time).toISOString()),
-        slots: state.slots.map((slot, index) => ({ ...slot, time: new Date(starts[index]).toISOString() })),
-        sectionTypeNames: summary.sectionTypeNames,
-        sectionHistory: {
-            [code]: Object.fromEntries(Object.entries(detail.s).map(([section, { h }]) => [
-                section, h.map(point => ({ timestampIdx: eventIndex.get(point.i), enrollment: point.e })),
-            ])),
-        },
-    };
+    const { eventIndex, eventContext } = events;
     const bySection = new Map<string, Change[]>();
     for (const change of changes) {
         const group = bySection.get(change.section) ?? [];
@@ -231,7 +252,7 @@ function renderSections(
     }
     function addChips(cell: HTMLElement, code: string, changes: Change[]) {
         const chips = sectionChips(changes, eventContext);
-        if (chips.length) cell.append(renderChips(chips, { moreHref: `#changes-${encodeURIComponent(code)}` }));
+        appendChips(cell, code, chips);
     }
 
     for (const [code, section] of ordered) {
@@ -314,7 +335,7 @@ function renderSections(
         const removalLabel = element('span', `Removed ${time}`, 'small fl');
         if (lossText) removalLabel.append(element('span', `, ${lossText}`, 'course-phone-label'));
         note.append(removalLabel);
-        if (chips.length) note.append(renderChips(chips, { moreHref: `#changes-${encodeURIComponent(code)}` }));
+        appendChips(note, code, chips);
         const loss = row.insertCell();
         loss.className = 'r big fl course-left';
         loss.textContent = lossText;
@@ -364,6 +385,188 @@ function renderSections(
         leftHeader.setAttribute('aria-sort', 'descending');
         syncSort();
     }).observe(root);
+}
+
+function renderAllChanges(sections: HTMLElement, changes: Change[], context: ReturnType<typeof courseEvents>['eventContext']) {
+    const details = element('details', '', 'course-changes');
+    details.id = 'changes';
+    details.append(element('summary', 'All changes'));
+
+    const targets = new Map<string, HTMLLIElement>();
+    const ordered = changes.toSorted((a, b) => b.t - a.t);
+    const groups = new Map<string | number, { label: string; entries: Change[] }>();
+    const ended = context.termState === 'ended';
+    for (const change of ordered) {
+        const time = toInstant(context.timestamps[change.t]);
+        const slotIndex = ended ? openSlotAt(context.slots, time) ?? -1 : undefined;
+        const slot = context.slots[slotIndex];
+        const label = ended ? (slot ? `${slot.round} ${slot.group}` : 'Before P1')
+            : changeDay.format(time).replace(',', '');
+        const key = slotIndex ?? label;
+        const group = groups.get(key) ?? { label, entries: [] };
+        group.entries.push(change);
+        groups.set(key, group);
+    }
+    for (const { label, entries } of groups.values()) {
+        const list = element('ol', '', 'course-changes-list');
+        list.setAttribute('role', 'list');
+        list.setAttribute('aria-label', label);
+        details.append(element('p', label, 'lab'), list);
+        for (const change of entries) {
+            const entry = allChangesEntry(change, context);
+            if (!entry) continue;
+            const row = element('li');
+            for (const section of [entry.section, change.related]) {
+                if (!section) continue;
+                const fragment = `#changes-${encodeURIComponent(section)}`;
+                if (targets.has(fragment)) continue;
+                // Paired changes can be reached from either section's row.
+                const anchor = row.id ? row.appendChild(element('span')) : row;
+                anchor.id = `changes-${section}`;
+                row.tabIndex = -1;
+                targets.set(fragment, row);
+            }
+            const description = element('span');
+            const was = entry.strike ? entry.text.indexOf(` · was ${entry.strike}`) : -1;
+            if (was < 0) description.textContent = entry.text;
+            else {
+                const end = was + ' · was '.length;
+                description.append(entry.text.slice(0, end), element('s', entry.strike),
+                    entry.text.slice(end + entry.strike.length));
+            }
+            const time = element('time', entry.time, 'mute');
+            time.dateTime = context.timestamps[change.t];
+            row.append(element('span', entry.section, 'code'), description, time);
+            list.append(row);
+        }
+    }
+    if (!groups.size) details.append(element('p', 'No section changes.', 'mute'));
+    sections.after(details);
+
+    function reveal(fragment: string) {
+        const row = targets.get(fragment);
+        if (!row) return;
+        details.open = true;
+        row.focus({ preventScroll: true });
+        return row;
+    }
+    function revealFragment() {
+        reveal(location.hash)?.scrollIntoView();
+        if (location.hash === '#changes') details.open = true;
+    }
+    sections.addEventListener('click', event => {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#changes-"]');
+        if (link) reveal(link.hash);
+    });
+    window.addEventListener('hashchange', revealFragment);
+    revealFragment();
+}
+
+function graphSchedule(summary: Summary) {
+    return {
+        slots: getSlots(summary).map(({ time, round, group }) => ({ t: toInstant(time), round, group })),
+        deadlines: summary.milestones.filter(({ kind }) => kind === 'deadline')
+            .map(({ time, label }) => ({ t: toInstant(time), label })),
+        termEnd: summary.termEnd ? toInstant(summary.termEnd) : undefined,
+    };
+}
+
+async function loadPreviousCourseGraph(code: string, semester: string) {
+    const [season, year] = semester.split(' ');
+    const previous = [...document.querySelectorAll('.site-term a')].map(link => link.textContent.trim())
+        .find(label => label.startsWith(`${season} `) && Number(label.split(' ')[1]) < Number(year));
+    if (!previous) return;
+    try {
+        const { summary, manifest, manifestUrl } = await loadSemesterManifest(`/data/${semesterToSlug(previous)}/manifest.json`);
+        const course = summary.courses[code];
+        if (!course) return;
+        const payload = await loadDepartmentPayload(course.department, manifest, manifestUrl, new Map());
+        return {
+            name: summary.semester,
+            ...graphSchedule(summary),
+            ...buildCourseSeries(payload.courses[code], payload.timestamps, summary, course),
+        };
+    } catch {
+        // A comparison failure leaves the selected term available.
+        return undefined;
+    }
+}
+
+async function renderCourseGraph(
+    root: HTMLElement, code: string, summary: Summary, course: Course, state: SlotState, detail: Detail,
+    timestamps: string[], changes: Change[], context: ReturnType<typeof courseEvents>['eventContext'],
+) {
+    const schedule = graphSchedule(summary);
+    if (!schedule.slots.length) {
+        root.hidden = true;
+        return;
+    }
+    const before = state.termState === 'before';
+    const current = buildCourseSeries(detail, timestamps, summary, course);
+    const prior = before || !current.types.length ? undefined : await loadPreviousCourseGraph(code, summary.semester);
+    const markers = before ? [] : graphMarkers(changes, context).flatMap(({ t, label, colour, count }) => {
+        const marker = { t, label, colour: markerColours[colour] };
+        // The graph counts individual markers when nearby observations merge.
+        const size = count > 1 && label === `${formatNumber(count)} changes` ? count : 1;
+        return Array.from({ length: size }, () => marker);
+    });
+    const removal = current.types.length ? undefined : changes.findLast(change => change.kind === 'removed');
+    const now = Math.min(toInstant(summary.asOf), state.now,
+        removal ? toInstant(context.timestamps[removal.t]) : Infinity);
+
+    const title = element('h2', 'Seats taken by slot');
+    title.id = 'course-graph-title';
+    const heading = element('div', '', 'h2');
+    const legend = element('span', '', 'lab course-graph-legend');
+    const plot = element('div');
+    heading.append(title, legend);
+    root.removeAttribute('aria-hidden');
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-labelledby', title.id);
+    root.classList.toggle('course-graph-ended-removal', Boolean(removal) && state.termState === 'ended');
+
+    const types = segment('Section type');
+    types.classList.add('course-graph-types');
+    const buttons = current.types.map(type => segmentButton(type, type === current.defaultType));
+    types.append(...buttons);
+    root.replaceChildren(heading, ...(buttons.length > 1 ? [types] : []), plot);
+
+    function draw(type: string) {
+        const { taken, capacity } = current.byType.get(type) ?? { taken: [], capacity: [] };
+        const previousType = prior?.byType.get(type) ?? prior?.byType.get(prior.defaultType);
+        const comparison = prior?.slots.length && previousType?.taken.length
+            && previousType.capacity.some(([, value]) => value > 0)
+            && capacity.some(([time, value]) => time <= now && value !== null)
+            ? { slots: prior.slots, termEnd: prior.termEnd, deadlines: prior.deadlines, ...previousType }
+            : undefined;
+        const prevName = comparison ? prior.name : undefined;
+        legend.replaceChildren();
+        if (!before) legend.append(element('span', 'Taken', 'course-legend-taken'));
+        legend.append(element('span', 'Capacity', 'course-legend-capacity'));
+        if (prevName) legend.append(element('span', prevName, 'course-legend-previous'));
+        renderStepGraph(plot, {
+            ...schedule,
+            now,
+            termState: state.termState as GraphOptions['termState'],
+            series: { taken: before ? [] : taken, capacity, prev: comparison },
+            bands: before ? undefined : { unavailable: current.unavailable },
+            events: markers,
+            ariaName: code,
+            prevName,
+            limitingLeft: course.left,
+            caption: legend,
+        });
+    }
+
+    for (const [index, button] of buttons.entries()) {
+        button.addEventListener('click', () => {
+            if (button.getAttribute('aria-pressed') === 'true') return;
+            for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+            draw(current.types[index]);
+        });
+    }
+    draw(current.defaultType);
 }
 
 async function renderCourse() {
@@ -420,9 +623,18 @@ async function renderCourse() {
         }
         document.getElementById('course-watch').append(renderWatchToggle(createWatchStore(summary, undefined), code));
         const band = renderCourseKPIs(summary, course, detail, state, changes);
-        renderSections(sections, code, summary, state, detail, payload.timestamps, payload.changeTimestamps, changes);
+        const events = courseEvents(code, summary, state, detail, payload.changeTimestamps);
+        const chronological = changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) }))
+            .sort((a, b) => a.t - b.t);
+        renderSections(sections, code, summary, state, detail, payload.timestamps, payload.changeTimestamps, changes, events);
         band.id = kpis.id;
         kpis.replaceWith(band);
+        renderAllChanges(sections, chronological, events.eventContext);
+        const desktop = matchMedia('(width >= 600px)');
+        const showGraph = () => renderCourseGraph(graph, code, summary, course, state, detail,
+            payload.timestamps, chronological, events.eventContext);
+        if (desktop.matches) await showGraph();
+        else desktop.addEventListener('change', () => void showGraph(), { once: true });
     } catch {
         slotStrip.hidden = true;
         for (const node of [kpis, sections, graph]) node.hidden = true;

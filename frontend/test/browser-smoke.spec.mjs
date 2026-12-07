@@ -285,7 +285,7 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(main.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Courses\s*\/\s*MATH/);
         const ended = state === 'ended';
         const heading = ended ? 'Sections at end of term' : 'Sections now';
-        await expect(main.locator('.h2 h2')).toHaveText(heading);
+        await expect(main.locator('.h2 h2')).toHaveText(['Seats taken by slot', heading]);
         await expect(main.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
         await expect(main.locator('.kf dt')).toHaveText(
             ended ? ['Sections', 'Seats left', 'Full by', 'Changes'] : ['Sections', 'Seats left', 'Taken', 'Your slot'],
@@ -293,18 +293,75 @@ for (const [state, time] of Object.entries(clocks)) {
         const headers = ['Sec', 'Professor', 'Taken', ended ? 'Taken by slot' : '08:00–12:00', 'Left'];
         if (state !== 'before') headers.push(ended ? 'Full by' : 'P3 slot');
         headers.push('Status');
-        await expect(main.getByRole('columnheader')).toHaveText(headers.map(label => (
+        await expect(main.getByRole('table', { name: heading }).getByRole('columnheader')).toHaveText(headers.map(label => (
             label === 'Left' ? /^Left/ : label
         )));
         expect(await main.locator(':scope > *:visible').evaluateAll(nodes => nodes.map(node => node.id || node.className))).toEqual([
-            'course-slot-strip', 'course-intro', 'course-kpis', 'course-graph', 'course-sections',
+            'course-slot-strip', 'course-intro', 'course-kpis', 'course-graph', 'course-sections', 'changes',
         ]);
+        const graph = main.getByRole('region', { name: 'Seats taken by slot' });
+        await expect(graph.getByRole('img', { name: /^MATH 161:/ })).toBeVisible();
+        await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+        await expect(graph.locator('.course-graph-legend > span')).toHaveText(
+            state === 'before' ? ['Capacity'] : ['Taken', 'Capacity', 'Fall 2025'],
+        );
+        if (state === 'before') {
+            await expect(graph.getByText('No seats taken yet')).toBeVisible();
+            await expect(graph.locator('.graph-taken, .graph-previous')).toHaveCount(0);
+        } else {
+            await expect(graph.locator('.graph-previous').first()).toBeVisible();
+            await expect(graph.getByText('OPEN NOW', { exact: true })).toHaveCount(ended ? 0 : 1);
+        }
+        await expect(main.locator('#changes > summary')).toHaveText('All changes');
+        await expect(main.locator('#changes')).toHaveJSProperty('open', false);
         await expect(main.locator('.kf').filter({ hasText: 'Seats left' })).toContainText(
             ended ? /of \d+ at end/ : /of \d+/,
         );
         expect(errors).toEqual([]);
     });
 }
+
+test('Course graph defaults to the limiting type and scrubs with pointer and keyboard', async ({ page }) => {
+    await page.goto(courseRoute);
+    const graph = page.getByRole('region', { name: 'Seats taken by slot' });
+    const types = graph.getByRole('group', { name: 'Section type' });
+    const recitation = types.getByRole('button', { name: 'Recitation' });
+    const lecture = types.getByRole('button', { name: 'Lecture' });
+    await expect(recitation).toHaveAttribute('aria-pressed', 'true');
+    const surface = graph.getByRole('img', { name: /^MATH 161:/ });
+    await expect(surface).toHaveAccessibleName(/10 of 20 seats taken/);
+    await expect(graph.getByText('10 left', { exact: true })).toBeVisible();
+    await lecture.click();
+    await expect(lecture).toHaveAttribute('aria-pressed', 'true');
+    await expect(recitation).toHaveAttribute('aria-pressed', 'false');
+    await expect(surface).toHaveAccessibleName(/20 of 40 seats taken/);
+    await expect(graph.getByText('10 left', { exact: true })).toBeVisible();
+    await recitation.click();
+
+    const readout = graph.locator('.step-graph-readout');
+    const scrubLine = graph.locator('.graph-scrub');
+    const { width, x, y } = await surface.boundingBox();
+    await page.mouse.move(x + 74 + 0.2 * (width - 98) / 9 + 1, y + 120);
+    await expect(readout).toBeVisible();
+    await expect(readout).toHaveText(/09:05 · P1 Y4\+ \+5 min · 7 of 20 taken · Fall 2025 6/);
+    // Playwright treats the vertical SVG line's zero-width box as hidden.
+    await expect(scrubLine).toHaveCSS('stroke', await surface.evaluate(svg => getComputedStyle(svg).fill));
+    await expect(scrubLine).toHaveCSS('stroke-width', '1px');
+    await graph.getByRole('heading').hover();
+    await expect(readout).toBeHidden();
+    await expect(scrubLine).toHaveCount(0);
+
+    await surface.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(readout).toHaveText(/09:00 · P1 Y4\+ · 6 of 20 taken · Fall 2025 6/);
+    await page.keyboard.press('ArrowRight');
+    await expect(readout).toHaveText(/11:00 · P1 Y3 · 7 of 20 taken/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(readout).toContainText('P1 Y4+');
+    await page.keyboard.press('Escape');
+    await expect(readout).toBeHidden();
+    await expect(scrubLine).toHaveCount(0);
+});
 
 test('Course term, year, Watch and sort controls preserve their selected state', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -313,7 +370,8 @@ test('Course term, year, Watch and sort controls preserve their selected state',
     await expect(terms.getByRole('button', { name: 'Fall 2026' })).toHaveAttribute('aria-pressed', 'true');
     const watch = page.getByRole('button', { name: 'Watch MATH 161', exact: true });
     await expect(watch).toHaveAttribute('aria-pressed', 'false');
-    const focusable = await page.locator('main :is(a, button, [tabindex="0"]):visible').count();
+    await expect(page.locator('#course-graph [role="img"]')).toBeVisible();
+    const focusable = await page.locator('main :is(a, button, summary, [tabindex="0"]):visible').count();
     const visited = new Set();
     for (let step = 0; step < focusable + 10 && visited.size < focusable; step++) {
         await page.keyboard.press('Tab');
@@ -362,6 +420,9 @@ test('Course term, year, Watch and sort controls preserve their selected state',
     await expect(page).toHaveURL(`${courseRoute}?term=fall-2025`);
     await expect(terms.getByRole('button', { name: 'Fall 2025' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: 'Sections at end of term' })).toBeVisible();
+    const past = page.getByRole('region', { name: 'Seats taken by slot' });
+    await expect(past.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(past.locator('.graph-previous')).toHaveCount(0);
     await expect(page.locator('.kf').filter({ hasText: 'Seats left' })).toContainText(/of \d+ at end/);
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Sections now' })).toBeVisible();
@@ -375,6 +436,9 @@ test('Course reflows to fixed-sort section rows on phone', async ({ page }) => {
     await page.goto(courseRoute);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: 'Sections now' })).toBeVisible();
+    const sort = main.getByRole('group', { name: 'Sort sections' });
+    await sort.getByRole('button', { name: 'Section', exact: true }).click();
+    await expect(sort.getByRole('button', { name: 'Section', exact: true })).toHaveAttribute('aria-pressed', 'true');
     for (const width of [320, 390, 768, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         const geometry = await main.evaluate(element => {
@@ -401,9 +465,11 @@ test('Course reflows to fixed-sort section rows on phone', async ({ page }) => {
     await expect(main.locator('.course-phone-caption')).toBeVisible();
     await expect(main.getByRole('columnheader')).toHaveCount(0);
     await expect(main.locator('.course-sort')).toBeHidden();
+    await expect(main.locator('.course-sort .btn').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(main.locator('#course-graph')).toBeHidden();
     await expect(main.locator('.kf:visible dt')).toHaveText(['Sections', 'Seats left']);
-    await expect(main.locator('tbody tr').first()).toHaveCSS('display', 'grid');
+    await expect(main.locator('.course-table tbody tr').first()).toHaveCSS('display', 'grid');
+    await expect(main.locator('#changes > summary')).toBeVisible();
     const left = await main.locator('.course-left').evaluateAll(cells => cells.map(cell => Number(cell.dataset.value)));
     expect(left).toEqual(left.toSorted((a, b) => b - a));
     for (const control of await main.locator('.course-actions button').all()) {
@@ -415,6 +481,11 @@ test('Course handles absent terms and load errors', async ({ page }) => {
     await page.goto('/courses/spring-2026/math-161/');
     await expect(page.getByRole('group', { name: 'Term', exact: true }).getByRole('button')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Sections at end of term' })).toBeVisible();
+    await expect(page.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+
+    await page.goto('/courses/fall-2026/ant-233/');
+    await expect(page.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(page.getByRole('group', { name: 'Section type' })).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/ant-233/?term=fall-2025');
     await expect(page.locator('#course-unavailable')).toContainText("ANT 233 isn't offered in Fall 2025.");
@@ -441,6 +512,7 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
         { course: 'MATH 161', section: '1L', t: removedAt, kind: 'capRaised', value: 1 },
         { course: 'MATH 161', section: '1L', t: removedAt, kind: 'reopened', value: 2 },
         { course: 'MATH 161', section: '1R', t: removedAt, kind: 'removed', value: -20 },
+        { course: 'MATH 161', section: '1L', t: 0, kind: 'reopened', value: 1 },
     ];
     delete course.sections['1R'];
     await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
@@ -458,19 +530,52 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     const firstLecture = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '1L', exact: true }) });
     await expect(firstLecture.locator('.chg')).toHaveCount(3);
     await expect(firstLecture.locator('s')).toHaveText('Former Professor');
-    await expect(firstLecture.getByRole('link', { name: '+1 more' })).toHaveAttribute('href', '#changes-1L');
+    const more = firstLecture.getByRole('link', { name: '+1 more for section 1L' });
+    await expect(more).toHaveAttribute('href', '#changes-1L');
+    const history = page.locator('#changes');
+    await expect(history).toHaveJSProperty('open', false);
+    await more.click();
+    await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
+    await expect(history).toHaveJSProperty('open', true);
+    await expect(history.locator('#changes-1L')).toBeFocused();
+    await expect(history.locator('ol')).toHaveCount(2);
+    await expect(history.locator('ol').first()).toHaveAccessibleName('Thu 20 Aug');
+    await expect(history.locator('ol').last()).toHaveAccessibleName('Wed 5 Aug');
+    await expect(history.getByRole('listitem')).toHaveCount(5);
+    await expect(history.locator('#changes-1L')).toContainText('New professor');
+    await expect(history.locator('s')).toHaveText('Former Professor');
+    await page.reload();
+    await expect(history.locator('#changes-1L')).toBeInViewport();
     await page.getByRole('group', { name: 'Sort sections' }).getByRole('button', { name: 'Section', exact: true }).click();
     await expect(page.locator('tbody tr').last()).toContainText('1R');
     await expect(page.locator('tbody tr').last()).toContainText('−20');
 
     delete course.sections['1L'];
     delete course.sections['3L'];
+    const finalRemoval = removedAt - 1;
+    for (const change of detail.changes) {
+        if (change.t === removedAt) change.t = finalRemoval;
+    }
+    detail.changes.push(...['1L', '3L'].map(section => ({
+        course: 'MATH 161', section, t: finalRemoval, kind: 'removed', value: -20,
+    })));
     updateBlobReference();
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Gone');
     const seatsLeft = page.locator('.kf').filter({ hasText: 'Seats left' });
     await expect(seatsLeft.locator('.display')).toHaveText('0');
     await expect(seatsLeft.locator('small')).toHaveText('all sections removed');
+    const graph = page.locator('#course-graph');
+    await expect(graph.locator('.graph-event-label')).toHaveText('6 changes');
+    const end = await graph.locator('.graph-now').getAttribute('x1');
+    await expect(graph.locator('.graph-event-line').last()).toHaveAttribute('x1', end);
+
+    await page.clock.setFixedTime(new Date(clocks.ended));
+    await page.reload();
+    await expect(history.locator('ol').first()).toHaveAccessibleName('P3 ALL');
+    await expect(history.locator('ol').last()).toHaveAccessibleName('Before P1');
+    await expect(graph.locator('.graph-event-label')).toHaveText('6 changes');
+    await expect(graph.locator('.graph-now-label')).toBeHidden();
 });
 
 const coursesRoute = '/semesters/fall-2026/courses/';
