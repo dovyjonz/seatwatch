@@ -54,13 +54,14 @@ export function graphLabelAnchor(referenceX, width, plotEnd, rules, preferred = 
 }
 
 /** Keep each annotation as close to its data mark as the other measured labels allow. */
-export function graphLabelOffsets(labels, obstacles) {
+export function graphLabelOffsets(labels, obstacles, strokes, plotEnd) {
     const gap = 2;
     const positioned = [...obstacles];
-    return labels.map(label => {
+    const requiredStrokes = strokes.filter(box => !box.fullHeightRule);
+    function clearY(label, boxes) {
         const { x, y, width, height } = label;
         const preferred = clamp(y, top, base - height);
-        const blocked = positioned.filter(box => x < box.x + box.width + gap && box.x < x + width + gap)
+        const blocked = boxes.filter(box => x < box.x + box.width + gap && box.x < x + width + gap)
             .map(box => [box.y - height - gap, box.y + box.height + gap])
             .sort(([a], [b]) => a - b);
         const merged = [];
@@ -70,10 +71,36 @@ export function graphLabelOffsets(labels, obstacles) {
             else merged.push([from, to]);
         }
         const conflict = merged.find(([from, to]) => preferred > from && preferred < to);
-        const actual = conflict?.filter(candidate => candidate >= top && candidate + height <= base)
-            .sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0] ?? preferred;
-        positioned.push({ ...label, y: actual });
-        return actual - y;
+        if (!conflict) return preferred;
+        return conflict.filter(candidate => candidate >= top && candidate + height <= base)
+            .sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    }
+
+    function closestPosition(label, requiredBoxes, allBoxes) {
+        // A rule that spans the plot can block every y at this anchor.
+        const y = clearY(label, allBoxes) ?? clearY(label, requiredBoxes);
+        if (y !== undefined) return { x: label.x, y };
+        // The preferred x has no open lane. Try the nearest horizontal edge
+        // where an obstacle stops constraining y, keeping the label in the plot.
+        const { width } = label;
+        const edges = new Set([axis, plotEnd - width]);
+        for (const box of requiredBoxes) {
+            edges.add(box.x - width - gap);
+            edges.add(box.x + box.width + gap);
+        }
+        const candidates = [...edges].filter(x => x >= axis && x + width <= plotEnd)
+            .sort((a, b) => Math.abs(a - label.x) - Math.abs(b - label.x));
+        for (const x of candidates) {
+            const y = clearY({ ...label, x }, requiredBoxes);
+            if (y !== undefined) return { x, y };
+        }
+        return { x: label.x, y: clamp(label.y, top, base - label.height) };
+    }
+
+    return labels.map(label => {
+        const position = closestPosition(label, [...positioned, ...requiredStrokes], [...positioned, ...strokes]);
+        positioned.push({ ...label, ...position });
+        return { x: position.x - label.x, y: position.y - label.y };
     });
 }
 

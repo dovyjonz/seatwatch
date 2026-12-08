@@ -227,20 +227,23 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         }
         const { ticks, yAt } = createValueScale(highest);
         const marks = document.createDocumentFragment();
-        const obstacles: Box[] = [];
+        const strokes: (Box & { fullHeightRule: boolean })[] = [];
 
-        function reserveStroke(x1: number, x2: number, y1: number, y2: number) {
+        function reserveStroke(x1: number, x2: number, y1: number, y2: number, fullHeightRule = false) {
             // Include the stroke, including the 3px gap marker on the now line.
-            obstacles.push({
+            strokes.push({
                 x: Math.min(x1, x2) - 1.5,
                 y: Math.min(y1, y2) - 1.5,
                 width: Math.abs(x2 - x1) + 3,
                 height: Math.abs(y2 - y1) + 3,
+                fullHeightRule,
             });
         }
 
         function line(x1: number, x2: number, y1: number, y2: number, css: string) {
-            if (x1 === x2 && Math.min(y1, y2) < base) reserveStroke(x1, x2, y1, y2);
+            if (x1 === x2 && Math.min(y1, y2) < base) {
+                reserveStroke(x1, x2, y1, y2, Math.min(y1, y2) <= top && Math.max(y1, y2) >= base);
+            }
             marks.append(svgElement('line', { x1, x2, y1, y2, class: css }));
         }
         function text(x: number, y: number, label: string, css = '', anchor = 'start') {
@@ -355,6 +358,9 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             labelWidth: label.getComputedTextLength(),
             maxWidth: columnWidth - 5,
         }));
+        slotDates.forEach(({ label }, index) => {
+            if (label.textContent !== fittedDates[index]) label.textContent = fittedDates[index];
+        });
         const beforeX = beforeLabelX(beforeLabel.getBBox(), fiveMinuteLabel.getBBox());
         function measure(label: SVGTextElement) {
             return { label, box: label.getBBox(), advance: label.getComputedTextLength() };
@@ -372,7 +378,10 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         const widest = Math.max(...[...nowMeasurements, ...(historical ? [historical] : [])]
             .map(({ box, advance }) => Math.max(box.width, advance)));
         const nowPlacement = graphLabelAnchor(nowX, widest, plotEnd, rules);
-        const positions = nowMeasurements.map(label => position(label, nowPlacement));
+        const positions = eventLabels.map<{ label: SVGTextElement; box: Box; x: number; anchor: string }>(label => ({
+            label, box: label.getBBox(), x: Number(label.getAttribute('x')), anchor: label.getAttribute('text-anchor'),
+        }));
+        positions.push(...nowMeasurements.map(label => position(label, nowPlacement)));
         if (historical) {
             // Keep the comparison name at the end of its series when the now labels fit on the right.
             const placement = nowPlacement.anchor === 'end' ? nowPlacement
@@ -384,18 +393,14 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             const measurement = measure(label);
             positions.push(position(measurement, graphLabelAnchor(x, measurement.advance, plotEnd, deadlineRules, 'end')));
         }
-        for (const { header, label } of slotDates) obstacles.push(header.getBBox(), label.getBBox());
-        for (const label of eventLabels) obstacles.push(label.getBBox());
-        const offsets = graphLabelOffsets(positions.map(({ box }) => box), obstacles);
-
-        slotDates.forEach(({ label }, index) => {
-            if (label.textContent !== fittedDates[index]) label.textContent = fittedDates[index];
-        });
+        const obstacles = slotDates.flatMap(({ header, label }) => [header.getBBox(), label.getBBox()]);
+        const offsets = graphLabelOffsets(positions.map(({ box }) => box), obstacles, strokes, plotEnd);
         if (beforeX !== axis) beforeLabel.setAttribute('x', String(beforeX));
         positions.forEach(({ label, x, anchor }, index) => {
-            label.setAttribute('x', String(x));
+            const offset = offsets[index];
+            label.setAttribute('x', String(x + offset.x));
             label.setAttribute('text-anchor', anchor);
-            if (offsets[index]) label.setAttribute('y', String(Number(label.getAttribute('y')) + offsets[index]));
+            if (offset.y) label.setAttribute('y', String(Number(label.getAttribute('y')) + offset.y));
         });
 
         if (selected !== null) showReadout(slots[selected].t, columnX(selected), true);

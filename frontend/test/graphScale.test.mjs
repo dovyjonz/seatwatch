@@ -108,14 +108,46 @@ test('stacked graph annotations clear the slot header, series strokes and each o
         { x: 74, y: 53, width: 819, height: 3 }, // Capacity stroke
         { x: 450, y: 121, width: 443, height: 3 }, // Taken stroke
     ];
-    const offsets = graphLabelOffsets(labels, obstacles);
-    const positions = labels.map((label, index) => ({ ...label, y: label.y + offsets[index] }));
+    const offsets = graphLabelOffsets(labels, obstacles, [], overviewPlotEnd);
+    assert.ok(offsets.every(({ x }) => x === 0));
+    const positions = labels.map((label, index) => ({ ...label, y: label.y + offsets[index].y }));
     for (const [index, label] of positions.entries()) {
         assert.ok(label.y >= top && label.y + label.height <= base);
         for (const later of [...positions.slice(index + 1), ...obstacles]) {
             assert.ok(label.y + label.height + 2 <= later.y || later.y + later.height + 2 <= label.y);
         }
     }
+});
+
+test('course labels clear the comparison stroke when a full-height divider blocks their anchor', () => {
+    const labels = [
+        { x: 1055, y: 169, width: 67, height: 14 }, // Capacity 20
+        { x: 1072, y: 174, width: 50, height: 14 }, // Fall 2025
+        { x: 1100, y: 178, width: 32, height: 14 }, // Close
+    ];
+    const comparison = { x: 1090, y: 160, width: 58, height: 3 };
+    const strokes = [
+        { x: 1110, y: top, width: 2, height: base - top, fullHeightRule: true },
+        comparison,
+    ];
+    const offsets = graphLabelOffsets(labels, [], strokes, 1154);
+    assert.ok(offsets.every(({ x }) => x === 0));
+    const positioned = labels.map((box, index) => ({ ...box, y: box.y + offsets[index].y }));
+    for (const [index, box] of positioned.entries()) {
+        assert.ok(box.y >= top && box.y + box.height <= base);
+        for (const other of [...positioned.slice(index + 1), comparison]) {
+            assert.ok(box.y + box.height <= other.y || other.y + other.height <= box.y);
+        }
+    }
+});
+
+test('a label moves to the nearest free horizontal lane when series strokes block its anchor', () => {
+    const label = { x: 100, y: 100, width: 20, height: 16 };
+    const strokes = [
+        { x: 110, y: top + 4, width: 3, height: base - top - 8 },
+        { x: axis, y: 104, width: 102, height: 3 },
+    ];
+    assert.deepEqual(graphLabelOffsets([label], [], strokes, 200), [{ x: -12, y: 9 }]);
 });
 
 test('markers 7 px apart merge while those 9 px apart get their own lanes', () => {
