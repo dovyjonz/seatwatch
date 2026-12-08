@@ -1,12 +1,12 @@
 import '../components/header';
 import '../ui/pages/courses.css';
 import { renderKPIs } from '../components/kpi';
+import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { wrapTable } from '../components/table';
 import { renderStatusTag } from '../components/tags';
-import { renderWatchToggle } from '../components/watchToggle';
 import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import {
     COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, filterCourses, pageCourses,
@@ -15,7 +15,6 @@ import {
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { fullByLabel, getSlotState, slotGainHeader, slotGroupLabel, toInstant, yearInGroup } from '../model/slots.mjs';
-import { createWatchStore } from '../model/watchStore.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
 
 type SlotState = ReturnType<typeof getSlotState>;
@@ -105,6 +104,7 @@ function renderCourseKPIs(summary: Summary, { slots, termState, buildOpenSlotInd
 }
 
 function startCourses() {
+    const watchForTerm = startWatchPage(true);
     const routeTerm = document.querySelector<HTMLElement>('.site-header').dataset.semester;
     const terms = [...document.querySelectorAll<HTMLButtonElement>('#courses-terms button')];
     const [latest] = terms;
@@ -135,7 +135,7 @@ function startCourses() {
     let courses: Course[] = [];
     let summary: Summary;
     let slotState: SlotState;
-    let watch: ReturnType<typeof createWatchStore>;
+    let watch: ReturnType<typeof watchForTerm>;
     let gainHeader: ReturnType<typeof slotGainHeader>;
     let sparkOptions: Omit<Parameters<typeof renderSparkline>[1], 'values'>;
     let selectedTerm = routeTerm;
@@ -263,7 +263,7 @@ function startCourses() {
             left,
             gain,
             cell('r courses-status', renderStatusTag(course.left, course.capacity)),
-            cell('r courses-watch', renderWatchToggle(watch, course.code, abort.signal)),
+            cell('r courses-watch', renderPageWatchToggle(watch, course.code, abort.signal)),
         );
         const entry = { row, abort };
         visibleRows.set(course.code, entry);
@@ -406,7 +406,7 @@ function startCourses() {
             tbody.replaceChildren();
             summary = loaded.summary as Summary;
             courses = Object.values(summary.courses).map(course => ({ ...course, ...index.courses[course.code] }));
-            watch = createWatchStore(summary);
+            watch = watchForTerm(summary);
             slotState = getSlotState(summary, { isLatest });
             gainHeader = slotGainHeader(slotState);
             if (!gainHeader && state.sort === 'gain') state.sort = 'code';

@@ -1,6 +1,6 @@
 import '../ui/components.css';
 import { formatNumber } from '../model/format.mjs';
-import { sectionTypeName } from '../model/sectionTypes.mjs';
+import { sectionTypeName, shortSectionType } from '../model/sectionTypes.mjs';
 
 type Section = {
     code: string;
@@ -35,12 +35,12 @@ export function renderSeatStrip(
         else byType.set(type, [section]);
     }
 
-    for (const [type, rows] of byType) {
+    for (const rows of byType.values()) {
         const group = document.createElement('span');
         group.className = 'grp';
         const label = document.createElement('span');
         label.className = 'tl';
-        label.textContent = type;
+        label.textContent = shortSectionType(summary, rows[0].type);
         const strip = document.createElement('span');
         strip.className = 'strip';
         strip.setAttribute('role', 'img');

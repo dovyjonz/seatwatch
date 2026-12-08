@@ -1,5 +1,4 @@
-// Pure helpers for the Telegram Mini App: launch detection, request building, and
-// the watch buttons shown for a course or section. No DOM or network access.
+// Telegram Mini App launch data, authenticated requests, and legacy modal controls.
 
 export function isTelegramLaunch(hash) {
     return new URLSearchParams(String(hash).replace(/^#/, '')).has('tgWebAppData');
@@ -17,6 +16,13 @@ export function normalizeApiUrl(value) {
     } catch {
         return '';
     }
+}
+
+export function telegramHexColor(color) {
+    const value = color.trim();
+    if (/^#[0-9a-f]{6}$/i.test(value)) return value;
+    if (/^#[0-9a-f]{3}$/i.test(value)) return value.replace(/[0-9a-f]/gi, digit => digit.repeat(2));
+    return null;
 }
 
 export function buildApiRequest(apiUrl, initData, method, path, body) {
@@ -38,6 +44,23 @@ export function errorMessage(status) {
     if (status === 401) return 'Telegram session expired. Reopen the app from the bot.';
     if (status === 404) return 'That course is not in the latest enrollment snapshot.';
     return 'Could not update your watches. Try again.';
+}
+
+export function createMiniAppRequest(apiUrl, session, fetchImpl = fetch) {
+    return async (method, path, body = undefined) => {
+        const { url, init } = buildApiRequest(apiUrl, session.initData, method, path, body);
+        const response = await fetchImpl(url, init).catch(() => {
+            throw new Error(errorMessage());
+        });
+        if (!response.ok) throw new Error(errorMessage(response.status));
+        const result = await response.json().catch(() => null);
+        if (!result || (result.semester !== null && typeof result.semester !== 'string')
+            || !Array.isArray(result.watches) || !result.watches.every(watch => watch
+                && ['id', 'semester', 'course', 'section'].every(field => typeof watch[field] === 'string'))) {
+            throw new Error(errorMessage());
+        }
+        return result;
+    };
 }
 
 // Buttons for the open course (and selected section). Returns null when the page

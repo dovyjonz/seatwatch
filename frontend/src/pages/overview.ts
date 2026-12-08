@@ -1,10 +1,12 @@
 import '../components/header';
 import { renderDeptTiles } from '../components/deptTiles';
 import { renderKPIs } from '../components/kpi';
+import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
 import { renderSlotRecap } from '../components/slotRecap';
 import { renderLoadError, renderSlotStrip, renderStaleLine } from '../components/slotStrip';
 import { renderStepGraph } from '../components/stepGraph';
+import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
 import { overviewRows } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
@@ -117,6 +119,7 @@ async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: Ret
 }
 
 async function initOverview(top: HTMLElement) {
+    const watchForTerm = startWatchPage();
     const { semester, isLatest } = document.body.dataset;
     const slots = document.getElementById('overview-slots');
     const kpis = document.getElementById('overview-kpis');
@@ -142,6 +145,7 @@ async function initOverview(top: HTMLElement) {
     }
     slots.replaceChildren(strip);
     kpis.replaceChildren(renderOverviewKPIs(summary, state));
+    renderWatching(document.getElementById('overview-watching'), loaded, state, watchForTerm(summary));
     renderOverviewActivity(summary, state);
 
     const desktop = matchMedia('(width >= 600px)');

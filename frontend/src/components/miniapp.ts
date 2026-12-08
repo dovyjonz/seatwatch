@@ -1,0 +1,108 @@
+import { createMiniAppRequest, isTelegramLaunch, normalizeApiUrl, telegramHexColor } from '../miniappApi.mjs';
+import { readMiniAppSession, saveMiniAppSession } from '../model/miniappSession.mjs';
+import { createWatchStore } from '../model/watchStore.mjs';
+import { renderWatchToggle } from './watchToggle';
+
+type WebApp = {
+    initData: string;
+    colorScheme: 'light' | 'dark';
+    ready(): void;
+    expand(): void;
+    onEvent(event: 'themeChanged', callback: () => void): void;
+    setHeaderColor?(color: string): void;
+    setBackgroundColor?(color: string): void;
+    BackButton?: { show(): void; hide(): void; onClick(callback: () => void): void };
+};
+
+const TELEGRAM_SCRIPT = 'https://telegram.org/js/telegram-web-app.js';
+
+function loadTelegramScript(): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = TELEGRAM_SCRIPT;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Telegram script failed to load'));
+        document.head.append(script);
+    });
+}
+
+function startMiniApp(showBack: boolean) {
+    const apiUrl = normalizeApiUrl(
+        document.querySelector<HTMLMetaElement>('meta[name="miniapp-api"]')?.content,
+    );
+    const launchHash = location.hash;
+    const session = readMiniAppSession(launchHash);
+    if (!apiUrl || !session) return undefined;
+
+    const root = document.documentElement;
+    if (session.colorScheme) root.dataset.theme = session.colorScheme;
+    const chrome = loadTelegramScript().then(() => {
+        const webApp = (window as Window & { Telegram?: { WebApp: WebApp } }).Telegram?.WebApp;
+        if (!webApp) return;
+        if (isTelegramLaunch(launchHash) && webApp.initData) session.initData = webApp.initData;
+
+        function applyTheme() {
+            root.dataset.theme = webApp.colorScheme;
+            session.colorScheme = webApp.colorScheme;
+            saveMiniAppSession(session);
+            const paper = telegramHexColor(getComputedStyle(root).getPropertyValue('--paper'));
+            if (paper) {
+                webApp.setHeaderColor?.(paper);
+                webApp.setBackgroundColor?.(paper);
+            }
+        }
+
+        function applyBackButton() {
+            if (showBack) webApp.BackButton?.show();
+            else webApp.BackButton?.hide();
+        }
+
+        webApp.ready();
+        webApp.expand();
+        applyTheme();
+        applyBackButton();
+        if (showBack) webApp.BackButton?.onClick(() => history.back());
+        webApp.onEvent('themeChanged', applyTheme);
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) return;
+            applyTheme();
+            applyBackButton();
+        });
+    }).catch(() => {
+        // The signed launch data can still authenticate while Telegram chrome is unavailable.
+    });
+    const request = createMiniAppRequest(apiUrl, session);
+    return async (...args: Parameters<typeof request>) => {
+        await chrome;
+        return request(...args);
+    };
+}
+
+export function startWatchPage(showBack = false) {
+    const request = startMiniApp(showBack);
+    let store: ReturnType<typeof createWatchStore>;
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) void store?.refresh();
+    });
+    return (summary: Parameters<typeof createWatchStore>[0]) => {
+        store = createWatchStore(summary, {
+            request,
+            reportError(message) {
+                document.getElementById('status').textContent = message;
+            },
+        });
+        return store;
+    };
+}
+
+export function renderPageWatchToggle(store: ReturnType<typeof createWatchStore>, code: string, signal?: AbortSignal) {
+    const toggle = renderWatchToggle(store, code, signal);
+    if (store.kind === 'miniapp') {
+        const update = () => { toggle.hidden = !store.canWatch(code); };
+        const unsubscribe = store.subscribe(update);
+        if (signal?.aborted) unsubscribe();
+        else signal?.addEventListener('abort', unsubscribe, { once: true });
+        update();
+    }
+    return toggle;
+}

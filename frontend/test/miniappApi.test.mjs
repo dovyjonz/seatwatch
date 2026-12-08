@@ -3,9 +3,11 @@ import test from 'node:test';
 
 import {
     buildApiRequest,
+    createMiniAppRequest,
     initDataFromHash,
     isTelegramLaunch,
     normalizeApiUrl,
+    telegramHexColor,
     watchControls,
 } from '../src/miniappApi.mjs';
 
@@ -25,6 +27,13 @@ test('the API URL must be https without a query', () => {
     }
 });
 
+test('Telegram chrome expands minified hex colors and skips CSS system colors', () => {
+    assert.equal(telegramHexColor(' #fff '), '#ffffff');
+    assert.equal(telegramHexColor('#A0b'), '#AA00bb');
+    assert.equal(telegramHexColor('#161615'), '#161615');
+    assert.equal(telegramHexColor('Canvas'), null);
+});
+
 test('requests carry initData as the credential and nothing else', () => {
     const get = buildApiRequest('https://bot.example/miniapp', 'a=1', 'GET', '/watches');
     assert.equal(get.url, 'https://bot.example/miniapp/watches');
@@ -35,6 +44,24 @@ test('requests carry initData as the credential and nothing else', () => {
     const post = buildApiRequest('https://bot.example/miniapp', 'a=1', 'POST', '/watches', { course: 'CSCI 115' });
     assert.equal(post.init.headers['Content-Type'], 'application/json');
     assert.equal(post.init.body, '{"course":"CSCI 115"}');
+});
+
+test('the Mini App client returns watch state and keeps API failures free of credentials', async () => {
+    const api = 'https://bot.example/miniapp';
+    const session = { initData: 'launch' };
+    const state = { semester: 'Fall 2026', watches: [] };
+    const request = createMiniAppRequest(api, session, async (url, init) => {
+        assert.equal(url, `${api}/watches`);
+        assert.equal(init.headers.Authorization, `tma ${session.initData}`);
+        return Response.json(state);
+    });
+    assert.deepEqual(await request('GET', '/watches'), state);
+
+    const expired = createMiniAppRequest(api, session, async () => new Response('', { status: 401 }));
+    await assert.rejects(expired('GET', '/watches'), /^Error: Telegram session expired\./);
+    const unreachable = createMiniAppRequest(api, session, async () => { throw new Error('sensitive details'); });
+    await assert.rejects(unreachable('POST', '/watches', { course: 'MATH 161' }),
+        /^Error: Could not update your watches\. Try again\.$/);
 });
 
 const watch = (course, section = '', id = `${course}/${section}`) => ({

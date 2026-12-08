@@ -18,6 +18,160 @@ test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date(clocks.live));
 });
 
+test('Watching lists browser watches, copies an import, and removes a row on phone', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${overviewRoute}courses/`);
+    await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
+    await page.getByRole('button', { name: 'Watch KAZ 100', exact: true }).click();
+    await page.getByRole('link', { name: 'Overview', exact: true }).click();
+
+    const watching = page.locator('#overview-watching');
+    const table = watching.getByRole('table', { name: 'Watched courses' });
+    await expect(watching.locator('.h2')).toContainText('Saved in this browser');
+    await expect(table.getByRole('columnheader')).toHaveText([
+        'Course', 'Sections', '08:00–12:00', 'Left', 'P3 slot', 'Status', 'Remove watch',
+    ]);
+    const row = table.getByRole('row').filter({ has: page.getByRole('link', { name: 'MATH 161' }) });
+    await expect(row.getByText('3 of 3 open')).toBeVisible();
+    await expect(row.getByRole('img', { name: /^Percent taken:/ })).toBeVisible();
+    await expect(row.locator('.grp .tl')).toHaveText(['Lec', 'Rec']);
+    await expect(row.locator('.courses-left .lim').first()).toHaveText('Rec');
+    const copy = watching.getByRole('button', { name: 'Copy 2 for bot' });
+    await expect(copy).toHaveAttribute('command', '--copy');
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#status')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/import\nFall 2026\nKAZ 100\nMATH 161');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(row).toHaveCSS('display', 'grid');
+    await expect(row.locator('.graph-sparkline')).toBeHidden();
+    await expect(row.getByText('3 of 3 open')).toBeHidden();
+    const remove = row.getByRole('button', { name: 'Stop watching MATH 161' });
+    expect((await remove.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await remove.focus();
+    await page.keyboard.press('Enter');
+    await expect(row).toHaveCount(0);
+    await expect(watching.getByRole('button', { name: 'Stop watching KAZ 100' })).toBeFocused();
+    await expect(watching.getByRole('button', { name: 'Copy for bot' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(watching.getByText("You're not watching any courses. Use Watch on a course to follow it here.")).toBeVisible();
+    await expect(watching.getByRole('link', { name: 'Courses' })).toHaveAttribute('href', `${overviewRoute}courses/`);
+});
+
+test('Copy for bot falls back to click when invoker commands are unavailable', async ({ page }) => {
+    await page.addInitScript(() => {
+        delete HTMLButtonElement.prototype.commandForElement;
+        localStorage.setItem('courseBookmarks', '["MATH 161"]');
+        window.clipboardWrites = [];
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { async writeText(value) { window.clipboardWrites.push(value); } },
+        });
+    });
+    await page.goto(overviewRoute);
+    await page.getByRole('button', { name: 'Copy for bot' }).click();
+    await expect(page.locator('#status')).toHaveText('Copied');
+    expect(await page.evaluate(() => window.clipboardWrites)).toEqual(['/import\nFall 2026\nMATH 161']);
+});
+
+test('Telegram Watch resumes across real pages with theme, BackButton, and grouped removal', async ({ page }) => {
+    const initData = 'hash=fixture';
+    const launch = `${overviewRoute}#tgWebAppData=${encodeURIComponent(initData)}`;
+    const active = 'Fall 2026';
+    let watches = ['1L', '1R'].map(section => ({
+        id: `math/${section}`, semester: active, course: 'MATH 161', section,
+    }));
+    const removed = [];
+    const added = [];
+    const headers = {
+        'access-control-allow-origin': 'http://127.0.0.1:4173',
+        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-headers': 'authorization, content-type',
+    };
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.route('https://telegram.org/js/telegram-web-app.js', route => route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+            window.Telegram = { WebApp: {
+                initData: new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '',
+                colorScheme: 'dark', ready() { this.isReady = true; }, expand() { this.expanded = true; },
+                onEvent(event, callback) { this[event] = callback; },
+                setHeaderColor(color) { this.headerColor = color; },
+                setBackgroundColor(color) { this.backgroundColor = color; },
+                BackButton: {
+                    show() { this.visible = true; },
+                    hide() { this.visible = false; },
+                    onClick(callback) { this.click = callback; },
+                },
+            } };
+        `,
+    }));
+    await page.route('https://bot.smoke.test/miniapp/watches**', async route => {
+        const request = route.request();
+        const method = request.method();
+        if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        expect(request.headers().authorization).toBe(`tma ${initData}`);
+        if (method === 'POST') {
+            const target = request.postDataJSON();
+            added.push(target);
+            watches = [...watches, { id: 'added', section: '', ...target }];
+        } else if (method === 'DELETE') {
+            const id = decodeURIComponent(new URL(request.url()).pathname.split('/').at(-1));
+            removed.push(id);
+            watches = watches.filter(watch => watch.id !== id);
+        }
+        return route.fulfill({ headers, json: { semester: active, watches } });
+    });
+
+    await page.goto(launch);
+    const watching = page.locator('#overview-watching');
+    await expect(watching.locator('.h2')).toContainText('Alerts go to Telegram');
+    await expect(watching.getByText('Watching sections 1L, 1R')).toBeVisible();
+    await expect(watching.getByRole('button', { name: /Copy.*for bot/ })).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await watching.getByRole('link', { name: 'MATH 161' }).click();
+    await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/$/);
+    await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => {
+        const { WebApp } = window.Telegram;
+        return [WebApp.isReady, WebApp.expanded, WebApp.BackButton.visible, WebApp.headerColor, WebApp.backgroundColor];
+    })).toEqual([true, true, true, '#161615', '#161615']);
+    await page.evaluate(() => {
+        const { WebApp } = window.Telegram;
+        WebApp.colorScheme = 'light';
+        WebApp.themeChanged();
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => {
+        const { headerColor, backgroundColor } = window.Telegram.WebApp;
+        return [headerColor, backgroundColor];
+    })).toEqual(['#ffffff', '#ffffff']);
+    await page.evaluate(() => window.Telegram.WebApp.BackButton.click());
+    await expect(watching.getByText('Watching sections 1L, 1R')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Courses', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toBeVisible();
+    expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(true);
+    await page.getByRole('button', { name: 'Watch KAZ 100', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Watching KAZ 100' })).toBeVisible();
+    expect(added).toEqual([{ semester: active, course: 'KAZ 100' }]);
+    await page.getByRole('link', { name: 'Overview', exact: true }).click();
+    await expect(watching.getByRole('link', { name: 'KAZ 100' })).toBeVisible();
+    await watching.getByRole('button', { name: 'Stop watching MATH 161 (2 watches)' }).click();
+    await expect(watching.getByRole('link', { name: 'MATH 161' })).toHaveCount(0);
+    expect(removed).toEqual(['math/1L', 'math/1R']);
+    expect(await page.evaluate(() => localStorage.getItem('courseBookmarks'))).toBeNull();
+
+    await page.goto('/semesters/fall-2025/');
+    const notice = watching.getByText('Your Telegram watches are for Fall 2026.');
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole('link', { name: active })).toHaveAttribute('href', overviewRoute);
+    await expect(watching.getByRole('table')).toHaveCount(0);
+});
+
 for (const [state, time] of Object.entries(clocks)) {
     test(`Overview renders at the fixture's ${state} clock`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });

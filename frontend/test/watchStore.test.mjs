@@ -61,3 +61,87 @@ test('blocked storage leaves an empty, working in-memory list', () => {
     assert.equal(store.add('PHIL 210'), true);
     assert.deepEqual(store.list(), ['PHIL 210']);
 });
+
+const activeSemester = 'Fall 2026';
+const current = { ...summary, semester: activeSemester };
+const target = (id, course, section = '', semester = activeSemester) => ({ id, course, section, semester });
+
+function watchApi(initial, fail = () => false) {
+    let watches = initial;
+    const calls = [];
+    return {
+        calls,
+        async request(method, path, body) {
+            calls.push([method, path, body]);
+            if (fail(path)) throw new Error('Could not update your watches. Try again.');
+            if (method === 'POST') watches = [...watches, target('added', body.course)];
+            if (method === 'DELETE') {
+                const id = decodeURIComponent(path.slice('/watches/'.length));
+                watches = watches.filter(watch => watch.id !== id);
+            }
+            return { semester: activeSemester, watches };
+        },
+    };
+}
+
+test('Mini App watches group course and section targets and remove all their IDs', async () => {
+    const { request, calls } = watchApi([
+        target('phil/1L', 'PHIL 210', '1L'),
+        target('phil/2L', 'PHIL 210', '2L'),
+        target('phil', 'PHIL 210'),
+        target('math', 'MATH 161'),
+        target('old', 'PHIL 210', '1L', 'Spring 2026'),
+    ]);
+    const storage = memoryStorage({ courseBookmarks: '["WCS 200"]' });
+    const store = createWatchStore(current, { request, storage });
+    const ready = new Promise(resolve => store.subscribe(resolve));
+    assert.equal(store.loaded, false);
+    await ready;
+    assert.deepEqual(store.list(), ['PHIL 210', 'MATH 161']);
+    assert.deepEqual(store.details('PHIL 210'), { count: 3, sections: ['1L', '2L'] });
+    assert.equal(store.has('PHIL 210'), true);
+    assert.equal(store.has('WCS 200'), false);
+    assert.equal(await store.add('PHIL 210'), false);
+    assert.equal(await store.remove('PHIL 210'), true);
+    assert.deepEqual(store.list(), ['MATH 161']);
+    assert.equal(await store.add('WCS 200'), true);
+    assert.equal(storage.getItem('courseBookmarks'), '["WCS 200"]');
+    assert.deepEqual(calls, [
+        ['GET', '/watches', undefined],
+        ['DELETE', '/watches/phil%2F1L', undefined],
+        ['DELETE', '/watches/phil%2F2L', undefined],
+        ['DELETE', '/watches/phil', undefined],
+        ['POST', '/watches', { semester: activeSemester, course: 'WCS 200' }],
+    ]);
+});
+
+test('Mini App reports its active semester on other terms and never writes there', async () => {
+    const { request, calls } = watchApi([target('phil', 'PHIL 210')]);
+    const store = createWatchStore({ ...summary, semester: 'Spring 2026' }, { request });
+    assert.equal(await store.add('PHIL 210'), false);
+    assert.equal(await store.remove('PHIL 210'), false);
+    assert.equal(store.activeSemester, activeSemester);
+    assert.equal(store.canWatch('PHIL 210'), false);
+    assert.deepEqual(store.list(), []);
+    assert.deepEqual(calls, [['GET', '/watches', undefined]]);
+});
+
+test('Mini App retains confirmed state after a partial removal and can retry', async () => {
+    let allowSecond = false;
+    const { request, calls } = watchApi([
+        target('first', 'PHIL 210', '1L'),
+        target('second', 'PHIL 210', '2L'),
+    ], path => path === '/watches/second' && !allowSecond);
+    const failures = [];
+    const store = createWatchStore(current, { request, reportError: error => failures.push(error) });
+    assert.equal(await store.remove('PHIL 210'), false);
+    assert.deepEqual(store.details('PHIL 210'), { count: 1, sections: ['2L'] });
+    assert.deepEqual(failures, ['Could not update your watches. Try again.']);
+    allowSecond = true;
+    assert.equal(await store.remove('PHIL 210'), true);
+    assert.deepEqual(store.list(), []);
+    assert.equal(store.error, '');
+    assert.deepEqual(calls.map(([, path]) => path), [
+        '/watches', '/watches/first', '/watches/second', '/watches/second',
+    ]);
+});

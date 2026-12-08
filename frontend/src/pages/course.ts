@@ -2,13 +2,13 @@ import '../components/header';
 import '../ui/pages/course.css';
 import { renderChips } from '../components/chips';
 import { renderKPIs } from '../components/kpi';
+import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { renderStepGraph } from '../components/stepGraph';
 import { enableTableSort, wrapTable } from '../components/table';
 import { renderStatusTag } from '../components/tags';
-import { renderWatchToggle } from '../components/watchToggle';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
 import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
 import { buildCourseSeries } from '../model/courseSeries.mjs';
@@ -19,7 +19,6 @@ import {
     fullByLabel, getDayWindow, getSlots, getSlotState, getYourSlot, openSlotAt, readYear, saveYear,
     slotGainHeader, slotGroupLabel, toInstant, YEARS,
 } from '../model/slots.mjs';
-import { createWatchStore } from '../model/watchStore.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
 type Summary = Awaited<ReturnType<typeof loadSemesterManifest>>['summary'];
@@ -570,6 +569,7 @@ async function renderCourseGraph(
 }
 
 async function renderCourse() {
+    const watchForTerm = startWatchPage(true);
     const body = document.body;
     const code = body.dataset.initialCourse;
     const terms = document.querySelector<HTMLFormElement>('.course-terms');
@@ -621,7 +621,7 @@ async function renderCourse() {
             breadcrumb[1].textContent = course.department;
             breadcrumb[1].href = `${coursesUrl}?d=${encodeURIComponent(course.department)}`;
         }
-        document.getElementById('course-watch').append(renderWatchToggle(createWatchStore(summary, undefined), code));
+        document.getElementById('course-watch').append(renderPageWatchToggle(watchForTerm(summary), code));
         const band = renderCourseKPIs(summary, course, detail, state, changes);
         const events = courseEvents(code, summary, state, detail, payload.changeTimestamps);
         const chronological = changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) }))

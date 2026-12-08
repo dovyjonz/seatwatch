@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { limitingTypeLabel, sectionTypeName } from '../src/model/sectionTypes.mjs';
+import { limitingTypeLabel, sectionTypeName, shortSectionType } from '../src/model/sectionTypes.mjs';
 import { seatStatus } from '../src/model/status.mjs';
 
 // availability.SECTION_TYPE_NAMES as the summary emits it.
@@ -47,4 +47,21 @@ test('the limiting type is named only when it is not the lecture', () => {
     assert.equal(limitingTypeLabel(summary, { limitingType: 'Recitation' }), 'Recitation');
     assert.equal(limitingTypeLabel(summary, { limitingType: 'B' }), 'Lab');
     assert.equal(limitingTypeLabel(summary, { limitingType: null }), '');
+});
+
+test('short section type labels follow the design for registrar codes and canonical names', () => {
+    const expected = {
+        L: 'Lec', S: 'Sem', B: 'Lab', R: 'Rec', T: 'Tut', Int: 'Int',
+        P: 'Prac', IS: 'Ind', ClinPract: 'Clin', Wsh: 'Wsh', CP: 'CP',
+    };
+    for (const [code, label] of Object.entries(expected)) {
+        assert.equal(shortSectionType(summary, code), label, code);
+        assert.equal(shortSectionType(summary, code.toUpperCase()), label, code);
+        if (Object.hasOwn(summary.sectionTypeNames, code)) {
+            assert.equal(shortSectionType(summary, summary.sectionTypeNames[code]), label, code);
+        }
+    }
+    assert.equal(shortSectionType(summary, ' Lb '), 'Lab');
+    assert.equal(shortSectionType(summary, 'D'), 'D');
+    assert.equal(shortSectionType(summary, 'OtherType'), 'OtherType');
 });
