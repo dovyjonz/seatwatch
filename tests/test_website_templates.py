@@ -295,6 +295,15 @@ def test_not_found_page_uses_latest_routes_and_is_only_allowed_at_root(tmp_path)
     assert service.validate_public_output() == ["Obsolete HTML route: assets/404.html"]
 
 
+def test_not_found_page_without_published_semesters(tmp_path):
+    html = build_not_found_page([], manifest_path=manifest(tmp_path))
+
+    assert '<main id="main-content" class="page page--not-found"' in html
+    assert "<h1>Page not found.</h1>" in html
+    assert "/semesters/" not in html
+    assert "data-manifest-url" not in html
+
+
 def test_web_analytics_beacon_is_present_only_with_a_configured_token(tmp_path):
     token = "0123456789abcdef0123456789abcdef"
     args = ({"cr": {}}, [], "Fall 2026")

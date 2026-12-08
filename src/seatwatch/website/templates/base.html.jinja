@@ -57,10 +57,11 @@
     {% endif %}
     {% block head %}{% endblock %}
 </head>
-<body{% block body_attrs %}{% if design_page %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% endif %}{% endblock %}>
+<body{% block body_attrs %}{% if design_page and semester_slug %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% endif %}{% endblock %}>
     {% block content %}
     {% if design_page %}
     <a href="#main-content" class="visually-hidden">Skip to main content</a>
+    {% if semester_slug %}
     <header class="site-header" data-semester="{{ semester_slug }}">
         <a class="brand" href="/semesters/{{ semester_slug }}/">SeatWatch</a>
         <details class="site-term">
@@ -83,6 +84,7 @@
         </form>
         {% endif %}
     </header>
+    {% endif %}
     <main id="main-content" class="page page--{{ design_page }}" tabindex="-1">
         {% block page_content %}{% endblock %}
     </main>

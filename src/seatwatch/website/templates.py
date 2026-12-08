@@ -290,8 +290,8 @@ def build_semester_page(
 
 def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
     """Render the Static Assets 404 with links to the latest published semester."""
-    semester = semesters[0]
-    slug = semester_to_slug(semester)
+    semester = semesters[0] if semesters else None
+    slug = semester_to_slug(semester) if semester else None
     js, styles, modules, fonts = _get_asset_info(HEADER_ENTRY, manifest_path)
     return env.get_template("404.html.jinja").render(
         design_page="not-found",
@@ -300,7 +300,7 @@ def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
         semester=semester,
         semester_slug=slug,
         published_semesters=[(semester_to_slug(label), label) for label in semesters],
-        manifest_filename=f"/data/{slug}/manifest.json",
+        manifest_filename=f"/data/{slug}/manifest.json" if slug else None,
         csp=content_security_policy(header=False),
         asset_base_url="/assets/",
         js_file=js,

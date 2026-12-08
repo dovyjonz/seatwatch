@@ -2,8 +2,10 @@
 
 {% block page_content %}
     <h1>Page not found.</h1>
+    {% if semester_slug %}
     <ul>
         <li><a href="/semesters/{{ semester_slug }}/">Overview</a></li>
         <li><a href="/semesters/{{ semester_slug }}/courses/">Courses</a></li>
     </ul>
+    {% endif %}
 {% endblock %}

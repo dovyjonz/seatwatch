@@ -29,12 +29,14 @@ class TestComputeSemesterHash:
 
             conn1 = make_db()
             conn1.execute.return_value.fetchone.return_value = (5, "2024-01-15")
-            h1 = compute_semester_hash("Spring 2024")
+            h1 = compute_semester_hash(
+                "Spring 2024", publication_semesters=["Spring 2024"]
+            )
 
             conn2 = make_db()
             conn2.execute.return_value.fetchone.return_value = (10, "2024-09-01")
             mock_db_cls.return_value = make_db()
-            h2 = compute_semester_hash("Fall 2024")
+            h2 = compute_semester_hash("Fall 2024", publication_semesters=["Fall 2024"])
 
         assert h1 != h2
 
@@ -60,6 +62,7 @@ class TestSemesterHashInputs:
 
     def hash(self, database, **kwargs):
         kwargs.setdefault("milestones", self.MILESTONES)
+        kwargs.setdefault("publication_semesters", ["Spring 2024"])
         return compute_semester_hash("Spring 2024", database=database, **kwargs)
 
     def test_new_snapshot_changes_hash(self, database):
@@ -76,6 +79,19 @@ class TestSemesterHashInputs:
 
     def test_unchanged_inputs_keep_hash(self, database):
         assert self.hash(database) == self.hash(database)
+
+    def test_published_semesters_change_older_semester_hash(self, database):
+        existing = ["Fall 2024", "Spring 2024"]
+        expanded = ["Spring 2025", *existing]
+        before = self.hash(database, publication_semesters=existing, archived=True)
+        assert before == self.hash(
+            database, publication_semesters=existing.copy(), archived=True
+        )
+        after = self.hash(database, publication_semesters=expanded, archived=True)
+        assert before != after
+        assert after != self.hash(
+            database, publication_semesters=expanded[::-1], archived=True
+        )
 
     @pytest.mark.parametrize(
         "version",
@@ -136,8 +152,10 @@ class TestGetSemestersNeedingUpdate:
 
     def test_only_the_newest_semester_is_hashed_as_current(self):
         seen: dict[str, bool] = {}
+        semesters = ["Fall 2024", "Spring 2024"]
 
-        def record(semester, *, archived=False, **_):
+        def record(semester, *, publication_semesters, archived=False):
+            assert publication_semesters == semesters
             seen[semester] = archived
             return "hash"
 
@@ -148,7 +166,7 @@ class TestGetSemestersNeedingUpdate:
             ),
             patch("seatwatch.website.checksums.load_checksums", return_value={}),
         ):
-            get_semesters_needing_update(semesters=["Fall 2024", "Spring 2024"])
+            get_semesters_needing_update(semesters=semesters)
 
         assert seen == {"Fall 2024": False, "Spring 2024": True}
 

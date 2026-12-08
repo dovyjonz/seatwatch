@@ -8,7 +8,12 @@ from typing import Any
 from seatwatch.data.database_manager import DatabaseManager
 
 from . import static_manifest
-from .config import OUTPUT_DIR, get_configured_semesters, get_milestones
+from .config import (
+    OUTPUT_DIR,
+    get_configured_semesters,
+    get_milestones,
+    semester_to_slug,
+)
 
 CHECKSUMS_FILE = OUTPUT_DIR / ".checksums.json"
 
@@ -16,6 +21,7 @@ CHECKSUMS_FILE = OUTPUT_DIR / ".checksums.json"
 def compute_semester_hash(
     semester: str,
     *,
+    publication_semesters: list[str],
     database: DatabaseManager | None = None,
     milestones: list[dict[str, Any]] | None = None,
     archived: bool = False,
@@ -24,9 +30,9 @@ def compute_semester_hash(
     Compute a hash representing everything a semester's pages are built from.
 
     Combines the snapshot count and last snapshot timestamp with the semester's
-    milestones, archived state, and publication schemas, so their changes
-    regenerate the pages even when no snapshot changed. Counting snapshots is
-    fast and avoids loading all enrollment data.
+    milestones, archived state, published term menu, and publication schemas,
+    so their changes regenerate the pages even when no snapshot changed.
+    Counting snapshots is fast and avoids loading all enrollment data.
 
     Call this before reading the data being published: a snapshot stored while
     the build runs then makes the next run regenerate instead of being recorded
@@ -43,9 +49,11 @@ def compute_semester_hash(
     if milestones is None:
         milestones = get_milestones(semester)
     milestone_state = json.dumps(milestones, sort_keys=True, separators=(",", ":"))
+    published_ids = [semester_to_slug(label) for label in publication_semesters]
     hash_input = (
         f"{semester}:{snapshot_count}:{last_timestamp}:"
         f"{'archived' if archived else 'current'}:{milestone_state}:"
+        f"{json.dumps(published_ids, separators=(',', ':'))}:"
         f"{static_manifest.SUMMARY_SCHEMA_VERSION}:"
         f"{static_manifest.DEPARTMENT_SCHEMA_VERSION}:"
         f"{static_manifest.MANIFEST_VERSION}:"
@@ -101,7 +109,9 @@ def get_semesters_needing_update(
 
     for position, semester in enumerate(candidates):
         # Candidates are newest first; every semester but the newest is archived.
-        current_hash = compute_semester_hash(semester, archived=position > 0)
+        current_hash = compute_semester_hash(
+            semester, publication_semesters=candidates, archived=position > 0
+        )
         stored_hash = stored.get(semester)
 
         if current_hash != stored_hash:

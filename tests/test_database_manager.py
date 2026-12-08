@@ -140,6 +140,7 @@ class TestStoreEnrollmentSnapshot:
             },
         )
 
+        publication_semesters = ["Spring 2024"]
         db_manager.store_enrollment_snapshot(snapshot1)
         with patch(
             "seatwatch.website.checksums.DatabaseManager",
@@ -147,7 +148,9 @@ class TestStoreEnrollmentSnapshot:
         ):
             from seatwatch.website.checksums import compute_semester_hash
 
-            checksum_before = compute_semester_hash("Spring 2024")
+            checksum_before = compute_semester_hash(
+                "Spring 2024", publication_semesters=publication_semesters
+            )
 
         db_manager.store_enrollment_snapshot(snapshot2)
 
@@ -167,7 +170,10 @@ class TestStoreEnrollmentSnapshot:
             "seatwatch.website.checksums.DatabaseManager",
             return_value=db_manager,
         ):
-            assert compute_semester_hash("Spring 2024") == checksum_before
+            checksum_after = compute_semester_hash(
+                "Spring 2024", publication_semesters=publication_semesters
+            )
+        assert checksum_after == checksum_before
 
 
 def test_connections_use_wal_and_normal_synchronous(db_manager: DatabaseManager):

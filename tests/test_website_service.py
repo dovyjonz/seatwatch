@@ -507,6 +507,13 @@ class TestSemesterChecksumIsTakenBeforeReadingData:
         )
         database.store_enrollment_snapshot(_snapshot("2024-01-15 10:00:00"))
         service = WebsiteService(output_dir=tmp_path / "public")
+        publication_semesters = ["Spring 2024"]
+        before = compute_semester_hash(
+            "Spring 2024",
+            publication_semesters=publication_semesters,
+            database=database,
+            milestones=[],
+        )
 
         def read_data_while_a_snapshot_arrives(*_args, **_kwargs):
             database.store_enrollment_snapshot(_snapshot("2024-01-15 10:30:00", 12))
@@ -523,12 +530,18 @@ class TestSemesterChecksumIsTakenBeforeReadingData:
             ),
         ):
             service.generate_semester_page(
-                "Spring 2024", database=database, publication_semesters=["Spring 2024"]
+                "Spring 2024",
+                database=database,
+                publication_semesters=publication_semesters,
             )
 
         recorded = load_checksums(service.checksums_file)["Spring 2024"]
+        assert recorded == before
         assert recorded != compute_semester_hash(
-            "Spring 2024", database=database, milestones=[]
+            "Spring 2024",
+            publication_semesters=publication_semesters,
+            database=database,
+            milestones=[],
         )
 
 

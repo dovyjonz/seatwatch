@@ -183,7 +183,11 @@ class WebsiteService:
         # the build runs then differs from this checksum, so the next run
         # regenerates instead of recording the stale pages as published.
         checksum = compute_semester_hash(
-            semester, database=database, milestones=milestones, archived=archived
+            semester,
+            publication_semesters=semesters,
+            database=database,
+            milestones=milestones,
+            archived=archived,
         )
 
         with self._phase(f"{semester}: read data"):
