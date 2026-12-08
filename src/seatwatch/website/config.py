@@ -118,7 +118,7 @@ def content_security_policy(*, header: bool) -> str:
 
 
 def get_milestones(semester: str) -> list[dict[str, Any]]:
-    """Load registration slots and deadlines from settings.toml."""
+    """Load the strip's registration slots and deadline cells in time order."""
     settings = get_settings()
     registrar_timezone = get_timezone(settings)
     sem_data = settings.semesters.get(semester)
@@ -142,7 +142,7 @@ def get_milestones(semester: str) -> list[dict[str, Any]]:
         }
         for time, label in (sem_data.deadlines if sem_data else [])
     ]
-    return slots + deadlines
+    return sorted(slots + deadlines, key=lambda milestone: milestone["time"])
 
 
 def _serialize_registrar_time(time_str: str, timezone) -> str:

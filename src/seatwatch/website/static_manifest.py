@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -15,7 +16,7 @@ from typing import Any
 
 from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
-from .aggregates import build_summary_aggregates
+from .aggregates import _section_at, build_summary_aggregates
 from .course_index import build_course_index
 from .data import _parse_registrar_timestamp
 from .events import (
@@ -23,6 +24,7 @@ from .events import (
     RECENT_EVENT_LIMIT,
     TimedChange,
     classify_course_events,
+    net_seat_changes,
     summarise_events,
 )
 
@@ -31,7 +33,7 @@ PublicationHook = Callable[[str, str], None]
 MANIFEST_VERSION = 2
 DATA_MODEL_VERSION_V3 = 3
 SUMMARY_SCHEMA_VERSION = 2
-DEPARTMENT_SCHEMA_VERSION = 2
+DEPARTMENT_SCHEMA_VERSION = 3
 COURSE_INDEX_SCHEMA_VERSION = 1
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
@@ -704,10 +706,12 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
             minimum=0,
         )
         spark = _list(department.get("spark"), f"{field}.spark")
-        if len(spark) != 24 or any(
+        if len(spark) not in (24, slot_count) or any(
             type(point) is not int or point < 0 for point in spark
         ):
-            raise ValueError(f"{field}.spark must contain 24 non-negative integers")
+            raise ValueError(
+                f"{field}.spark must contain 24 non-negative integers or one per slot"
+            )
 
 
 def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
@@ -854,6 +858,9 @@ def _validate_changes(value: Any, timestamp_count: int, context: str) -> None:
         for key in ("old", "new"):
             if key in change and type(change[key]) not in (str, int):
                 raise TypeError(f"{field}.{key} must be a string or integer")
+        if "firstT" in change:
+            _validate_index(change["firstT"], timestamp_count, f"{field}.firstT")
+            _require_fields(change, field, int, "slotIndex", nullable=True, minimum=0)
 
 
 def _validate_history_row(
@@ -947,6 +954,11 @@ def _validate_department_v3(
             _integer(section.get("currentEnrollment"), "section.currentEnrollment")
             _integer(section.get("currentCapacity"), "section.currentCapacity")
             _number(section.get("currentFill"), "section.currentFill")
+            if any(
+                seats is not None and (type(seats) is not int or seats < 0)
+                for seats in _list(section.get("slotSeats"), "section.slotSeats")
+            ):
+                raise ValueError("section.slotSeats must contain seat counts or null")
 
         average_history = _list(
             course.get("averageHistory"),
@@ -1084,19 +1096,32 @@ def build_frontend_payloads_v3(
         }
 
     summary_milestones = _normalise_milestones(milestones)
+    slots = [
+        _parse_registrar_timestamp(milestone["time"])
+        for milestone in summary_milestones
+        if milestone["kind"] == "slot"
+    ]
+    dates = [_parse_registrar_timestamp(time) for time in snapshot_timestamps]
+    slot_starts = [
+        bisect_right(dates, slot) - 1 if dates and slot <= dates[-1] else -1
+        for slot in slots
+    ]
+    snapshot_slots = [bisect_right(slots, time) - 1 for time in dates]
+    section_runs = data.get("sectionRuns", {})
     aggregates = build_summary_aggregates(
         courses=normalised_courses,
         summary_courses=summary_courses,
         milestones=summary_milestones,
         snapshot_timestamps=snapshot_timestamps,
         as_of_text=latest_snapshot["observedAt"] if latest_snapshot else None,
-        section_runs=data.get("sectionRuns", {}),
+        section_runs=section_runs,
+        archived=data.get("archived", False),
     )
 
     snapshot_indices = {time: index for index, time in enumerate(snapshot_timestamps)}
     all_events = data.get("changeEvents")
-    section_runs = data.get("sectionRuns", {})
     changes_by_department: defaultdict[str, list[TimedChange]] = defaultdict(list)
+    overview_changes: list[TimedChange] = []
     for code in sorted(normalised_courses.keys() | section_runs.keys()):
         course = normalised_courses.get(code)
         runs = section_runs.get(code, {})
@@ -1109,7 +1134,7 @@ def build_frontend_payloads_v3(
                 )
                 for event in all_events.get(code, ())
             ]
-        changes = classify_course_events(
+        classified = classify_course_events(
             code,
             events,
             runs,
@@ -1117,7 +1142,13 @@ def build_frontend_payloads_v3(
             snapshot_indices,
             course["sections"] if course is not None else {},
         )
-        if changes:
+        changes = [entry for entry in classified if entry[1]["kind"] != "reopened"]
+        changes.extend(
+            net_seat_changes(
+                code, runs, snapshot_timestamps, snapshot_slots, slot_starts
+            )
+        )
+        if changes or classified:
             department = (
                 course["department"]
                 if course is not None
@@ -1126,6 +1157,17 @@ def build_frontend_payloads_v3(
                 ).state.department
             )
             changes_by_department[department].extend(changes)
+            overview_changes.extend(classified)
+
+        if course is not None:
+            for section, state in course["sections"].items():
+                history = runs.get(section, [])
+                state["slotSeats"] = [
+                    max(0, observed.capacity - observed.enrollment)
+                    if (observed := _section_at(history, index)) is not None
+                    else None
+                    for index in slot_starts
+                ]
 
     for department_payload in departments.values():
         timestamps = sorted(set(department_payload["timestamps"]))
@@ -1139,18 +1181,28 @@ def build_frontend_payloads_v3(
         }
         changes = changes_by_department.get(department_payload["department"], [])
         # Keep the original indexes for raw events and legacy history points.
-        extra = sorted({time for time, _ in changes} - timestamp_indices.keys())
+        extra = sorted(
+            {
+                at
+                for time, change in changes
+                for at in (time, change.get("firstAt", time))
+            }
+            - timestamp_indices.keys()
+        )
         change_indices = {
             **timestamp_indices,
             **{time: index for index, time in enumerate(extra, start=len(timestamps))},
         }
         department_payload["extraChangeTimestamps"] = extra
-        department_payload["changes"] = [
-            {"t": change_indices[time], **change}
-            for time, change in sorted(
-                changes, key=lambda item: _parse_registrar_timestamp(item[0])
-            )
-        ]
+        indexed = []
+        for time, change in sorted(
+            changes, key=lambda item: _parse_registrar_timestamp(item[0])
+        ):
+            row = {"t": change_indices[time], **change}
+            if "firstAt" in row:
+                row["firstT"] = change_indices[row.pop("firstAt")]
+            indexed.append(row)
+        department_payload["changes"] = indexed
 
     summary = {
         "schemaVersion": SUMMARY_SCHEMA_VERSION,
@@ -1162,14 +1214,7 @@ def build_frontend_payloads_v3(
         "milestones": summary_milestones,
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
         **aggregates,
-        **summarise_events(
-            [
-                change
-                for changes in changes_by_department.values()
-                for change in changes
-            ],
-            aggregates["dayWindow"],
-        ),
+        **summarise_events(overview_changes, aggregates["dayWindow"]),
     }
     # publish_semester validates both payloads before anything is written.
     return summary, departments

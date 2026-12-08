@@ -131,18 +131,21 @@ def _slot_recap(
     slots: list[datetime],
     observed_slot_ends: list[datetime],
     filled: list[int],
-    first_observation: datetime | None,
-    as_of: datetime | None,
+    observations: list[datetime],
 ) -> list[dict[str, Any]]:
-    if as_of is None or first_observation is None:
+    if not observations:
         return []
+    first_observation = observations[0]
     recap = []
     for index, end in enumerate(observed_slot_ends):
         start = slots[index]
-        split = min(start + timedelta(minutes=5), as_of)
+        split = min(start + timedelta(minutes=5), end)
+        first_in_window = bisect_left(observations, start)
         first_five = (
             _at(semester, split).enrolled - _at(semester, start).enrolled
             if first_observation <= start
+            and first_in_window < len(observations)
+            and observations[first_in_window] <= split
             else None
         )
         rest_start = max(split, first_observation)
@@ -162,9 +165,17 @@ def _slot_recap(
     return recap
 
 
-def _sample_times(day_start: datetime | None, as_of: datetime | None) -> list[datetime]:
+def _spark_times(
+    slots: list[datetime],
+    term_end: datetime | None,
+    day_start: datetime | None,
+    as_of: datetime | None,
+    archived: bool,
+) -> list[datetime] | None:
+    if archived or (as_of is not None and term_end is not None and as_of >= term_end):
+        return [*slots[1:], term_end] if slots and term_end is not None else []
     if day_start is None or as_of is None:
-        return []
+        return None
     start = min(day_start, as_of)
     return [
         start + (as_of - start) * index / (_SPARK_POINTS - 1)
@@ -172,8 +183,8 @@ def _sample_times(day_start: datetime | None, as_of: datetime | None) -> list[da
     ]
 
 
-def _spark(timeline: _Timeline, times: list[datetime]) -> list[int]:
-    if not times:
+def _spark(timeline: _Timeline, times: list[datetime] | None) -> list[int]:
+    if times is None:
         return [0] * _SPARK_POINTS
     samples = [_at(timeline, time) for time in times]
     return [
@@ -190,6 +201,7 @@ def build_summary_aggregates(
     snapshot_timestamps: list[str],
     as_of_text: str | None,
     section_runs: dict[str, dict[str, list[_SectionRun]]],
+    archived: bool,
 ) -> dict[str, Any]:
     """Aggregate the change points once, then look up the milestone and spark values."""
     milestone_times = [_parse_registrar_timestamp(item["time"]) for item in milestones]
@@ -314,7 +326,7 @@ def build_summary_aggregates(
             history_timestamps.append(time.isoformat())
             last_counts = counts
 
-    sample_times = _sample_times(day_start, as_of)
+    sample_times = _spark_times(slots, term_end, day_start, as_of, archived)
     departments = {}
     for code, current in department_current.items():
         timeline = _timeline(department_deltas[code])
@@ -343,9 +355,7 @@ def build_summary_aggregates(
             ),
         },
         "semesterHistory": {"timestamps": history_timestamps, "runs": history_runs},
-        "slotRecap": _slot_recap(
-            semester, slots, recap_ends, filled, first_observation, as_of
-        ),
+        "slotRecap": _slot_recap(semester, slots, recap_ends, filled, dates),
         "dayWindow": {"start": iso(day_start), "end": iso(as_of)},
         "departments": departments,
     }

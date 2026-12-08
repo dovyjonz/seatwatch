@@ -3,7 +3,11 @@ from datetime import datetime, timedelta
 import pytest
 
 from seatwatch.website.data import _SectionRun, _SectionRunState
-from seatwatch.website.events import classify_course_events, summarise_events
+from seatwatch.website.events import (
+    classify_course_events,
+    net_seat_changes,
+    summarise_events,
+)
 
 COURSE = "MATH 101"
 TIMES = [
@@ -22,17 +26,21 @@ def _capacity(old, new):
     return _event("capacity_changed", oldValue=str(old), newValue=str(new))
 
 
-def _classify(states, events, times=TIMES):
+def _runs(states):
     runs = {}
     for index, counts in enumerate(states):
         for section, (enrolled, capacity) in counts.items():
             kind = section.lstrip("0123456789")
             state = _SectionRunState(enrolled, capacity, kind, "MATH")
             runs.setdefault(section, []).append(_SectionRun(index, index, state))
+    return runs
+
+
+def _classify(states, events, times=TIMES):
     return classify_course_events(
         COURSE,
         [(times[index], event) for index, event in events],
-        runs,
+        _runs(states),
         times,
         {time: index for index, time in enumerate(times)},
         {},
@@ -169,6 +177,57 @@ def test_section_pairing_prefers_type_then_section_number():
 
 def test_readding_a_section_does_not_count_as_reopening():
     assert _classify([{SECTION: (10, 10)}, {}, {SECTION: (7, 10)}], []) == []
+
+
+def test_net_seat_churn_is_scoped_to_each_slot():
+    states = [{SECTION: (enrolled, 10)} for enrolled in (10, 8, 9, 10, 5, 8)]
+    times = [f"2026-06-01T08:0{minute}:00+05:00" for minute in range(len(states))]
+    slots = [-1, 0, 0, 1, 1, 1]
+    assert net_seat_changes(COURSE, _runs(states), times, slots, [0, 2]) == [
+        (
+            times[2],
+            {
+                "course": COURSE,
+                "section": SECTION,
+                "kind": "reopened",
+                "value": 1,
+                "slotIndex": 0,
+                "firstAt": times[1],
+            },
+        ),
+        (
+            times[5],
+            {
+                "course": COURSE,
+                "section": SECTION,
+                "kind": "reopened",
+                "value": 2,
+                "slotIndex": 1,
+                "firstAt": times[4],
+            },
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("enrollments", "start", "expected"),
+    [
+        ((9, 10, 9, 10), 0, [(3, "filled", None)]),
+        ((9, 10, 9, 10), 1, []),
+        ((10, 9, 10, 9, 10), 0, []),
+        ((10, 9, 10, 9, 8), 0, [(4, "reopened", 2)]),
+    ],
+)
+def test_slot_fill_churn_uses_the_start_and_end_state(enrollments, start, expected):
+    states = [{SECTION: (enrollment, 10)} for enrollment in enrollments]
+    times = [f"2026-06-01T08:0{minute}:00+05:00" for minute in range(len(states))]
+    slots = [-1, *([0] * (len(states) - 1))]
+    assert [
+        (times.index(time), change["kind"], change.get("value"))
+        for time, change in net_seat_changes(
+            COURSE, _runs(states), times, slots, [start]
+        )
+    ] == expected
 
 
 @pytest.mark.parametrize(

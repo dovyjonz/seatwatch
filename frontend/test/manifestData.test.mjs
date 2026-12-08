@@ -79,7 +79,7 @@ function emptyV3Summary(semester = SEMESTER) {
 
 function emptyV3Department(department, semester = SEMESTER) {
     return {
-        schemaVersion: 2,
+        schemaVersion: 3,
         kind: 'department-detail',
         semester,
         department,
@@ -103,7 +103,7 @@ function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
         departments: Object.fromEntries(
             Object.entries(departmentArtifacts).map(([department, value]) => [
                 department,
-                { schemaVersion: 2, ...value.reference },
+                { schemaVersion: 3, ...value.reference },
             ]),
         ),
         ...overrides,
@@ -356,6 +356,7 @@ test('summary hash success and schema validation are enforced', async () => {
         enrolled: 5, capacity: 10, sections: 1, fullSections: 0,
         atDayStart: null, atSlotStart: 5, spark: Array(24).fill(50),
     };
+    summary.departments.MATH = { ...summary.departments.CSCI, spark: [50] };
     const availability = { status: 'full', compact: 'FULL', sentence: '0 seats open; 10/10 enrolled.' };
     const course = {
         code: 'CSCI 101',
@@ -562,7 +563,7 @@ test('department payload is validated, promise-cached, and fetched once', async 
     assert.equal(first.department, 'CSCI');
 });
 
-test('department v2 decodes positional history without changing raw event timestamps', async () => {
+test('department v3 accepts fills and net reopens without changing raw event timestamps', async () => {
     const summaryArtifact = await artifact(
         emptyV3Summary(),
         'https://example.test/data/blobs/summary.json',
@@ -573,7 +574,10 @@ test('department v2 decodes positional history without changing raw event timest
     const between = '2026-06-01T09:00:00+00:00';
     department.timestamps = [first, second];
     department.extraChangeTimestamps = [between];
-    department.changes = [{ t: 2, course: 'CSCI 101', section: '1L', kind: 'reopened', value: 5 }];
+    department.changes = [
+        { t: 2, firstT: 0, slotIndex: 0, course: 'CSCI 101', section: '1L', kind: 'reopened', value: 5 },
+        { t: 1, course: 'CSCI 101', section: '2L', kind: 'filled' },
+    ];
     department.courses['CSCI 101'] = {
         code: 'CSCI 101',
         department: 'CSCI',
@@ -772,25 +776,25 @@ test('summary version 1 is rejected in both the manifest and the blob', async t 
     }
 });
 
-test('department version 1 is rejected in both the manifest and the blob', async () => {
+test('department version 2 is rejected in both the manifest and the blob', async () => {
     const summary = await artifact(emptyV3Summary(), 'https://example.test/data/blobs/summary.json');
     const department = await artifact(
-        { ...emptyV3Department('CSCI'), schemaVersion: 1 },
+        { ...emptyV3Department('CSCI'), schemaVersion: 2 },
         'https://example.test/data/blobs/csci.json',
     );
     const manifest = v3Manifest(summary, { CSCI: department });
     const invalidReference = {
         ...manifest,
-        departments: { CSCI: { ...manifest.departments.CSCI, schemaVersion: 1 } },
+        departments: { CSCI: { ...manifest.departments.CSCI, schemaVersion: 2 } },
     };
-    const isVersionOne = error => error instanceof UnsupportedSchemaError && error.version === 1;
-    assert.throws(() => validateManifest(invalidReference), isVersionOne);
+    const isVersionTwo = error => error instanceof UnsupportedSchemaError && error.version === 2;
+    assert.throws(() => validateManifest(invalidReference), isVersionTwo);
     await assert.rejects(
         loadDepartmentPayload('CSCI', manifest, 'https://example.test/data/manifests/current.json', new Map(), {
             fetchImpl: async () => bytesResponse(department),
             cryptoImpl: webcrypto,
         }),
-        isVersionOne,
+        isVersionTwo,
     );
 });
 

@@ -6,7 +6,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..availability import calculate_availability
-from .aggregates import _sample_times, _section_at
+from .aggregates import _section_at, _spark_times
 from .data import _parse_registrar_timestamp, _SectionRun
 
 _CHIP_LIMIT = 3
@@ -66,15 +66,9 @@ def build_course_index(
     open_index = summary["openSlotIndex"]
     open_start = slots[open_index] if open_index is not None else None
 
-    ended = archived or (
-        as_of is not None and term_end is not None and as_of >= term_end
-    )
-    if ended:
-        samples = [*slots[1:], term_end] if slots and term_end is not None else []
-    else:
-        samples = _sample_times(day_start, as_of)
+    samples = _spark_times(slots, term_end, day_start, as_of, archived)
     dates = [parse(timestamp) for timestamp in snapshot_timestamps]
-    indices = [bisect_right(dates, time) - 1 for time in samples]
+    indices = [bisect_right(dates, time) - 1 for time in samples or ()]
     day_first = bisect_left(dates, day_start) if day_start is not None else len(dates)
 
     courses = {}
@@ -85,6 +79,8 @@ def build_course_index(
         if open_start is not None and as_of is not None:
             times = [parse(timestamp) for timestamp in timestamps]
             for change in reversed(department["changes"]):
+                if change["kind"] == "filled":
+                    continue
                 timestamp_index = change["t"]
                 if open_start <= times[timestamp_index] <= as_of:
                     changes_by_course.setdefault(change["course"], []).append(
@@ -98,9 +94,9 @@ def build_course_index(
                 _taken_percent(
                     sections if time == as_of else _historical_sections(runs, index)
                 )
-                for time, index in zip(samples, indices, strict=True)
+                for time, index in zip(samples or (), indices, strict=True)
             ]
-            if not ended and not spark:
+            if samples is None:
                 spark = [0] * 24
             deltas = sorted(
                 (run.first, section, run.state.capacity - previous.state.capacity)
@@ -118,7 +114,16 @@ def build_course_index(
                 key=lambda item: _chip_priority(item[1]),
             )[:_CHIP_LIMIT]:
                 chip_times.setdefault(timestamp, len(chip_times))
-                chips.append({**change, "t": chip_times[timestamp]})
+                chips.append(
+                    {
+                        **{
+                            k: v
+                            for k, v in change.items()
+                            if k not in ("firstT", "slotIndex")
+                        },
+                        "t": chip_times[timestamp],
+                    }
+                )
 
             number = re.search(r"\s(\d{3})", code)
             level = int(number[1]) // 100 * 100 if number else 0

@@ -1,6 +1,6 @@
 # 18: Read-model fixes from the owner's review
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: subtle
 Touches: `src/seatwatch/website/` (events/changes classification, aggregates, course_index, config), `src/seatwatch/data/` comparison helpers if needed (never `instructor_normalization.py`), matching `tests/`
@@ -37,3 +37,27 @@ Done when: focused pytest cases cover 1–5; `make check-fast`; with local data,
 `make site-generate && make site-sizes` all OK.
 
 ## Comments
+
+- `DEPARTMENT_SCHEMA_VERSION = 3`. In department `changes`, `reopened` now
+  means seats freed through enrollment changes that were still available after
+  refills in that slot. `value` is the net count, `slotIndex` indexes registration
+  slots (null before the first), and `firstT` and `t` index the first and last
+  change timestamps in `timestamps + extraChangeTimestamps`. A section open at
+  the start and full at the end of a slot has one `filled` entry at its final
+  fill. Raw `events` and the Overview's daily reopen
+  counts retain their existing semantics.
+- The Fall 2026 SQLite snapshot table had zero observations in each P1 first-five
+  window. The first stored snapshots after the 09:00, 11:00 and 14:00 slots on
+  August 5 were at 09:05:01, 11:05:03 and 14:05:03. After the 09:00 slot on
+  August 12, the first was at 09:10:02. The previous calculation reused the
+  pre-slot totals and produced zero. Snapshots alone do not establish whether
+  polls ran during those windows.
+- The strip uses the full `milestones` list, including `kind: "deadline"` for
+  Drop and Close with null `round` and `group`. Course heatmaps use
+  `courses[code].sections[section].slotSeats` in department detail, aligned to
+  registration slot starts. Null means no section state at that start, and zero
+  means the section was offered and full. The frontend validates the new
+  payloads. Rendering changes are ticket 20.
+- Cross-checked the validator against the Modern Web Guidance JavaScript guide.
+  The schema checks use the existing array validation and introduce no browser APIs.
+- 2026-12-08: resolved in zmtyvxzl. Reviewer note: when a slot starts before the first stored snapshot, slot_starts[slot] is -1 and a fill in that first observed slot is dropped (static_manifest.py:1105-1108); use snapshot 0 as the opening state if that matters for archived terms.

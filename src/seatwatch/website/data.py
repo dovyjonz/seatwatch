@@ -346,6 +346,7 @@ def _checkpointed_semester_data(
     milestones = get_milestones(semester)
     data: dict[str, Any] = {
         "semester": semester,
+        "archived": archive_window,
         "lastReportTime": None,
         "snapshots": metadata,
         "courses": {},

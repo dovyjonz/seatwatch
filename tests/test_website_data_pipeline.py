@@ -336,11 +336,11 @@ def test_archived_summary_folds_removed_sections_and_uses_true_as_of(tmp_path):
     }
     assert summary["slotRecap"] == [
         {"slotIndex": 0, "takenFirst5m": 4, "takenRest": -15, "filled": 2},
-        {"slotIndex": 1, "takenFirst5m": 0, "takenRest": -2, "filled": 0},
+        {"slotIndex": 1, "takenFirst5m": None, "takenRest": -2, "filled": 0},
     ]
     assert summary["dayWindow"]["start"] == "2024-03-20T08:00:00+05:00"
     assert summary["departments"]["CS"]["atDayStart"] == 7
-    assert summary["departments"]["CS"]["spark"] == [70] * 23 + [80]
+    assert summary["departments"]["CS"]["spark"] == [100, 60]
     assert summary["courses"]["CS 101"]["atSlotStart"] == 10
     assert summary["courses"]["CS 101"]["fullBy"] == 0
     assert list(summary["courses"]) == ["CS 101"]

@@ -393,7 +393,7 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
     assert departments["CSCI"]["courses"]["CSCI 101"]["events"][0]["timestampIdx"] == 1
 
 
-def test_department_v2_wire_history_round_trips_without_reindexing_raw_events(tmp_path):
+def test_department_v3_wire_history_round_trips_without_reindexing_raw_events(tmp_path):
     data = _v3_data()
     raw_course = data["courses"]["CSCI 101"]
     history = raw_course["sections"]["1L"]["history"]
@@ -442,7 +442,7 @@ def test_department_v2_wire_history_round_trips_without_reindexing_raw_events(tm
     ]
     assert wire["changes"][0]["t"] == len(wire["timestamps"])
     with pytest.raises(ValueError, match="unsupported schemaVersion"):
-        _validate_department_v3({**wire, "schemaVersion": 1}, "Summer 2026", "CSCI")
+        _validate_department_v3({**wire, "schemaVersion": 2}, "Summer 2026", "CSCI")
     course["sectionHistory"]["1L"][0] = [0, 5, 0]
     with pytest.raises(ValueError, match="requires explicit fill"):
         _validate_department_v3(wire, "Summer 2026", "CSCI")
@@ -480,7 +480,7 @@ def test_v3_publication_keeps_unchanged_department_hashes_stable(
 
     assert first_manifest["dataModelVersion"] == 3
     assert first_manifest["generatedAt"] == "2026-06-03T00:00:00+00:00"
-    assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 2
+    assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 3
     assert first_manifest["summary"]["schemaVersion"] == 2
     assert (
         first_manifest["departments"]["CSCI"]["sha256"]

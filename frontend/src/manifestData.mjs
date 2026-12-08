@@ -1,12 +1,12 @@
 const MANIFEST_VERSION = 2;
 const DATA_MODEL_VERSION_V3 = 3;
 const SUMMARY_SCHEMA_VERSION = 2;
-const DEPARTMENT_SCHEMA_VERSION = 2;
+const DEPARTMENT_SCHEMA_VERSION = 3;
 const COURSE_INDEX_SCHEMA_VERSION = 1;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
 const CHANGE_KINDS = new Set([
-    'reopened', 'capRaised', 'capCut', 'reopenedByCap', 'capReverted',
+    'reopened', 'filled', 'capRaised', 'capCut', 'reopenedByCap', 'capReverted',
     'added', 'removed', 'moved', 'replaced', 'typeChanged',
     'profAssigned', 'profReplaced', 'profNowTBA', 'coTeacher',
 ]);
@@ -213,15 +213,16 @@ function validateCounts(value, context, fields) {
     }
 }
 
-function validateDepartmentTotals(value, context) {
+function validateDepartmentTotals(value, context, slotCount) {
     const department = requireRecord(value, context);
     validateCounts(department, context, SEAT_COUNT_FIELDS);
     for (const field of ['atDayStart', 'atSlotStart']) {
         if (department[field] !== null) requireNonNegativeInteger(department[field], `${context}.${field}`);
     }
     const spark = requireArray(department.spark, `${context}.spark`);
-    if (spark.length !== 24 || !spark.every(point => Number.isInteger(point) && point >= 0)) {
-        throw new Error(`${context}.spark must contain 24 non-negative integers`);
+    if ((spark.length !== 24 && spark.length !== slotCount)
+        || !spark.every(point => Number.isInteger(point) && point >= 0)) {
+        throw new Error(`${context}.spark must contain 24 non-negative integers or one per slot`);
     }
 }
 
@@ -262,7 +263,7 @@ function validateSummaryAggregates(summary, slotCount) {
         }
     }
     for (const [code, value] of Object.entries(requireRecord(summary.departments, 'summary.departments'))) {
-        validateDepartmentTotals(value, `summary.departments.${code}`);
+        validateDepartmentTotals(value, `summary.departments.${code}`, slotCount);
     }
 }
 

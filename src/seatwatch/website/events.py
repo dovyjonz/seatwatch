@@ -1,6 +1,7 @@
 """Classify registrar changes for the static read model."""
 
 import re
+from bisect import bisect_right
 from collections import defaultdict
 from itertools import pairwise
 from typing import Any
@@ -12,6 +13,7 @@ from .data import _parse_registrar_timestamp, _SectionRun
 CHANGE_KINDS = frozenset(
     {
         "reopened",
+        "filled",
         "capRaised",
         "capCut",
         "reopenedByCap",
@@ -250,6 +252,72 @@ def classify_course_events(
         (timestamp, {"course": course, **change})
         for timestamp, change in _reverted_capacity(changes)
     ]
+
+
+def net_seat_changes(
+    course: str,
+    runs: dict[str, list[_SectionRun]],
+    snapshot_timestamps: list[str],
+    snapshot_slots: list[int],
+    slot_starts: list[int],
+) -> list[TimedChange]:
+    """Net seats freed and record fills that last through the slot window."""
+    changes: list[TimedChange] = []
+    for section, history in sorted(runs.items()):
+        by_slot: dict[int, tuple[int, str, str]] = {}
+        last_fills: dict[int, str] = {}
+        for previous, run in pairwise(history):
+            slot = snapshot_slots[run.first]
+            old, new = previous.state, run.state
+            if previous.last + 1 != run.first:
+                last_fills.pop(slot, None)
+                continue
+            before = max(0, old.capacity - old.enrollment)
+            after = max(0, new.capacity - new.enrollment)
+            if old.capacity != new.capacity:
+                if before > 0 and after == 0:
+                    last_fills.pop(slot, None)
+                continue
+            timestamp = snapshot_timestamps[run.first]
+            net, first, _ = by_slot.get(slot, (0, timestamp, timestamp))
+            if after != before and (after > before or net):
+                by_slot[slot] = (max(0, net + after - before), first, timestamp)
+            if before > 0 and after == 0:
+                last_fills[slot] = timestamp
+
+        for slot, timestamp in last_fills.items():
+            end = bisect_right(snapshot_slots, slot) - 1
+            opening = _section_at(history, slot_starts[slot] if slot >= 0 else 0)
+            closing = _section_at(history, end)
+            if (
+                opening is not None
+                and opening.enrollment < opening.capacity
+                and closing is not None
+                and closing.enrollment >= closing.capacity
+            ):
+                changes.append(
+                    (
+                        timestamp,
+                        {"course": course, "section": section, "kind": "filled"},
+                    )
+                )
+
+        changes.extend(
+            (
+                last,
+                {
+                    "course": course,
+                    "section": section,
+                    "kind": "reopened",
+                    "value": net,
+                    "slotIndex": slot if slot >= 0 else None,
+                    "firstAt": first,
+                },
+            )
+            for slot, (net, first, last) in by_slot.items()
+            if net
+        )
+    return changes
 
 
 def summarise_events(
