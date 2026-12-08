@@ -1,6 +1,6 @@
 # Website redesign: spec
 
-Status: built. Tickets 01–12 and 14–17 are resolved. Ticket 13, the production cutover, is
+Status: in progress. Tickets 01–12 and 14–17 are resolved; round 2 (18–20) from the owner review is ready. Ticket 13, the production cutover, is
 ready-for-human: it needs the owner's explicit authorization for each production action.
 Source: design `https://claude.ai/artifact/5AL7og52UXPG2TKJcMDcyz`, version
 `1796400687-fb0a`, page "One visual language". It has six artboards: SysHome,
@@ -947,3 +947,11 @@ the scheduler starts polling it. At cutover the latest published semester may be
   - The summary wire format changed without a hash bump, so regenerate the site output from
     scratch before the first deploy (13).
   - Decision 9 (no zoom) is still *Assumed*.
+- 2026-12-08: Owner review of the built site. New tickets 18 (read model), 19 (visual
+  polish), 20 (behaviour) carry it. Decisions: the visitor's slot moves to one control in
+  the slot strip (later filled from course priorities, overridable); reopen churn is
+  netted per section per slot; change times are `+N min` in a slot's first hour, else
+  day and clock time; the department caption follows the term state and the section is
+  hidden before registration. Decision 9 (no zoom) stays: on desktop the scrub readout,
+  on phone the same readout by touch-drag. Kept: no header search on the Courses page.
+  Ticket 13 must regenerate site output from scratch before the first deploy.
