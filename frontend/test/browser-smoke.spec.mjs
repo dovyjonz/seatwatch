@@ -61,6 +61,51 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     await expect(watching.getByRole('link', { name: 'Courses' })).toHaveAttribute('href', `${overviewRoute}courses/`);
 });
 
+test('Live Overview draws finite slot hairlines for Watching and department tiles', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => {
+        localStorage.setItem('courseBookmarks', '["MATH 161"]');
+    });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+        if (message.type() === 'error') errors.push(message.text());
+    });
+
+    // The live fixture's latest snapshot falls on a day without a slot.
+    const pointerPath = `/data/${semester}/manifest.json`;
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const manifestUrl = new URL(pointer.current, new URL(pointerPath, 'http://seatwatch.test'));
+    const reference = pointer.currentManifest.summary;
+    const summaryPath = new URL(reference.url, manifestUrl).pathname;
+    const summary = readSiteJson(summaryPath.slice(1));
+    summary.dayWindow = { start: '2026-08-14T08:00:00', end: '2026-08-14T12:00:00' };
+    const body = JSON.stringify(summary);
+    reference.bytes = Buffer.byteLength(body);
+    reference.sha256 = createHash('sha256').update(body).digest('hex');
+    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+    await page.route(`**${summaryPath}`, route => route.fulfill({ body, contentType: 'application/json' }));
+
+    await page.goto(overviewRoute);
+    await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'live');
+    const row = page.getByRole('table', { name: 'Watched courses' }).getByRole('row', { name: /MATH 161/ });
+    const tile = page.locator('.graph-sparkline-tile').first();
+    for (const [sparkline, expectedX] of [[row.locator('.graph-sparkline-row'), '24'], [tile, '30']]) {
+        const line = sparkline.locator('line');
+        await expect(line).toHaveCount(1);
+        await expect(line).toHaveAttribute('x1', expectedX);
+        await expect(line).toHaveAttribute('x2', expectedX);
+    }
+    await expect(page.locator('line[x1="NaN"], line[x2="NaN"], line[y1="NaN"], line[y2="NaN"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+
+    await page.clock.setFixedTime(new Date(clocks.ended));
+    await page.reload();
+    await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'ended');
+    await expect(tile).toBeVisible();
+    await expect(tile.locator('line')).toHaveCount(0);
+});
+
 test('Copy for bot falls back to click when invoker commands are unavailable', async ({ page }) => {
     await page.addInitScript(() => {
         delete HTMLButtonElement.prototype.commandForElement;
@@ -193,7 +238,7 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(page.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
         await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
         await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
-        await expect(page.locator('h1')).toHaveText('Fall 2026 registration');
+        await expect(page.locator('h1')).toHaveText(['Fall 2026 registration']);
         await expect(page.locator('#overview-top .h2 h2')).toHaveText(['So far', 'Seats taken by slot']);
         await expect(page.locator('.overview-graph .lab')).toHaveText('All courses');
         await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
@@ -233,10 +278,8 @@ for (const [state, time] of Object.entries(clocks)) {
     });
 }
 
-test('Overview margins and controls reflow on desktop and phone', async ({ page }) => {
-    await page.goto(overviewRoute);
+async function expectShellMargins(page) {
     const main = page.getByRole('main');
-    await expect(page.locator('.slot-strip')).toBeVisible();
     for (const width of [320, 390, 768, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 800 });
         const geometry = await main.evaluate(element => {
@@ -258,6 +301,18 @@ test('Overview margins and controls reflow on desktop and phone', async ({ page 
             expect(geometry.client - geometry.right).toBeCloseTo(geometry.left, 0);
         }
     }
+}
+
+test('404 has a single heading and keeps the shared shell margins', async ({ page }) => {
+    expect((await page.goto('/404.html'))?.ok()).toBe(true);
+    await expect(page.locator('h1')).toHaveText(['Page not found.']);
+    await expectShellMargins(page);
+});
+
+test('Overview margins and controls reflow on desktop and phone', async ({ page }) => {
+    await page.goto(overviewRoute);
+    await expect(page.locator('.slot-strip')).toBeVisible();
+    await expectShellMargins(page);
     await page.setViewportSize({ width: 390, height: 800 });
     await expect(page.locator('.slot:visible')).toHaveCount(4);
     await expect(page.locator('.overview-graph')).toBeHidden();
@@ -314,6 +369,24 @@ test('Overview shows the stale line for an older observation during registration
     await expect(page.locator('.slot-strip .stale')).toHaveText(
         'Data as of 12:00. Seats update here when the registrar file changes.',
     );
+});
+
+test('Live pages show one stale line after falling back to a recent manifest', async ({ page }) => {
+    const pointerPath = `/data/${semester}/manifest.json`;
+    const pointer = readSiteJson(pointerPath.slice(1));
+    pointer.previous = pointer.current;
+    pointer.current = 'manifests/unavailable.json';
+    delete pointer.currentManifest;
+    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+    await page.route('**/manifests/unavailable.json', route => route.fulfill({ json: {} }));
+
+    for (const path of [overviewRoute, `${overviewRoute}courses/`, courseRoute]) {
+        await page.goto(path);
+        await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'live');
+        await expect(page.locator('.slot-strip .stale')).toHaveText([
+            'Data as of 12:00. Seats update here when the registrar file changes.',
+        ]);
+    }
 });
 
 test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) => {
@@ -434,7 +507,7 @@ for (const [state, time] of Object.entries(clocks)) {
         expect(response?.ok()).toBe(true);
         await expect(page).toHaveURL(courseRoute);
         const main = page.getByRole('main');
-        await expect(main.getByRole('heading', { level: 1 })).toHaveText(/MATH 161\s+Calculus I\s+(Open|Few left|Full)/);
+        await expect(page.locator('h1')).toHaveText([/MATH 161\s+Calculus I\s+(Open|Few left|Full)/]);
         await expect(page.getByRole('navigation', { name: 'Main' }).getByText('Courses')).toHaveAttribute('aria-current', 'page');
         await expect(main.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Courses\s*\/\s*MATH/);
         const ended = state === 'ended';
@@ -447,6 +520,8 @@ for (const [state, time] of Object.entries(clocks)) {
             ended ? ['Sections', 'Seats left', 'Full by', 'Changes'] : ['Sections', 'Seats left', 'Taken', 'Your slot'],
         );
         await expect(main.locator('#course-kpis .grp .tl')).toHaveText(['Lec', 'Rec']);
+        await expect(main.locator('#course-kpis .kf').filter({ has: page.getByText('Seats left', { exact: true }) })
+            .locator('small')).toHaveText(/ · Rec$/);
         const headers = ['Sec', 'Professor', 'Taken', ended ? 'Taken by slot' : '08:00–12:00', 'Left'];
         if (state !== 'before') headers.push(ended ? 'Full by' : 'P3 slot');
         headers.push('Status');
@@ -919,7 +994,7 @@ test.describe('Courses redesign', () => {
             expect((await page.goto(coursesRoute))?.ok()).toBe(true);
             const main = page.getByRole('main');
             await expect(main.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
-            await expect(main.getByRole('heading', { level: 1 })).toHaveText('All courses');
+            await expect(page.locator('h1')).toHaveText(['All courses']);
             await expect(main.locator('#courses-kpis dt')).toHaveText([
                 'Courses', 'Sections full', 'Seats left',
                 ...(state === 'live' ? ['Taken in P3 slot'] : state === 'ended' ? ['Full before Y1 P1'] : []),
@@ -937,6 +1012,8 @@ test.describe('Courses redesign', () => {
             await expect(main.getByRole('navigation', { name: 'Departments' }).getByRole('button').first())
                 .toHaveAttribute('aria-pressed', 'true');
             if (state === 'live') {
+                const math = main.getByRole('row').filter({ has: page.getByRole('link', { name: 'MATH 161' }) });
+                await expect(math.locator('.courses-left .lim').first()).toHaveText('Rec');
                 const pointer = readSiteJson('data/fall-2026/manifest.json');
                 const manifestPath = `data/fall-2026/${pointer.current}`;
                 const manifest = readSiteJson(manifestPath);
@@ -1014,29 +1091,8 @@ test.describe('Courses redesign', () => {
 
     test('maintains the shell margins and uses the phone row and department controls', async ({ page }) => {
         await page.goto(coursesRoute);
-        const main = page.getByRole('main');
         await expect(page.getByRole('heading', { level: 2 })).toHaveText(/^\d+ courses$/);
-        for (const width of [320, 390, 768, 1280, 1440, 1920]) {
-            await page.setViewportSize({ width, height: 800 });
-            const box = await main.evaluate(element => {
-                const { left, right } = element.getBoundingClientRect();
-                const { paddingLeft, paddingRight } = getComputedStyle(element);
-                return {
-                    left: left + parseFloat(paddingLeft),
-                    right: right - parseFloat(paddingRight),
-                    scroll: document.documentElement.scrollWidth,
-                    client: document.documentElement.clientWidth,
-                };
-            });
-            expect(box.scroll).toBe(box.client);
-            if (width === 390) expect(box.left).toBe(16);
-            if (width === 1280) expect(box.left).toBeGreaterThanOrEqual(48);
-            if (width === 1440) {
-                expect(box.left).toBeGreaterThanOrEqual(112);
-                expect(box.right - box.left).toBeLessThanOrEqual(1200);
-                expect(box.client - box.right).toBeCloseTo(box.left, 0);
-            }
-        }
+        await expectShellMargins(page);
         await page.setViewportSize({ width: 390, height: 800 });
         const department = page.getByRole('combobox', { name: 'Department' });
         await department.selectOption('MATH');

@@ -613,47 +613,7 @@ async function fetchVerifiedJson(url, reference, options) {
     }
 }
 
-function adaptV3Summary(summary) {
-    const courses = Object.fromEntries(
-        Object.entries(summary.courses).map(([code, course]) => [
-            code,
-            {
-                code,
-                d: course.department,
-                ti: course.title,
-                instructors: course.instructors ?? [],
-                af: course.averageFill,
-                if: course.isFilled,
-                s: {},
-                sectionCount: course.sectionCount,
-                fullSectionCount: course.fullSectionCount,
-                ...(course.availability ? { availability: course.availability } : {}),
-            },
-        ]),
-    );
-    return {
-        data: {
-            sem: summary.semester,
-            lrt: summary.lastReportTime,
-            sn: [],
-            snapshotCount: summary.snapshotCount,
-            cr: courses,
-        },
-        milestones: summary.milestones,
-        semester: summary.semester,
-    };
-}
-
-function adaptV3HistoryPoint(point, section) {
-    return {
-        i: point.timestampIdx,
-        f: point.fill,
-        ...(section ? { e: point.enrollment, c: point.capacity } : {}),
-    };
-}
-
 function adaptDepartmentCourses(value) {
-    const snapshots = value.timestamps.map(timestamp => ({ ts: timestamp }));
     return {
         ...value,
         courses: Object.fromEntries(
@@ -662,15 +622,13 @@ function adaptDepartmentCourses(value) {
                     Object.entries(course.sections).map(([sectionCode, section]) => [
                         sectionCode,
                         {
-                            sid: section.sectionId,
                             t: section.type,
                             in: section.instructor,
                             ce: section.currentEnrollment,
                             cc: section.currentCapacity,
-                            cf: section.currentFill,
-                            h: (course.sectionHistory[sectionCode] || []).map(point => (
-                                adaptV3HistoryPoint(point, true)
-                            )),
+                            h: (course.sectionHistory[sectionCode] || []).map(point => ({
+                                i: point.timestampIdx, f: point.fill, e: point.enrollment, c: point.capacity,
+                            })),
                         },
                     ]),
                 );
@@ -680,25 +638,12 @@ function adaptDepartmentCourses(value) {
                     sc: event.sectionCode,
                     ov: event.oldValue,
                     nv: event.newValue,
-                    st: Object.hasOwn(event, 'timestampIdx')
-                        ? value.timestamps[event.timestampIdx]
-                        : undefined,
                 }));
                 return [
                     code,
                     {
-                        code,
-                        d: course.department,
-                        ti: course.title,
-                        af: course.averageFill,
-                        if: course.isFilled,
                         s: sections,
-                        ah: course.averageHistory.map(point => (
-                            adaptV3HistoryPoint(point, false)
-                        )),
                         ev: events,
-                        sn: snapshots,
-                        ...(course.availability ? { availability: course.availability } : {}),
                     },
                 ];
             }),
@@ -732,7 +677,7 @@ async function loadManifestVersion(reference, pointerUrl, options, inlined = nul
         options,
     );
     const summary = validateV3Summary(requireRecord(rawPayload, 'summary'), manifest.semester);
-    return { manifest, manifestUrl, summary, payload: adaptV3Summary(summary) };
+    return { manifest, manifestUrl, summary };
 }
 
 /**

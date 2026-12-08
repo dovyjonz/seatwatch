@@ -34,8 +34,8 @@ function initHeader(header: HTMLElement) {
         let destination = searchUrl;
         try {
             const { loadSemesterManifest } = await import('../manifestData.mjs');
-            const { payload } = await loadSemesterManifest(manifestUrl, { signal });
-            const exactCode = Object.keys(payload.data.cr).find(key => normalizeCode(key) === code);
+            const { summary } = await loadSemesterManifest(manifestUrl, { signal });
+            const exactCode = Object.keys(summary.courses).find(key => normalizeCode(key) === code);
             if (exactCode) {
                 const semester = encodeURIComponent(header.dataset.semester);
                 const course = encodeURIComponent(courseToSlug(exactCode));

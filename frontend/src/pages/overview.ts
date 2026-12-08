@@ -4,7 +4,7 @@ import { renderKPIs } from '../components/kpi';
 import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
 import { renderSlotRecap } from '../components/slotRecap';
-import { renderLoadError, renderSlotStrip, renderStaleLine } from '../components/slotStrip';
+import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderStepGraph } from '../components/stepGraph';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
@@ -50,6 +50,7 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
     document.getElementById('overview-departments').replaceChildren(renderDeptTiles(
         summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`, dayWindow.label,
         state.termState === 'live' ? slotGainHeader(state)?.sortLabel : undefined,
+        state.termState === 'live' ? { dayWindow, slotStarts: state.slots.map(slot => toInstant(slot.time)) } : undefined,
     ));
 }
 
@@ -136,14 +137,10 @@ async function initOverview(top: HTMLElement) {
         return;
     }
 
-    const { summary, stale } = loaded;
-    const options = { isLatest: isLatest === 'true', now: Date.now() };
+    const { summary } = loaded;
+    const options = { isLatest: isLatest === 'true', now: Date.now(), manifestStale: loaded.stale };
     const state = getSlotState(summary, options);
-    const strip = renderSlotStrip(summary, options);
-    if (stale && state.termState === 'live' && !state.stale) {
-        strip.append(renderStaleLine(summary.asOf, state.now));
-    }
-    slots.replaceChildren(strip);
+    slots.replaceChildren(renderSlotStrip(summary, options));
     kpis.replaceChildren(renderOverviewKPIs(summary, state));
     renderWatching(document.getElementById('overview-watching'), loaded, state, watchForTerm(summary));
     renderOverviewActivity(summary, state);

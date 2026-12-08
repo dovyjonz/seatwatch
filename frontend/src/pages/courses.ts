@@ -436,7 +436,9 @@ function startCourses() {
             asOf.textContent = `${summary.semester}${atEnd ? ', end of registration'
                 : summary.asOf ? `, ${stamp.format(toInstant(summary.asOf)).replaceAll(',', '')}` : ''}`;
             document.title = `All courses: ${summary.semester} SeatWatch`;
-            slotStrip.replaceChildren(renderSlotStrip(summary, { isLatest, now: slotState.now }));
+            slotStrip.replaceChildren(renderSlotStrip(summary, {
+                isLatest, now: slotState.now, manifestStale: loaded.stale,
+            }));
             kpis.replaceChildren(renderCourseKPIs(summary, slotState));
             for (const block of [slotStrip, kpis]) {
                 block.classList.remove('skeleton');

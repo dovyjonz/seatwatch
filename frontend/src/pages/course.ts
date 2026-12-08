@@ -182,8 +182,7 @@ function renderSections(
     if (ended) heading.replaceChildren('Sections at end', element('span', ' of term', 'course-heading-end'));
     else heading.textContent = 'Sections now';
     const day = getDayWindow(summary, state.now);
-    const dayStart = toInstant(day.start);
-    const dayEnd = toInstant(day.end);
+    const { start: dayStart, end: dayEnd } = day;
     const times = timestamps.map(toInstant);
     const starts = state.slots.map(slot => toInstant(slot.time));
     const asOf = toInstant(summary.asOf);
@@ -655,9 +654,9 @@ async function renderCourse() {
     for (const button of options) button.setAttribute('aria-pressed', String(button === term));
 
     try {
-        const { summary, manifest, manifestUrl: resolved } = await loadSemesterManifest(manifestUrl);
+        const { summary, manifest, manifestUrl: resolved, stale } = await loadSemesterManifest(manifestUrl);
         const clock = { isLatest, now: Date.now() };
-        const strip = renderSlotStrip(summary, clock);
+        const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale });
         strip.id = slotStrip.id;
         slotStrip.replaceWith(strip);
 

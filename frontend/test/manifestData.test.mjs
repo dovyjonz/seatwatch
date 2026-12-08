@@ -142,17 +142,6 @@ test('startup fetches pointer, current manifest, and verified summary only', asy
 
     assert.equal(loaded.stale, false);
     assert.deepEqual(loaded.summary, emptyV3Summary());
-    assert.deepEqual(loaded.payload, {
-        data: {
-            sem: SEMESTER,
-            lrt: null,
-            sn: [],
-            snapshotCount: 0,
-            cr: {},
-        },
-        milestones: [],
-        semester: SEMESTER,
-    });
     assert.deepEqual(requests.map(item => item.url), [
         'https://example.test/data/summer-2026/manifest.json',
         'https://example.test/data/summer-2026/manifests/current.json',
@@ -403,18 +392,6 @@ test('summary hash success and schema validation are enforced', async () => {
         { fetchImpl, cryptoImpl: webcrypto },
     );
     assert.deepEqual(loaded.summary, { ...summary, courses: { 'CSCI 101': course } });
-    assert.deepEqual(loaded.payload.data.cr['CSCI 101'], {
-        code: 'CSCI 101',
-        d: 'CSCI',
-        ti: 'Intro',
-        instructors: ['Ada Lovelace'],
-        af: 1,
-        if: true,
-        s: {},
-        sectionCount: 1,
-        fullSectionCount: 1,
-        availability,
-    });
 
     for (const [invalidRow, error] of [
         [course, /must be an array/],
@@ -523,7 +500,7 @@ test('current failure falls back to a validated v3 previous manifest', async () 
     assert.equal(loaded.stale, true);
     assert.equal(loaded.manifest.dataModelVersion, 3);
     assert.match(loaded.manifestUrl, /previous\.json$/);
-    assert.deepEqual(loaded.payload.data.cr, {});
+    assert.deepEqual(loaded.summary.courses, {});
 });
 
 test('v2 manifests are rejected without loading blobs', async () => {
@@ -646,23 +623,15 @@ test('department v2 decodes positional history without changing raw event timest
     assert.deepEqual(loaded.changeTimestamps, [first, second, between]);
     assert.deepEqual(loaded.changes, department.changes);
     assert.deepEqual(loaded.courses['CSCI 101'], {
-        code: 'CSCI 101',
-        d: 'CSCI',
-        ti: 'Intro',
-        af: 0.5,
-        if: false,
         s: {
             '1L': {
-                sid: 10,
                 t: 'L',
                 in: '',
                 ce: 5,
                 cc: 10,
-                cf: 0.5,
                 h: [{ i: 0, f: 0.5, e: 5, c: 10 }, { i: 1, f: 0.1234567890123456, e: 5, c: 10 }],
             },
         },
-        ah: [{ i: 0, f: 0.5 }, { i: 1, f: 0.1234567890123456 }],
         ev: [{
             timestampIdx: 0,
             eventType: 'capacity_changed',
@@ -673,9 +642,7 @@ test('department v2 decodes positional history without changing raw event timest
             sc: '1L',
             ov: '8',
             nv: '10',
-            st: first,
         }],
-        sn: [{ ts: first }, { ts: second }],
     });
 });
 

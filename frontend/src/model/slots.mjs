@@ -89,8 +89,8 @@ export function getDayWindow(summary, now = Date.now()) {
     const asOf = toInstant(summary.asOf);
     const today = calendarDay.format(asOf) === calendarDay.format(now);
     return {
-        start,
-        end,
+        start: toInstant(start),
+        end: toInstant(end),
         label: formatTime(start),
         today,
         heading: today ? 'Section changes today' : `Section changes, ${dayName.format(asOf).replace(',', '')}`,

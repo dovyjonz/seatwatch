@@ -136,7 +136,8 @@ test('day window says today, or names the day on a quiet P3 day', () => {
     assert.equal(window.today, false);
     assert.equal(window.label, '08:00');
     assert.equal(window.heading, 'Section changes, Wed 13 Jan');
-    assert.equal(window.start, '2027-01-13T08:00:00');
+    assert.equal(window.start, Date.parse('2027-01-13T03:00:00Z'));
+    assert.equal(window.end, Date.parse('2027-01-13T11:42:00Z'));
 
     // Summer 2026 P2 day: the window opens an hour before the first slot.
     assert.equal(getDayWindow(summer2026, at('2026-05-13T10:30:00')).label, '09:00');

@@ -44,7 +44,9 @@ function renderClock(summary: SlotSummary, termState: string, now: number) {
 }
 
 /** Slot strip (spec §4.5), one cell per slot; phones show a 4-slot window. */
-export function renderSlotStrip(summary: SlotSummary, options: { isLatest: boolean; now?: number }) {
+export function renderSlotStrip(
+    summary: SlotSummary, options: { isLatest: boolean; now?: number; manifestStale?: boolean },
+) {
     const state = getSlotState(summary, options);
     const { slots, termState, browserOpenSlotIndex, now, stale } = state;
     const { start, end } = phoneSlotWindow(state);
@@ -104,12 +106,14 @@ export function renderSlotStrip(summary: SlotSummary, options: { isLatest: boole
     strip.className = 'slot-strip';
     strip.dataset.termState = termState;
     strip.append(band);
-    if (stale) strip.append(renderStaleLine(summary.asOf, now));
+    if (termState === 'live' && (stale || options.manifestStale)) {
+        strip.append(renderStaleLine(summary.asOf, now));
+    }
     return strip;
 }
 
 /** Shown under the strip in `live` when the build is behind the browser clock. */
-export function renderStaleLine(asOf: string, now = Date.now()) {
+function renderStaleLine(asOf: string, now = Date.now()) {
     const text = `Data as of ${formatAstanaTime(asOf, now)}. Seats update here when the registrar file changes.`;
     return textElement('p', text, 'stale caption');
 }

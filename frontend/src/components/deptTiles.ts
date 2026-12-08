@@ -10,13 +10,17 @@ type Department = Parameters<typeof departmentFill>[0] & {
 };
 type Sort = Parameters<typeof sortDepartments>[1];
 
-function renderTile(code: string, department: Department, coursesRoute: string, showGain: boolean) {
+type SlotHairlines = Pick<Parameters<typeof renderSparkline>[1], 'dayWindow' | 'slotStarts'>;
+
+function renderTile(
+    code: string, department: Department, coursesRoute: string, showGain: boolean, hairlines?: SlotHairlines,
+) {
     const link = document.createElement('a');
     link.href = `${coursesRoute}?${new URLSearchParams({ d: code })}`;
     link.className = 'overview-dept-link';
     const tile = document.createElement('article');
     tile.className = 'overview-dept-tile';
-    renderSparkline(tile, { values: department.spark, variant: 'tile' });
+    renderSparkline(tile, { values: department.spark, variant: 'tile', ...hairlines });
 
     const header = document.createElement('header');
     const title = document.createElement('h3');
@@ -106,6 +110,7 @@ export function renderDeptTiles(
     coursesRoute: string,
     dayStart: string,
     since: string | undefined,
+    hairlines?: SlotHairlines,
 ) {
     const section = document.createElement('section');
     section.setAttribute('aria-labelledby', 'overview-dept-heading');
@@ -120,7 +125,7 @@ export function renderDeptTiles(
     grid.setAttribute('role', 'list');
     const tiles = new Map(Object.entries(departments).map(([code, department]) => {
         const item = document.createElement('li');
-        item.append(renderTile(code, department, coursesRoute, Boolean(since)));
+        item.append(renderTile(code, department, coursesRoute, Boolean(since), hairlines));
         return [code, item] as const;
     }));
     grid.append(...sortDepartments(departments, 'az').map(code => tiles.get(code)));

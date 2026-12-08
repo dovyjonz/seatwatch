@@ -3,7 +3,7 @@ import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
-import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
+import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { fullByLabel, getDayWindow, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
 import { buildTelegramImportText, telegramImportPresentation } from '../telegramImport.mjs';
@@ -90,7 +90,7 @@ function watchingTable(
         ? `${formatTime(day.start)}–${formatTime(day.end)}` : 'Taken';
     const sparkOptions: Omit<Parameters<typeof renderSparkline>[1], 'values'> = {
         termState: bySlot ? 'ended' : 'live',
-        dayWindow: day.start && day.end ? { start: day.start, end: day.end } : undefined,
+        dayWindow: day,
         slotStarts: state.slots.map(slot => toInstant(slot.time)),
     };
     const chipContext = {
@@ -172,9 +172,8 @@ function watchingTable(
             graphic.setAttribute('aria-label', `Percent taken: ${spark.join('%, ')}%`);
         }
         const left = cell('r courses-left', text('span', formatNumber(course.left), 'big'));
-        if (limitingTypeLabel(summary, course)) {
-            left.append(text('span', shortSectionType(summary, course.limitingType), 'lim'));
-        }
+        const limit = limitingTypeLabel(summary, course);
+        if (limit) left.append(text('span', limit, 'lim'));
         if (capDeltas.length) {
             const net = capDeltas.reduce((total, delta) => total + delta, 0);
             left.append(text('span', `cap ${capDeltas.map(formatDelta).join(' ')}`,

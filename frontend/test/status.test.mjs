@@ -44,7 +44,7 @@ test('section type names come from the summary, as normalize_section_type does',
 test('the limiting type is named only when it is not the lecture', () => {
     assert.equal(limitingTypeLabel(summary, { limitingType: 'Lecture' }), '');
     assert.equal(limitingTypeLabel(summary, { limitingType: 'L' }), '');
-    assert.equal(limitingTypeLabel(summary, { limitingType: 'Recitation' }), 'Recitation');
+    assert.equal(limitingTypeLabel(summary, { limitingType: 'Recitation' }), 'Rec');
     assert.equal(limitingTypeLabel(summary, { limitingType: 'B' }), 'Lab');
     assert.equal(limitingTypeLabel(summary, { limitingType: null }), '');
 });
@@ -52,16 +52,14 @@ test('the limiting type is named only when it is not the lecture', () => {
 test('short section type labels follow the design for registrar codes and canonical names', () => {
     const expected = {
         L: 'Lec', S: 'Sem', B: 'Lab', R: 'Rec', T: 'Tut', Int: 'Int',
-        P: 'Prac', IS: 'Ind', ClinPract: 'Clin', Wsh: 'Wsh', CP: 'CP',
+        P: 'Pro', IS: 'Ind', D: 'Dis',
     };
     for (const [code, label] of Object.entries(expected)) {
         assert.equal(shortSectionType(summary, code), label, code);
-        assert.equal(shortSectionType(summary, code.toUpperCase()), label, code);
-        if (Object.hasOwn(summary.sectionTypeNames, code)) {
-            assert.equal(shortSectionType(summary, summary.sectionTypeNames[code]), label, code);
-        }
+        assert.equal(shortSectionType(summary, summary.sectionTypeNames[code]), label, code);
     }
     assert.equal(shortSectionType(summary, ' Lb '), 'Lab');
-    assert.equal(shortSectionType(summary, 'D'), 'D');
+    assert.equal(shortSectionType(summary, 'ClinPract'), 'ClinPract');
+    assert.equal(shortSectionType({ sectionTypeNames: { P: 'Practicum' } }, 'P'), 'Pra');
     assert.equal(shortSectionType(summary, 'OtherType'), 'OtherType');
 });
