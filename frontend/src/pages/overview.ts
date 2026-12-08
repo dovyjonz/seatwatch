@@ -10,6 +10,7 @@ import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
 import { overviewRows } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { shortSectionType } from '../model/sectionTypes.mjs';
 import { getDayWindow, getSlotState, getSlots, slotGainHeader, toInstant } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 import '../ui/pages/overview.css';
@@ -41,6 +42,12 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
             termState: state.termState,
             sectionTypeNames: summary.sectionTypeNames,
         });
+        for (const group of rows) {
+            for (const row of group.rows) {
+                row.text = row.text.replace(/^Type (\S+) → (\S+)$/, (_, from, to) =>
+                    `Type ${shortSectionType(summary, from)} → ${shortSectionType(summary, to)}`);
+            }
+        }
         activity.append(renderSectionChanges(
             dayWindow.heading, semester, rows, summary.reopenSummary,
             dayWindow.today ? 'today' : `on ${formatActivityDate(summary.asOf)}`,

@@ -19,6 +19,7 @@ import '../ui/graph.css';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const { height, axis, start, top, base } = GRAPH_FRAME;
 const keyboardInstructions = 'Use the arrow keys to read each slot. Home and End go to the first and last slot. Escape clears the readout.';
+const slotLabelInset = 8;
 
 type Point = readonly [t: number, value: number | null];
 type Slot = { t: number; round: string; group: string };
@@ -170,8 +171,12 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
 
     el.classList.add('step-graph');
     el.replaceChildren(svg, announcement, graphTable(options));
-    if (caption) caption.after(readout);
-    else el.append(readout);
+    const captionBox = caption && document.createElement('div');
+    if (captionBox) {
+        captionBox.className = 'step-graph-caption';
+        caption.before(captionBox);
+        captionBox.append(caption, readout);
+    } else el.append(readout);
 
     let width = 0;
     let scale: ReturnType<typeof createTimeScale>;
@@ -202,7 +207,7 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             capacity: observed ? valueAt(series.capacity, sample) : null,
             prevName,
             prevTaken: previous?.takenAt(t),
-        });
+        }).replaceAll(' · ', ', ');
         crosshair.setAttribute('x1', String(x));
         crosshair.setAttribute('x2', String(x));
         if (!crosshair.parentNode) svg.append(crosshair);
@@ -273,10 +278,10 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             const x = columnX(index);
             const roundBoundary = index > 0 && slot.round !== slots[index - 1].round;
             line(x, x, 14, base, roundBoundary ? 'graph-axis' : 'graph-divider');
-            const header = text(x + 5, 26, `${slot.group} `, 'graph-emphasis');
+            const header = text(x + slotLabelInset, 26, `${slot.group} `, 'graph-emphasis');
             header.append(svgElement('tspan', { class: 'graph-muted graph-regular' }, slot.round));
             const previous = slots[index - 1]?.t;
-            const label = text(x + 5, 39, formatSlotDate(slot.t, previous), 'graph-muted');
+            const label = text(x + slotLabelInset, 39, formatSlotDate(slot.t, previous), 'graph-muted');
             for (const fraction of [0.2, 0.5]) {
                 const tickX = x + columnWidth * fraction;
                 line(tickX, tickX, base, base + 5, 'graph-tick');
@@ -345,9 +350,9 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             ? text(nowX, yAt(lastPrevious[1]) - 7, prevName, 'graph-muted graph-previous-label')
             : null;
         nowLabels.push(text(nowX, base - 6, termState === 'ended' ? 'End' : nowText, 'graph-emphasis graph-now-label'));
-        const note = 'Equal width per slot · first minutes stretched'
+        const note = 'Equal width per slot, first minutes stretched'
             + (hasPrevious ? ` · solid grey: ${prevName || 'previous term'}` : '')
-            + (markers.length ? ' · dashed: section changes' : '');
+            + (markers.length ? ', dashed: section changes' : '');
         text(plotEnd, base + 34, note, 'graph-muted', 'end');
 
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -356,7 +361,7 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         // Measure the actual SVG font and anchors together before updating the labels.
         const fittedDates = slotDates.map(({ t, previous, label }) => formatSlotDate(t, previous, {
             labelWidth: label.getComputedTextLength(),
-            maxWidth: columnWidth - 5,
+            maxWidth: columnWidth - 2 * slotLabelInset,
         }));
         slotDates.forEach(({ label }, index) => {
             if (label.textContent !== fittedDates[index]) label.textContent = fittedDates[index];
@@ -471,6 +476,7 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         observer.disconnect();
         clearReadout();
         readout.remove();
+        if (captionBox) captionBox.replaceWith(caption);
         el.replaceChildren();
         el.classList.remove('step-graph');
         mounted.delete(el);

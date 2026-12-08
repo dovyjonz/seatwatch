@@ -20,6 +20,31 @@
     }
 }
 
+@layer pages {
+    .page--courses .courses-title,
+    .page--course :is(.course-title-row, .course-title-row h1, .course-actions) {
+        align-items: center;
+    }
+
+    .courses-title h1, .course-title-row h1 > :not(#course-tag) {
+        text-box: trim-both cap alphabetic;
+    }
+
+    #course-tag { display: flex; }
+
+    @media (width >= 900px) {
+        .page--course .course-title-row,
+        .page--course .course-title-row h1,
+        .page--course .course-actions {
+            flex-wrap: nowrap;
+        }
+
+        .course-title-row h1, #course-title { min-inline-size: 0; }
+        .course-actions, #course-tag { flex-shrink: 0; }
+        .course-title-row .code-hero { white-space: nowrap; }
+    }
+}
+
 @layer components {
     .site-header {
         display: flex;

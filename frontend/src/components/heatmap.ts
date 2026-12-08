@@ -167,16 +167,22 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
                 const cell = row.insertCell();
                 cell.className = 'heat-cell';
                 cell.dataset.column = String(index);
-                cellsByColumn[index].push(cell);
-                if (left !== null) {
+                const hasSeatsData = typeof left === 'number';
+                const notOffered = !hasSeatsData && Boolean(data.answers[index]?.count);
+                if (hasSeatsData) {
+                    cellsByColumn[index].push(cell);
                     if (left === 0) cell.classList.add('heat-full');
                     else {
                         cell.classList.add('heat-available');
                         cell.style.setProperty('--heat-fill', `${6 + 30 * (1 - left / capacity)}%`);
                     }
                 }
+                if (notOffered) {
+                    cell.classList.add('mute');
+                    cell.setAttribute('aria-label', 'not offered yet');
+                }
                 for (const mark of marks) cell.classList.add(`heat-${mark === 'professor' ? 'professor-mark' : mark}`);
-                const value = left === null ? '' : formatNumber(left);
+                const value = hasSeatsData ? formatNumber(left) : notOffered ? '—' : '';
                 if (!events.length) {
                     cell.textContent = value;
                     continue;
@@ -184,8 +190,9 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
                 const trigger = element('button', value, 'heat-event-trigger heat-desktop');
                 trigger.type = 'button';
                 const slot = slots[index];
-                trigger.setAttribute('aria-label', `${code}, ${slot.round} ${slot.group}, ${name}${value ? `, ${value} left` : ''}`);
-                const text = events.join('; ');
+                const availability = hasSeatsData ? `, ${value} left` : notOffered ? ', not offered yet' : '';
+                trigger.setAttribute('aria-label', `${code}, ${slot.round} ${slot.group}, ${name}${availability}`);
+                const text = events.map(event => event.replaceAll(' · ', ', ')).join('; ');
                 trigger.setAttribute('aria-description', text);
                 const show = () => { eventText.textContent = text; };
                 const clear = () => { eventText.textContent = placeholder; };

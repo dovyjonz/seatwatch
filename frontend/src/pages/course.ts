@@ -16,7 +16,7 @@ import { buildCourseSeries } from '../model/courseSeries.mjs';
 import { allChangesEntry, graphMarkers, sectionChips } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { buildHeatmapTerm, buildProfessorRows, removedSections } from '../model/heatmap.mjs';
-import { limitingTypeLabel } from '../model/sectionTypes.mjs';
+import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
     fullByLabel, getDayWindow, getSlots, getSlotState, getYourSlot, openSlotAt, readYear, saveYear,
     slotGainHeader, slotGroupLabel, toInstant, YEARS,
@@ -420,11 +420,11 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
             }
             const description = element('span');
             const was = entry.strike ? entry.text.indexOf(` · was ${entry.strike}`) : -1;
-            if (was < 0) description.textContent = entry.text;
+            if (was < 0) description.textContent = entry.text.replaceAll(' · ', ', ');
             else {
                 const end = was + ' · was '.length;
-                description.append(entry.text.slice(0, end), element('s', entry.strike),
-                    entry.text.slice(end + entry.strike.length));
+                description.append(entry.text.slice(0, end).replaceAll(' · ', ', '), element('s', entry.strike),
+                    entry.text.slice(end + entry.strike.length).replaceAll(' · ', ', '));
             }
             const time = element('time', entry.time, 'mute');
             time.dateTime = context.timestamps[change.t];
@@ -469,7 +469,7 @@ function graphSchedule(summary: Summary) {
 async function loadPreviousCourse(code: string, semester: string) {
     const [season, year] = semester.split(' ');
     const previous = [...document.querySelectorAll('.site-term a')].map(link => link.textContent.trim())
-        .find(label => label.startsWith(`${season} `) && Number(label.split(' ')[1]) < Number(year));
+        .findLast(label => label.startsWith(`${season} `) && Number(label.split(' ')[1]) < Number(year));
     if (!previous) return;
     try {
         const { summary, manifest, manifestUrl } = await loadSemesterManifest(`/data/${semesterToSlug(previous)}/manifest.json`);
@@ -524,7 +524,7 @@ function renderCourseGraph(
 
     const types = segment('Section type');
     types.classList.add('course-graph-types');
-    const buttons = current.types.map(type => segmentButton(type, type === current.defaultType));
+    const buttons = current.types.map(type => segmentButton(shortSectionType(summary, type), type === current.defaultType));
     types.append(...buttons);
     root.replaceChildren(heading, ...(buttons.length > 1 ? [types] : []), plot);
 
@@ -635,10 +635,12 @@ async function renderCourse() {
     const code = body.dataset.initialCourse;
     const terms = document.querySelector<HTMLFormElement>('.course-terms');
     const options = [...terms.querySelectorAll('button')];
+    const routeTerm = options[0];
+    if (options.length > 1) terms.append(routeTerm);
     const requested = new URL(location.href).searchParams.get('term');
-    const term = options.find(button => button.value === requested) ?? options[0];
-    const isLatest = term === options[0] && terms.dataset.latest === 'true';
-    const manifestUrl = term === options[0] ? getManifestUrl(document) : `/data/${term.value}/manifest.json`;
+    const term = options.find(button => button.value === requested) ?? routeTerm;
+    const isLatest = term === routeTerm && terms.dataset.latest === 'true';
+    const manifestUrl = term === routeTerm ? getManifestUrl(document) : `/data/${term.value}/manifest.json`;
     const slotStrip = document.getElementById('course-slot-strip');
     const kpis = document.getElementById('course-kpis');
     const sections = document.getElementById('course-sections');
@@ -648,7 +650,7 @@ async function renderCourse() {
     const coursesUrl = `/semesters/${term.value}/courses/`;
     const breadcrumb = document.querySelectorAll<HTMLAnchorElement>('.course-breadcrumb a');
     breadcrumb[0].href = coursesUrl;
-    const archivedCourse = term === options[0] && !unavailable.hidden;
+    const archivedCourse = term === routeTerm && !unavailable.hidden;
     unavailable.hidden = !archivedCourse;
     for (const node of [kpis, sections, graph]) node.hidden = archivedCourse;
     for (const button of options) button.setAttribute('aria-pressed', String(button === term));

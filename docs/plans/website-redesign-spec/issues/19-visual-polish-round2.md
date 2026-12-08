@@ -1,6 +1,6 @@
 # 19: Visual polish from the owner's review
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: pattern
 Touches: `frontend/src/ui/*.css`, `frontend/src/components/*`, `frontend/src/pages/*`, `frontend/src/model/format*.mjs`, `frontend/test/*` (not the files ticket 18 owns; no Python)
@@ -44,3 +44,8 @@ badges on each page), 6 (no layout shift on hover), 7, 8 and 10; `make check`,
 `make test-browser`; design-shots for overview, courses and course reviewed by the lead.
 
 ## Comments
+
+- Modern Web Guidance `css-layout` and `precise-text-alignment` informed centered flex rows, shrinking long course titles beside the desktop actions, and cap-height trimming on headings and badge labels. The graph readout uses the legend's reserved space. Browsers without `text-box` retain centered line boxes and their native font leading.
+- An opened, matching heatmap slot with a missing section value shows “not offered yet.” Future and unmatched slots stay blank. A late addition can still have an event mark in a cell with no seat reading.
+- Compared the nine owner screenshots with the Overview, Courses and Course artboards and phone variations. Chromium launch and local server checks require the lead's environment, so fixture captures and visual sign-off are pending.
+- 2026-12-08: resolved in kspsqlns. Reviewer note: some components still strip ' · ' at render time with replaceAll (chips.ts:21, heatmap.ts:195, course.ts:423); ticket 20 removes the dots at source in eventText.mjs.

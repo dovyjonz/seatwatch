@@ -5,6 +5,8 @@ export function renderStatusTag(left: number, capacity: number, removed = false)
     const { text, className } = seatStatus(left, capacity, removed);
     const tag = document.createElement('span');
     tag.className = className ? `tag ${className}` : 'tag';
-    tag.textContent = text;
+    const label = document.createElement('span');
+    label.textContent = text;
+    tag.append(label);
     return tag;
 }

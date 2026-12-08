@@ -28,6 +28,13 @@ export function formatNumber(number) {
     return quantities.format(number).replace('-', '−');
 }
 
+export function compareSemesters(first, second) {
+    const seasons = ['Spring', 'Summer', 'Fall'];
+    const [firstSeason, firstYear] = first.trim().split(/\s+/);
+    const [secondSeason, secondYear] = second.trim().split(/\s+/);
+    return Number(firstYear) - Number(secondYear) || seasons.indexOf(firstSeason) - seasons.indexOf(secondSeason);
+}
+
 export function formatDelta(delta) {
     if (delta === 0) return '';
     return delta > 0 ? `+${formatNumber(delta)}` : formatNumber(delta);

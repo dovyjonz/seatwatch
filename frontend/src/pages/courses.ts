@@ -12,7 +12,7 @@ import {
     COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, filterCourses, pageCourses,
     parseCoursesState, serializeCoursesState, switchCoursesTerm,
 } from '../model/coursesFilter.mjs';
-import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { compareSemesters, formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { fullByLabel, getSlotState, slotGainHeader, slotGroupLabel, toInstant, yearInGroup } from '../model/slots.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
@@ -106,9 +106,12 @@ function renderCourseKPIs(summary: Summary, { slots, termState, buildOpenSlotInd
 function startCourses() {
     const watchForTerm = startWatchPage(true);
     const routeTerm = document.querySelector<HTMLElement>('.site-header').dataset.semester;
-    const terms = [...document.querySelectorAll<HTMLButtonElement>('#courses-terms button')];
-    const [latest] = terms;
-    const comparison = latest?.dataset.term === routeTerm ? terms[1]?.dataset.term : routeTerm;
+    const termPicker = document.getElementById('courses-terms');
+    const terms = [...termPicker.querySelectorAll<HTMLButtonElement>('button')]
+        .sort((a, b) => compareSemesters(a.textContent, b.textContent));
+    termPicker.append(...terms);
+    const latest = terms.at(-1);
+    const comparison = latest?.dataset.term === routeTerm ? terms.at(-2)?.dataset.term : routeTerm;
     const state = parseCoursesState(location.search);
     if (!terms.some(term => term.dataset.term === state.term) || state.term === routeTerm) state.term = '';
 

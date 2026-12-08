@@ -1,6 +1,7 @@
 import '../ui/tokens.css';
 import '../ui/base.css';
 import '../ui/layout.css';
+import { compareSemesters } from '../model/format.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
 
 function normalizeCode(code: string): string {
@@ -9,6 +10,8 @@ function normalizeCode(code: string): string {
 
 function initHeader(header: HTMLElement) {
     const term = header.querySelector<HTMLDetailsElement>('.site-term');
+    const terms = term?.querySelector('ul');
+    if (terms) terms.append(...[...terms.children].sort((a, b) => compareSemesters(a.textContent, b.textContent)));
     term?.addEventListener('focusout', event => {
         if (event.relatedTarget instanceof Node && !term.contains(event.relatedTarget)) {
             term.open = false;

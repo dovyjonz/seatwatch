@@ -59,6 +59,7 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     await page.keyboard.press('Enter');
     await expect(watching.getByText("You're not watching any courses. Use Watch on a course to follow it here.")).toBeVisible();
     await expect(watching.getByRole('link', { name: 'Courses' })).toHaveAttribute('href', `${overviewRoute}courses/`);
+    await expect(watching.getByRole('link', { name: 'Courses' })).toHaveClass('btn');
 });
 
 test('Live Overview draws finite slot hairlines for Watching and department tiles', async ({ page }) => {
@@ -173,6 +174,7 @@ test('Telegram Watch resumes across real pages with theme, BackButton, and group
     await page.goto(launch);
     const watching = page.locator('#overview-watching');
     await expect(watching.locator('.h2')).toContainText('Alerts go to Telegram');
+    await expectAlignedTitleRows(page);
     await expect(watching.getByText('Watching sections 1L, 1R')).toBeVisible();
     await expect(watching.getByRole('button', { name: /Copy.*for bot/ })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -180,6 +182,8 @@ test('Telegram Watch resumes across real pages with theme, BackButton, and group
     await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/$/);
     await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expectAlignedTitleRows(page);
+    await expectCentred(page.locator('.course-title-row h1'), page.locator('.course-actions'));
     expect(await page.evaluate(() => {
         const { WebApp } = window.Telegram;
         return [WebApp.isReady, WebApp.expanded, WebApp.BackButton.visible, WebApp.headerColor, WebApp.backgroundColor];
@@ -303,6 +307,25 @@ async function expectShellMargins(page) {
     }
 }
 
+async function expectAlignedTitleRows(page) {
+    const offsets = await page.locator('main .h2:visible').evaluateAll(rows => rows.flatMap(row => {
+        const title = row.querySelector('h2').getBoundingClientRect();
+        return [...row.children].filter(child => child.localName !== 'h2' && child.checkVisibility())
+            .flatMap(child => {
+                const box = child.getBoundingClientRect();
+                // A title and its companion can wrap to different lines on a phone.
+                return box.top < title.bottom && box.bottom > title.top
+                    ? [Math.abs(box.y + box.height / 2 - title.y - title.height / 2)] : [];
+            });
+    }));
+    for (const offset of offsets) expect(offset).toBeLessThanOrEqual(2);
+}
+
+async function expectCentred(first, second) {
+    const [a, b] = await Promise.all([first.boundingBox(), second.boundingBox()]);
+    expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThanOrEqual(2);
+}
+
 test('404 has a single heading and keeps the shared shell margins', async ({ page }) => {
     expect((await page.goto('/404.html'))?.ok()).toBe(true);
     await expect(page.locator('h1')).toHaveText(['Page not found.']);
@@ -333,8 +356,7 @@ test('Overview margins and controls reflow on desktop and phone', async ({ page 
     await summary.focus();
     await page.keyboard.press('Enter');
     const terms = page.locator('.site-term a');
-    await expect(terms.first()).toHaveText('Fall 2026');
-    await expect(terms).toHaveCount(5);
+    await expect(terms).toHaveText(['Summer 2025', 'Fall 2025', 'Spring 2026', 'Summer 2026', 'Fall 2026']);
 });
 
 test('Overview resolves theme overrides and an exact course search', async ({ page }) => {
@@ -393,9 +415,16 @@ test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) 
     await page.goto(overviewRoute);
     const graph = page.getByRole('img', { name: /^All courses:/ });
     await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+    await page.evaluate(() => document.fonts.ready);
+    await graph.scrollIntoViewIfNeeded();
+    const activity = page.locator('.overview-middle');
+    const beforeHover = await activity.boundingBox();
+    const scrollBeforeHover = await page.evaluate(() => scrollY);
     await graph.hover({ position: { x: 100, y: 100 } });
     const readout = page.locator('.step-graph-readout');
     await expect(readout).toContainText(/of [\d,]+ taken/);
+    expect(await activity.boundingBox()).toEqual(beforeHover);
+    expect(await page.evaluate(() => scrollY)).toBe(scrollBeforeHover);
     await graph.press('ArrowRight');
     await expect(readout).toContainText('P1 Y4+');
     await graph.press('ArrowRight');
@@ -626,8 +655,8 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
     await page.goto(courseRoute);
     const graph = page.getByRole('region', { name: 'Seats taken by slot' });
     const types = graph.getByRole('group', { name: 'Section type' });
-    const recitation = types.getByRole('button', { name: 'Recitation' });
-    const lecture = types.getByRole('button', { name: 'Lecture' });
+    const recitation = types.getByRole('button', { name: 'Rec' });
+    const lecture = types.getByRole('button', { name: 'Lec' });
     await expect(recitation).toHaveAttribute('aria-pressed', 'true');
     const surface = graph.getByRole('img', { name: /^MATH 161:/ });
     await expect(surface).toHaveAccessibleName(/10 of 20 seats taken/);
@@ -641,10 +670,13 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
 
     const readout = graph.locator('.step-graph-readout');
     const scrubLine = graph.locator('.graph-scrub');
+    await page.evaluate(() => document.fonts.ready);
     const { width, x, y } = await surface.boundingBox();
+    const beforeHover = await page.locator('#course-sections').boundingBox();
     await page.mouse.move(x + 74 + 0.2 * (width - 98) / 9 + 1, y + 120);
     await expect(readout).toBeVisible();
-    await expect(readout).toHaveText(/09:05 · P1 Y4\+ \+5 min · 7 of 20 taken · Fall 2025 6/);
+    await expect(readout).toHaveText(/09:05, P1 Y4\+ \+5 min, 7 of 20 taken, Fall 2025 6/);
+    expect(await page.locator('#course-sections').boundingBox()).toEqual(beforeHover);
     // Playwright treats the vertical SVG line's zero-width box as hidden.
     await expect(scrubLine).toHaveCSS('stroke', await surface.evaluate(svg => getComputedStyle(svg).fill));
     await expect(scrubLine).toHaveCSS('stroke-width', '1px');
@@ -654,9 +686,9 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
 
     await surface.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(readout).toHaveText(/09:00 · P1 Y4\+ · 6 of 20 taken · Fall 2025 6/);
+    await expect(readout).toHaveText(/09:00, P1 Y4\+, 6 of 20 taken, Fall 2025 6/);
     await page.keyboard.press('ArrowRight');
-    await expect(readout).toHaveText(/11:00 · P1 Y3 · 7 of 20 taken/);
+    await expect(readout).toHaveText(/11:00, P1 Y3, 7 of 20 taken/);
     await page.keyboard.press('ArrowLeft');
     await expect(readout).toContainText('P1 Y4+');
     await page.keyboard.press('Escape');
@@ -688,10 +720,10 @@ test('Course handles a missing comparison type or course detail', async ({ page 
     await page.goto(courseRoute);
     const graph = page.locator('#course-graph');
     await expect(graph.locator('.graph-previous').first()).toBeVisible();
-    await graph.getByRole('button', { name: 'Lecture' }).click();
+    await graph.getByRole('button', { name: 'Lec' }).click();
     await expect(graph.locator('.graph-previous')).toHaveCount(0);
     await expect(graph.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
-    await graph.getByRole('button', { name: 'Recitation' }).click();
+    await graph.getByRole('button', { name: 'Rec' }).click();
     await expect(graph.locator('.graph-previous').first()).toBeVisible();
     delete detail.courses['MATH 161'];
     body = updatePayload();
@@ -705,6 +737,7 @@ test('Course term, year, Watch and sort controls preserve their selected state',
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(courseRoute);
     const terms = page.getByRole('group', { name: 'Term', exact: true });
+    await expect(terms.getByRole('button')).toHaveText(['Fall 2025', 'Fall 2026']);
     await expect(terms.getByRole('button', { name: 'Fall 2026' })).toHaveAttribute('aria-pressed', 'true');
     const watch = page.getByRole('button', { name: 'Watch MATH 161', exact: true });
     await expect(watch).toHaveAttribute('aria-pressed', 'false');
@@ -800,6 +833,51 @@ test('Course heatmap picker changes its answer by keyboard and shares the saved 
     await page.reload();
     await expect(picker.getByRole('button', { pressed: true })).toHaveText('P1 Y2');
     await expect(page.getByRole('group', { name: 'Pick your year' })).toHaveCount(0);
+});
+
+test('Course heatmap outlines populated cells and labels slots before a section was offered', async ({ page }) => {
+    const pointerPath = '/data/fall-2026/manifest.json';
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
+    const reference = pointer.currentManifest.departments.MATH;
+    const blobPath = new URL(reference.url, manifestUrl).pathname;
+    const detail = readSiteJson(blobPath.slice(1));
+    const course = detail.courses['MATH 161'];
+    const timestampIdx = detail.timestamps.findIndex(time => time.startsWith('2026-08-14'));
+    expect(timestampIdx).toBeGreaterThan(0);
+    course.sections['5L'] = { ...course.sections['1L'] };
+    course.sectionHistory['5L'] = [[timestampIdx, ...course.sectionHistory['1L'].at(-1).slice(1)]];
+    course.events.push({ eventType: 'section_added', sectionCode: '5L', timestampIdx });
+    detail.changes.push({ course: 'MATH 161', section: '5L', kind: 'added', value: 20, t: timestampIdx });
+    const body = JSON.stringify(detail);
+    reference.sha256 = createHash('sha256').update(body).digest('hex');
+    reference.bytes = Buffer.byteLength(body);
+    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+    await page.route(`**${blobPath}`, route => route.fulfill({ body, contentType: 'application/json' }));
+    await page.goto(courseRoute);
+
+    const heatmap = page.locator('#course-heatmap');
+    const lateSection = heatmap.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '5L', exact: true }) });
+    const picker = heatmap.getByRole('toolbar', { name: 'Pick your slot' });
+    await picker.getByRole('button', { name: 'P1 Y4+' }).click();
+    const early = lateSection.getByRole('cell', { name: 'not offered yet', exact: true }).first();
+    await expect(early).toHaveText('—');
+    await expect(early).toHaveCSS('outline-style', 'none');
+    await expect(heatmap.locator('.heat-cell[data-column="0"].heat-selected').first()).toHaveCSS('outline-style', 'solid');
+    await picker.getByRole('button', { name: 'P3 ALL' }).click();
+    const marked = lateSection.locator('.heat-added');
+    await expect(marked).toHaveCSS('outline-style', 'none');
+    await expect(marked.getByRole('button')).toHaveAccessibleName(/not offered yet/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(early).toHaveText('—');
+    await expect(marked).toHaveCSS('outline-style', 'none');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/courses/summer-2026/math-161/');
+    await picker.getByRole('button', { name: 'P4 Cap+' }).click();
+    const unmatched = heatmap.locator('tbody').first().locator('.heat-cell[data-column="7"]').first();
+    await expect(unmatched).toHaveText('');
+    await expect(unmatched).toHaveCSS('outline-style', 'none');
 });
 
 test('Course reflows to fixed-sort section rows on phone', async ({ page }) => {
@@ -921,7 +999,7 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     const history = page.locator('#changes');
     const marked = page.locator('#course-heatmap').getByRole('button', { name: /^1L, P3 ALL, Fall 2026/ });
     await marked.hover();
-    await expect(page.locator('.heat-event')).toContainText('New professor · Test Instructor · was Former Professor');
+    await expect(page.locator('.heat-event')).toContainText('New professor, Test Instructor, was Former Professor');
     await page.locator('#heat-title').hover();
     await expect(page.locator('.heat-event')).toHaveText('Hover a marked cell for the event.');
     await marked.focus();
@@ -980,6 +1058,55 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
 });
 
 const coursesRoute = '/semesters/fall-2026/courses/';
+
+for (const width of [390, 1440]) {
+    for (const colorScheme of ['light', 'dark']) {
+        test(`centres title rows and badge labels at ${width}px in ${colorScheme}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await page.emulateMedia({ colorScheme });
+            await page.goto(coursesRoute);
+            await page.getByRole('button', { name: 'Watch MATH 161' }).click();
+            await page.evaluate(() => document.fonts.ready);
+            await expect(page.locator('#courses-terms button:visible')).toHaveText(['Summer 2026', 'Fall 2026']);
+            await expectAlignedTitleRows(page);
+            if (width === 1440) {
+                await expectCentred(page.locator('.courses-title h1'), page.locator('#courses-terms'));
+                await expectCentred(page.locator('.courses-title h1'), page.locator('#courses-as-of'));
+            }
+            const courseBadge = page.locator('.courses-row .tag').first();
+            await expectCentred(courseBadge, courseBadge.locator('span'));
+
+            await page.goto(overviewRoute);
+            const watchingBadge = page.locator('#overview-watching .tag').first();
+            await expect(watchingBadge).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+            await expectAlignedTitleRows(page);
+            await expectCentred(watchingBadge, watchingBadge.locator('span'));
+
+            // A longer course name exercises the space reserved for desktop controls.
+            await page.goto('/courses/fall-2026/kaz-368/');
+            const title = page.locator('.course-title-row h1');
+            const actions = page.locator('.course-actions');
+            const badge = title.locator('.tag');
+            await expect(badge).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+            await expectAlignedTitleRows(page);
+            if (width === 1440) {
+                await expectCentred(title, actions);
+                await expectCentred(title.locator('#course-title'), badge);
+            } else {
+                const [titleBox, actionBox] = await Promise.all([title.boundingBox(), actions.boundingBox()]);
+                expect(actionBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+            }
+            await expectCentred(actions.locator('.course-terms'), actions.locator('#course-watch button'));
+            await expectCentred(badge, badge.locator('span'));
+
+            await page.goto('/404.html');
+            await expect(page.locator('main h1')).toHaveText(['Page not found.']);
+            await expect(page.locator('main .h2, main .tag')).toHaveCount(0);
+        });
+    }
+}
 
 test.describe('Courses redesign', () => {
     for (const [state, time] of Object.entries(clocks)) {

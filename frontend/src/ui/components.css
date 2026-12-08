@@ -3,12 +3,14 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        align-items: baseline;
+        align-items: center;
         gap: var(--s-1) var(--s-4);
         border-block-end: 1.5px solid var(--ink);
         padding-block-end: var(--s-1);
         margin-block-end: var(--s-0);
     }
+
+    .h2 > h2 { text-box: trim-both cap alphabetic; }
 
     .slot-band {
         display: flex;
@@ -42,7 +44,7 @@
     .slot {
         display: flex;
         flex-direction: column;
-        padding: var(--s-1) var(--s-3) var(--s-2);
+        padding: var(--s-1) var(--s-1) var(--s-2) var(--s-10);
         border-inline-start: 1px solid var(--rule);
         font-size: 0.8125rem;
         line-height: 1.25;
@@ -117,12 +119,17 @@
     .t th[aria-sort="descending"] .sort-arrow::before { content: " ↓"; }
 
     .tag {
-        display: inline-block;
-        padding: 3px 5px 2px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-block-size: 1rem;
+        padding: var(--s-0) var(--s-1);
         border: 1.5px solid var(--ink);
         background: var(--paper);
         white-space: nowrap;
     }
+
+    .tag > span { text-box: trim-both cap alphabetic; }
 
     .tag.fast {
         border-color: var(--accent);
@@ -247,6 +254,8 @@
 
     .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
+    .btn:any-link { display: inline-flex; align-items: center; }
+
     .btn:is(:disabled, [aria-disabled="true"]) {
         border-color: var(--ink-3);
         color: var(--ink-2);
@@ -331,7 +340,7 @@
     @media (width < 600px) {
         .slot-term, .slot-date, .slot--off-phone, .slot-time-wide { display: none; }
         .slot-clock { padding-inline-end: var(--s-10); }
-        .slot { padding-inline: var(--s-1); }
+        .slot { padding-inline-start: var(--s-2); }
         .slot-time { font-size: 0.8125rem; }
         .grps { --seat-height: 12px; --seat-width: 6px; }
         .grps--kpi { --seat-height: 28px; --seat-width: 7px; }

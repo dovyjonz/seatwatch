@@ -3,7 +3,7 @@ import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
-import { limitingTypeLabel } from '../model/sectionTypes.mjs';
+import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import { fullByLabel, getDayWindow, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
 import { buildTelegramImportText, telegramImportPresentation } from '../telegramImport.mjs';
@@ -144,6 +144,11 @@ function watchingTable(
         }
 
         const [note] = watchRow(chips.slice(0, 1), chipContext);
+        const change = chips[0];
+        if (note && change?.kind === 'typeChanged') {
+            const type = shortSectionType(summary, change.section.replace(/^\d+/, ''));
+            note.text = `${change.related ?? change.section} now ${type}`;
+        }
         const typed = sections.map(([code, type, enrolled, capacity]) => ({ code, type, enrolled, capacity }));
         const open = typed.filter(section => section.enrolled < section.capacity).length;
         const strip = renderSeatStrip(typed, summary);
@@ -236,10 +241,12 @@ export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state:
                 nodes.push(text('p', 'Telegram watches are unavailable until registration data is available.'));
             }
         } else if (!codes.length) {
-            const link = text('a', 'Courses');
+            const link = text('a', 'Courses', 'btn');
             link.href = `/semesters/${semester}/courses/`;
-            const message = text('p', "You're not watching any courses. Use Watch on a course to follow it here.");
-            nodes.push(message, link);
+            const message = text('p', "You're not watching any courses. Use Watch on a course to follow it here.", 'small mute');
+            const empty = text('div', '', 'courses-empty prose');
+            empty.append(message, link);
+            nodes.push(empty);
         } else if (index) {
             nodes.push(watchingTable(loaded, index, state, store, codes));
         } else if (indexFailed) {

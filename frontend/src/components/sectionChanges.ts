@@ -48,7 +48,7 @@ export function renderSectionChanges(
 
                 const description = row.insertCell();
                 description.className = 'mute';
-                description.textContent = change.text;
+                description.textContent = change.text.replace(/ ·$/, '');
                 const seats = row.insertCell();
                 seats.className = 'r';
                 if (change.value) {

@@ -34,8 +34,23 @@
         pointer-events: none;
     }
 
+    .step-graph-caption {
+        position: relative;
+        min-inline-size: 0;
+        flex: 1;
+        text-align: end;
+    }
+
+    .step-graph-caption .step-graph-readout {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
     [data-graph-scrubbing] {
-        display: none !important;
+        visibility: hidden;
     }
 
     .graph-visually-hidden {
