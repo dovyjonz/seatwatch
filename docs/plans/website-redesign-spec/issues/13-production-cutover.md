@@ -44,3 +44,5 @@ the old pointer's blobs regenerate.
 - The result is recorded here with the commit id.
 
 ## Comments
+
+- 2026-12-09: round 3 adds two steps (owner): install and enable ticket 28's `seatwatch-priorities` service and timer, and copy `data/priorities/` to the VM (or run `seatwatch priorities refresh` there once). Bot and Mini App code are unchanged by round 3.

@@ -51,3 +51,5 @@ Playwright cover the Drop/Close columns and the Drop row; `make check`,
 `make test-browser`; with local data, `make site-generate && make site-sizes` all OK.
 
 ## Comments
+
+- 2026-12-09: merged into 23 (round 3 read model). Its Work items 1–4 are 23 items 1–2; the reserved versions move with it.
