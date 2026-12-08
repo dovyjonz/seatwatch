@@ -12,7 +12,7 @@ registrar XLS → automation/ → data/ (per-semester SQLite)
                                 └─ services/website → website/ → static site → wrangler deploy
 Telegram → Cloudflare Tunnel → bot (subscriptions/): webhook + Mini App API
 workers/site            Worker: Static Assets (the site) + /preview/* images
-frontend/               Vite + Chart.js dashboard source
+frontend/               Vite multi-page website source
 ```
 
 ## Glossary
@@ -185,13 +185,29 @@ back to fetching it. Manifests
 reference canonical JSON blobs addressed by SHA-256, `data/blobs/<sha256>.json`;
 manifests and blobs are cached for a year as `immutable`.
 
-A manifest holds `manifestVersion`, `dataModelVersion`, `buildId`, `semester`,
-`generatedAt`, `currentSnapshot` (id, `observedAt`, `overallFill`), a `summary`
-reference, and one reference (url, sha256, bytes) per department. The summary blob
-has current rows, aggregates, milestones, and recent-event previews, with no
-histories. A department blob has current detail, compact stepped histories, events,
-retired entities, and a local timestamp table. The browser fetches a department blob
-when its first course opens and reuses it afterwards.
+The immutable manifest uses `manifestVersion: 2` and `dataModelVersion: 3`.
+It holds `buildId`, `semester`, `generatedAt`, `currentSnapshot` (id,
+`observedAt`, `overallFill`), and references for `summary`, `courseIndex`, and
+each department under `departments`. Each reference carries `schemaVersion`,
+`url`, `sha256`, and `bytes`.
+
+- **Summary v2** contains semester identity, `lastReportTime`, `snapshotCount`,
+  `currentSnapshot`, `asOf`, `openSlotIndex`, `termEnd`, and `sectionTypeNames`.
+  `milestones` carry time, label, kind, round, group, and the totals and count of
+  full sections at each opened slot. The summary also carries `totals`, stepped
+  `semesterHistory`, `slotRecap`, `dayWindow`, department totals and sparklines,
+  `recentEvents`, `reopenSummary`, and the event timestamp table. Compact course
+  rows carry identity, title, instructors, fill and section counts, availability,
+  limiting-type enrollment, capacity and seats left, `atSlotStart`, and `fullBy`.
+- **Department v2** contains `semester`, `department`, `timestamps`,
+  `extraChangeTimestamps`, and `courses` with current section detail, compact
+  stepped histories, and raw `events` for historical reconstruction and previews.
+  The department's classified `changes` carry a timestamp index, course, section,
+  kind, and kind-specific values. Course pages fetch the department they display.
+- **Course index v1** contains `semester`, `generatedAt`, a chip timestamp table,
+  and a `courses` map. Each row has `sections` (code, type, enrollment, capacity),
+  `spark`, `capDeltas`, `chips`, and `level`. The Courses page and Overview
+  Watching load one index per semester.
 
 The read model is built by folding `course_change_event` and `section_change_event`
 rows over the semester's first checkpoint, in `sequence_no` order, so its cost scales
@@ -202,8 +218,39 @@ by the next one.
 
 Publication order is blobs, then the versioned manifest, then the pointer. An
 unchanged build writes no blobs and leaves the pointer byte-identical. Cloudflare
-versions each deploy atomically, so rollback is `wrangler rollback`. Size targets: manifest under
-10 KB, pointer under 11 KB (the manifest plus its references), summary under 100 KB, each department blob under 150 KB.
+versions each deploy atomically, so rollback is `wrangler rollback`.
+
+### Raw JSON sizes
+
+The lead will refresh this table with `make site-generate && make site-sizes`.
+The summary and largest department measurements below come from ticket 03,
+which superseded ticket 02. Course index measurements come from ticket 04.
+The size tool labels these values KB and divides raw bytes by 1,024.
+
+| Semester | Summary (≤160 KB) | Largest department (≤175 KB) | Course index (≤110 KB) |
+| --- | ---: | ---: | ---: |
+| Fall 2025 | 99.8 | MATH 77.5 | 68.2 |
+| Fall 2026 | 128.8 | MATH 125.9 | 76.2 |
+| Spring 2026 | 111.2 | MATH 93.9 | 62.9 |
+| Spring 2027 | 59.2 | MATH 21.8 | 44.4 |
+| Summer 2025 | 20.2 | MATH 9.0 | 8.7 |
+| Summer 2026 | 40.7 | CHEM 30.8 | 9.9 |
+
+## Website pages
+
+| Route | Page | Vite entry under `frontend/src/` |
+| --- | --- | --- |
+| `/` | Redirect to the latest published semester | |
+| `/semesters/<semester>/` | Overview, including Watching | `pages/overview.ts` |
+| `/semesters/<semester>/courses/` | Courses | `pages/courses.ts` |
+| `/courses/<semester>/<course>/` | Course, including archived course routes | `pages/course.ts` |
+| `/404.html` | Static Assets 404 | `components/header.ts` |
+| `/preview/*` | Worker-rendered Open Graph PNGs | |
+
+Python renders the page shells from `src/seatwatch/website/templates/`. Design
+tokens, base styles, shared components, and page styles live in
+`frontend/src/ui/`. Shared DOM components and browser models live in
+`frontend/src/components/` and `frontend/src/model/`.
 
 ## Decisions worth remembering
 
@@ -223,3 +270,13 @@ versions each deploy atomically, so rollback is `wrangler rollback`. Size target
   behind the same Tunnel hostname; the user always comes from verified `initData`.
 - One monolithic semester JSON and one blob per course were rejected in favor of
   department-level blobs.
+- Use a multi-page architecture with static HTML and a Vite entry per page.
+  Cross-document view transitions enhance normal navigation where supported.
+- Render enrollment histories as SVG step graphs. Slot columns expand the first
+  minutes of each round, and pointer and keyboard scrubbing expose precise values.
+- Classify events once in Python and publish the classified changes alongside the
+  raw events used by previews and historical reconstruction.
+- Self-host IBM Plex Sans, IBM Plex Sans Condensed, and EB Garamond through
+  Fontsource.
+- Follow the system color scheme in regular browsers and Telegram's color scheme
+  in the Mini App. There is no theme toggle.

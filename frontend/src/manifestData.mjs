@@ -111,7 +111,7 @@ function validateMilestones(milestones, context) {
     for (const [index, milestoneValue] of requireArray(milestones, context).entries()) {
         const field = `${context}[${index}]`;
         const milestone = requireRecord(milestoneValue, field);
-        for (const key of ['time', 'label', 'color']) {
+        for (const key of ['time', 'label']) {
             requireText(milestone[key], `${field}.${key}`);
         }
         if (milestone.kind === 'slot') {
@@ -152,7 +152,7 @@ function validateBlobReference(
     return value;
 }
 
-export function validatePointer(pointer) {
+function validatePointer(pointer) {
     const value = requireRecord(pointer, 'manifest pointer');
     requireSupportedVersion(
         value.manifestVersion,
@@ -704,20 +704,6 @@ function adaptDepartmentCourses(value) {
             }),
         ),
     };
-}
-
-export function adaptPreviewCourseState(state) {
-    const value = requireRecord(state, 'course preview state');
-    if (value.kind !== 'course') throw new Error('preview state kind is unsupported');
-    const timestamps = requireArray(value.timestamps, 'preview state timestamps');
-    const course = requireRecord(value.course, 'preview state course');
-    const department = requireString(course.department, 'preview course department');
-    for (const [index, timestamp] of timestamps.entries()) {
-        requireText(timestamp, `preview state timestamps[${index}]`);
-    }
-    validateV3DepartmentCourse(course.code, course, department, timestamps.length);
-    const payload = adaptDepartmentCourses({ timestamps, courses: { [course.code]: course } });
-    return payload.courses[course.code];
 }
 
 /**

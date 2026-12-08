@@ -2,17 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    buildAverageChartPoints,
     buildProfessorAverageChartPoints,
     buildSectionActivityTimeline,
     courseHasProfessor,
     createHistoricalCoordinateMapper,
     getHistoricalMilestoneAlignment,
-    getChartMapper,
     getInstructorAtSnapshot,
     normalizeHistoricalDomain,
     normalizeInstructorName,
-} from '../src/chartMapping.mjs';
+} from '../src/historicalComparison.mjs';
 
 test('normalizes professor names conservatively', () => {
     assert.equal(normalizeInstructorName('  Jane  A.  Smith  '), 'jane a. smith');
@@ -227,62 +225,19 @@ test('unknown values never match a professor and historical domains handle degen
     assert.deepEqual(normalizeHistoricalDomain([4, 5], [4, 5], [10]), [10, 10]);
 });
 
-test('course shadows reuse the regular average-history calculation', () => {
-    const points = buildAverageChartPoints(
-        {
-            ah: [{ i: 0, f: 0.25 }, { i: 2, f: 0.75 }],
-            s: {
-                A: { h: [{ i: 1, f: 0.4, c: 10 }, { i: 2, f: 0.8, c: 20 }] },
-                B: { h: [{ i: 1, f: 0.2, c: 10 }, { i: 2, f: 0.7, c: 10 }] },
-            },
-        },
-        professorSnapshots,
-    );
-
-    assert.deepEqual(points.map(point => point.fill), [25, 75]);
-    assert.equal(points.at(-1).capacityChanged, true);
-});
-
-test('historical domains align phased, snapshots, and timeline mappings', () => {
-    const currentPoints = [
-        { snapshotIdx: 0, timestamp: new Date('2026-01-01T00:00:00Z').getTime() },
-        { snapshotIdx: 1, timestamp: new Date('2026-01-03T00:00:00Z').getTime() },
+test('historical domains preserve endpoints across coordinate scales', () => {
+    const cases = [
+        { historical: [0, 100], current: [0, 300] },
+        { historical: [0, 1], current: [0, 4] },
+        { historical: [Date.UTC(2025, 5, 1), Date.UTC(2025, 5, 8)],
+            current: [Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 3)] },
     ];
-    const historicalPoints = [
-        { snapshotIdx: 0, timestamp: new Date('2025-06-01T00:00:00Z').getTime() },
-        { snapshotIdx: 1, timestamp: new Date('2025-06-08T00:00:00Z').getTime() },
-    ];
-    const currentDomain = currentPoints.map(point => ({ ...point, label: '' }));
-    const historicalDomain = historicalPoints.map(point => ({ ...point, label: '' }));
-    const currentMilestones = [
-        { time: '2026-01-01T00:00:00Z', label: 'Open' },
-        { time: '2026-01-03T00:00:00Z', label: 'Close' },
-    ];
-    const historicalMilestones = [
-        { time: '2025-06-01T00:00:00Z', label: 'Open' },
-        { time: '2025-06-08T00:00:00Z', label: 'Close' },
-    ];
-
-    for (const mode of ['phased', 'snapshots', 'timeline']) {
-        const current = getChartMapper(
-            mode,
-            currentPoints,
-            currentDomain,
-            currentMilestones,
+    for (const { historical, current } of cases) {
+        const midpoint = (historical[0] + historical[1]) / 2;
+        assert.deepEqual(
+            normalizeHistoricalDomain([historical[0], midpoint, historical[1]], historical, current),
+            [current[0], (current[0] + current[1]) / 2, current[1]],
         );
-        const historical = getChartMapper(
-            mode,
-            historicalPoints,
-            historicalDomain,
-            historicalMilestones,
-        );
-        const normalized = normalizeHistoricalDomain(
-            historical.xValues,
-            historical.domainXValues,
-            current.domainXValues,
-        );
-        assert.equal(normalized[0], Math.min(...current.domainXValues));
-        assert.equal(normalized.at(-1), Math.max(...current.domainXValues));
     }
 });
 

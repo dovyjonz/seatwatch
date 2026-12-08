@@ -281,7 +281,10 @@ def _latest_snapshot(data: dict[str, Any]) -> dict[str, Any] | None:
 
 def _normalise_milestones(milestones: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
-        (dict(milestone) for milestone in milestones),
+        (
+            {key: value for key, value in milestone.items() if key != "color"}
+            for milestone in milestones
+        ),
         key=lambda milestone: _parse_registrar_timestamp(milestone["time"]),
     )
 
@@ -739,7 +742,7 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
     slot_count = 0
     for index, milestone in enumerate(milestones):
         field = f"summary.milestones[{index}]"
-        _require_fields(milestone, field, str, "time", "label", "color", "kind")
+        _require_fields(milestone, field, str, "time", "label", "kind")
         if milestone["kind"] == "slot":
             _require_fields(milestone, field, str, "round", "group")
             slot_count += 1
@@ -1073,8 +1076,6 @@ def build_frontend_payloads_v3(
             "fullSectionCount": sum(
                 1 for section in sections.values() if section["currentFill"] >= 1.0
             ),
-            # The dashboard grid reads this copy for full courses. Other
-            # availability details are available in the department blob.
             "availability": (
                 {key: availability[key] for key in ("status", "compact", "sentence")}
                 if availability["status"] in {"full", "required-type-full"}

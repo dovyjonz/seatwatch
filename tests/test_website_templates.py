@@ -4,7 +4,6 @@ from unittest.mock import patch
 from seatwatch.config import get_settings
 from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.templates import (
-    _build_nav_html,
     build_courses_page,
     build_not_found_page,
     build_semester_page,
@@ -16,10 +15,13 @@ def manifest(tmp_path):
     path.write_text(
         json.dumps(
             {
-                "src/main.js": {"file": "main-test.js", "css": ["main-test.css"]},
                 "src/pages/overview.ts": {
                     "file": "overview-test.js",
                     "css": ["overview-test.css"],
+                    "imports": ["_shell-test.js"],
+                },
+                "src/pages/courses.ts": {
+                    "file": "courses-test.js",
                     "imports": ["_shell-test.js"],
                 },
                 "_shell-test.js": {"file": "shell-test.js", "css": ["shell-test.css"]},
@@ -75,14 +77,6 @@ def course_state(*, archived=False):
     }
 
 
-def test_navigation_uses_publishable_clean_semester_routes():
-    html = _build_nav_html("Fall 2026", ["Fall 2026", "Summer 2026", "Spring 2026"])
-
-    assert 'href="/semesters/fall-2026/"' in html
-    assert 'href="/semesters/summer-2026/"' in html
-    assert html.count('aria-current="page"') == 1
-
-
 def test_courses_shell_uses_its_entry_and_clean_route(tmp_path):
     path = tmp_path / "manifest.json"
     path.write_text(
@@ -134,7 +128,6 @@ def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_pat
     )
     assert 'rel="modulepreload" href="/assets/shell-test.js"' in html
     assert 'src="/assets/overview-test.js"' in html
-    assert "main-test" not in html
     assert 'data-manifest-url="/data/fall-2026/manifest.json"' in html
     assert '<h1 class="visually-hidden">Fall 2026 registration</h1>' in html
     assert "<h2>So far</h2>" in html
@@ -197,7 +190,6 @@ def test_course_shell_uses_its_own_entry_and_clean_canonical(tmp_path):
     assert 'rel="modulepreload" href="/assets/shared-test.js"' in html
     assert 'href="/assets/ibm-plex-sans-latin-400-normal-test.woff2"' in html
     assert 'src="/assets/course-test.js"' in html
-    assert 'src="/assets/main-test.js"' not in html
 
 
 def test_removed_course_shell_keeps_preview_and_links_to_courses(tmp_path):
@@ -219,33 +211,44 @@ def test_removed_course_shell_keeps_preview_and_links_to_courses(tmp_path):
     assert html.count('name="term" value=') == 1
 
 
-def test_course_bundle_refresh_replaces_imported_assets(tmp_path):
+def test_bundle_refresh_replaces_imported_assets_on_every_page(tmp_path):
     manifest_path = tmp_path / "assets" / ".vite" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     manifest_path.write_text(manifest(tmp_path).read_text())
-    course_page = tmp_path / "courses" / "fall-2026" / "ant-140" / "index.html"
-    course_page.parent.mkdir(parents=True)
-    course_page.write_text(
-        build_semester_page(
+    semesters = ["Fall 2026"]
+    pages = {
+        "overview": build_semester_page(
+            {}, [], "Fall 2026", manifest_path=manifest_path, semesters=semesters
+        ),
+        "course": build_semester_page(
             {},
             [],
             "Fall 2026",
-            manifest_path=manifest_path,
-            semesters=["Fall 2026"],
             course_state=course_state(),
-        )
-    )
+            manifest_path=manifest_path,
+            semesters=semesters,
+        ),
+        "courses": build_courses_page(
+            "Fall 2026", manifest_path=manifest_path, semesters=semesters
+        ),
+        "header": build_not_found_page(semesters, manifest_path=manifest_path),
+    }
+    for entry, html in pages.items():
+        (tmp_path / f"{entry}.html").write_text(html)
     manifest_path.write_text(manifest_path.read_text().replace("-test.", "-new."))
 
     service = WebsiteService(output_dir=tmp_path)
     assert service._patch_asset_hashes_in_html()
 
-    html = course_page.read_text()
-    assert "-test." not in html
-    assert 'src="/assets/course-new.js"' in html
-    assert 'href="/assets/shared-new.js"' in html
-    assert 'href="/assets/shared-new.css"' in html
-    assert 'href="/assets/ibm-plex-sans-latin-400-normal-new.woff2"' in html
+    for entry in pages:
+        html = (tmp_path / f"{entry}.html").read_text()
+        assert "-test." not in html
+        assert f'src="/assets/{entry}-new.js"' in html
+        shared = "shared" if entry == "course" else "shell"
+        assert f'href="/assets/{shared}-new.js"' in html
+        assert f'href="/assets/{shared}-new.css"' in html
+    course_html = (tmp_path / "course.html").read_text()
+    assert 'href="/assets/ibm-plex-sans-latin-400-normal-new.woff2"' in course_html
 
 
 def test_archived_semester_uses_unversioned_og_url_and_page_state(tmp_path):

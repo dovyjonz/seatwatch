@@ -576,7 +576,7 @@ class TestUnchangedPagesAreNotRewritten:
             milestones=[],
             semesters=["Fall 2026"],
             minify_assets=False,
-            shell=PageShell("main.js", "main.css", ""),
+            shell=PageShell("main.js", "main.css"),
         )
 
     def test_identical_course_page_keeps_its_mtime(self, tmp_path):
@@ -657,35 +657,6 @@ class TestPatchAssetHashes:
         with patch.object(service, "website_assets_dir", tmp_path):
             result = service._patch_asset_hashes_in_html()
         assert result is False
-
-    def test_patches_html_files(self, tmp_path):
-        public = tmp_path / "public"
-        public.mkdir(parents=True)
-        assets = public / "assets" / ".vite"
-        assets.mkdir(parents=True)
-        (assets / "manifest.json").write_text(
-            json.dumps(
-                {"src/main.js": {"file": "main-abc.js", "css": ["main-style.css"]}}
-            )
-        )
-
-        html_file = public / "test.html"
-        html_file.write_text(
-            '<link rel="modulepreload" href="/assets/main-preload-old.js">'
-            '<script src="/assets/main-old.js"></script>'
-            '<link href="/assets/main-old.css">'
-        )
-
-        service = WebsiteService()
-        with patch.object(service, "website_assets_dir", tmp_path):
-            result = service._patch_asset_hashes_in_html()
-
-        assert result is True
-        assert "main-abc.js" in html_file.read_text()
-        assert "main-style.css" in html_file.read_text()
-        assert "main-old.js" not in html_file.read_text()
-        assert "main-preload-old.js" not in html_file.read_text()
-        assert html_file.read_text().count("main-abc.js") == 2
 
 
 class TestValidateAssetReferences:
@@ -854,7 +825,7 @@ def test_prunes_unreferenced_immutable_publication_files(tmp_path):
     (assets / ".vite" / "manifest.json").write_text(
         json.dumps(
             {
-                "src/main.js": {"file": "current.js"},
+                "src/pages/overview.ts": {"file": "current.js"},
             }
         )
     )
@@ -876,7 +847,10 @@ def test_prunes_unreferenced_immutable_publication_files(tmp_path):
 def _write_build(assets, name):
     (assets / ".vite").mkdir(parents=True, exist_ok=True)
     files = {
-        "src/main.js": {"file": f"main-{name}.js", "css": [f"main-{name}.css"]},
+        "src/pages/overview.ts": {
+            "file": f"main-{name}.js",
+            "css": [f"main-{name}.css"],
+        },
         "src/chart.js": {"file": f"chart-{name}.js"},
     }
     for entry in files.values():

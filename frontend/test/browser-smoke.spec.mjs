@@ -856,6 +856,13 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
     await expect(history).toHaveJSProperty('open', true);
     await expect(history.locator('#changes-1L')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(courseRoute);
+    await history.evaluate(details => { details.open = false; });
+    await page.goForward();
+    await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
+    await expect(history).toHaveJSProperty('open', true);
+    await expect(history.locator('#changes-1L')).toBeFocused();
     await expect(history.locator('ol')).toHaveCount(2);
     await expect(history.locator('ol').first()).toHaveAccessibleName('Thu 20 Aug');
     await expect(history.locator('ol').last()).toHaveAccessibleName('Wed 5 Aug');

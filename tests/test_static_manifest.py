@@ -336,9 +336,10 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
     assert summary["snapshotCount"] == 3
     assert summary["currentSnapshot"]["id"] == 3
     assert [
-        (milestone["kind"], milestone["round"], milestone["group"], milestone["color"])
+        (milestone["kind"], milestone["round"], milestone["group"])
         for milestone in summary["milestones"]
-    ] == [("slot", "P1", "Y4+", "#FF1744"), ("deadline", None, None, "#78909C")]
+    ] == [("slot", "P1", "Y4+"), ("deadline", None, None)]
+    assert all("color" not in milestone for milestone in summary["milestones"])
     assert set(summary) == {
         "schemaVersion",
         "kind",

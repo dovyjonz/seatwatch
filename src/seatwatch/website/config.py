@@ -78,26 +78,6 @@ def get_registrar_url(semester: str) -> str:
 OUTPUT_DIR = Path(__file__).parent.parent.parent.parent / "frontend" / "public"
 
 
-# ---------------------------------------------------------------------------
-# Color palettes for auto-assignment
-# ---------------------------------------------------------------------------
-# Registration milestones are grouped by their explicit priority in settings.toml.
-# Priority waves are colored in this order:
-_PRIORITY_PALETTES: list[list[str]] = [
-    # Group 1: warm (reds / oranges)
-    ["#FF1744", "#FF5722", "#FF9100", "#FFC400"],
-    # Group 2: cool (cyan / blue)
-    ["#00E5FF", "#00B0FF", "#2979FF", "#651FFF"],
-    # Group 3: magenta
-    ["#D500F9", "#E040FB", "#EA80FC", "#CE93D8"],
-    # Group 4+: fallback neutral
-    ["#78909C", "#546E7A", "#455A64", "#37474F"],
-]
-
-# Deadline color (neutral grey/pink)
-_DEADLINE_COLORS = ["#78909C", "#546E7A", "#E040FB"]
-
-
 # Settings-dependent constants
 BASE_URL: str = get_settings().website.base_url
 WEB_ANALYTICS_TOKEN: str = get_settings().website.web_analytics_token
@@ -137,61 +117,32 @@ def content_security_policy(*, header: bool) -> str:
     return "; ".join(directives)
 
 
-def _assign_deadline_colors(
-    deadlines: list[dict[str, str]],
-) -> list[dict[str, str]]:
-    """Assign neutral colors to deadline entries."""
-    result = [dict(d) for d in deadlines]
-    for i, d in enumerate(result):
-        d["color"] = _DEADLINE_COLORS[min(i, len(_DEADLINE_COLORS) - 1)]
-    return result
-
-
 def get_milestones(semester: str) -> list[dict[str, Any]]:
-    """
-    Load milestones + deadlines for a semester from settings.toml.
-
-    Slot metadata comes from the priority keys and labels in TOML.
-    """
+    """Load registration slots and deadlines from settings.toml."""
     settings = get_settings()
     registrar_timezone = get_timezone(settings)
     sem_data = settings.semesters.get(semester)
 
-    colored_milestones = []
-
-    # Apply presentation colors to shared registration milestones.
-    priority_indices: dict[str, int] = {}
-    for milestone in get_priority_milestones(semester):
-        priority = milestone["priority"]
-        palette_idx = max(0, int(priority) - 1)
-        palette = _PRIORITY_PALETTES[min(palette_idx, len(_PRIORITY_PALETTES) - 1)]
-        label = milestone["label"]
-        index = priority_indices.get(priority, 0)
-        priority_indices[priority] = index + 1
-        colored_milestones.append(
-            {
-                **milestone,
-                "color": palette[min(index, len(palette) - 1)],
-                "kind": "slot",
-                "round": f"P{priority}",
-                "group": label.lstrip("_"),
-            }
-        )
-
-    # Parse deadlines and apply neutral colors
-    raw_deadlines = [
+    slots = [
         {
-            "time": _serialize_registrar_time(d[0], registrar_timezone),
-            "label": d[1],
+            **milestone,
+            "kind": "slot",
+            "round": f"P{milestone['priority']}",
+            "group": milestone["label"].lstrip("_"),
         }
-        for d in (sem_data.deadlines if sem_data else [])
+        for milestone in get_priority_milestones(semester)
     ]
-    colored_deadlines = [
-        {**item, "kind": "deadline", "round": None, "group": None}
-        for item in _assign_deadline_colors(raw_deadlines)
+    deadlines = [
+        {
+            "time": _serialize_registrar_time(time, registrar_timezone),
+            "label": label,
+            "kind": "deadline",
+            "round": None,
+            "group": None,
+        }
+        for time, label in (sem_data.deadlines if sem_data else [])
     ]
-
-    return colored_milestones + colored_deadlines
+    return slots + deadlines
 
 
 def _serialize_registrar_time(time_str: str, timezone) -> str:

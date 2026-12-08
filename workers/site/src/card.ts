@@ -1,20 +1,13 @@
 import type { PreviewState } from './model';
-
-// This renderer deliberately consumes the dashboard's pure JavaScript chart contract.
-// @ts-expect-error The shared browser module intentionally has no TypeScript declaration.
-import { buildAverageChartPoints, buildChartPresentation, buildCourseChartDomain, buildSectionActivityTimeline, buildSectionChartPoints, getEnrollmentScaleMax, getSectionTypeName } from '../../../frontend/src/chartMapping.mjs';
-
-type ChartPoint = {
-  snapshotIdx: number;
-  timestamp: number;
-  enrollmentLevel?: number;
-  capacityLevel?: number;
-  fill?: number;
-  capacityChanged?: boolean;
-  capacity?: number;
-  prevCapacity?: number;
-  capacityChanges?: Array<{ sectionCode: string; previousCapacity: number; capacity: number }>;
-};
+import {
+  buildAverageChartPoints,
+  buildChartPresentation,
+  buildCourseChartDomain,
+  buildSectionActivityTimeline,
+  buildSectionChartPoints,
+  getEnrollmentScaleMax,
+  getSectionTypeName,
+} from './previewChart';
 
 type Milestone = NonNullable<PreviewState['milestones']>[number];
 
@@ -79,21 +72,18 @@ function graph(state: PreviewState): string {
   if (!course || snapshots.length === 0) return '';
 
   const sectionEntries = Object.entries(course.s);
-  let points: ChartPoint[];
-  let domain: ChartPoint[];
+  let points: ReturnType<typeof buildAverageChartPoints>;
   let seriesLabel: string;
   let activeIntervals: Array<{ start: number; end: number }> = [];
   if (sectionEntries.length === 1) {
     const [sectionCode, section] = sectionEntries[0];
-    points = buildSectionChartPoints(section, snapshots);
-    domain = buildCourseChartDomain(course, snapshots);
+    points = buildSectionChartPoints(sectionCode, section, snapshots);
     seriesLabel = `${section.t} section ${sectionCode}`;
     activeIntervals = buildSectionActivityTimeline(
-      sectionCode, section, course.ev, snapshots, course,
+      sectionCode, section, course.ev, snapshots,
     ).intervals;
   } else {
     points = buildAverageChartPoints(course, snapshots);
-    domain = buildCourseChartDomain(course, snapshots);
     const types = [...new Set(sectionEntries.map(([, section]) => section.t))];
     const typeLabel = types.length === 1
       ? types[0]
@@ -105,15 +95,10 @@ function graph(state: PreviewState): string {
   if (points.length < 2) return '';
 
   const visibleMilestones: Milestone[] = state.milestones ?? [];
-  const presentation = buildChartPresentation({
-    points,
-    domain,
-    // Preserve every observed capacity change, including observations outside milestones.
-    milestones: [],
-    phaseMilestones: state.milestones ?? [],
-    mode: 'phased',
-  });
-  const visiblePoints: ChartPoint[] = presentation.visiblePoints;
+  const domain = buildCourseChartDomain(course, snapshots);
+  const presentation = buildChartPresentation(points, domain, visibleMilestones);
+  const enrollmentValues = points.map(point => point.enrollmentLevel);
+  const capacityValues = points.map(point => point.capacityLevel);
   const mappedDomain = presentation.domainXValues.length > 0
     ? presentation.domainXValues
     : presentation.xValues;
@@ -125,15 +110,15 @@ function graph(state: PreviewState): string {
   const xMax = Math.max(...xDomain);
   const xFor = (value: number) => 40 + ((value - xMin) / Math.max(xMax - xMin, 1)) * 1040;
   const yMax = getEnrollmentScaleMax([
-    ...presentation.enrollmentValues,
-    ...presentation.capacityValues,
+    ...enrollmentValues,
+    ...capacityValues,
   ]);
   const yFor = (value: number) => 190 - (value / yMax) * 150;
   const intervalIndices = (activeIntervals.length > 0 ? activeIntervals : [{
     start: Number.NEGATIVE_INFINITY,
     end: Number.POSITIVE_INFINITY,
-  }]).map(({ start, end }) => presentation.visiblePoints.flatMap(
-    (point: ChartPoint, index: number) => (
+  }]).map(({ start, end }) => points.flatMap(
+    (point, index) => (
       point.snapshotIdx >= start && point.snapshotIdx < end ? [index] : []
     ),
   )).filter((indices: number[]) => indices.length > 0);
@@ -145,8 +130,8 @@ function graph(state: PreviewState): string {
       yFor,
     )}"/>`,
   ).join('');
-  const enrollmentPaths = pathsFor(presentation.enrollmentValues, 'enrollment-series');
-  const capacityPaths = pathsFor(presentation.capacityValues, 'capacity-series');
+  const enrollmentPaths = pathsFor(enrollmentValues, 'enrollment-series');
+  const capacityPaths = pathsFor(capacityValues, 'capacity-series');
 
   const milestones = visibleMilestones.flatMap((milestone, index) => {
     const parsed = Date.parse(milestone.time.replace(' ', 'T'));
@@ -160,24 +145,16 @@ function graph(state: PreviewState): string {
     const anchor = index === 0 ? 'start' : index === visibleMilestones.length - 1 ? 'end' : 'middle';
     return `<g class="milestone"><line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="190"/><text x="${textX.toFixed(1)}" y="22" text-anchor="${anchor}">${escapeHtml(label)}</text></g>`;
   }).join('');
-  const latestX = presentation.xValues.at(-1);
+  const latestX = presentation.xValues[points.length - 1];
   const latestMarker = Number.isFinite(latestX)
-    ? `<circle class="latest-marker" cx="${xFor(latestX).toFixed(1)}" cy="${yFor(presentation.enrollmentValues.at(-1) ?? 0).toFixed(1)}" r="6"><title>Latest observation</title></circle>`
+    ? `<circle class="latest-marker" cx="${xFor(latestX).toFixed(1)}" cy="${yFor(enrollmentValues.at(-1) ?? 0).toFixed(1)}" r="6"><title>Latest observation</title></circle>`
     : '';
-  const changes = visiblePoints.flatMap((point, index) => {
-    if (!point.capacityChanged) return [];
-    const evidence = point.capacityChanges ?? [{
-      sectionCode: sectionEntries[0]?.[0] ?? '',
-      previousCapacity: point.prevCapacity ?? 0,
-      capacity: point.capacity ?? 0,
-    }];
-    return evidence.map(change => ({
-      ...change,
-      x: xFor(presentation.xValues[index]),
-      y: yFor(presentation.capacityValues[index]),
-      enrollmentY: yFor(presentation.enrollmentValues[index]),
-    }));
-  });
+  const changes = points.flatMap((point, index) => point.capacityChanges.map(change => ({
+    ...change,
+    x: xFor(presentation.xValues[index]),
+    y: yFor(capacityValues[index]),
+    enrollmentY: yFor(enrollmentValues[index]),
+  })));
   const markers = changes.map(change => {
     const coincidesWithLatest = Number.isFinite(latestX)
       && Math.abs(change.x - xFor(latestX)) < 1

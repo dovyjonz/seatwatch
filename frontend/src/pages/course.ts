@@ -453,7 +453,7 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
         const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#changes-"]');
         if (link) reveal(link.hash);
     });
-    window.addEventListener('hashchange', revealFragment);
+    window.addEventListener('popstate', revealFragment);
     revealFragment();
     return details;
 }

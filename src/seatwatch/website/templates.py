@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 COURSE_ENTRY = "src/pages/course.ts"
+COURSES_ENTRY = "src/pages/courses.ts"
+OVERVIEW_ENTRY = "src/pages/overview.ts"
+HEADER_ENTRY = "src/components/header.ts"
 # Output is frontend/public. Assets are in frontend/public/assets.
 # We need to find manifest relative to this file.
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
@@ -50,7 +53,7 @@ def _format_astana_timestamp(value: str | None) -> str | None:
 
 
 def _get_asset_info(
-    entry: str = "src/main.js", manifest_path: Path | None = None
+    entry: str, manifest_path: Path | None = None
 ) -> tuple[str | None, tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """Resolve an entry's script, stylesheets, module preloads and font preloads."""
     manifest_path = manifest_path or MANIFEST_PATH
@@ -95,45 +98,27 @@ def _get_asset_info(
         return None, (), (), ()
 
 
-def _build_nav_html(current_semester: str, semesters: list[str] | None = None) -> str:
-    """Build semester navigation HTML."""
-    nav_items = []
-    for sem in semesters if semesters is not None else get_configured_semesters():
-        url = f"/semesters/{semester_to_slug(sem)}/"
-        active = (
-            ' class="semester-nav-link active" aria-current="page"'
-            if sem == current_semester
-            else ' class="semester-nav-link"'
-        )
-        nav_items.append(f'<a href="{url}"{active}>{sem}</a>')
-    return "\n            ".join(nav_items)
-
-
 @dataclass(frozen=True)
 class PageShell:
     """The parts of a semester's pages that do not vary from page to page."""
 
     js_file: str | None
     css_file: str | None
-    nav_html: str
     css_files: tuple[str, ...] = ()
     modulepreloads: tuple[str, ...] = ()
     font_preloads: tuple[str, ...] = ()
 
 
 def build_page_shell(
-    semester: str,
     *,
     manifest_path: Path | None = None,
-    semesters: list[str] | None = None,
-    entry: str = "src/main.js",
+    entry: str,
 ) -> PageShell:
-    """Read the Vite manifest and render the navigation once for a semester."""
+    """Resolve the Vite assets shared by pages using the same entry."""
     js_file, styles, modules, fonts = _get_asset_info(entry, manifest_path)
     return PageShell(
         js_file,
         next(iter(styles), None),
-        _build_nav_html(semester, semesters),
         styles,
         modules,
         fonts,
@@ -166,23 +151,10 @@ def build_semester_page(
     if course_state:
         if shell is None:
             shell = build_page_shell(
-                semester,
                 manifest_path=manifest_path,
-                semesters=semesters,
                 entry=COURSE_ENTRY,
             )
-        last_report_time = data.get("lrt")
-        last_updated = (
-            f"Last updated {datetime.fromisoformat(last_report_time):%Y-%m-%d %H:%M}"
-            if last_report_time
-            else "Last updated N/A"
-        )
-        page_context = dict(
-            js_file=shell.js_file,
-            css_file=shell.css_file,
-            nav_html=shell.nav_html,
-            last_updated=last_updated,
-        )
+        page_context = dict(js_file=shell.js_file, css_file=shell.css_file)
         course_slug = course_state["slug"]
         canonical_url = f"{BASE_URL}/courses/{sem_slug}/{course_slug}/"
         archived = bool(course_state.get("archived"))
@@ -242,9 +214,7 @@ def build_semester_page(
             ),
             None,
         )
-        js, styles, modules, fonts = _get_asset_info(
-            "src/pages/overview.ts", manifest_path
-        )
+        js, styles, modules, fonts = _get_asset_info(OVERVIEW_ENTRY, manifest_path)
         page_context = dict(
             design_page="overview",
             semester_slug=sem_slug,
@@ -322,9 +292,7 @@ def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
     """Render the Static Assets 404 with links to the latest published semester."""
     semester = semesters[0]
     slug = semester_to_slug(semester)
-    js, styles, modules, fonts = _get_asset_info(
-        "src/components/header.ts", manifest_path
-    )
+    js, styles, modules, fonts = _get_asset_info(HEADER_ENTRY, manifest_path)
     return env.get_template("404.html.jinja").render(
         design_page="not-found",
         page_title="Page not found | SeatWatch",
@@ -350,7 +318,7 @@ def build_courses_page(
 ) -> str:
     """Render the Courses route with its own Vite entry and shared header."""
     slug = semester_to_slug(semester)
-    js, styles, modules, fonts = _get_asset_info("src/pages/courses.ts", manifest_path)
+    js, styles, modules, fonts = _get_asset_info(COURSES_ENTRY, manifest_path)
     return env.get_template("courses.html.jinja").render(
         design_page="courses",
         page_title=f"All courses: {semester} SeatWatch",

@@ -5,7 +5,6 @@ import test from 'node:test';
 import {
     IntegrityError,
     UnsupportedSchemaError,
-    adaptPreviewCourseState,
     loadCourseIndex,
     loadDepartmentPayload,
     loadSemesterManifest,
@@ -353,8 +352,8 @@ test('summary hash success and schema validation are enforced', async () => {
     const summary = emptyV3Summary();
     const time = '2026-05-12T10:00:00+05:00';
     summary.milestones = [
-        { time, label: 'Y4+', color: '#fff', kind: 'slot', round: 'P1', group: 'Y4+', fullSectionsAt: 0, totalsAt: { enrolled: 5, capacity: 10 } },
-        { time: '2026-06-05T17:30:00+05:00', label: 'Close', color: '#fff', kind: 'deadline', round: null, group: null, fullSectionsAt: null, totalsAt: null },
+        { time, label: 'Y4+', kind: 'slot', round: 'P1', group: 'Y4+', fullSectionsAt: 0, totalsAt: { enrolled: 5, capacity: 10 } },
+        { time: '2026-06-05T17:30:00+05:00', label: 'Close', kind: 'deadline', round: null, group: null, fullSectionsAt: null, totalsAt: null },
     ];
     summary.asOf = time;
     summary.openSlotIndex = 0;
@@ -826,46 +825,6 @@ test('department version 1 is rejected in both the manifest and the blob', async
         }),
         isVersionOne,
     );
-});
-
-function previewState(mutate) {
-    const course = {
-        code: 'CSCI 101',
-        department: 'CSCI',
-        title: 'Intro',
-        averageFill: 0.5,
-        isFilled: false,
-        sections: {
-            '1L': {
-                type: 'L',
-                instructor: '',
-                currentEnrollment: 5,
-                currentCapacity: 10,
-                currentFill: 0.5,
-            },
-        },
-        averageHistory: [{ timestampIdx: 0, fill: 0.5 }],
-        sectionHistory: { '1L': [{ timestampIdx: 0, fill: 0.5, enrollment: 5, capacity: 10 }] },
-        events: [{ timestampIdx: 0, eventType: 'capacity_changed', sectionCode: '1L' }],
-    };
-    mutate(course);
-    return { kind: 'course', semester: SEMESTER, timestamps: ['2026-06-01T00:00:00+00:00'], course };
-}
-
-test('invalid history points and events keep their contextual error messages', () => {
-    const prefix = 'department CSCI.courses.CSCI 101';
-    const cases = [
-        [c => { c.averageHistory[0].fill = 'x'; }, `${prefix}.averageHistory[0].fill must be a finite number`],
-        [c => { c.averageHistory.push(null); }, `${prefix}.averageHistory[1] must be an object`],
-        [c => { c.sectionHistory['1L'][0].timestampIdx = 5; }, `${prefix}.sectionHistory.1L[0].timestampIdx is outside the timestamp table`],
-        [c => { c.sectionHistory['1L'][0].capacity = -1; }, `${prefix}.sectionHistory.1L[0].capacity must be a non-negative integer`],
-        [c => { c.events[0].timestampIdx = 9; }, `${prefix}.events[0].timestampIdx is outside the timestamp table`],
-        [c => { c.events.push('bad'); }, `${prefix}.events[1] must be an object`],
-    ];
-    for (const [mutate, message] of cases) {
-        assert.throws(() => adaptPreviewCourseState(previewState(mutate)), { message });
-    }
-    assert.equal(adaptPreviewCourseState(previewState(() => {})).code, 'CSCI 101');
 });
 
 test('a caller joining a request aborted by another caller retries instead of failing', async () => {
