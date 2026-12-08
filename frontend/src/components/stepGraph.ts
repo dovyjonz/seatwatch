@@ -10,8 +10,9 @@ import {
     GRAPH_FRAME,
     graphLabelAnchor,
     graphLabelOffsets,
+    type graphSchedule,
     mergeGraphMarkers,
-    slotName,
+    milestoneName,
     valueAt,
 } from '../model/graphScale.mjs';
 import '../ui/graph.css';
@@ -20,23 +21,20 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const { height, axis, start, top, base } = GRAPH_FRAME;
 const keyboardInstructions = 'Use the arrow keys to read each slot. Home and End go to the first and last slot. Escape clears the readout.';
 const slotLabelInset = 8;
+const slotDividerTop = 14;
 
 type Point = readonly [t: number, value: number | null];
-type Slot = { t: number; round: string; group: string };
-type Deadline = { t: number; label: string };
 type GraphEvent = { t: number; colour: 'ink' | 'ink-3' | 'up' | 'down'; label?: string };
+type GraphSchedule = ReturnType<typeof graphSchedule>;
 type Series = { taken: readonly Point[]; capacity: readonly Point[] };
-type PreviousSeries = Series & { slots: readonly Slot[]; termEnd?: number; deadlines?: readonly Deadline[] };
+type PreviousSeries = Series & GraphSchedule;
 type Box = Pick<DOMRect, 'x' | 'y' | 'width' | 'height'>;
 type Stroke = (x1: number, x2: number, y1: number, y2: number) => void;
 
-type GraphOptions = {
-    // Epoch milliseconds, with slots and series sorted by time. Event text and
+type GraphOptions = GraphSchedule & {
+    // Epoch milliseconds, with milestones and series sorted by time. Event text and
     // colours come from the caller's eventText formatter.
-    slots: readonly Slot[];
     now: number; // Latest observation (asOf).
-    termEnd?: number;
-    deadlines?: readonly Deadline[];
     termState: 'before' | 'live' | 'ended';
     series: Series & { prev?: PreviousSeries };
     bands?: { unavailable?: readonly (readonly [number, number])[] };
@@ -91,10 +89,10 @@ function stepPath(points: readonly Point[], end: number, yAt: (value: number) =>
 }
 
 function graphTable(options: GraphOptions) {
-    const { slots, now, ariaName, series } = options;
+    const { milestones, now, ariaName, series } = options;
     const table = document.createElement('table');
     table.className = 'graph-visually-hidden';
-    table.createCaption().textContent = `${ariaName} seats taken and capacity by slot`;
+    table.createCaption().textContent = `${ariaName} seats taken and capacity by milestone`;
 
     function header(row: HTMLTableRowElement, label: string, scope: 'col' | 'row') {
         const cell = document.createElement('th');
@@ -114,7 +112,7 @@ function graphTable(options: GraphOptions) {
             row.insertCell().textContent = formatGraphNumber(t <= now ? valueAt(points, t) : null);
         }
     }
-    for (const slot of slots) addRow(slotName(slot), slot.t);
+    for (const milestone of milestones) addRow(milestoneName(milestone), milestone.t);
     addRow(`As of ${formatSlotDate(now, undefined)}`, now);
     return table;
 }
@@ -129,9 +127,10 @@ function defaultCaption(el: HTMLElement) {
 export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
     mounted.get(el)?.();
     const {
-        slots, now, termState, series, bands, events = [], deadlines = [],
+        milestones, now, termState, series, bands, events = [],
         ariaName, prevName, limitingLeft, termEnd, caption = defaultCaption(el),
     } = options;
+    const slots = milestones.filter(({ kind }) => kind === 'slot');
     if (!slots.length) return () => {};
 
     const unavailable = bands?.unavailable ?? [];
@@ -140,7 +139,7 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         ...visibleEvents.map(({ t }) => t), ...unavailable.map(([t]) => t));
     const takenNow = valueAt(series.taken, now);
     const capacityNow = valueAt(series.capacity, now);
-    const hasPrevious = termState !== 'before' && capacityNow !== null && series.prev?.slots.length > 0
+    const hasPrevious = termState !== 'before' && capacityNow !== null && series.prev?.milestones.length > 0
         && series.prev.taken.length > 0 && series.prev.capacity.some(([, value]) => value > 0);
     const nowText = formatGraphTime(now);
     const name = `${ariaName}: ${formatGraphNumber(takenNow)} of ${formatGraphNumber(capacityNow)} seats taken`
@@ -202,12 +201,11 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         const sample = Math.min(t, now);
         const text = formatGraphReadout({
             t, now, termState, slots,
-            index: scale.slotIndex(t),
             taken: observed ? valueAt(series.taken, sample) : null,
             capacity: observed ? valueAt(series.capacity, sample) : null,
             prevName,
             prevTaken: previous?.takenAt(t),
-        }).replaceAll(' · ', ', ');
+        });
         crosshair.setAttribute('x1', String(x));
         crosshair.setAttribute('x2', String(x));
         if (!crosshair.parentNode) svg.append(crosshair);
@@ -220,12 +218,14 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
     function draw(renderedWidth: number, force = false) {
         if (renderedWidth <= start + GRAPH_FRAME.right || (!force && renderedWidth === width)) return;
         width = renderedWidth;
-        scale = createTimeScale(slots, width, { before, termEnd, deadlines });
+        scale = createTimeScale(milestones, width, { before, termEnd });
         const { xAt, columnX, plotEnd, columnWidth } = scale;
         const cutoff = termState === 'ended' ? scale.end : now;
         const nowX = xAt(cutoff);
-        const open = termState === 'live' ? scale.slotIndex(now) : -1;
-        previous = hasPrevious ? buildPreviousSeries(slots, scale, series.prev, capacityNow) : undefined;
+        const current = scale.milestoneIndex(now);
+        const openSlot = termState === 'live' ? slots.findLast(({ t }) => t <= now) : undefined;
+        const open = milestones.indexOf(openSlot);
+        previous = hasPrevious ? buildPreviousSeries(milestones, scale, series.prev, capacityNow) : undefined;
         let highest = peak;
         for (const segment of previous?.segments ?? []) {
             for (const [, value] of segment) highest = Math.max(highest, value);
@@ -265,6 +265,9 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             if (d) marks.append(svgElement('path', { d, class: css }));
         }
 
+        marks.append(svgElement('rect', {
+            x: axis, y: top, width: plotEnd - axis, height: base - top, fill: 'transparent',
+        }));
         band(nowX, plotEnd, 'graph-future');
         if (open >= 0) band(columnX(open), columnX(open + 1), 'graph-open');
         for (const [from, to] of unavailable) band(xAt(from), xAt(Math.min(to, cutoff)), 'graph-unavailable');
@@ -274,21 +277,24 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             if (tick) line(axis, plotEnd, y, y, 'graph-grid');
             text(axis - 4, y + 4, formatGraphNumber(tick), 'graph-muted', 'end');
         }
-        const slotDates = slots.map((slot, index) => {
+        const inset = Math.min(slotLabelInset, columnWidth / 4);
+        const dates = milestones.map((milestone, index) => {
             const x = columnX(index);
-            const roundBoundary = index > 0 && slot.round !== slots[index - 1].round;
-            line(x, x, 14, base, roundBoundary ? 'graph-axis' : 'graph-divider');
-            const header = text(x + slotLabelInset, 26, `${slot.group} `, 'graph-emphasis');
-            header.append(svgElement('tspan', { class: 'graph-muted graph-regular' }, slot.round));
-            const previous = slots[index - 1]?.t;
-            const label = text(x + slotLabelInset, 39, formatSlotDate(slot.t, previous), 'graph-muted');
+            const slot = milestone.kind === 'slot';
+            const roundBoundary = slot && index > 0 && milestone.round !== milestones[index - 1].round;
+            line(x, x, slotDividerTop, base, `graph-milestone-rule ${roundBoundary ? 'graph-axis' : 'graph-divider'}`);
+            const header = text(x + inset, 26, slot ? `${milestone.group} ` : milestone.label,
+                'graph-emphasis graph-milestone-label');
+            if (slot) header.append(svgElement('tspan', { class: 'graph-muted graph-regular' }, milestone.round));
+            const previous = milestones[index - 1]?.t;
+            const label = text(x + inset, 39, formatSlotDate(milestone.t, previous), 'graph-muted graph-milestone-time');
             for (const fraction of [0.2, 0.5]) {
                 const tickX = x + columnWidth * fraction;
                 line(tickX, tickX, base, base + 5, 'graph-tick');
             }
-            return { t: slot.t, previous, label, header };
+            return { t: milestone.t, previous, label, header };
         });
-        line(plotEnd, plotEnd, 14, base, 'graph-divider');
+        line(plotEnd, plotEnd, slotDividerTop, base, 'graph-divider');
         line(axis, plotEnd, base, base, 'graph-axis');
         const beforeLabel = text(axis, base + 17, 'before', 'graph-muted');
         const fiveMinuteLabel = text(start + columnWidth * 0.2, base + 17, '+5m', 'graph-muted', 'middle');
@@ -305,14 +311,6 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
 
         const nowLabels: SVGTextElement[] = [];
         if (open >= 0) nowLabels.push(text(nowX, 57, 'OPEN NOW', 'graph-emphasis graph-open-label'));
-        const lastSlotStart = slots.at(-1).t;
-        const lastDeadlines = deadlines.filter(({ t }) => t > lastSlotStart && t <= scale.end);
-        const deadlineLabels = lastDeadlines.map((deadline, index) => {
-            const x = xAt(deadline.t);
-            const y = base - 26 - index * 18;
-            line(x, x, y - 12, base + 5, 'graph-tick');
-            return { x, label: text(x, y, deadline.label, 'graph-muted graph-deadline-label') };
-        });
         const markers = mergeGraphMarkers(visibleEvents.map(event => ({ ...event, x: xAt(event.t) })), plotEnd - axis);
         const eventLabels: SVGTextElement[] = [];
         for (const marker of markers) {
@@ -350,7 +348,7 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             ? text(nowX, yAt(lastPrevious[1]) - 7, prevName, 'graph-muted graph-previous-label')
             : null;
         nowLabels.push(text(nowX, base - 6, termState === 'ended' ? 'End' : nowText, 'graph-emphasis graph-now-label'));
-        const note = 'Equal width per slot, first minutes stretched'
+        const note = 'Equal width per milestone, first minutes stretched'
             + (hasPrevious ? ` · solid grey: ${prevName || 'previous term'}` : '')
             + (markers.length ? ', dashed: section changes' : '');
         text(plotEnd, base + 34, note, 'graph-muted', 'end');
@@ -359,13 +357,18 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         svg.replaceChildren(marks);
 
         // Measure the actual SVG font and anchors together before updating the labels.
-        const fittedDates = slotDates.map(({ t, previous, label }) => formatSlotDate(t, previous, {
-            labelWidth: label.getComputedTextLength(),
-            maxWidth: columnWidth - 2 * slotLabelInset,
-        }));
-        slotDates.forEach(({ label }, index) => {
-            if (label.textContent !== fittedDates[index]) label.textContent = fittedDates[index];
-        });
+        const maxWidth = columnWidth - 2 * inset;
+        for (const { t, previous, label, header } of dates) {
+            const fitted = formatSlotDate(t, previous, { labelWidth: label.getComputedTextLength(), maxWidth });
+            if (label.textContent !== fitted) label.textContent = fitted;
+            for (const item of [label, header]) {
+                if (item.getComputedTextLength() > maxWidth) {
+                    item.setAttribute('textLength', String(maxWidth));
+                    item.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+                }
+            }
+        }
+        const obstacles = dates.flatMap(({ header, label }) => [header.getBBox(), label.getBBox()]);
         const beforeX = beforeLabelX(beforeLabel.getBBox(), fiveMinuteLabel.getBBox());
         function measure(label: SVGTextElement) {
             return { label, box: label.getBBox(), advance: label.getComputedTextLength() };
@@ -377,12 +380,13 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             return { label, x, anchor, box: { x: left, y: box.y, width: box.width, height: box.height } };
         }
 
-        const rules = slots.map((_, index) => columnX(index));
+        const rules = milestones.map((_, index) => columnX(index));
         const nowMeasurements = nowLabels.map(measure);
         const historical = previousLabel && measure(previousLabel);
         const widest = Math.max(...[...nowMeasurements, ...(historical ? [historical] : [])]
             .map(({ box, advance }) => Math.max(box.width, advance)));
-        const nowPlacement = graphLabelAnchor(nowX, widest, plotEnd, rules);
+        const nearDeadline = milestones[current]?.kind === 'deadline' || milestones[current + 1]?.kind === 'deadline';
+        const nowPlacement = graphLabelAnchor(nowX, widest, plotEnd, rules, nearDeadline ? 'end' : 'start');
         const positions = eventLabels.map<{ label: SVGTextElement; box: Box; x: number; anchor: string }>(label => ({
             label, box: label.getBBox(), x: Number(label.getAttribute('x')), anchor: label.getAttribute('text-anchor'),
         }));
@@ -393,12 +397,6 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
                 : graphLabelAnchor(lastPrevious[0], historical.advance, plotEnd, [...rules, nowX], 'end');
             positions.push(position(historical, placement));
         }
-        const deadlineRules = [...rules, nowX, ...deadlineLabels.map(({ x }) => x)];
-        for (const { x, label } of deadlineLabels) {
-            const measurement = measure(label);
-            positions.push(position(measurement, graphLabelAnchor(x, measurement.advance, plotEnd, deadlineRules, 'end')));
-        }
-        const obstacles = slotDates.flatMap(({ header, label }) => [header.getBBox(), label.getBBox()]);
         const offsets = graphLabelOffsets(positions.map(({ box }) => box), obstacles, strokes, plotEnd);
         if (beforeX !== axis) beforeLabel.setAttribute('x', String(beforeX));
         positions.forEach(({ label, x, anchor }, index) => {
@@ -408,8 +406,10 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
             if (offset.y) label.setAttribute('y', String(Number(label.getAttribute('y')) + offset.y));
         });
 
-        if (selected !== null) showReadout(slots[selected].t, columnX(selected), true);
-        else clearReadout();
+        if (pointer) {
+            cancelAnimationFrame(frame);
+            scrub();
+        } else if (selected !== null) showReadout(slots[selected].t, xAt(slots[selected].t), true);
 
         if (!fontRedrawQueued && document.fonts.status === 'loading') {
             fontRedrawQueued = true;
@@ -463,7 +463,7 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         frame = 0;
         pointer = null;
         selected = index;
-        showReadout(slots[index].t, scale.columnX(index), true);
+        showReadout(slots[index].t, scale.xAt(slots[index].t), true);
     });
 
     const observer = new ResizeObserver(([entry]) => {
@@ -482,5 +482,6 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         mounted.delete(el);
     }
     mounted.set(el, dispose);
+    draw(svg.getBoundingClientRect().width);
     return dispose;
 }

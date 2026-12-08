@@ -1,6 +1,6 @@
 @layer pages {
     .overview-slots {
-        --overview-slot-height: 4.25rem;
+        --overview-slot-height: 5.5rem;
         /* The stale notice can use the existing gap before the top row. */
         min-block-size: calc(var(--overview-slot-height) + var(--section-gap));
         margin-block-end: calc(-1 * var(--section-gap));
@@ -101,10 +101,6 @@
         text-transform: none;
     }
 
-    .overview-changes tbody + tbody tr:first-child > :is(th, td) {
-        border-block-start: 1px solid var(--rule-strong);
-    }
-
     .overview-changes td a {
         display: inline-block;
         min-block-size: 24px;
@@ -131,6 +127,7 @@
     .overview-dept-link { display: block; }
     .overview-dept-tile {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--s-0);
         padding-block: var(--s-3);
         border-block-end: 1px solid var(--rule);
@@ -151,7 +148,7 @@
     }
 
     .overview-dept-tile p { font-size: 0.75rem; }
-    .overview-dept-tile .bar, .overview-dept-phone { display: none; }
+    .overview-dept-tile .bar { display: none; }
     .overview-dept-sort .btn { min-inline-size: 24px; }
 
     @media (width >= 1024px) {
@@ -162,7 +159,7 @@
 
     @media (width < 600px) {
         .overview-slots {
-            --overview-slot-height: 5.75rem;
+            --overview-slot-height: 6.75rem;
         }
 
         .overview-top { grid-template-columns: minmax(0, 1fr); }
@@ -170,15 +167,14 @@
         .overview-kpis .skeleton { min-block-size: 7.75rem; }
         .overview-kpis .h2, .overview-graph, #overview-activity,
         .overview-middle:has(> #overview-watching:empty),
-        .overview-dept-sort, .overview-dept-desktop, .overview-dept-gain,
-        .overview-dept-tile .graph-sparkline { display: none; }
+        .overview-dept-gain, .overview-dept-tile .graph-sparkline { display: none; }
 
         .overview-dept-grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
             column-gap: var(--s-4);
         }
 
-        .overview-dept-phone, .overview-dept-tile .bar { display: inline-block; }
+        .overview-dept-tile .bar { display: block; }
         .overview-dept-tile { gap: var(--s-1); }
         .overview-dept-tile p { font-size: 0.6875rem; }
 

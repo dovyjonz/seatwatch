@@ -1,6 +1,6 @@
 # Website redesign: spec
 
-Status: in progress. Tickets 01–12 and 14–17 are resolved; round 2 (18–21) from the owner review: 18 and 19 resolved, 20 in progress, 21 (Drop and Close in the heatmap and Slots so far, owner 2026-12-08) ready after 20. Ticket 13, the production cutover, is
+Status: in progress. Tickets 01–12 and 14–17 are resolved; round 2 (18–21) from the owner review: 18 and 19 resolved, 20 resolved, 21 (Drop and Close in the heatmap and Slots so far, owner 2026-12-08) ready after 20. Ticket 13, the production cutover, is
 ready-for-human: it needs the owner's explicit authorization for each production action.
 Source: design `https://claude.ai/artifact/5AL7og52UXPG2TKJcMDcyz`, version
 `1796400687-fb0a`, page "One visual language". It has six artboards: SysHome,

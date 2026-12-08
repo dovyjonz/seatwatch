@@ -1,8 +1,8 @@
 const byCode = new Intl.Collator('en', { numeric: true });
 
 /**
- * @typedef {{ enrolled: number, capacity: number, atSlotStart: number | null }} DepartmentSeats
- * @typedef {'az' | 'fill' | 'since'} DepartmentSort
+ * @typedef {{ enrolled: number, capacity: number, atDayStart: number | null }} DepartmentSeats
+ * @typedef {'az' | 'fill' | 'trend' | 'full' | 'since'} DepartmentSort
  */
 
 /** @param {DepartmentSeats} department */
@@ -11,26 +11,22 @@ export function departmentFill({ enrolled, capacity }) {
 }
 
 /** @param {DepartmentSeats} department */
-export function departmentGain({ enrolled, atSlotStart }) {
-    return atSlotStart === null ? null : enrolled - atSlotStart;
+export function departmentGain({ enrolled, atDayStart }) {
+    return atDayStart === null ? null : enrolled - atDayStart;
 }
 
 /**
- * @param {Record<string, DepartmentSeats>} departments
+ * @param {Record<string, DepartmentSeats & { spark: number[], fullSections: number }>} departments
  * @param {DepartmentSort} sort
  */
 export function sortDepartments(departments, sort) {
-    const codes = Object.keys(departments);
-    return codes.sort((a, b) => {
-        const alphabetical = byCode.compare(a, b);
-        if (sort === 'fill') {
-            return departmentFill(departments[b]) - departmentFill(departments[a]) || alphabetical;
-        }
-        if (sort === 'since') {
-            const gainA = departmentGain(departments[a]) ?? -Infinity;
-            const gainB = departmentGain(departments[b]) ?? -Infinity;
-            return gainB - gainA || alphabetical;
-        }
-        return alphabetical;
-    });
+    function value(department) {
+        if (sort === 'fill') return departmentFill(department);
+        if (sort === 'trend') return department.spark.at(-1) ?? -Infinity;
+        if (sort === 'full') return department.fullSections;
+        if (sort === 'since') return departmentGain(department) ?? -Infinity;
+        return 0;
+    }
+    return Object.keys(departments).sort((a, b) =>
+        value(departments[b]) - value(departments[a]) || byCode.compare(a, b));
 }

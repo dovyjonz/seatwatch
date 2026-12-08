@@ -1,7 +1,8 @@
 import { initDataFromHash } from '../miniappApi.mjs';
-import { readStoredString, writeStoredJson } from '../safeStorage.mjs';
+import { readStoredString, writeStoredJson, writeStoredString } from '../safeStorage.mjs';
 
 const SESSION_KEY = 'seatwatch.miniapp';
+const NAVIGATION_KEY = 'seatwatch.miniapp.navigation';
 
 function sessionStorageOrNull() {
     try {
@@ -13,6 +14,19 @@ function sessionStorageOrNull() {
 
 export function saveMiniAppSession(session, storage = sessionStorageOrNull()) {
     writeStoredJson(SESSION_KEY, session, { storage });
+}
+
+export function markMiniAppNavigation(destination, current = globalThis.location, storage = sessionStorageOrNull()) {
+    if (destination.origin !== current.origin || !readStoredString(SESSION_KEY, null, { storage })) return;
+    const route = destination.pathname + destination.search;
+    if (route !== current.pathname + current.search) writeStoredString(NAVIGATION_KEY, route, { storage });
+}
+
+export function consumeMiniAppNavigation(current, storage = sessionStorageOrNull()) {
+    const route = readStoredString(NAVIGATION_KEY, null, { storage });
+    if (!route) return false;
+    writeStoredString(NAVIGATION_KEY, '', { storage });
+    return route === current.pathname + current.search;
 }
 
 export function readMiniAppSession(hash, storage = sessionStorageOrNull()) {

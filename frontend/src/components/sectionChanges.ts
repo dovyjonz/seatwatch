@@ -1,7 +1,7 @@
 import type { overviewRows } from '../model/eventText.mjs';
 import { formatNumber } from '../model/format.mjs';
 import { courseToSlug } from '../urlSlugs.mjs';
-import { wrapTable } from './table';
+import { enableTableSort, wrapTable } from './table';
 
 export function renderSectionChanges(
     heading: string,
@@ -21,18 +21,22 @@ export function renderSectionChanges(
         const table = document.createElement('table');
         table.className = 'overview-changes';
         table.innerHTML = '<caption class="visually-hidden">Changes by observation time</caption>'
-            + '<thead class="visually-hidden"><tr><th scope="col">Time</th><th scope="col">Course and section</th>'
-            + '<th scope="col">Change</th><th scope="col">Seats</th></tr></thead>';
-        for (const group of rows) {
-            const body = table.createTBody();
-            const time = document.createElement('th');
-            time.scope = 'rowgroup';
-            time.rowSpan = group.rows.length + Number(Boolean(group.more));
-            time.className = 'mute';
-            time.textContent = group.time;
+            + '<thead><tr><th scope="col" data-type="number" aria-sort="descending">Time</th>'
+            + '<th scope="col" data-type="text">Course and section</th>'
+            + '<th scope="col" data-type="text">Change</th>'
+            + '<th scope="col" class="r" data-type="number">Seats</th></tr></thead>';
+        const body = table.createTBody();
+        const batches = document.createElement('p');
+        batches.className = 'overview-activity-note mute';
+        for (const [groupIndex, group] of rows.entries()) {
             for (const change of group.rows) {
                 const row = body.insertRow();
-                if (!time.parentElement) row.append(time);
+                const time = document.createElement('th');
+                time.scope = 'row';
+                time.className = 'mute';
+                time.dataset.value = String(-groupIndex);
+                time.textContent = group.time;
+                row.append(time);
 
                 const course = document.createElement('a');
                 course.href = `/courses/${encodeURIComponent(semesterSlug)}/${encodeURIComponent(courseToSlug(change.course))}/`;
@@ -48,9 +52,10 @@ export function renderSectionChanges(
 
                 const description = row.insertCell();
                 description.className = 'mute';
-                description.textContent = change.text.replace(/ ·$/, '');
+                description.textContent = change.text;
                 const seats = row.insertCell();
                 seats.className = 'r';
+                seats.dataset.value = change.value?.match(/^[+−]?[\d,]+/)?.[0].replaceAll(',', '').replace('−', '-') ?? '';
                 if (change.value) {
                     const value = document.createElement('span');
                     value.className = change.className;
@@ -60,13 +65,13 @@ export function renderSectionChanges(
                 if (change.suffix) seats.append(change.suffix);
             }
             if (group.more) {
-                const more = body.insertRow().insertCell();
-                more.colSpan = 3;
-                more.className = 'mute';
-                more.textContent = group.more;
+                if (batches.hasChildNodes()) batches.append(document.createElement('br'));
+                batches.append(`${group.time}: ${group.more}`);
             }
         }
+        enableTableSort(table);
         section.append(wrapTable(table));
+        if (batches.hasChildNodes()) section.append(batches);
     }
 
     const note = document.createElement('p');

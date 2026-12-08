@@ -1,7 +1,7 @@
 import { formatAstanaTime, formatDelta, formatNumber } from '../model/format.mjs';
 import { getSlotState, slotGroupLabel, toInstant } from '../model/slots.mjs';
 import { renderSeatBar } from './seatStrip';
-import { wrapTable } from './table';
+import { enableTableSort, wrapTable } from './table';
 
 type SlotRecap = {
     slotIndex: number;
@@ -31,8 +31,10 @@ export function renderSlotRecap(
     const table = document.createElement('table');
     table.className = 'overview-recap';
     table.innerHTML = '<caption class="visually-hidden">Seats taken by slot</caption>'
-        + '<thead><tr><th scope="col">Slot</th><th scope="col">First 5 min</th>'
-        + '<th scope="col" class="r">Rest</th><th scope="col" class="r">Filled</th></tr></thead>';
+        + '<thead><tr><th scope="col" data-type="number" aria-sort="ascending">Slot</th>'
+        + '<th scope="col" data-type="number">First 5 min</th>'
+        + '<th scope="col" class="r" data-type="number">Rest</th>'
+        + '<th scope="col" class="r" data-type="number">Filled</th></tr></thead>';
     const body = table.createTBody();
 
     for (const { slotIndex, takenFirst5m, takenRest, filled } of recap) {
@@ -44,6 +46,7 @@ export function renderSlotRecap(
 
         const label = document.createElement('th');
         label.scope = 'row';
+        label.dataset.value = String(slotIndex);
         const group = document.createElement('b');
         group.textContent = live ? slotGroupLabel(slot) : `${slot.round} ${slot.group}`;
         label.append(group);
@@ -57,6 +60,7 @@ export function renderSlotRecap(
         row.append(label);
 
         const first = row.insertCell();
+        first.dataset.value = String(takenFirst5m ?? '');
         if (takenFirst5m === null) {
             first.textContent = '—';
         } else {
@@ -74,11 +78,14 @@ export function renderSlotRecap(
 
         const rest = row.insertCell();
         rest.className = 'r mute';
+        rest.dataset.value = String(takenRest);
         rest.textContent = open ? `${formatNumber(takenRest)} so far` : formatDelta(takenRest);
         const full = row.insertCell();
         full.className = 'r fl';
+        full.dataset.value = String(filled);
         full.textContent = formatNumber(filled);
     }
+    enableTableSort(table);
     section.append(wrapTable(table));
     return section;
 }

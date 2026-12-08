@@ -1,10 +1,11 @@
 import { readStoredString, writeStoredString } from '../safeStorage.mjs';
-import { formatAstanaTime, formatCountdown, formatTime } from './format.mjs';
+import { formatTime } from './format.mjs';
 
 const HOUR = 3_600_000;
 const STALE_AFTER = 3 * HOUR;
 const PHONE_SLOTS = 4;
-const YEAR_KEY = 'seatwatch.year';
+const SLOT_KEY = 'seatwatch.slot';
+const NO_SLOT = 'none';
 const ASTANA_OFFSET = '+05:00';
 const localTimestamp = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?$/;
 const dayName = new Intl.DateTimeFormat('en-GB', {
@@ -43,8 +44,10 @@ export function openSlotAt(slots, time) {
  * `isLatest` is false when the page shows a semester other than the latest one.
  */
 export function getSlotState(summary, { isLatest = true, now = Date.now() } = {}) {
+    const { milestones } = summary;
     const slots = getSlots(summary);
     const browserOpenSlotIndex = openSlotAt(slots, now);
+    const browserMilestoneIndex = openSlotAt(milestones, now);
     const buildOpenSlotIndex = summary.openSlotIndex ?? null;
     const termEnd = summary.termEnd ? toInstant(summary.termEnd) : Infinity;
     let termState = 'live';
@@ -54,7 +57,7 @@ export function getSlotState(summary, { isLatest = true, now = Date.now() } = {}
         (browserOpenSlotIndex ?? -1) > (buildOpenSlotIndex ?? -1)
         || now - toInstant(summary.asOf) > STALE_AFTER
     );
-    return { slots, now, termState, browserOpenSlotIndex, buildOpenSlotIndex, stale };
+    return { milestones, slots, now, termState, browserMilestoneIndex, browserOpenSlotIndex, buildOpenSlotIndex, stale };
 }
 
 /** `Y2 slot` / `P3 slot`; `ALL` groups are named by their round. */
@@ -97,12 +100,19 @@ export function getDayWindow(summary, now = Date.now()) {
     };
 }
 
-export function readYear(options) {
-    return readStoredString(YEAR_KEY, null, { ...options, allowed: YEARS });
+export function slotLabel({ round, group }) {
+    return `${round} ${group}`;
 }
 
-export function saveYear(year, options) {
-    return YEARS.includes(year) && writeStoredString(YEAR_KEY, year, options);
+export function readYourSlot(slots, { inferredSlot = null, ...options } = {}) {
+    const allowed = slots.map(slotLabel);
+    const inferred = allowed.includes(inferredSlot) ? inferredSlot : NO_SLOT;
+    const value = readStoredString(SLOT_KEY, inferred, { ...options, allowed: [...allowed, NO_SLOT] });
+    return value === NO_SLOT ? null : value;
+}
+
+export function saveYourSlot(slot, options) {
+    return writeStoredString(SLOT_KEY, slot || NO_SLOT, options);
 }
 
 function yearNumber(text) {
@@ -123,39 +133,12 @@ export function yearInGroup(year, group) {
 }
 
 /**
- * Your slot (§3): the open slot if it is yours, else your next, else your last.
- * Null when no year is picked (the KPI shows the picker) or no slot is yours.
+ * The phone strip shows a window of four milestones around the current one.
+ * Before registration it starts at the beginning. Afterward it shows the last four.
  */
-export function getYourSlot({ slots, termState, browserOpenSlotIndex, now }, year) {
-    if (!YEARS.includes(year)) return null;
-    const open = browserOpenSlotIndex ?? -1;
-    if (termState === 'live' && open >= 0 && yearInGroup(year, slots[open].group)) {
-        return { slot: slots[open], index: open, status: 'open', text: 'open now' };
-    }
-    if (termState !== 'ended') {
-        const next = slots.findIndex((slot, index) => index > open && yearInGroup(year, slot.group));
-        if (next >= 0) {
-            const slot = slots[next];
-            return { slot, index: next, status: 'next', text: formatCountdown(toInstant(slot.time) - now) };
-        }
-    }
-    const last = slots.findLastIndex((slot, index) => (termState === 'ended' || index <= open)
-        && yearInGroup(year, slot.group));
-    if (last < 0) return null;
-    const slot = slots[last];
-    return {
-        slot, index: last, status: 'past', text: `opened ${formatAstanaTime(slot.time, now)}`,
-    };
-}
-
-/**
- * Phone slot strip window, `[start, end)`: the last done slot, the open slot and
- * the two after it, clamped to the list. First 4 in `before`, last 4 in `ended`.
- */
-export function phoneSlotWindow({ slots, termState, browserOpenSlotIndex }) {
-    const lastStart = Math.max(0, slots.length - PHONE_SLOTS);
-    let start = 0;
-    if (termState === 'ended') start = lastStart;
-    else if (termState === 'live') start = Math.max(0, Math.min(lastStart, (browserOpenSlotIndex ?? 0) - 1));
-    return { start, end: Math.min(start + PHONE_SLOTS, slots.length) };
+export function phoneMilestoneWindow({ milestones, termState, browserMilestoneIndex }) {
+    const lastStart = Math.max(0, milestones.length - PHONE_SLOTS);
+    const start = termState === 'ended' ? lastStart
+        : Math.max(0, Math.min(lastStart, (browserMilestoneIndex ?? 0) - 1));
+    return { start, end: Math.min(start + PHONE_SLOTS, milestones.length) };
 }

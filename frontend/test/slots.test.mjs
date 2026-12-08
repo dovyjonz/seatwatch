@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-    fullByLabel, getDayWindow, getSlotState, getYourSlot, phoneSlotWindow, readYear, saveYear,
+    fullByLabel, getDayWindow, getSlotState, phoneMilestoneWindow, readYourSlot, saveYourSlot,
     slotGainHeader, toInstant, yearInGroup,
 } from '../src/model/slots.mjs';
 
@@ -155,86 +155,46 @@ test('groups contain years as settings.toml labels them', () => {
     assert.equal(yearInGroup(null, 'ALL'), false);
 });
 
-function yourSlots(summary, now, isLatest = true) {
-    const state = getSlotState(summary, { isLatest, now: at(now) });
-    return Object.fromEntries(['Y1', 'Y2', 'Y3', 'Y4+'].map(year => {
-        const mine = getYourSlot(state, year);
-        return [year, mine && `${mine.slot.round} ${mine.slot.group}: ${mine.text}`];
-    }));
-}
-
-test('Your slot for each year in Spring 2027', () => {
-    assert.deepEqual(yourSlots(spring2027, '2026-12-22T13:30:00'), {
-        Y1: 'P1 Y1: in 1 h 30',
-        Y2: 'P1 Y2: open now',
-        Y3: 'P2 Y3: in 21 h 30',
-        'Y4+': 'P2 Y4+: in 19 h 30',
-    });
-    assert.deepEqual(yourSlots(spring2027, '2026-12-22T08:35:00'), {
-        Y1: 'P1 Y1: in 6 h 25',
-        Y2: 'P1 Y2: in 4 h 25',
-        Y3: 'P1 Y3: in 2 h 25',
-        'Y4+': 'P1 Y4+: in 25 min',
-    });
-    // P3 is everyone's slot, so it is open for every year.
-    assert.deepEqual(yourSlots(spring2027, '2026-12-28T12:00:00'), {
-        Y1: 'P3 ALL: open now', Y2: 'P3 ALL: open now', Y3: 'P3 ALL: open now', 'Y4+': 'P3 ALL: open now',
-    });
-    assert.deepEqual(yourSlots(spring2027, '2026-12-28T12:00:00', false), {
-        Y1: 'P3 ALL: opened Thu 09:00',
-        Y2: 'P3 ALL: opened Thu 09:00',
-        Y3: 'P3 ALL: opened Thu 09:00',
-        'Y4+': 'P3 ALL: opened Thu 09:00',
-    });
-});
-
-test('Your slot for each year in Summer 2026', () => {
-    // P2 Y3+ (10:00) is open: Y3 and Y4+ are in it, Y1 and Y2 wait for Y1+ at 11:00.
-    assert.deepEqual(yourSlots(summer2026, '2026-05-13T10:20:00'), {
-        Y1: 'P2 Y1+: in 40 min',
-        Y2: 'P2 Y1+: in 40 min',
-        Y3: 'P2 Y3+: open now',
-        'Y4+': 'P2 Y3+: open now',
-    });
-    // Late in P1 Y1 (13:00): Y1 is open; Y2's next slot is tomorrow's Y1+.
-    assert.deepEqual(yourSlots(summer2026, '2026-05-12T13:10:00'), {
-        Y1: 'P1 Y1: open now',
-        Y2: 'P2 Y1+: in 21 h 50',
-        Y3: 'P2 Y3+: in 20 h 50',
-        'Y4+': 'P2 Y3+: in 20 h 50',
-    });
-    // After round 4 (_Cap+) every year's last slot is Cap+.
-    assert.deepEqual(yourSlots(summer2026, '2026-06-10T09:00:00', true).Y2, 'P4 Cap+: opened Mon 15:00');
-});
-
-test('Your slot is null without a year, and the year persists in seatwatch.year', () => {
-    const state = getSlotState(spring2027, { now: at('2026-12-22T13:30:00') });
-    assert.equal(getYourSlot(state, null), null);
-    assert.equal(getYourSlot(state, 'Y5'), null);
-
+test('Your slot persists as an override of the inferred slot', () => {
+    const { slots } = getSlotState(spring2027, { now: at('2026-12-22T13:30:00') });
     const storage = memoryStorage();
-    assert.equal(readYear({ storage }), null);
-    assert.equal(saveYear('Y5', { storage }), false);
-    assert.equal(saveYear('Y4+', { storage }), true);
-    assert.equal(storage.getItem('seatwatch.year'), 'Y4+');
-    assert.equal(readYear({ storage }), 'Y4+');
-    assert.equal(readYear({ storage: memoryStorage({ 'seatwatch.year': 'junk' }) }), null);
+    const options = { storage, inferredSlot: 'P1 Y3' };
+    assert.equal(readYourSlot(slots, { storage }), null);
+    assert.equal(readYourSlot(slots, options), 'P1 Y3');
+    assert.equal(saveYourSlot('P2 Y2', { storage }), true);
+    assert.equal(storage.getItem('seatwatch.slot'), 'P2 Y2');
+    assert.equal(readYourSlot(slots, options), 'P2 Y2');
+    assert.equal(readYourSlot(getSlotState(summer2026).slots, { storage }), null);
+    assert.equal(saveYourSlot(null, { storage }), true);
+    assert.equal(readYourSlot(slots, options), null);
 });
 
-test('phone shows a 4-slot window in before, live and ended', () => {
+test('phone shows four milestones and keeps registration slots separate', () => {
     const window = (summary, now, isLatest = true) => {
         const state = getSlotState(summary, { isLatest, now: at(now) });
-        const { start, end } = phoneSlotWindow(state);
-        return state.slots.slice(start, end).map(item => `${item.round} ${item.group}`);
+        const { start, end } = phoneMilestoneWindow(state);
+        return state.milestones.slice(start, end).map(item => item.kind === 'slot' ? `${item.round} ${item.group}` : item.label);
     };
     assert.deepEqual(window(spring2027, '2026-12-21T12:00:00'), ['P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1']);
     // Clamped at the start: the first slot is open, nothing is done yet.
     assert.deepEqual(window(spring2027, '2026-12-22T09:10:00'), ['P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1']);
     // Last done, open, next and the one after.
     assert.deepEqual(window(spring2027, '2026-12-22T13:30:00'), ['P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+']);
-    // Clamped at the end in P3.
-    assert.deepEqual(window(spring2027, '2026-12-28T12:00:00'), ['P2 Y3', 'P2 Y2', 'P2 Y1', 'P3 ALL']);
-    assert.deepEqual(window(spring2027, '2027-02-01T12:00:00'), ['P2 Y3', 'P2 Y2', 'P2 Y1', 'P3 ALL']);
+    assert.deepEqual(window(spring2027, '2026-12-28T12:00:00'), ['P2 Y1', 'P3 ALL', 'Drop', 'Close']);
+    assert.deepEqual(window(spring2027, '2027-01-20T12:00:00'), ['P2 Y1', 'P3 ALL', 'Drop', 'Close']);
+    assert.deepEqual(window(spring2027, '2027-02-01T12:00:00'), ['P2 Y1', 'P3 ALL', 'Drop', 'Close']);
     assert.deepEqual(window(summer2026, '2026-05-13T10:20:00'), ['P1 Y1', 'P2 Y3+', 'P2 Y1+', 'P3 ALL']);
-    assert.deepEqual(window(summer2026, '2026-05-13T10:20:00', false), ['P2 Y3+', 'P2 Y1+', 'P3 ALL', 'P4 Cap+']);
+    assert.deepEqual(window(summer2026, '2026-05-13T10:20:00', false), ['P3 ALL', 'P4 Cap+', 'Drop', 'Close']);
+});
+
+test('Drop and Close become current milestones without changing registration slot indexes', () => {
+    const { milestones } = spring2027;
+    for (const index of [8, 9, 10]) {
+        const state = getSlotState(spring2027, { now: at(milestones[index].time) });
+        assert.equal(state.browserMilestoneIndex, index);
+        assert.equal(state.browserOpenSlotIndex, 8);
+        assert.equal(state.buildOpenSlotIndex, 2);
+        assert.equal(state.slots.length, 9);
+        assert.equal(state.termState, 'live');
+    }
 });

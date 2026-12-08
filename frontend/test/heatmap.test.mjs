@@ -42,8 +42,8 @@ test('SysCourse-shaped terms give slot-start seats, counts, removal totals and e
     assert.equal(spring.rows.at(-1).cells[1].left, 50);
     assert.equal(spring.rows.at(-1).cells[3].left, null);
     assert.deepEqual(spring.rows[0].cells[0].marks, ['professor', 'added', 'cut']);
-    assert.match(spring.rows[0].cells[0].events[0], /New professor · Test Instructor · was Old Instructor/);
-    assert.match(spring.rows[0].cells[0].events[1], /Reopened \+1/);
+    assert.match(spring.rows[0].cells[0].events[0], /New professor, Test Instructor, was Old Instructor/);
+    assert.match(spring.rows[0].cells[0].events[1], /reopened 1 seat/);
     assert.deepEqual(spring.rows.at(-1).cells[1].marks, ['added']);
     assert.deepEqual(spring.removals, ['Removed before P1: 2S, 5S, 10S, 11S, 13S (−240 seats)']);
     assert.deepEqual(spring.answers[0], { value: '6 of 12', description: 'sections open, 150 seats', count: '6/12' });
@@ -84,13 +84,13 @@ test('removal groups include raw removal events and prefer classified losses for
     ]);
 });
 
-test('default column uses Your slot, then the build open slot, then the last slot', () => {
+test('default column uses Your slot, then the browser open slot, then the first slot', () => {
     const summary = { milestones: slots, asOf: timestamps.at(-1), openSlotIndex: 2, termEnd: '2026-01-20T00:00:00Z' };
     const state = getSlotState(summary, { now: context.now });
-    assert.equal(defaultHeatmapColumn(state, 'Y1'), 3);
-    assert.equal(defaultHeatmapColumn(state, 'Y2'), 2);
-    assert.equal(defaultHeatmapColumn(state, null), 2);
-    assert.equal(defaultHeatmapColumn({ ...state, buildOpenSlotIndex: null }, null), 8);
+    assert.equal(defaultHeatmapColumn(state, 'P1 Y1'), 3);
+    assert.equal(defaultHeatmapColumn(state, 'P1 Y2'), 2);
+    assert.equal(defaultHeatmapColumn(state, null), state.browserOpenSlotIndex);
+    assert.equal(defaultHeatmapColumn({ ...state, browserOpenSlotIndex: null }, null), 0);
 });
 
 test('Professors use prior assignments and require all active sections full at a slot end', () => {

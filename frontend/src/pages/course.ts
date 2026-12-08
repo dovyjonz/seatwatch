@@ -13,13 +13,14 @@ import { renderStatusTag } from '../components/tags';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
 import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
 import { buildCourseSeries } from '../model/courseSeries.mjs';
-import { allChangesEntry, graphMarkers, sectionChips } from '../model/eventText.mjs';
+import { allChangesEntry, eventTime, graphMarkers, sectionChips } from '../model/eventText.mjs';
+import { graphSchedule } from '../model/graphScale.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { buildHeatmapTerm, buildProfessorRows, removedSections } from '../model/heatmap.mjs';
 import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
-    fullByLabel, getDayWindow, getSlots, getSlotState, getYourSlot, openSlotAt, readYear, saveYear,
-    slotGainHeader, slotGroupLabel, toInstant, YEARS,
+    fullByLabel, getDayWindow, getSlots, getSlotState, openSlotAt,
+    slotGainHeader, slotGroupLabel, toInstant,
 } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
@@ -35,12 +36,9 @@ type Section = {
     h: { i: number; e: number; c: number; f: number }[];
 };
 type Detail = { s: Record<string, Section>; ev: { et: string; sc: string; nv?: string; timestampIdx?: number }[] };
-type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string };
+type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string; slotIndex?: number | null };
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-const changeDay = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
-});
 const markerColours = {
     'var(--ink)': 'ink', 'var(--ink-2)': 'ink-3', 'var(--up)': 'up', 'var(--down)': 'down',
 } as const;
@@ -66,37 +64,8 @@ function segmentButton(label: string, pressed = false) {
     return button;
 }
 
-function yearButtons(onPick: (year: string) => void) {
-    const group = segment('Pick your year');
-    for (const option of YEARS) {
-        const button = segmentButton(option);
-        button.addEventListener('click', () => onPick(option));
-        group.append(button);
-    }
-    return group;
-}
-
-function yourSlot(state: SlotState, year: string, onPick: (year: string) => void) {
-    const block = element('span', '', 'course-your-slot');
-    const showSlot = (year: string) => {
-        const restoreFocus = block.contains(document.activeElement);
-        const your = getYourSlot(state, year);
-        block.replaceChildren(
-            element('span', your ? `${slotGroupLabel(your.slot)} ${formatTime(your.slot.time)}` : '—', 'display'),
-            element('small', your?.text ?? 'No matching slot', 'mute'),
-        );
-        if (restoreFocus) {
-            block.tabIndex = -1;
-            block.focus();
-        }
-    };
-    if (year) showSlot(year);
-    else block.append(element('small', 'Pick your year', 'mute'), yearButtons(onPick));
-    return { block, showSlot };
-}
-
 function renderCourseKPIs(
-    summary: Summary, course: Course, detail: Detail, state: SlotState, changes: Change[], yourSlotValue: HTMLElement,
+    summary: Summary, course: Course, detail: Detail, state: SlotState, changes: Change[],
 ) {
     const ended = state.termState === 'ended';
     const sections = Object.entries(detail.s).map(([code, section]) => ({
@@ -139,7 +108,6 @@ function renderCourseKPIs(
                 caption: gain ? `${formatDelta(gain)} in ${slotGroupLabel(slot)} slot` : undefined,
                 tone: gain < 0 ? 'fl' : 'up',
             },
-            { label: 'Your slot', value: yourSlotValue },
         );
     }
     return renderKPIs(items, '2');
@@ -209,22 +177,22 @@ function renderSections(
     caption.className = 'visually-hidden';
     caption.textContent = heading.textContent;
     const header = table.createTHead().insertRow();
-    const addHeader = (label: string, className = '', sort?: [string, 'text' | 'number']) => {
+    const addHeader = (label: string, className = '', type = 'text', sortLabel = label) => {
         const cell = element('th', label, className);
         cell.scope = 'col';
-        if (sort) {
-            [cell.dataset.sortLabel, cell.dataset.type] = sort;
-        }
+        cell.dataset.sortLabel = sortLabel;
+        cell.dataset.type = type;
         header.append(cell);
         return cell;
     };
-    const sectionHeader = addHeader('Sec', '', ['Section', 'text']);
-    const professorHeader = addHeader('Professor', '', ['Professor', 'text']);
-    addHeader('Taken');
-    addHeader(ended ? 'Taken by slot' : `${day.label}–${formatTime(day.end)}`);
-    const leftHeader = addHeader('Left', 'r', ['Seats left', 'number']);
+    const sectionHeader = addHeader('Sec', '', 'text', 'Section');
+    const professorHeader = addHeader('Professor');
+    addHeader('Taken', '', 'number');
+    addHeader(ended ? 'Taken by slot' : `${day.label}–${formatTime(day.end)}`, '', 'number');
+    const leftHeader = addHeader('Left', 'r', 'number', 'Seats left');
     leftHeader.setAttribute('aria-sort', 'descending');
-    if (gainHeader) addHeader(gainHeader.label, 'r');
+    leftHeader.dataset.sortDirection = 'descending';
+    if (gainHeader) addHeader(gainHeader.label, 'r', 'number');
     addHeader('Status', 'r');
 
     const live = table.createTBody();
@@ -258,6 +226,7 @@ function renderSections(
         addChips(professor, code, bySection.get(code) ?? []);
         const taken = row.insertCell();
         taken.className = 'course-taken';
+        taken.dataset.value = section.cc ? String(section.ce / section.cc) : '';
         taken.append(renderSeatBar(section.ce, section.cc),
             element('span', `${formatNumber(section.ce)}/${formatNumber(section.cc)}`, 'small mute'));
 
@@ -267,8 +236,10 @@ function renderSections(
         );
         const spark = row.insertCell();
         spark.className = 'course-spark';
+        const values = sampleIndices.map(index => 100 * (pointAt(index)?.f ?? 0));
+        spark.dataset.value = String(values.at(-1) ?? '');
         renderSparkline(spark, {
-            values: sampleIndices.map(index => 100 * (pointAt(index)?.f ?? 0)),
+            values,
             termState: ended ? 'ended' : 'live',
             dayWindow: { start: dayStart, end: dayEnd },
             slotStarts: starts,
@@ -288,6 +259,7 @@ function renderSections(
                     return point && point.e >= point.c;
                 });
                 const label = fullByLabel(state.slots, full);
+                cell.dataset.value = full < 0 ? '' : String(full);
                 cell.classList.add(label.className);
                 cell.textContent = label.text;
             } else {
@@ -295,6 +267,7 @@ function renderSections(
                 if (start || detail.ev.some(event => event.sc === code && event.et === 'section_added'
                     && times[event.timestampIdx] > starts[open])) {
                     const gain = section.ce - (start?.e ?? 0);
+                    cell.dataset.value = String(gain);
                     cell.classList.add(gain < 0 ? 'fl' : 'up');
                     cell.textContent = formatDelta(gain);
                 }
@@ -313,9 +286,10 @@ function renderSections(
         professor.className = 'course-professor';
         const name = detail.ev.findLast(event => event.sc === sectionCode && event.et === 'instructor_changed')?.nv;
         professor.append(element('span', name || '—', 'course-professor-name'));
+        professor.dataset.value = name ?? '';
         const note = row.insertCell();
         note.className = 'course-removal-note';
-        note.colSpan = 2;
+        note.dataset.value = '';
         const t = eventContext.timestamps.indexOf(new Date(removal.time).toISOString());
         const change = { course: code, kind: 'removed', section: sectionCode, t, value: removal.loss };
         const chips = sectionChips(
@@ -324,14 +298,16 @@ function renderSections(
         );
         if (chips[0]?.text.startsWith('Removed')) chips.shift();
         const lossText = removal.loss === null ? '' : formatDelta(removal.loss);
-        const { time } = allChangesEntry(change, eventContext);
+        const time = eventTime(change, eventContext);
         const removalLabel = element('span', `Removed ${time}`, 'small fl');
         if (lossText) removalLabel.append(element('span', `, ${lossText}`, 'course-phone-label'));
         note.append(removalLabel);
         appendChips(note, sectionCode, chips);
+        row.insertCell().className = 'course-spark';
         const loss = row.insertCell();
         loss.className = 'r big fl course-left';
         loss.textContent = lossText;
+        loss.dataset.value = String(removal.loss ?? '');
         if (gainHeader) row.insertCell().className = 'course-gain';
         const status = row.insertCell();
         status.className = 'r course-row-status';
@@ -347,37 +323,20 @@ function renderSections(
     const sort = segment('Sort sections');
     sort.classList.add('course-sort');
     const controls = [leftHeader, sectionHeader, professorHeader].map(column => {
-        const button = segmentButton(column.dataset.sortLabel, column.hasAttribute('aria-sort'));
+        const button = segmentButton(column.dataset.sortLabel, column === leftHeader);
         button.addEventListener('click', () => column.querySelector('button').click());
         sort.append(button);
         return { column, button };
     });
     const syncSort = () => {
         for (const { column, button } of controls) {
-            button.setAttribute('aria-pressed', String(column.hasAttribute('aria-sort')));
+            button.setAttribute('aria-pressed', String(column.getAttribute('aria-sort') !== 'none'));
         }
     };
     table.addEventListener('command', syncSort);
     table.addEventListener('click', syncSort);
     root.querySelector('.h2').append(sort);
 
-    // The phone layout keeps the initial seats-left order when resized from a sorted desktop.
-    const initialRows = [...live.rows];
-    // Same threshold as the `course-sections` container query in course.css.
-    let phone = root.getBoundingClientRect().width < 552;
-    new ResizeObserver(([entry]) => {
-        const matches = entry.contentBoxSize[0].inlineSize < 552;
-        if (matches === phone) return;
-        phone = matches;
-        if (!matches) return;
-        for (const row of initialRows) {
-            if (typeof live.moveBefore === 'function') live.moveBefore(row, null);
-            else live.append(row);
-        }
-        for (const { column } of controls) column.removeAttribute('aria-sort');
-        leftHeader.setAttribute('aria-sort', 'descending');
-        syncSort();
-    }).observe(root);
 }
 
 function renderAllChanges(sections: HTMLElement, changes: Change[], context: ReturnType<typeof courseEvents>['eventContext']) {
@@ -387,18 +346,15 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
 
     const targets = new Map<string, HTMLLIElement>();
     const ordered = changes.toSorted((a, b) => b.t - a.t);
-    const groups = new Map<string | number, { label: string; entries: Change[] }>();
-    const ended = context.termState === 'ended';
+    const groups = new Map<number, { label: string; entries: Change[] }>();
     for (const change of ordered) {
         const time = toInstant(context.timestamps[change.t]);
-        const slotIndex = ended ? openSlotAt(context.slots, time) ?? -1 : undefined;
+        const slotIndex = (change.slotIndex === undefined ? openSlotAt(context.slots, time) : change.slotIndex) ?? -1;
         const slot = context.slots[slotIndex];
-        const label = ended ? (slot ? `${slot.round} ${slot.group}` : 'Before P1')
-            : changeDay.format(time).replace(',', '');
-        const key = slotIndex ?? label;
-        const group = groups.get(key) ?? { label, entries: [] };
+        const label = slot ? `${slot.round} ${slot.group}` : 'Before P1';
+        const group = groups.get(slotIndex) ?? { label, entries: [] };
         group.entries.push(change);
-        groups.set(key, group);
+        groups.set(slotIndex, group);
     }
     for (const { label, entries } of groups.values()) {
         const list = element('ol', '', 'course-changes-list');
@@ -419,12 +375,12 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
                 targets.set(fragment, row);
             }
             const description = element('span');
-            const was = entry.strike ? entry.text.indexOf(` · was ${entry.strike}`) : -1;
-            if (was < 0) description.textContent = entry.text.replaceAll(' · ', ', ');
+            const was = entry.strike ? entry.text.indexOf(`, was ${entry.strike}`) : -1;
+            if (was < 0) description.textContent = entry.text;
             else {
-                const end = was + ' · was '.length;
-                description.append(entry.text.slice(0, end).replaceAll(' · ', ', '), element('s', entry.strike),
-                    entry.text.slice(end + entry.strike.length).replaceAll(' · ', ', '));
+                const end = was + ', was '.length;
+                description.append(entry.text.slice(0, end), element('s', entry.strike),
+                    entry.text.slice(end + entry.strike.length));
             }
             const time = element('time', entry.time, 'mute');
             time.dateTime = context.timestamps[change.t];
@@ -457,15 +413,6 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
     return details;
 }
 
-function graphSchedule(summary: Summary) {
-    return {
-        slots: getSlots(summary).map(({ time, round, group }) => ({ t: toInstant(time), round, group })),
-        deadlines: summary.milestones.filter(({ kind }) => kind === 'deadline')
-            .map(({ time, label }) => ({ t: toInstant(time), label })),
-        termEnd: summary.termEnd ? toInstant(summary.termEnd) : undefined,
-    };
-}
-
 async function loadPreviousCourse(code: string, semester: string) {
     const [season, year] = semester.split(' ');
     const previous = [...document.querySelectorAll('.site-term a')].map(link => link.textContent.trim())
@@ -490,7 +437,7 @@ function renderCourseGraph(
     previous: Awaited<ReturnType<typeof loadPreviousCourse>>['term'],
 ) {
     const schedule = graphSchedule(summary);
-    if (!schedule.slots.length) {
+    if (!state.slots.length) {
         root.hidden = true;
         return;
     }
@@ -531,10 +478,10 @@ function renderCourseGraph(
     function draw(type: string) {
         const { taken, capacity } = current.byType.get(type) ?? { taken: [], capacity: [] };
         const previousType = prior?.byType.get(type);
-        const comparison = prior?.slots.length && previousType?.taken.length
+        const comparison = prior?.milestones.length && previousType?.taken.length
             && previousType.capacity.some(([, value]) => value > 0)
             && capacity.some(([time, value]) => time <= now && value !== null)
-            ? { slots: prior.slots, termEnd: prior.termEnd, deadlines: prior.deadlines, ...previousType }
+            ? { milestones: prior.milestones, termEnd: prior.termEnd, ...previousType }
             : undefined;
         const prevName = comparison ? prior.name : undefined;
         legend.replaceChildren();
@@ -581,16 +528,17 @@ function renderProfessors(
     const table = element('table');
     const caption = table.createCaption();
     caption.className = 'visually-hidden';
-    caption.textContent = `Professors · ${comparison}`;
+    caption.textContent = `Professors, ${comparison}`;
     const header = table.createTHead().insertRow();
     for (const [index, label] of ['Name', 'Sections', 'Left', 'Full by'].entries()) {
         const cell = element('th', label, index >= 2 ? 'r' : '');
         cell.scope = 'col';
+        cell.dataset.type = index ? 'number' : 'text';
         header.append(cell);
     }
     const body = table.createTBody();
     const coursesUrl = `/semesters/${semesterToSlug(summary.semester)}/courses/`;
-    for (const { name, sections, left, fullBy } of rows) {
+    for (const { name, sections, left, fullBy, fullByIndex } of rows) {
         const row = body.insertRow();
         const professor = element('th', '', 'course-professor-heading');
         professor.scope = 'row';
@@ -598,11 +546,16 @@ function renderProfessors(
         link.href = `${coursesUrl}?q=${encodeURIComponent(name)}`;
         professor.append(link);
         row.append(professor);
-        row.insertCell().append(renderSeatStrip(sections, summary));
+        const sectionCell = row.insertCell();
+        sectionCell.dataset.value = String(sections.length);
+        sectionCell.append(renderSeatStrip(sections, summary));
         row.append(element('td', formatNumber(left), 'r big'), element('td', fullBy.text, `r cn ${fullBy.className}`));
+        row.cells[2].dataset.value = String(left);
+        row.cells[3].dataset.value = String(fullByIndex ?? '');
     }
     block.append(heading, table);
     wrapTable(table);
+    enableTableSort(table);
     return block;
 }
 
@@ -658,7 +611,10 @@ async function renderCourse() {
     try {
         const { summary, manifest, manifestUrl: resolved, stale } = await loadSemesterManifest(manifestUrl);
         const clock = { isLatest, now: Date.now() };
-        const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale });
+        let heatmap: ReturnType<typeof renderHeatmap>;
+        const strip = renderSlotStrip(summary, {
+            ...clock, manifestStale: stale, onSlotChange: slot => heatmap?.selectSlot(slot),
+        });
         strip.id = slotStrip.id;
         slotStrip.replaceWith(strip);
 
@@ -689,18 +645,9 @@ async function renderCourse() {
         }
         document.getElementById('course-watch').append(renderPageWatchToggle(watchForTerm(summary), code));
         const events = courseEvents(code, summary, state, detail, payload.changeTimestamps);
-        const year = readYear(undefined);
-        function pickYear(selected: string) {
-            saveYear(selected, undefined);
-            your.showSlot(selected);
-            heatmap?.selectForYear(selected);
-        }
-        const your = yourSlot(state, year, pickYear);
-        const band = renderCourseKPIs(summary, course, detail, state, changes, your.block);
-        const yearPicker = element('div', '', 'heat-year');
-        yearPicker.append(element('small', 'Pick your year', 'mute'), yearButtons(pickYear));
-        const heatmap = renderHeatmap(state, heatmapData(code, summary, state, detail,
-            payload.timestamps, changes, events, previous), year, yearPicker);
+        const band = renderCourseKPIs(summary, course, detail, state, changes);
+        heatmap = renderHeatmap(state, heatmapData(code, summary, state, detail,
+            payload.timestamps, changes, events, previous), strip.querySelector('select').value || null);
         const chronological = changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) }))
             .sort((a, b) => a.t - b.t);
         renderSections(sections, code, summary, state, detail, payload.timestamps, payload.changeTimestamps, changes, events);

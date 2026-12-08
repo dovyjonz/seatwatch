@@ -1,6 +1,6 @@
 import '../ui/components.css';
 import { formatAstanaTime, formatCountdown, formatNumber, formatTime } from '../model/format.mjs';
-import { getSlotState, phoneSlotWindow, toInstant } from '../model/slots.mjs';
+import { getSlotState, phoneMilestoneWindow, readYourSlot, saveYourSlot, slotLabel, toInstant } from '../model/slots.mjs';
 
 const date = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
@@ -16,6 +16,7 @@ type SlotSummary = {
         time: string;
         round: string | null;
         group: string | null;
+        label: string;
     }[];
     slotRecap: readonly { slotIndex: number; filled: number }[];
     totals: { fullSections: number };
@@ -43,14 +44,29 @@ function renderClock(summary: SlotSummary, termState: string, now: number) {
     return clock;
 }
 
-/** Slot strip (spec §4.5), one cell per slot; phones show a 4-slot window. */
+function renderSlotPicker(slots: SlotSummary['milestones'], onChange?: (slot: string | null) => void) {
+    const label = textElement('label', 'Your slot:', 'slot-choice small');
+    const select = document.createElement('select');
+    select.append(new Option('None', ''), ...slots.map(slot => new Option(slotLabel(slot), slotLabel(slot))));
+    select.value = readYourSlot(slots) ?? '';
+    select.addEventListener('change', () => {
+        const slot = select.value || null;
+        saveYourSlot(slot, undefined);
+        onChange?.(slot);
+    });
+    label.append(select);
+    return label;
+}
+
+/** One cell per milestone, with a four-cell window on phones. */
 export function renderSlotStrip(
-    summary: SlotSummary, options: { isLatest: boolean; now?: number; manifestStale?: boolean },
+    summary: SlotSummary,
+    options: { isLatest: boolean; now?: number; manifestStale?: boolean; onSlotChange?: (slot: string | null) => void },
 ) {
     const state = getSlotState(summary, options);
-    const { slots, termState, browserOpenSlotIndex, now, stale } = state;
-    const { start, end } = phoneSlotWindow(state);
-    const open = termState === 'ended' ? slots.length : browserOpenSlotIndex ?? -1;
+    const { milestones, slots, termState, browserMilestoneIndex, now, stale } = state;
+    const active = browserMilestoneIndex ?? 0;
+    const { start, end } = phoneMilestoneWindow(state);
     const clockReference = termState === 'before' ? toInstant(summary.asOf) : now;
     const filledBySlot = new Map(summary.slotRecap.map(recap => [recap.slotIndex, recap.filled]));
 
@@ -58,16 +74,19 @@ export function renderSlotStrip(
     list.className = 'slots';
     // Safari drops list semantics from unstyled lists.
     list.setAttribute('role', 'list');
-    list.setAttribute('aria-label', 'Registration slots');
+    list.setAttribute('aria-label', 'Registration milestones');
 
-    for (const [index, slot] of slots.entries()) {
-        const previous = slots[index - 1];
+    let slotIndex = -1;
+    for (const [index, slot] of milestones.entries()) {
+        const previous = milestones[index - 1];
+        const isSlot = slot.kind === 'slot';
+        if (isSlot) slotIndex++;
         const cell = document.createElement('li');
         cell.className = 'slot';
         if (index < start || index >= end) cell.classList.add('slot--off-phone');
-        if (previous && previous.round !== slot.round) cell.classList.add('slot--boundary');
+        if (isSlot && previous && previous.round !== slot.round) cell.classList.add('slot--boundary');
         // The day name shows only on the first slot of a new day.
-        const desktopLabel = formatAstanaTime(slot.time, previous?.time ?? slot.time);
+        const desktopLabel = formatAstanaTime(slot.time, toInstant(previous?.time ?? slot.time));
         const time = textElement('time', desktopLabel, 'slot-time');
         time.dateTime = slot.time;
         // The phone window can start mid-day, so its first cell names the day unless it is the clock's day.
@@ -78,20 +97,22 @@ export function renderSlotStrip(
                 textElement('span', phoneLabel, 'slot-time-phone'),
             );
         }
-        const label = textElement('span', `${slot.group} `, 'slot-group');
-        label.append(textElement('span', slot.round, 'slot-round'));
+        const label = textElement('span', isSlot ? `${slot.group} ` : slot.label, 'slot-group');
+        if (isSlot) label.append(textElement('span', slot.round, 'slot-round'));
 
         let text = '';
-        if (index < open) {
+        const done = termState === 'ended' || index < active;
+        if (done) {
             cell.classList.add('done');
-            const filled = filledBySlot.get(index);
+            const filled = isSlot ? filledBySlot.get(slotIndex) : undefined;
             // Slots that opened after the build have no recap yet.
             if (filled !== undefined) text = `${formatNumber(filled)} full`;
-        } else if (index === open) {
+        } else if (index === active) {
             cell.classList.add('now');
             cell.setAttribute('aria-current', 'step');
-            text = `open, ${formatNumber(summary.totals.fullSections)} full`;
-        } else if (index === open + 1) {
+            if (browserMilestoneIndex === null) text = formatCountdown(toInstant(slot.time) - now);
+            else if (isSlot) text = `open, ${formatNumber(summary.totals.fullSections)} full`;
+        } else if (browserMilestoneIndex !== null && index === active + 1) {
             text = formatCountdown(toInstant(slot.time) - now);
         }
         cell.append(time, label, textElement('span', text, 'slot-state'));
@@ -100,7 +121,9 @@ export function renderSlotStrip(
 
     const band = document.createElement('div');
     band.className = 'slot-band';
-    band.append(renderClock(summary, termState, now), list);
+    const clock = renderClock(summary, termState, now);
+    clock.append(renderSlotPicker(slots, options.onSlotChange));
+    band.append(clock, list);
 
     const strip = document.createElement('div');
     strip.className = 'slot-strip';

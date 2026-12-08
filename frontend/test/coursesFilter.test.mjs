@@ -43,6 +43,24 @@ test('sorts course, left, slot gain and Full by, keeping unknown values last', (
     assert.deepEqual(codes({ sort: 'gain' }, 'before'), codes({}));
 });
 
+test('reverses and persists sorts for the additional table columns before pagination', () => {
+    const items = courses.map((course, index) => ({
+        ...course, capacity: 30, sections: Array(index + 1), spark: index ? [10, index * 10] : [],
+    }));
+    const isWatched = code => code === 'PHIL 210';
+    const expected = {
+        '-sections': 'CSCI 101', '-trend': 'CSCI 101', '-professors': 'CSCI 501',
+        '-status': 'CSCI 101', '-watch': 'PHIL 210', '-code': 'PHIL 210', '-gain': 'CSCI 501',
+    };
+    for (const [sort, first] of Object.entries(expected)) {
+        const state = parseCoursesState(serializeCoursesState({ ...defaults, sort }));
+        assert.equal(state.sort, sort);
+        const rows = filterCourses(items, state, 'live', isWatched);
+        assert.equal(pageCourses(rows, state, 1).groups[0].rows[0].code, first);
+    }
+    assert.equal(filterCourses(items, { ...defaults, sort: '-trend' }, 'live').at(-1).code, 'PHIL 210');
+});
+
 test('changing term resets the gain column sort and preserves other filters and sorts', () => {
     const state = { ...defaults, q: 'math', d: 'MATH', level: 100, seats: true, sort: 'gain' };
     assert.equal(switchCoursesTerm(state, ''), state);

@@ -17,7 +17,7 @@
 
     .courses-title .seg { margin-inline-start: auto; }
 
-    #courses-slots.skeleton { --skeleton-height: 4.5rem; }
+    #courses-slots.skeleton { --skeleton-height: 5.5rem; }
     #courses-kpis.skeleton { --skeleton-height: 5.5rem; }
     #courses-loading.skeleton { --skeleton-height: 20rem; }
 
@@ -68,6 +68,9 @@
         display: grid;
         gap: var(--s-4);
     }
+
+    /* Watching renders the empty state without a heading in the grid; match the heading gap. */
+    .courses-results > .courses-empty:first-child { padding-block-start: var(--s-4); }
 
     .courses-empty .btn, #courses-more { justify-self: start; }
 
@@ -181,14 +184,7 @@
         #courses-table .courses-group { display: block; border-block-end-color: var(--ink); }
         #courses-table .courses-group th { padding: 0; }
 
-        #courses-table .courses-wide, .courses-cap-delta { display: none; }
-        .courses-stacked-label {
-            position: absolute;
-            inline-size: 1px;
-            block-size: 1px;
-            clip-path: inset(50%);
-            overflow: hidden;
-        }
+        #courses-table tbody .courses-wide, .courses-cap-delta { display: none; }
 
         .courses-course-title { white-space: normal; overflow-wrap: anywhere; }
         .courses-identity .courses-code { min-block-size: var(--control-min); font-size: 1.0625rem; }

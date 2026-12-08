@@ -2,6 +2,7 @@ import '../ui/tokens.css';
 import '../ui/base.css';
 import '../ui/layout.css';
 import { compareSemesters } from '../model/format.mjs';
+import { markMiniAppNavigation } from '../model/miniappSession.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
 
 function normalizeCode(code: string): string {
@@ -47,7 +48,10 @@ function initHeader(header: HTMLElement) {
         } catch {
             // The regular search route also handles a failed course lookup.
         }
-        if (!signal.aborted) location.assign(destination);
+        if (!signal.aborted) {
+            markMiniAppNavigation(destination);
+            location.assign(destination);
+        }
     });
 }
 

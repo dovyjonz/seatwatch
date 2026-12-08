@@ -12,7 +12,7 @@ import { renderChips } from './chips';
 import { renderSeatStrip } from './seatStrip';
 import { renderLoadError } from './slotStrip';
 import { renderSparkline } from './sparkline';
-import { wrapTable } from './table';
+import { enableTableSort, wrapTable } from './table';
 import { renderStatusTag } from './tags';
 
 type WatchStore = ReturnType<typeof createWatchStore>;
@@ -107,16 +107,16 @@ function watchingTable(
     table.setAttribute('role', 'table');
     table.createCaption().replaceChildren(text('span', 'Watched courses', 'visually-hidden'));
     const head = table.createTHead();
-    head.className = 'courses-wide';
     head.setAttribute('role', 'rowgroup');
     const header = head.insertRow();
     header.setAttribute('role', 'row');
-    for (const [label, className] of [
-        ['Course', ''], ['Sections', ''], [sparkHeading, ''], ['Left', 'r'],
-        ...(gainHeader ? [[gainHeader.label, 'r']] : []), ['Status', 'r'], ['Remove watch', 'visually-hidden'],
+    for (const [label, className, type] of [
+        ['Course', '', 'text'], ['Sections', '', 'number'], [sparkHeading, 'courses-wide', 'number'], ['Left', 'r', 'number'],
+        ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
     ]) {
         const cell = text('th', label, className);
         cell.scope = 'col';
+        cell.dataset.type = type;
         cell.setAttribute('role', 'columnheader');
         header.append(cell);
     }
@@ -133,6 +133,7 @@ function watchingTable(
         row.setAttribute('role', 'row');
         const identity = text('th', '', 'courses-identity');
         identity.scope = 'row';
+        identity.dataset.value = code;
         identity.setAttribute('role', 'rowheader');
         const link = text('a', code, 'courses-code big');
         link.href = `/courses/${semester}/${encodeURIComponent(courseToSlug(code))}/`;
@@ -160,6 +161,7 @@ function watchingTable(
             return td;
         }
         const seats = cell('courses-sections', strip, count);
+        seats.dataset.value = String(typed.length);
         if (note) {
             const wideNote = renderChips([note]);
             wideNote.classList.add('slot-time-wide');
@@ -169,6 +171,7 @@ function watchingTable(
             seats.append(phoneNote);
         }
         const trend = cell('courses-wide');
+        trend.dataset.value = String(spark.at(-1) ?? '');
         renderSparkline(trend, { ...sparkOptions, values: spark });
         if (spark.length) {
             const graphic = trend.firstElementChild;
@@ -177,6 +180,7 @@ function watchingTable(
             graphic.setAttribute('aria-label', `Percent taken: ${spark.join('%, ')}%`);
         }
         const left = cell('r courses-left', text('span', formatNumber(course.left), 'big'));
+        left.dataset.value = String(course.left);
         const limit = limitingTypeLabel(summary, course);
         if (limit) left.append(text('span', limit, 'lim'));
         if (capDeltas.length) {
@@ -191,15 +195,20 @@ function watchingTable(
             const gain = state.termState === 'ended' ? fullByLabel(state.slots, course.fullBy) : {
                 text: delta === null ? '' : formatDelta(delta), className: delta < 0 ? 'fl' : 'up',
             };
-            row.append(cell('r courses-gain', text('span', gain.text, gain.className)));
+            const gainCell = cell('r courses-gain', text('span', gain.text, gain.className));
+            gainCell.dataset.value = String((state.termState === 'ended'
+                ? (course.fullBy >= 0 ? course.fullBy : null) : delta) ?? '');
+            row.append(gainCell);
         }
         const remove = button('×');
         const suffix = details?.count > 1 ? ` (${formatNumber(details.count)} watches)` : '';
         remove.setAttribute('aria-label', `Stop watching ${code}${suffix}`);
         remove.addEventListener('click', () => void store.remove(code));
-        row.append(cell('r courses-status', renderStatusTag(course.left, course.capacity, !typed.length)),
-            cell('r courses-watch', remove));
+        const removeCell = cell('r courses-watch', remove);
+        removeCell.dataset.value = String(details?.count ?? 1);
+        row.append(cell('r courses-status', renderStatusTag(course.left, course.capacity, !typed.length)), removeCell);
     }
+    enableTableSort(table);
     return wrapTable(table);
 }
 

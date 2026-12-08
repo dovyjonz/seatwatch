@@ -121,7 +121,7 @@ function miniAppStore(summary, request, reportError, notify) {
         get activeSemester() { return activeSemester; },
         get loaded() { return loaded; },
         get error() { return error; },
-        list: () => activeSemester === summary.semester ? [...grouped.keys()] : [],
+        list: () => activeSemester === summary.semester ? [...grouped.keys()].sort() : [],
         has,
         canWatch,
         details(code) {

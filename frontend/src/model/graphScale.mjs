@@ -1,4 +1,5 @@
 import { getHistoricalMilestoneAlignment } from '../historicalComparison.mjs';
+import { toInstant } from './slots.mjs';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -45,8 +46,14 @@ export function graphLabelAnchor(referenceX, width, plotEnd, rules, preferred = 
     const fits = span => span.end - span.start >= width + 2 * gap;
     const right = spans.find(span => span.start >= referenceX && fits(span));
     const left = spans.findLast(span => span.end <= referenceX && fits(span));
-    if (right && (preferred === 'start' || !left)) return { x: right.start + gap, anchor: 'start' };
+    if (right && preferred === 'start') return { x: right.start + gap, anchor: 'start' };
     if (left) return { x: left.end - gap, anchor: 'end' };
+    if (preferred === 'end') {
+        const compactGap = 4;
+        const compact = spans.findLast(span => span.end <= referenceX && span.end - span.start >= width + 2 * compactGap);
+        if (compact) return { x: compact.end - compactGap, anchor: 'end' };
+    }
+    if (right) return { x: right.start + gap, anchor: 'start' };
     // At narrower chart widths even a whole slot may be smaller than the label.
     return plotEnd - referenceX >= width + gap
         ? { x: referenceX + gap, anchor: 'start' }
@@ -108,6 +115,22 @@ export function slotName(slot) {
     return `${slot.round} ${slot.group}`;
 }
 
+/** @typedef {{kind: 'slot' | 'deadline', label: string, round: string | null, group: string | null}} Milestone */
+
+/** @param {{milestones: readonly (Milestone & {time: string})[], termEnd: string | null}} summary */
+export function graphSchedule(summary) {
+    return {
+        milestones: summary.milestones.map(({ time, kind, label, round, group }) => ({
+            t: toInstant(time), kind, label, round, group,
+        })),
+        termEnd: summary.termEnd ? toInstant(summary.termEnd) : undefined,
+    };
+}
+
+export function milestoneName(milestone) {
+    return milestone.kind === 'deadline' ? milestone.label : slotName(milestone);
+}
+
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
 }
@@ -128,52 +151,65 @@ export function valueAt(points, t) {
 }
 
 /**
- * All inputs use epoch milliseconds. Slot and series order is chronological.
- * @param {readonly {t: number}[]} slots
+ * All inputs use epoch milliseconds. Milestones are chronological.
+ * @param {readonly {t: number, kind: 'slot' | 'deadline'}[]} milestones
  * @param {number} width
- * @param {{before?: number, termEnd?: number, deadlines?: readonly {t: number}[]}} [options]
+ * @param {{before?: number, termEnd?: number}} [options]
  */
-export function createTimeScale(slots, width, { before, termEnd, deadlines = [] } = {}) {
-    const first = slots[0].t;
-    const last = slots.at(-1).t;
-    const end = termEnd ?? (deadlines.length ? Math.max(...deadlines.map(({ t }) => t)) + DAY : last + 7 * DAY);
+export function createTimeScale(milestones, width, { before, termEnd } = {}) {
+    const first = milestones[0].t;
+    const last = milestones.at(-1);
+    const end = termEnd ?? (last.t + (last.kind === 'deadline' ? DAY : 7 * DAY));
     const beforeStart = Math.min(before ?? first, first - MINUTE);
     const plotEnd = width - right;
-    const columnWidth = (plotEnd - start) / slots.length;
-    const slotIndex = t => lastAtOrBefore(slots, t, slot => slot.t);
+    const columnWidth = (plotEnd - start) / milestones.length;
+    const milestoneIndex = t => lastAtOrBefore(milestones, t, milestone => milestone.t);
     const columnX = index => start + index * columnWidth;
-    const duration = index => index === slots.length - 1 ? end - last : LATE;
+    function duration(index) {
+        const milestone = milestones[index];
+        const next = milestones[index + 1];
+        // Keep the long registration interval and the time between deadlines visible.
+        if (!next) return end - milestone.t;
+        if (milestone.kind === 'deadline' || next.kind === 'deadline') return next.t - milestone.t;
+        return LATE;
+    }
 
     function fraction(t, index) {
-        const elapsed = Math.max(0, t - slots[index].t);
+        const elapsed = Math.max(0, t - milestones[index].t);
+        const span = duration(index);
+        if (elapsed >= span) return 1;
+        if (span <= MIDDLE) return elapsed / span;
         if (elapsed <= EARLY) return 0.2 * elapsed / EARLY;
         if (elapsed <= MIDDLE) return 0.2 + 0.3 * (elapsed - EARLY) / (MIDDLE - EARLY);
-        return 0.5 + 0.5 * clamp((elapsed - MIDDLE) / (duration(index) - MIDDLE), 0, 1);
+        return 0.5 + 0.5 * (elapsed - MIDDLE) / (span - MIDDLE);
     }
 
     function timeAt(index, f) {
-        if (f <= 0.2) return slots[index].t + f / 0.2 * EARLY;
-        if (f <= 0.5) return slots[index].t + EARLY + (f - 0.2) / 0.3 * (MIDDLE - EARLY);
-        const t = slots[index].t + MIDDLE + (f - 0.5) / 0.5 * (duration(index) - MIDDLE);
-        return Math.min(t, slots[index + 1]?.t ?? end);
+        const start = milestones[index].t;
+        const span = duration(index);
+        if (span <= MIDDLE) return start + f * span;
+        if (f <= 0.2) return start + f / 0.2 * EARLY;
+        if (f <= 0.5) return start + EARLY + (f - 0.2) / 0.3 * (MIDDLE - EARLY);
+        const t = start + MIDDLE + (f - 0.5) / 0.5 * (span - MIDDLE);
+        return Math.min(t, milestones[index + 1]?.t ?? end);
     }
 
     function xAt(t) {
-        const index = slotIndex(t);
+        const index = milestoneIndex(t);
         if (index < 0) return axis + clamp((t - beforeStart) / (first - beforeStart), 0, 1) * (start - axis);
         return columnX(index) + fraction(t, index) * columnWidth;
     }
 
     function tAt(x) {
         if (x < start) return beforeStart + clamp((x - axis) / (start - axis), 0, 1) * (first - beforeStart);
-        const column = clamp((x - start) / columnWidth, 0, slots.length);
+        const column = clamp((x - start) / columnWidth, 0, milestones.length);
         // Snapping the boundary also avoids floating point drift one column over.
         const snapped = Math.abs(column - Math.round(column)) < 1e-9 ? Math.round(column) : column;
-        const index = Math.min(slots.length - 1, Math.floor(snapped));
+        const index = Math.min(milestones.length - 1, Math.floor(snapped));
         return Math.round(timeAt(index, snapped - index));
     }
 
-    return { first, beforeStart, end, plotEnd, columnWidth, columnX, slotIndex, fraction, timeAt, xAt, tAt };
+    return { first, beforeStart, end, plotEnd, columnWidth, columnX, milestoneIndex, fraction, timeAt, xAt, tAt };
 }
 
 export function createValueScale(peak) {
@@ -186,7 +222,7 @@ export function createValueScale(peak) {
     return { max, ticks: [0, step, step * 2], yAt: value => base - value / max * (base - top) };
 }
 
-export function alignPreviousSlots(slots, previousSlots) {
+function alignPreviousSlots(slots, previousSlots) {
     if (slots.length === previousSlots.length) return slots.map((_, index) => index);
     // Match the compound label so the same group appearing in two rounds is distinct.
     const milestones = items => items.map((slot, index) => ({ time: slot.t, label: slotName(slot), index }));
@@ -198,19 +234,28 @@ export function alignPreviousSlots(slots, previousSlots) {
     return slots.map((_, index) => byIndex.get(index) ?? null);
 }
 
+export function alignPreviousMilestones(milestones, previous) {
+    const slotEntries = items => items.flatMap((item, index) => item.kind === 'slot' ? [{ ...item, index }] : []);
+    const slots = slotEntries(milestones);
+    const priorSlots = slotEntries(previous);
+    const alignment = alignPreviousSlots(slots, priorSlots);
+    const bySlot = new Map(slots.map(({ index }, slot) => [index, priorSlots[alignment[slot]]?.index]));
+    const byDeadline = new Map(previous.flatMap((item, index) => item.kind === 'deadline' ? [[item.label, index]] : []));
+    return milestones.map((item, index) => (item.kind === 'slot' ? bySlot.get(index) : byDeadline.get(item.label)) ?? null);
+}
+
 export function rescalePrevious(taken, capacity, currentCapacity) {
     if (typeof taken !== 'number' || !capacity || typeof currentCapacity !== 'number') return null;
     return taken / capacity * currentCapacity;
 }
 
-export function buildPreviousSeries(slots, scale, previous, currentCapacity) {
-    const { slots: priorSlots, taken, capacity } = previous;
-    const prior = createTimeScale(priorSlots, scale.plotEnd + right, {
+export function buildPreviousSeries(milestones, scale, previous, currentCapacity) {
+    const { milestones: priorMilestones, taken, capacity } = previous;
+    const prior = createTimeScale(priorMilestones, scale.plotEnd + right, {
         before: Math.min(taken[0]?.[0] ?? Infinity, capacity[0]?.[0] ?? Infinity),
         termEnd: previous.termEnd,
-        deadlines: previous.deadlines,
     });
-    const alignment = alignPreviousSlots(slots, priorSlots);
+    const alignment = alignPreviousMilestones(milestones, priorMilestones);
     const segments = [];
     const times = [...new Set([...taken, ...capacity].map(([t]) => t))].sort((a, b) => a - b);
 
@@ -242,8 +287,8 @@ export function buildPreviousSeries(slots, scale, previous, currentCapacity) {
     addSegment(prior.beforeStart, prior.first, prior.xAt, start, false);
     alignment.forEach((priorIndex, index) => {
         if (priorIndex === null) return;
-        const priorStart = priorSlots[priorIndex].t;
-        const priorEnd = priorSlots[priorIndex + 1]?.t ?? prior.end + 1;
+        const priorStart = priorMilestones[priorIndex].t;
+        const priorEnd = priorMilestones[priorIndex + 1]?.t ?? prior.end + 1;
         const column = scale.columnX(index);
         const join = index === 0 ? priorIndex === 0 : alignment[index - 1] === priorIndex - 1;
         addSegment(priorStart, priorEnd, t => column + prior.fraction(t, priorIndex) * scale.columnWidth,
@@ -251,7 +296,7 @@ export function buildPreviousSeries(slots, scale, previous, currentCapacity) {
     });
 
     function takenAt(t) {
-        const index = scale.slotIndex(t);
+        const index = scale.milestoneIndex(t);
         if (index < 0) {
             const fraction = (t - scale.beforeStart) / (scale.first - scale.beforeStart);
             return valueAt(taken, prior.beforeStart + fraction * (prior.first - prior.beforeStart));
@@ -259,7 +304,7 @@ export function buildPreviousSeries(slots, scale, previous, currentCapacity) {
         const priorIndex = alignment[index];
         if (priorIndex === null) return null;
         const priorTime = Math.min(prior.timeAt(priorIndex, scale.fraction(t, index)),
-            (priorSlots[priorIndex + 1]?.t ?? prior.end + 1) - 1);
+            (priorMilestones[priorIndex + 1]?.t ?? prior.end + 1) - 1);
         return valueAt(taken, priorTime);
     }
     return { segments, takenAt };
@@ -296,7 +341,8 @@ export function mergeGraphMarkers(markers, plotWidth) {
     });
 }
 
-export function formatGraphReadout({ t, now, termState, slots, index, taken, capacity, prevName, prevTaken }) {
+export function formatGraphReadout({ t, now, termState, slots, taken, capacity, prevName, prevTaken }) {
+    const index = lastAtOrBefore(slots, t, slot => slot.t);
     const slot = slots[index];
     const next = slots[index + 1];
     const minutes = slot ? Math.floor((t - slot.t) / MINUTE) : 0;
@@ -307,7 +353,7 @@ export function formatGraphReadout({ t, now, termState, slots, index, taken, cap
     const time = termState === 'ended' ? formatSlotDate(t, undefined) : formatGraphTime(t, now);
     const parts = [time, context, `${formatGraphNumber(taken)} of ${formatGraphNumber(capacity)} taken`];
     if (prevName && typeof prevTaken === 'number') parts.push(`${prevName} ${formatGraphNumber(prevTaken)}`);
-    return parts.join(' · ');
+    return parts.join(', ');
 }
 
 export function buildRegistrationUnavailableIntervals(points, domainEnd) {

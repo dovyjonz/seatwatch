@@ -1,6 +1,9 @@
 const almaty = { timeZone: 'Asia/Almaty' };
 const day = new Intl.DateTimeFormat('en-US', { ...almaty, dateStyle: 'short' });
 const weekday = new Intl.DateTimeFormat('en-US', { ...almaty, weekday: 'short' });
+const historyDay = new Intl.DateTimeFormat('en-GB', {
+    ...almaty, weekday: 'short', day: 'numeric', month: 'short',
+});
 const clock = new Intl.DateTimeFormat('en-GB', {
     ...almaty, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
@@ -34,7 +37,7 @@ function referenceTime({ timestamps, now = timestamps.at(-1) }) {
     return new Date(now).getTime();
 }
 
-function eventTime(change, context) {
+export function eventTime(change, context) {
     const time = timestamp(change, context);
     if (context.termState === 'ended') {
         const slot = slotAt(time, context.slots ?? []);
@@ -99,7 +102,7 @@ function describeCut(over, count, at) {
     const excess = over ? `over by ${number.format(over)}` : '';
     const suffix = excess ? `, ${excess}` : '';
     return {
-        colour: 'dn', chip: `Cap ${count}${excess ? ` · ${excess}` : at}`,
+        colour: 'dn', chip: `Cap ${count}${suffix || at}`,
         watch: `cap ${count}${suffix}`, marker: count, overview: 'Cut', overviewValue: count, overviewSuffix: suffix,
     };
 }
@@ -108,9 +111,9 @@ function describeProfessorReplacement(change, context, at) {
     const { old } = change;
     const since = context.termState === 'ended' ? '' : delta(seatsSince(change, context));
     const suffix = since ? `${since} since` : '';
-    const was = ` · was ${old}${suffix ? ` · ${suffix}` : ''}`;
+    const was = `, was ${old}${suffix ? `, ${suffix}` : ''}`;
     return {
-        colour: 'people', chip: `New${at}${was}`, history: `New professor · ${change.new}${was}`,
+        colour: 'people', chip: `New${at}${was}`, history: `New professor, ${change.new}${was}`,
         strike: old, watch: 'new professor', marker: 'prof',
         overview: 'New professor', overviewValue: suffix,
         overviewColour: since.startsWith('−') ? 'dn' : 'up',
@@ -162,7 +165,7 @@ function describe(change, context, time = '') {
             };
         case 'replaced':
             return {
-                colour: 'mu', chip: `Replaces ${related} · cap ${count}`,
+                colour: 'mu', chip: `Replaces ${related}, cap ${count}`,
                 watch: `→ ${section}, ${count}`, watchSection: related,
                 changeColour: value > 0 ? 'up' : 'dn', marker: count,
                 overview: `Replaced ${related} → ${section}`, overviewValue: count,
@@ -178,12 +181,12 @@ function describe(change, context, time = '') {
         case 'profAssigned':
             return {
                 colour: 'people', chip: `Assigned${at}`, watch: 'professor assigned',
-                marker: 'prof', overview: 'Professor assigned', history: `Professor assigned · ${change.new}`,
+                marker: 'prof', overview: 'Professor assigned', history: `Professor assigned, ${change.new}`,
             };
         case 'profReplaced':
             return describeProfessorReplacement(change, context, at);
         case 'profNowTBA': {
-            const text = `Now TBA · was ${old}`;
+            const text = `Now TBA, was ${old}`;
             return {
                 colour: 'people', chip: text, history: text, strike: old,
                 watch: 'professor now TBA', marker: 'prof', overview: 'Professor removed',
@@ -192,7 +195,7 @@ function describe(change, context, time = '') {
         case 'coTeacher': {
             const { names, action } = coTeacherChange(change);
             return {
-                colour: 'people', chip: `${names}${at}`, watch: names, history: `Co-teacher · ${names}`,
+                colour: 'people', chip: `${names}${at}`, watch: names, history: `Co-teacher, ${names}`,
                 marker: 'prof', overview: `Co-teacher ${action}`,
             };
         }
@@ -334,7 +337,7 @@ export function overviewRows(changes, context) {
             if (capBatch(courseChanges)) {
                 return [{
                     course: courseChanges[0].course, section: null,
-                    text: `${number.format(courseChanges.length)} sections ·`,
+                    text: `${number.format(courseChanges.length)} sections`,
                     value: batchDelta(courseChanges), className: 'up',
                 }];
             }
@@ -359,12 +362,19 @@ export function overviewRows(changes, context) {
 /** One unabridged entry for All changes, including events whose chips expired. */
 export function allChangesEntry(change, context) {
     const description = describe(change, context);
-    if (!description) return null;
-    const { overview, overviewValue, overviewSuffix = '', history, strike } = description;
-    const copy = `${overview}${overviewValue ? ` ${overviewValue}` : ''}${overviewSuffix}`;
+    if (!description && change.kind !== 'filled') return null;
+    const observed = timestamp(change, context);
+    const slot = slotAt(observed, context.slots ?? []);
+    const minutes = slot ? Math.floor((observed - Date.parse(slot.time)) / 60_000) : Infinity;
+    const time = minutes < 60 ? `+${minutes} min` : `${historyDay.format(observed).replace(',', '')} ${clock.format(observed)}`;
+    const { overview, overviewValue, overviewSuffix = '', history, strike } = description ?? {};
+    let text = history ?? `${overview}${overviewValue ? ` ${overviewValue}` : ''}${overviewSuffix}`;
+    if (change.kind === 'filled') text = 'filled';
+    if (change.kind === 'reopened') {
+        text = `reopened ${number.format(change.value)} ${change.value === 1 ? 'seat' : 'seats'}`;
+    }
     return {
-        section: change.section, time: eventTime(change, context),
-        text: history ?? copy,
+        section: change.section, time, text,
         ...(strike ? { strike } : {}),
     };
 }

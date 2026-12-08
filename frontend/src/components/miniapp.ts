@@ -1,5 +1,7 @@
 import { createMiniAppRequest, isTelegramLaunch, normalizeApiUrl, telegramHexColor } from '../miniappApi.mjs';
-import { readMiniAppSession, saveMiniAppSession } from '../model/miniappSession.mjs';
+import {
+    consumeMiniAppNavigation, markMiniAppNavigation, readMiniAppSession, saveMiniAppSession,
+} from '../model/miniappSession.mjs';
 import { createWatchStore } from '../model/watchStore.mjs';
 import { renderWatchToggle } from './watchToggle';
 
@@ -26,6 +28,27 @@ function loadTelegramScript(): Promise<void> {
     });
 }
 
+function trackMiniAppNavigation() {
+    if (consumeMiniAppNavigation(location)) {
+        history.replaceState({ ...history.state, seatwatchMiniAppBack: true }, '');
+    }
+    document.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
+        if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+        markMiniAppNavigation(new URL(link.href));
+    });
+    document.addEventListener('submit', event => {
+        if (event.defaultPrevented || !(event.target instanceof HTMLFormElement)) return;
+        const form = event.target;
+        if (form.method !== 'get' || (form.target && form.target !== '_self')) return;
+        const destination = new URL(form.action);
+        destination.search = new URLSearchParams([...new FormData(form, event.submitter)]
+            .map(([key, value]) => [key, String(value)])).toString();
+        markMiniAppNavigation(destination);
+    });
+}
+
 function startMiniApp(showBack: boolean) {
     const apiUrl = normalizeApiUrl(
         document.querySelector<HTMLMetaElement>('meta[name="miniapp-api"]')?.content,
@@ -33,6 +56,8 @@ function startMiniApp(showBack: boolean) {
     const launchHash = location.hash;
     const session = readMiniAppSession(launchHash);
     if (!apiUrl || !session) return undefined;
+    trackMiniAppNavigation();
+    const canGoBack = showBack && history.state?.seatwatchMiniAppBack === true;
 
     const root = document.documentElement;
     if (session.colorScheme) root.dataset.theme = session.colorScheme;
@@ -53,7 +78,7 @@ function startMiniApp(showBack: boolean) {
         }
 
         function applyBackButton() {
-            if (showBack) webApp.BackButton?.show();
+            if (canGoBack) webApp.BackButton?.show();
             else webApp.BackButton?.hide();
         }
 
@@ -61,7 +86,7 @@ function startMiniApp(showBack: boolean) {
         webApp.expand();
         applyTheme();
         applyBackButton();
-        if (showBack) webApp.BackButton?.onClick(() => history.back());
+        if (canGoBack) webApp.BackButton?.onClick(() => history.back());
         webApp.onEvent('themeChanged', applyTheme);
         window.addEventListener('pageshow', event => {
             if (!event.persisted) return;

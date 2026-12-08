@@ -3,7 +3,7 @@ import {
 } from '../historicalComparison.mjs';
 import { allChangesEntry, sectionChips } from './eventText.mjs';
 import { formatDelta, formatNumber } from './format.mjs';
-import { fullByLabel, getYourSlot, openSlotAt, toInstant } from './slots.mjs';
+import { fullByLabel, openSlotAt, slotLabel, toInstant } from './slots.mjs';
 
 const slotName = ({ round, group }) => `${round} ${group}`;
 const sectionOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
@@ -12,8 +12,9 @@ const markByKind = {
     added: 'added', reopened: 'added', capRaised: 'added', reopenedByCap: 'added', capCut: 'cut',
 };
 
-export function defaultHeatmapColumn(state, year) {
-    return getYourSlot(state, year)?.index ?? state.buildOpenSlotIndex ?? state.slots.length - 1;
+export function defaultHeatmapColumn(state, selectedSlot) {
+    const chosen = state.slots.findIndex(slot => slotLabel(slot) === selectedSlot);
+    return chosen >= 0 ? chosen : state.browserOpenSlotIndex ?? 0;
 }
 
 function sampleSections(detail, timestamps) {
@@ -79,7 +80,7 @@ export function buildHeatmapTerm({ detail, timestamps, asOf, changes, context, c
         const cell = byCell.get(key) ?? { marks: new Set(), events: [] };
         const entry = allChangesEntry(change, context);
         cell.marks.add(mark);
-        cell.events.push(`${entry.section} ${entry.text} · ${entry.time}`);
+        cell.events.push(`${entry.section} ${entry.text}, ${entry.time}`);
         byCell.set(key, cell);
     }
     const aligned = columns.map(column => slots.findIndex(slot => slotName(slot) === slotName(column)));
@@ -160,6 +161,7 @@ export function buildProfessorRows(detail, prior, timestamps, summary, slots) {
 
     return [...professors.entries()].map(([key, professor]) => ({
         ...professor,
+        fullByIndex: firstFull.get(key),
         fullBy: priorNames.has(key) ? fullByLabel(slots, firstFull.get(key) ?? -1)
             : { text: 'new', className: 'mute' },
     })).sort((a, b) => b.left - a.left || sectionOrder.compare(a.name, b.name));

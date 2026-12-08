@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { readMiniAppSession, saveMiniAppSession } from '../src/model/miniappSession.mjs';
+import {
+    consumeMiniAppNavigation, markMiniAppNavigation, readMiniAppSession, saveMiniAppSession,
+} from '../src/model/miniappSession.mjs';
 
 const key = 'seatwatch.miniapp';
 
@@ -27,6 +29,25 @@ test('a fresh launch replaces the prior session and theme', () => {
     const session = readMiniAppSession('#tgWebAppData=fresh', storage);
     assert.deepEqual(session, { initData: 'fresh', colorScheme: null });
     assert.deepEqual(JSON.parse(storage.getItem(key)), session);
+});
+
+test('only an in-app navigation grants a back entry on the matching destination', () => {
+    const storage = memoryStorage();
+    const overview = new URL('https://seatwatch.test/semesters/fall-2026/#tgWebAppData=launch');
+    const course = new URL('https://seatwatch.test/courses/fall-2026/math-161/');
+    readMiniAppSession('#tgWebAppData=launch', storage);
+    assert.equal(consumeMiniAppNavigation(course, storage), false);
+
+    markMiniAppNavigation(course, overview, storage);
+    assert.equal(consumeMiniAppNavigation(course, storage), true);
+    assert.equal(consumeMiniAppNavigation(course, storage), false);
+
+    markMiniAppNavigation(course, overview, storage);
+    assert.equal(consumeMiniAppNavigation(overview, storage), false);
+    assert.equal(consumeMiniAppNavigation(course, storage), false);
+
+    markMiniAppNavigation(new URL(course.pathname, 'https://other.test'), overview, storage);
+    assert.equal(consumeMiniAppNavigation(course, storage), false);
 });
 
 test('unavailable or corrupted session storage does not affect ordinary page loads', () => {

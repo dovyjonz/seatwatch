@@ -54,7 +54,7 @@ const blue = label => ['var(--up)', label];
 const rust = label => ['var(--down)', label];
 const grey = label => ['var(--ink-2)', label];
 const ink = label => ['var(--ink)', label];
-const newProfessor = people('New 10:42 · was A. Karimova · +31 since', 'A. Karimova');
+const newProfessor = people('New 10:42, was A. Karimova, +31 since', 'A. Karimova');
 
 function overviewRow(at, text, value, className, suffix) {
     return { at, text, ...(value ? { value, className } : {}), ...(suffix ? { suffix } : {}) };
@@ -77,7 +77,7 @@ const cases = [
         [overviewRow('14:05 PHIL 210 4S', 'Raised (was full)', '+10', 'up')]],
     ['Cut', [cut], [down('Cap −10 14:05')], [down('4S cap −10')], [rust('−10')],
         [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn')]],
-    ['Cut below enrolled', [{ ...cut, over: 3 }], [down('Cap −10 · over by 3')],
+    ['Cut below enrolled', [{ ...cut, over: 3 }], [down('Cap −10, over by 3')],
         [down('4S cap −10, over by 3')], [rust('−10')],
         [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn', ', over by 3')]],
     ['Raised, then cut back same day', [event('capReverted', 8, { value: 10 })],
@@ -90,7 +90,7 @@ const cases = [
         [neutral('Moved from 2L 08:44')], [neutral('2L moved to 9L')], [grey('moved')],
         [overviewRow('08:44 PHIL 210 9L', 'Moved 2L → 9L')]],
     ['Removed + added, different seats', [event('replaced', 2, { section: '9L', related: '2L', value: 6 })],
-        [neutral('Replaces 2L · cap +6')], [up('2L → 9L, +6')], [blue('+6')],
+        [neutral('Replaces 2L, cap +6')], [up('2L → 9L, +6')], [blue('+6')],
         [overviewRow('08:44 PHIL 210 9L', 'Replaced 2L → 9L', '+6', 'up')]],
     ['Type changed', [event('typeChanged', 2, { section: '3Lb', related: '3L' })], [neutral('Was 3L')],
         [neutral('3L now lab')], [], [overviewRow('08:44 PHIL 210 3Lb', 'Type L → Lb')]],
@@ -100,7 +100,7 @@ const cases = [
     ['Replaced', [professor], [newProfessor], [people('4S new professor')], [ink('prof')],
         [overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up')]],
     ['Removed (now TBA)', [event('profNowTBA', 3, { old: 'A. Karimova', new: 'TBA' })],
-        [people('Now TBA · was A. Karimova', 'A. Karimova')], [people('4S professor now TBA')],
+        [people('Now TBA, was A. Karimova', 'A. Karimova')], [people('4S professor now TBA')],
         [ink('prof')], [overviewRow('10:42 PHIL 210 4S', 'Professor removed')]],
     ['Co-teacher added', [event('coTeacher', 3, { old: 'A. Karimova', new: 'A. Karimova, D. Lee' })],
         [people('+ D. Lee 10:42')], [people('4S + D. Lee')], [ink('prof')],
@@ -119,7 +119,7 @@ const cases = [
             overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up'),
             overviewRow('10:42 PHIL 210 4S', 'Raised', '+10', 'up')], context, true],
     ['Changes in several sections at once', sections, [up('Cap +10 08:44')],
-        [up('6 sections cap +60')], [blue('6 sections')], [overviewRow('08:44 MATH 161', '6 sections ·', '+60', 'up')]],
+        [up('6 sections cap +60')], [blue('6 sections')], [overviewRow('08:44 MATH 161', '6 sections', '+60', 'up')]],
     ['Many courses at once', batch, [], [], [blue('94 changes')], [
         ...batch.slice(0, 5).map(change => overviewRow(`08:44 ${change.course} 2L`, 'Raised', '+10', 'up')),
         '+89 more',
@@ -130,7 +130,7 @@ const cases = [
             overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up')], context, true],
     ['Cut, then section fills', [cut, fill], [down('Cap −10 14:05')], [down('4S cap −10')],
         [rust('−10')], [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn')]],
-    ['Same events, previous term', [professor], [people('New in P1 Y2 · was A. Karimova', 'A. Karimova')],
+    ['Same events, previous term', [professor], [people('New in P1 Y2, was A. Karimova', 'A. Karimova')],
         [], [ink('prof')], [overviewRow('in P1 Y2 PHIL 210 4S', 'New professor')], ended],
 ];
 
@@ -162,14 +162,27 @@ test('All changes keeps every classified event, including single-seat reopens an
     assert.deepEqual(sectionChips([professor, cut], options), [down('Cap −10 14:05')]);
     assert.deepEqual(watchRow([professor, cut], options), [down('4S cap −10')]);
     assert.deepEqual(allChangesEntry(professor, options), {
-        section: '4S', time: '10:42', text: 'New professor · D. Lee · was A. Karimova · +31 since',
+        section: '4S', time: 'Wed 17 Dec 10:42', text: 'New professor, D. Lee, was A. Karimova, +31 since',
         strike: 'A. Karimova',
     });
     assert.deepEqual(repeats.map(change => allChangesEntry(change, options).text), [
-        'Reopened +1', 'Reopened +2', 'Reopened +1',
+        'reopened 1 seat', 'reopened 2 seats', 'reopened 1 seat',
     ]);
     assert.equal(allChangesEntry({ ...cut, over: 3 }, options).text, 'Cut −10, over by 3');
-    assert.equal(allChangesEntry(fill, options), null);
+    assert.deepEqual(allChangesEntry(fill, options), { section: '4S', time: '+0 min', text: 'filled' });
+});
+
+test('All changes uses the same slot-relative and calendar time labels in live and ended terms', () => {
+    const slots = [{ round: 'P2', group: 'Y2', time: '2026-12-29T08:05:00Z' }];
+    const timestamps = ['2026-12-29T08:09:00Z', '2026-12-29T09:04:59Z', '2026-12-29T09:05:00Z'];
+    const changes = timestamps.map((_, t) => event('reopened', t, { section: '3L', value: 5, slotIndex: 0 }));
+    for (const termState of ['live', 'ended']) {
+        assert.deepEqual(changes.map(change => allChangesEntry(change, { slots, timestamps, termState })), [
+            { section: '3L', time: '+4 min', text: 'reopened 5 seats' },
+            { section: '3L', time: '+59 min', text: 'reopened 5 seats' },
+            { section: '3L', time: 'Tue 29 Dec 14:05', text: 'reopened 5 seats' },
+        ]);
+    }
 });
 
 test('newest first within a chip rank, with section removals first and no input mutation', () => {
@@ -187,22 +200,22 @@ test('times use Almaty days and historical slot labels, including before P1', ()
     assert.deepEqual(sectionChips([early, midnight], context), [up('Reopened +2 00:02'), up('Reopened +1 Tue 23:58')]);
     const archived = { ...ended, slots: [{ round: 'P1', group: 'Y3', time: '2025-12-17T05:43:00Z' }] };
     assert.deepEqual(sectionChips([professor, later], archived), [
-        people('New before P1 · was A. Karimova', 'A. Karimova'), up('Reopened +2 in P1 Y3 +4 min'),
+        people('New before P1, was A. Karimova', 'A. Karimova'), up('Reopened +2 in P1 Y3 +4 min'),
     ]);
 });
 
 test('signed thousands and zero professor gains', () => {
     const fewer = event('replaced', 2, { section: '9L', related: '2L', value: -1234 });
-    assert.deepEqual(sectionChips([fewer], context), [neutral('Replaces 2L · cap −1,234')]);
+    assert.deepEqual(sectionChips([fewer], context), [neutral('Replaces 2L, cap −1,234')]);
     assert.deepEqual(watchRow([fewer], context), [down('2L → 9L, −1,234')]);
     assert.deepEqual(sectionChips([professor], { ...context, sectionHistory: {} }), [
-        people('New 10:42 · was A. Karimova', 'A. Karimova'),
+        people('New 10:42, was A. Karimova', 'A. Karimova'),
     ]);
     const sectionHistory = {
         'PHIL 210': { '4S': [{ timestampIdx: 2, enrollment: 12 }, { timestampIdx: 8, enrollment: 5 }] },
     };
     assert.deepEqual(sectionChips([professor], { ...context, sectionHistory }), [
-        people('New 10:42 · was A. Karimova · −7 since', 'A. Karimova'),
+        people('New 10:42, was A. Karimova, −7 since', 'A. Karimova'),
     ]);
 });
 
@@ -222,9 +235,9 @@ test('professor changes use the enrollment history of their own course and secti
         ],
     }]);
     assert.deepEqual(sectionChips([change], options), [
-        people('New 10:42 · was A. Karimova · +7 since', 'A. Karimova'),
+        people('New 10:42, was A. Karimova, +7 since', 'A. Karimova'),
     ]);
-    assert.equal(allChangesEntry(change, options).text, 'New professor · D. Lee · was A. Karimova · +7 since');
+    assert.equal(allChangesEntry(change, options).text, 'New professor, D. Lee, was A. Karimova, +7 since');
 });
 
 test('a spatial graph merge counts all changes and uses the people colour in a mixed cluster', () => {

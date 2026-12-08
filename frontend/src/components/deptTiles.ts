@@ -1,5 +1,5 @@
 import { departmentFill, departmentGain, sortDepartments } from '../model/deptSort.mjs';
-import { formatDelta, formatNumber } from '../model/format.mjs';
+import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { renderSeatBar } from './seatStrip';
 import { renderSparkline } from './sparkline';
 
@@ -20,7 +20,6 @@ function renderTile(
     link.className = 'overview-dept-link';
     const tile = document.createElement('article');
     tile.className = 'overview-dept-tile';
-    renderSparkline(tile, { values: department.spark, variant: 'tile', ...hairlines });
 
     const header = document.createElement('header');
     const title = document.createElement('h3');
@@ -30,11 +29,12 @@ function renderTile(
     const percent = document.createElement('span');
     percent.textContent = `${formatNumber(Math.round(departmentFill(department) * 100))}%`;
     header.append(title, percent);
-    tile.prepend(header);
 
+    const visual = document.createElement('div');
+    renderSparkline(visual, { values: department.spark, variant: 'tile', ...hairlines });
     const bar = renderSeatBar(department.enrolled, department.capacity, 'phone');
     bar.setAttribute('aria-hidden', 'true');
-    tile.append(bar);
+    visual.append(bar);
 
     const stats = document.createElement('p');
     const full = document.createElement('span');
@@ -48,7 +48,7 @@ function renderTile(
         change.textContent = formatDelta(gain);
         stats.append(change);
     }
-    tile.append(stats);
+    tile.append(header, visual, stats);
     link.append(tile);
     return link;
 }
@@ -66,7 +66,9 @@ function renderSort(since: string | undefined, applySort: (sort: Sort, label: st
     group.setAttribute('aria-label', 'Sort order');
     toolbar.append(group);
 
-    const options: [Sort, string][] = [['az', 'A–Z'], ['fill', 'Fill']];
+    const options: [Sort, string][] = [
+        ['az', 'A–Z'], ['fill', 'Fill'], ['trend', 'Trend'], ['full', 'Sections full'],
+    ];
     if (since) options.push(['since', since]);
     const buttons = options.map(([sort, label], index) => {
         const button = document.createElement('button');
@@ -108,16 +110,17 @@ function renderSort(since: string | undefined, applySort: (sort: Sort, label: st
 export function renderDeptTiles(
     departments: Record<string, Department>,
     coursesRoute: string,
-    dayStart: string,
-    since: string | undefined,
+    live: boolean,
     hairlines?: SlotHairlines,
 ) {
     const section = document.createElement('section');
     section.setAttribute('aria-labelledby', 'overview-dept-heading');
-    section.innerHTML = '<div class="h2"><h2 id="overview-dept-heading">Departments, '
-        + '<span class="overview-dept-desktop">% of seats taken since </span>'
-        + '<span class="overview-dept-phone">% taken</span></h2></div>';
-    section.querySelector('.overview-dept-desktop').append(dayStart);
+    const dayStart = hairlines?.dayWindow?.start;
+    const showGain = live && Number.isFinite(dayStart) && formatTime(dayStart) === '08:00';
+    const since = 'Since 08:00';
+    section.innerHTML = '<div class="h2"><h2 id="overview-dept-heading">Departments, % of seats taken</h2>'
+        + '<span class="lab"></span></div>';
+    section.querySelector('.lab').textContent = live ? `today ${since.toLowerCase()}` : 'at close';
 
     const grid = document.createElement('ul');
     grid.id = 'overview-dept-grid';
@@ -125,14 +128,14 @@ export function renderDeptTiles(
     grid.setAttribute('role', 'list');
     const tiles = new Map(Object.entries(departments).map(([code, department]) => {
         const item = document.createElement('li');
-        item.append(renderTile(code, department, coursesRoute, Boolean(since), hairlines));
+        item.append(renderTile(code, department, coursesRoute, showGain, hairlines));
         return [code, item] as const;
     }));
     grid.append(...sortDepartments(departments, 'az').map(code => tiles.get(code)));
     section.append(grid);
 
     if (tiles.size > 1) {
-        section.querySelector('.h2').append(renderSort(since, (sort, label) => {
+        section.querySelector('.h2').append(renderSort(showGain ? since : undefined, (sort, label) => {
             grid.append(...sortDepartments(departments, sort).map(code => tiles.get(code)));
             const status = document.getElementById('status');
             if (status) status.textContent = `Departments sorted by ${label}.`;

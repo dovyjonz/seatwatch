@@ -97,7 +97,7 @@ test('Mini App watches group course and section targets and remove all their IDs
     const ready = new Promise(resolve => store.subscribe(resolve));
     assert.equal(store.loaded, false);
     await ready;
-    assert.deepEqual(store.list(), ['PHIL 210', 'MATH 161']);
+    assert.deepEqual(store.list(), ['MATH 161', 'PHIL 210']);
     assert.deepEqual(store.details('PHIL 210'), { count: 3, sections: ['1L', '2L'] });
     assert.equal(store.has('PHIL 210'), true);
     assert.equal(store.has('WCS 200'), false);

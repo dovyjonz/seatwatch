@@ -5,11 +5,11 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
-import { wrapTable } from '../components/table';
+import { enableTableSort, wrapTable } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import {
-    COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, filterCourses, pageCourses,
+    COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, courseSortDirection, filterCourses, pageCourses,
     parseCoursesState, serializeCoursesState, switchCoursesTerm,
 } from '../model/coursesFilter.mjs';
 import { compareSemesters, formatDelta, formatNumber, formatTime } from '../model/format.mjs';
@@ -129,7 +129,6 @@ function startCourses() {
     const table = document.querySelector<HTMLTableElement>('#courses-table');
     const wrapper = wrapTable(table);
     const tbody = table.tBodies[0];
-    const sparkHeading = document.querySelector<HTMLElement>('#courses-spark-label');
     const empty = document.querySelector<HTMLElement>('#courses-empty');
     const more = document.querySelector<HTMLButtonElement>('#courses-more');
     const status = document.querySelector<HTMLElement>('#status');
@@ -139,6 +138,7 @@ function startCourses() {
     let summary: Summary;
     let slotState: SlotState;
     let watch: ReturnType<typeof watchForTerm>;
+    let unsubscribeWatch: () => void;
     let gainHeader: ReturnType<typeof slotGainHeader>;
     let sparkOptions: Omit<Parameters<typeof renderSparkline>[1], 'values'>;
     let selectedTerm = routeTerm;
@@ -153,34 +153,22 @@ function startCourses() {
         if (url.href !== location.href) history.replaceState(history.state, '', url);
     }
 
-    function sortBy(header: HTMLTableCellElement) {
-        state.sort = header.dataset.sort;
-        const label = state.sort === 'gain' ? gainHeader.label : header.textContent.trim();
-        renderResults(label);
+    const sortHeaders = [...table.tHead.rows[0].cells];
+    const sortColumns = ['code', 'sections', 'trend', 'professors', 'left', 'gain', 'status', 'watch'];
+    for (const [index, header] of sortHeaders.entries()) {
+        header.dataset.sort = sortColumns[index];
+        header.dataset.type = 'text';
     }
-
-    const sortHeaders = [...table.querySelectorAll<HTMLTableCellElement>('th[data-sort]')];
-    const sortButtons = sortHeaders.map(header => {
-        const control = button(header.textContent, 'thb');
-        control.setAttribute('commandfor', table.id);
-        control.setAttribute('command', '--sort');
-        control.setAttribute('aria-description', 'Sortable');
-        const label = text('span', control.textContent);
-        const arrow = text('span', '', 'sort-arrow');
-        arrow.setAttribute('aria-hidden', 'true');
-        control.replaceChildren(label, arrow);
-        header.replaceChildren(control);
-        if (!('commandForElement' in HTMLButtonElement.prototype)) {
-            control.addEventListener('click', () => sortBy(header));
-        }
-        return control;
+    const gainColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="gain"]');
+    const watchColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="watch"]');
+    watchColumn.textContent = 'Watch';
+    enableTableSort(table, (header, direction) => {
+        const column = header.dataset.sort;
+        const normal = courseSortDirection(column, slotState.termState);
+        state.sort = direction === normal ? column : `-${column}`;
+        renderResults(column === 'gain' ? gainHeader.label : header.querySelector('.sort-label').textContent.trim());
     });
-    table.addEventListener('command', event => {
-        const { command, source } = event as CommandEvent;
-        if (command === '--sort' && source instanceof HTMLButtonElement && sortButtons.includes(source)) {
-            sortBy(source.closest('th'));
-        }
-    });
+    const sparkHeading = table.querySelector<HTMLElement>('#courses-spark-label .sort-label');
 
     const levelButtons = COURSE_LEVELS.map(level => {
         const control = button(level === 0 ? 'Any' : level === 500 ? '500+' : String(level));
@@ -299,14 +287,15 @@ function startCourses() {
             pick.setAttribute('aria-pressed', String(pick.dataset.department === state.d));
         }
         levelButtons.forEach((pick, index) => pick.setAttribute('aria-pressed', String(COURSE_LEVELS[index] === state.level)));
-        const direction = state.sort === 'code' || (state.sort === 'gain' && slotState.termState === 'ended')
-            ? 'ascending' : 'descending';
+        const activeSort = state.sort.replace(/^-/, '');
+        const direction = courseSortDirection(state.sort, slotState.termState);
         for (const header of sortHeaders) {
-            if (header.dataset.sort === state.sort) header.setAttribute('aria-sort', direction);
-            else header.removeAttribute('aria-sort');
+            const column = header.dataset.sort;
+            header.dataset.sortDirection = courseSortDirection(column, slotState.termState);
+            header.setAttribute('aria-sort', column === activeSort ? direction : 'none');
         }
 
-        const filtered = filterCourses(courses, state, slotState.termState);
+        const filtered = filterCourses(courses, state, slotState.termState, watch.has);
         const page = pageCourses(filtered, state, shown);
         const dept = state.d || 'All';
         count.textContent = `${number(filtered.length)} ${filtered.length === 1 ? 'course' : 'courses'}${state.d ? ` in ${dept}` : ''}`;
@@ -373,6 +362,7 @@ function startCourses() {
 
     async function load() {
         request?.abort();
+        unsubscribeWatch?.();
         clearTimeout(announcement);
         request = new AbortController();
         const { signal } = request;
@@ -412,12 +402,11 @@ function startCourses() {
             watch = watchForTerm(summary);
             slotState = getSlotState(summary, { isLatest });
             gainHeader = slotGainHeader(slotState);
-            if (!gainHeader && state.sort === 'gain') state.sort = 'code';
+            if (!gainHeader && state.sort.replace(/^-/, '') === 'gain') state.sort = 'code';
             if (state.d && !Object.hasOwn(summary.departments, state.d)) state.d = '';
 
-            const [gainColumn] = sortHeaders.slice(-1);
             gainColumn.hidden = !gainHeader;
-            gainColumn.querySelector('button span').textContent = gainHeader?.sortLabel ?? '';
+            gainColumn.querySelector('.sort-label').textContent = gainHeader?.sortLabel ?? '';
             gainColumn.setAttribute('aria-label', gainHeader?.label ?? '');
             // Slot scope and the action's start time are both visible in the live view.
             gainColumn.querySelector('.courses-slot-label')?.remove();
@@ -456,6 +445,9 @@ function startCourses() {
             seats.checked = state.seats;
             shown = COURSE_PAGE_SIZE;
             renderResults();
+            unsubscribeWatch = watch.subscribe(() => {
+                if (state.sort.replace(/^-/, '') === 'watch') renderResults();
+            });
             loading.hidden = true;
             content.hidden = false;
         } catch {

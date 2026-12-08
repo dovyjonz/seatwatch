@@ -31,31 +31,41 @@ export function wrapTable(table: HTMLTableElement) {
 
 // Mark sortable column headers with data-type="text" or "number" before enhancing.
 // Formatted numbers and timestamps use raw numeric data-value on their cells.
-export function enableTableSort(table: HTMLTableElement) {
+export function enableTableSort(
+    table: HTMLTableElement, onSort?: (header: HTMLTableCellElement, direction: string) => void,
+) {
     const headers = table.tHead.querySelectorAll<HTMLTableCellElement>('th[data-type]');
     const tableId = identify(table, 'seatwatch-table');
 
     function sortBy(button: HTMLButtonElement) {
         const header = button.closest('th');
-        const direction = header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
-        for (const other of headers) other.removeAttribute('aria-sort');
+        const current = header.getAttribute('aria-sort');
+        const direction = current === 'ascending' ? 'descending' : current === 'descending' ? 'ascending'
+            : header.dataset.sortDirection ?? 'ascending';
+        for (const other of headers) other.setAttribute('aria-sort', 'none');
         header.setAttribute('aria-sort', direction);
+        if (onSort) {
+            onSort(header, direction);
+            return;
+        }
         const factor = direction === 'ascending' ? 1 : -1;
         const numeric = header.dataset.type === 'number';
         let count = 0;
         for (const body of table.tBodies) {
-            const rows = Array.from(body.rows, row => {
+            const rows = Array.from(body.rows).filter(row => !row.hasAttribute('data-sort-fixed')).map(row => {
                 const cell = row.cells[header.cellIndex];
                 const value = cell?.dataset.value ?? cell?.textContent.trim() ?? '';
                 return { row, value };
             });
-            rows.sort((a, b) => factor * (numeric
-                ? Number(a.value) - Number(b.value)
-                : collator.compare(a.value, b.value)));
+            const after = rows.at(-1)?.row.nextElementSibling ?? null;
+            rows.sort((a, b) => {
+                if (numeric && (!a.value || !b.value)) return Number(!a.value) - Number(!b.value);
+                return factor * (numeric ? Number(a.value) - Number(b.value) : collator.compare(a.value, b.value));
+            });
 
             for (const { row } of rows) {
-                if (typeof body.moveBefore === 'function') body.moveBefore(row, null);
-                else body.append(row);
+                if (typeof body.moveBefore === 'function') body.moveBefore(row, after);
+                else body.insertBefore(row, after);
             }
             count += rows.length;
         }
@@ -72,6 +82,7 @@ export function enableTableSort(table: HTMLTableElement) {
         }
     });
     for (const header of headers) {
+        if (!header.hasAttribute('aria-sort')) header.setAttribute('aria-sort', 'none');
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'thb';
@@ -81,7 +92,10 @@ export function enableTableSort(table: HTMLTableElement) {
         const arrow = document.createElement('span');
         arrow.className = 'sort-arrow';
         arrow.setAttribute('aria-hidden', 'true');
-        button.append(...header.childNodes, arrow);
+        const label = document.createElement('span');
+        label.className = 'sort-label';
+        label.append(...header.childNodes);
+        button.append(label, arrow);
         header.append(button);
         if (!('commandForElement' in HTMLButtonElement.prototype)) {
             button.addEventListener('click', () => sortBy(button));

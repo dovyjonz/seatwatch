@@ -10,8 +10,9 @@ import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
 import { overviewRows } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { graphSchedule } from '../model/graphScale.mjs';
 import { shortSectionType } from '../model/sectionTypes.mjs';
-import { getDayWindow, getSlotState, getSlots, slotGainHeader, toInstant } from '../model/slots.mjs';
+import { getDayWindow, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 import '../ui/pages/overview.css';
 
@@ -54,9 +55,12 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
             before ? beforeCopy : null,
         ));
     }
-    document.getElementById('overview-departments').replaceChildren(renderDeptTiles(
-        summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`, dayWindow.label,
-        state.termState === 'live' ? slotGainHeader(state)?.sortLabel : undefined,
+    const departments = document.getElementById('overview-departments');
+    departments.hidden = state.termState === 'before';
+    if (departments.hidden) return;
+    departments.replaceChildren(renderDeptTiles(
+        summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`,
+        state.termState === 'live',
         state.termState === 'live' ? { dayWindow, slotStarts: state.slots.map(slot => toInstant(slot.time)) } : undefined,
     ));
 }
@@ -91,10 +95,7 @@ function graphData(summary: Summary) {
     const timestamps: string[] = summary.semesterHistory.timestamps;
     const runs: [number, number, number][] = summary.semesterHistory.runs;
     return {
-        slots: getSlots(summary).map(({ time, round, group }) => ({ t: toInstant(time), round, group })),
-        deadlines: summary.milestones.filter(({ kind }) => kind === 'deadline')
-            .map(({ time, label }) => ({ t: toInstant(time), label })),
-        termEnd: summary.termEnd ? toInstant(summary.termEnd) : undefined,
+        ...graphSchedule(summary),
         taken: runs.map(([index, enrolled]) => [toInstant(timestamps[index]), enrolled] as const),
         capacity: runs.map(([index, , capacity]) => [toInstant(timestamps[index]), capacity] as const),
     };
@@ -110,13 +111,12 @@ async function loadPreviousSummary(url: string) {
 }
 
 async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: ReturnType<typeof getSlotState>) {
-    const { slots, deadlines, termEnd, taken, capacity } = graphData(summary);
+    const { milestones, termEnd, taken, capacity } = graphData(summary);
     const previousUrl = document.body.dataset.previousManifestUrl;
     const previous = previousUrl && state.termState !== 'before' ? await loadPreviousSummary(previousUrl) : undefined;
     el.replaceChildren();
     renderStepGraph(el, {
-        slots,
-        deadlines,
+        milestones,
         termEnd,
         now: Math.min(toInstant(summary.asOf), state.now),
         termState: state.termState as Parameters<typeof renderStepGraph>[1]['termState'],

@@ -17,15 +17,15 @@ export function renderChips(chips: readonly Chip[], { moreHref }: { moreHref?: s
         const chip = more ? document.createElement('a') : document.createElement('span');
         if (chip instanceof HTMLAnchorElement) chip.href = moreHref;
         chip.className = `chg ${className}`;
-        const was = strike ? text.indexOf(` · was ${strike}`) : -1;
-        chip.textContent = (was < 0 ? text : text.slice(0, was)).replaceAll(' · ', ', ');
+        const was = strike ? text.indexOf(`, was ${strike}`) : -1;
+        chip.textContent = was < 0 ? text : text.slice(0, was);
         item.append(chip);
         if (was >= 0) {
             const suffix = document.createElement('span');
             suffix.className = 'was';
             const old = document.createElement('s');
             old.textContent = strike;
-            suffix.append(', was ', old, text.slice(was + ' · was '.length + strike.length).replaceAll(' · ', ', '));
+            suffix.append(', was ', old, text.slice(was + ', was '.length + strike.length));
             item.append(suffix);
         }
         group.append(item);
