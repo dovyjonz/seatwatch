@@ -1,6 +1,6 @@
 # Website redesign: spec
 
-Status: ready-for-agent. Tickets 01–12 and 14–17 are ready. Ticket 13, the production cutover, is
+Status: built. Tickets 01–12 and 14–17 are resolved. Ticket 13, the production cutover, is
 ready-for-human: it needs the owner's explicit authorization for each production action.
 Source: design `https://claude.ai/artifact/5AL7og52UXPG2TKJcMDcyz`, version
 `1796400687-fb0a`, page "One visual language". It has six artboards: SysHome,
@@ -924,3 +924,26 @@ the scheduler starts polling it. At cutover the latest published semester may be
 - 2026-12-06: `docs/plans/registration-estimator-spec/` builds on this spec (course page,
   courses page, Mini App, cutover) and takes `MANIFEST_VERSION = 3`. Its site tickets wait
   for tickets 04, 06, 07, 08, 10 and 14 here. Its production steps run inside ticket 13.
+- 2026-12-08: Tickets 01–12 and 14–17 built and resolved. The final cross-ticket review fixed eight
+  findings in 85291f82 and 2489065c: Watching sparklines drew hairlines at NaN; older terms kept
+  a stale term menu; preview cards showed `_Cap+`; the 404 page crashed with no published term;
+  section-type short labels differed by page; dead modules and adapter fields were left; the
+  stale line appeared only on Overview; department tiles had no slot hairlines. Known issues
+  left open:
+  - The design-shots sign-off for Acceptance 1 is not attached for any page. It needs the
+    owner's visual check.
+  - Acceptance 12 is partly met: a full Tab traversal and the reduced-motion check run only on
+    Course.
+  - Ended or archived terms: department sparks are still day-window shaped, not one point per
+    slot (§6).
+  - Past slots in the slot strip are not greyed as in the design.
+  - The Courses page hides the header search.
+  - The department heading says "since 08:00" in the before and ended states.
+  - The ended state still shows Pick your slot and the year picker.
+  - Watching borrows `id=courses-table` and `page--courses` for Courses CSS.
+  - The Mini App list order differs from the web order.
+  - The BackButton shows when the Mini App opens straight on a Course page.
+  - `_patch_asset_hashes_in_html` skips unknown `page--` classes without a warning.
+  - The summary wire format changed without a hash bump, so regenerate the site output from
+    scratch before the first deploy (13).
+  - Decision 9 (no zoom) is still *Assumed*.
