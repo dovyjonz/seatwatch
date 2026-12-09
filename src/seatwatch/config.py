@@ -134,6 +134,7 @@ class TelegramBot(_Section):
 
 class Semester(_Section):
     registrar_url: str | None = None
+    priorities_url: str | None = None
     deadlines: list[tuple[str, str]] = Field(default_factory=list)
     priorities: dict[str, list[tuple[str, str]]] = Field(default_factory=dict)
 

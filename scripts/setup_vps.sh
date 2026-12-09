@@ -186,6 +186,39 @@ SyslogIdentifier=seatwatch-litestream
 WantedBy=multi-user.target
 EOF
 
+cat > scripts/seatwatch-priorities.service <<EOF
+[Unit]
+Description=SeatWatch Registrar Priority Refresh
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=$RUNTIME_USER
+WorkingDirectory=$PROJECT_ROOT
+EnvironmentFile=-$PROJECT_ROOT/.env
+Environment=LOG_FORMAT=json
+Environment=MALLOC_ARENA_MAX=$MALLOC_ARENA_MAX
+ExecStart=$PROJECT_ROOT/.venv/bin/seatwatch priorities refresh
+MemoryMax=500M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=seatwatch-priorities
+EOF
+
+cat > scripts/seatwatch-priorities.timer <<EOF
+[Unit]
+Description=Refresh SeatWatch Registrar Priorities Hourly
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=60min
+Unit=seatwatch-priorities.service
+
+[Install]
+WantedBy=timers.target
+EOF
+
 cat > scripts/seatwatch-network-watchdog.service <<EOF
 [Unit]
 Description=SeatWatch Network Recovery Check
@@ -218,6 +251,7 @@ echo "A systemd service file has been generated at scripts/seatwatch.service"
 echo "The subscription bot unit is at scripts/seatwatch-bot.service"
 echo "The webhook tunnel unit is at scripts/seatwatch-tunnel.service (configure scripts/cloudflared-config.yml from scripts/cloudflared-config.yml.template first)"
 echo "The Litestream replication unit is at scripts/seatwatch-litestream.service (needs the litestream binary and R2 variables in .env)"
+echo "The priority refresh units are at scripts/seatwatch-priorities.service and scripts/seatwatch-priorities.timer"
 echo "The network watchdog units are at scripts/seatwatch-network-watchdog.service and scripts/seatwatch-network-watchdog.timer"
 echo ""
 echo "For OS-level tuning (zram swap, sysctls, journald, off-peak apt, cgroup delegation), see"
@@ -228,6 +262,7 @@ echo "  sudo cp scripts/seatwatch.service /etc/systemd/system/"
 echo "  sudo cp scripts/seatwatch-bot.service /etc/systemd/system/"
 echo "  sudo cp scripts/seatwatch-tunnel.service /etc/systemd/system/"
 echo "  sudo cp scripts/seatwatch-litestream.service /etc/systemd/system/"
+echo "  sudo cp scripts/seatwatch-priorities.service scripts/seatwatch-priorities.timer /etc/systemd/system/"
 echo "  sudo cp scripts/seatwatch-network-watchdog.service /etc/systemd/system/"
 echo "  sudo cp scripts/seatwatch-network-watchdog.timer /etc/systemd/system/"
 echo "  sudo systemctl daemon-reload"

@@ -41,6 +41,8 @@ from .cli import (
 from .core import setup_logging
 from .observability import init_sentry
 from .operational import build_doctor_report, write_json
+from .priorities import add_commands as add_priorities_commands
+from .priorities import run_command as run_priorities_command
 
 logger = logging.getLogger(__name__)
 
@@ -290,6 +292,12 @@ Telegram Control:
         "--csv", type=Path, metavar="PATH", help="Write CSV instead of a table"
     )
 
+    add_priorities_commands(
+        subparsers.add_parser(
+            "priorities", help="Refresh, parse, or inspect priority lists"
+        )
+    )
+
     # Database commands
     db_parser = subparsers.add_parser(
         "db",
@@ -517,6 +525,8 @@ async def async_main() -> int:
             return await handle_doctor_command(args)
         elif args.command == "analyze":
             return await handle_analyze_command(args)
+        elif args.command == "priorities":
+            return run_priorities_command(args)
         elif args.command == "db":
             return await handle_db_command(args)
         else:

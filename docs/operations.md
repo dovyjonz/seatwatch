@@ -18,6 +18,7 @@ Commands: `make help` and `seatwatch --help`. Times use `Asia/Almaty`. Never pri
 | `seatwatch-bot.service` | private subscriptions, digest delivery, and the Mini App API |
 | `seatwatch-tunnel.service` | Cloudflare Tunnel (`cloudflared`) forwarding the bot hostname (Telegram webhook and Mini App API) to the bot's loopback listener |
 | `seatwatch-litestream.service` | continuous replication of every SQLite database to R2 |
+| `seatwatch-priorities.timer` | hourly registrar priority refresh through `seatwatch-priorities.service` |
 | `seatwatch-network-watchdog.timer` | restarts `systemd-networkd` when metadata connectivity is lost |
 
 Cron is not an execution path. The scheduler is stopped between registration
@@ -133,6 +134,20 @@ files and `data/changes` the newest 200 reports. Each poll logs one line,
 `Poll <status> duration=… peak_rss=…`; each generation phase logs its duration and
 peak RSS, and each digest batch logs `Digest batch processed … peak_rss_mb=…`.
 
+### Priority lists
+
+The hourly timer runs `seatwatch priorities refresh` for terms with a
+`priorities_url`, from 14 days before the first registration slot through the last
+deadline. It keeps refreshing data through the code freeze. An explicit
+`--semester` refreshes that term outside the window as well. Changed downloads are
+archived with their parsed JSON under `data/priorities/<semester-slug>/`. Consumers
+read `latest.json`.
+
+Use `seatwatch priorities parse <pdf> --semester "<name>"` for an offline import and
+`seatwatch priorities show --semester "<name>" --year 3 --major "Computer Science"`
+to inspect the result. To use a separate data root, set
+`DIRECTORIES__DATA_STORAGE` for both commands.
+
 ### Files and permissions
 
 The operator owns source, `.git`, `.jj`, and `.venv`. The runtime user owns `data`,
@@ -148,7 +163,7 @@ shared-core CPU. Goal: the poller and bot are never starved by a website build o
 registration burst, and swap and writeback do not stall them. `scripts/setup_vps.sh`
 tunes the project units; `scripts/tune_vm.sh` tunes the operating system.
 
-**Unit budget** (set by `setup_vps.sh`; override with the `*_MEMORY_*` variables).
+**Unit budget** (set by `setup_vps.sh`; use the available `*_MEMORY_*` overrides).
 "Typical" is the scheduler's measured peak and the build's measured share of RAM;
 the other rows are estimates until measured with `tune_vm.sh --status` during a period.
 
@@ -158,12 +173,13 @@ the other rows are estimates until measured with `tune_vm.sh --status` during a 
 | `seatwatch-bot` | 200M / 300M | -200 | 150 / 150 | ~90M |
 | `seatwatch-tunnel` | 96M / 128M | 0 | 75 / 75 | ~40M |
 | `seatwatch-litestream` | 128M / 192M | 200 | 50 / 50, `Nice=10` | ~60M |
+| `seatwatch-priorities` (hourly oneshot) | none / 500M | 0 | 100 / 100 | ~310–360M peak while parsing |
 | website build scope (transient) | none / `website.build_memory_max` (600M) | 500 | 20 / 20, nice 10, ionice idle | ~220M (23%) |
 | kernel, systemd, journald, sshd, guest agents | uncapped | 0 | 100 / 100 | ~150M |
 
-The caps are ceilings, not a forecast: they sum to more than RAM (services 1,020M,
-plus 600M for the build). Expected use is about 410M steady and about 630M during a
-build, which leaves the rest for page cache. If every cap were hit, zram and the disk
+The caps sum to more than RAM (resident services 1,020M, plus 600M for a build and
+500M for priority refresh). Expected use is about 410M steady and about 630M during a
+build. Priority refresh briefly adds its parsing peak. If every cap were hit, zram and the disk
 swap absorb the excess, and the kernel kills in this order: build, Litestream, other
 processes, bot, scheduler. The scheduler and bot also run with `MALLOC_ARENA_MAX=2`
 (glibc per-thread arenas inflate RSS), the scheduler with

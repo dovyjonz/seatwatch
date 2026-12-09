@@ -1,0 +1,31 @@
+# Canonical names on the right. Include bare-only names here when a PDF omits
+# their year forms. Their school still comes from the PDF when present.
+[majors]
+"Political Sciences and International Relations" = "Political Science and International Relations"
+"Linguistics and World Literature" = "World Languages, Literature and Culture"
+"World Languages" = "World Languages, Literature and Culture"
+"Literatures and Cultures" = "World Languages, Literature and Culture"
+"A Six-Year Medical Program" = "Medical Program (Six-Year)"
+"A Six- Year Medical Program" = "Medical Program (Six-Year)"
+"Electrical Engineering" = "Electrical and Computer Engineering"
+"Business Administration" = "Business Administration (UG)"
+"Chemistry" = "Chemistry"
+"History" = "History"
+"Mathematics" = "Mathematics"
+"Robotics and Mechatronics" = "Robotics and Mechatronics"
+
+# New school for each named major in a legacy school. Rules for a whole
+# legacy school also use this mapping when matched against a declared major.
+[schools.SEDS]
+"Chemical and Materials Engineering" = "SOE"
+"Civil and Environmental Engineering" = "SOE"
+"Computer Science" = "SCAI"
+"Electrical and Computer Engineering" = "SOE"
+"Mechanical and Aerospace Engineering" = "SOE"
+"Robotics Engineering" = "SCAI"
+"Robotics and Mechatronics" = "SCAI"
+
+[schools.SMG]
+"Geology" = "SOE"
+"Mining Engineering" = "SOE"
+"Petroleum Engineering" = "SOE"

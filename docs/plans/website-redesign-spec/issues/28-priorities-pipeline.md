@@ -88,3 +88,24 @@ instead of writing its own (Decision 33).
 - No network in tests (the downloader is faked).
 
 ## Comments
+
+- 2026-12-09. Spring 2027 parsed as 430 courses, 283 with prerequisites, 26 with
+  corequisites, 19 with antirequisites, and 31 permission cells. The unknown-major
+  review list was empty. History and Chemistry appear only as bare majors in this
+  PDF; the alias table recognizes them and leaves their rule school unspecified.
+  `priorities show` produced a result for all 430 courses for Y3 Computer Science.
+  Five spot checks against the PDF:
+  - CSCI 151 (p. 30) → `P1 Y3`. Computer Science appears in tier 1.
+  - WCS 210/ASC 200 (p. 6) → `P2 Y3`. Tier 1 is first-year only and tier 2 includes SCAI.
+  - ANT 110 (p. 17) → `P3`. SCAI appears in tier 3, whose configured group is `ALL`.
+  - CSCI 299 (p. 30) → `permission`. Tier 1 gives the instructor permission instruction.
+  - BBA 201 (p. 1) → `notListed`. Its only tier is first-year GSB Business Administration.
+  Decision 32 changes the estimator spec's “pdfplumber only in the `forecast`
+  group” rule. `pdfplumber` is a main dependency loaded inside the PDF parser.
+
+- Review round 1. The parser now discovers comma-bearing majors from year forms,
+  including `Philosophy, Politics and Economics` without an alias entry. Spring
+  2027 counts, programs, course rules, and the empty review list matched the
+  previous run. `round_cases.json` carries `aliases`, `normalization`, and
+  `roundCases`. The Python tests check alias parity with `aliases.toml` and run
+  both vector sets.

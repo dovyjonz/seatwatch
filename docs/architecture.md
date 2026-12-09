@@ -40,6 +40,10 @@ frontend/               Vite multi-page website source
   the operator in `TELEGRAM_BOT_TEST_USER_ID`. It never restricts ordinary users.
 - **Enrollment store**: the per-semester SQLite database; the enrollment source of
   truth.
+- **Priority list**. The registrar's per-semester PDF of course requirements and
+  registration priorities. SeatWatch stores parsed rules and requisite text in
+  `data/priorities/<semester-slug>/latest.json`. The first matching priority tier
+  determines a student's round, with the fourth tier sharing round three.
 - **Bot store**: the separate SQLite database for users, subscriptions, batches,
   and delivery state. It never copies enrollment state.
 - **Watch deep link**: `t.me/<bot>?start=watch_<semester>_<course>`, placed on each
