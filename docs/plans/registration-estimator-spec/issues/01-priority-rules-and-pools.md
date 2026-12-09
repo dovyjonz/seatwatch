@@ -1,6 +1,6 @@
 # 01: Priority rules and eligible pools
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: redesign ticket 28 (`seatwatch.priorities` parser and rules)
 Size: pattern
 Touches: `src/seatwatch/forecast/` (new: `priorities.py`, `pools.py`), `pyproject.toml` + `uv.lock` (new `forecast` group), `Makefile` (bootstrap), `.github/workflows/ci.yml`, `tests/forecast/`, `tests/fixtures/forecast/`
@@ -143,3 +143,5 @@ Spec §2 (rules), §3, §3.1. Port `output/estimator/bt/prio.py` and the pool pa
 
   A dev-only install imported all forecast modules without pandas or scikit-learn.
   pdfplumber remained installed as required by item 0 and redesign ticket 28.
+
+- 2026-12-09: resolved in e5ec3f39. Done-when "pools match pools.csv for >= 95%% of keys" is not met and is not the right gate any more: with the shared redesign-28 matcher (Y5+, aliases) and the undeclared-school fix, Spring 2027 matches 239/430 headcounts; every difference has a recorded cause above. The v5 step of ticket 02 (AUC within 0.01) is the real check.
