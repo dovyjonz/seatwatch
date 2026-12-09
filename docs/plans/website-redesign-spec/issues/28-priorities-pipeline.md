@@ -1,6 +1,6 @@
 # 28: Priority lists: download, parse, refresh during registration
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: subtle
 Touches: new `src/seatwatch/priorities/` (`download.py`, `parse.py`, `rules.py`, `aliases.toml`, `__init__.py`), `src/seatwatch/main.py` (a `priorities` subcommand group), `settings.toml` and `src/seatwatch/config.py` (`priorities_url` on `Semester`, which is `extra="forbid"`, `config.py:41,135`), `pyproject.toml` + `uv.lock` (pdfplumber), `scripts/setup_vps.sh` (units are heredocs there, `:69-209`; add a oneshot service + timer the same way), `docs/operations.md`, `docs/architecture.md` (glossary), `tests/priorities/`, `tests/fixtures/priorities/`. Hot: `pyproject.toml`/`uv.lock`, `Makefile` only if needed.
@@ -109,3 +109,5 @@ instead of writing its own (Decision 33).
   previous run. `round_cases.json` carries `aliases`, `normalization`, and
   `roundCases`. The Python tests check alias parity with `aliases.toml` and run
   both vector sets.
+
+- 2026-12-09: resolved in d0bdd4b0 (built in the estimator run; review round 1 fixed comma majors from year forms and put the alias table and raw-item cases into round_cases.json).
