@@ -1,7 +1,7 @@
 """Read the registrar's twelve-column course requirements table."""
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
@@ -52,7 +52,9 @@ def _credit(text: str) -> float | None:
     return float(text) if text else None
 
 
-def parse_rows(rows: Iterable[Sequence[str | None]]) -> ParsedPriorities:
+def parse_rows(
+    rows: Iterable[Sequence[str | None]], *, known_majors: Collection[str] = ()
+) -> ParsedPriorities:
     """Parse extracted table rows without reading a PDF or writing any files."""
     course_rows = [
         [" ".join((cell or "").split()) for cell in row]
@@ -62,13 +64,16 @@ def parse_rows(rows: Iterable[Sequence[str | None]]) -> ParsedPriorities:
     cells = dict.fromkeys(cell for row in course_rows for cell in row[8:])
     # Find year-form names before splitting bare majors. The first pass uses
     # explicit item starters and aliases. The second also uses PDF names.
-    known_majors = {
+    pdf_majors = {
         rule["major"]
         for cell in cells
-        for item in split_items(cell)
+        for item in split_items(cell, known_majors)
         if (rule := normalize_rule(item)) and rule["year"] is not None and rule["major"]
     }
-    items_by_cell = {cell: split_items(cell, known_majors) for cell in cells}
+    major_names_for_splitting = pdf_majors.union(known_majors)
+    items_by_cell = {
+        cell: split_items(cell, major_names_for_splitting) for cell in cells
+    }
     rules = {
         item: normalize_rule(item) for items in items_by_cell.values() for item in items
     }
@@ -148,7 +153,9 @@ def _pdf_creation_date(value: object) -> str | None:
     return None
 
 
-def parse_pdf(source: Path | BytesIO) -> tuple[ParsedPriorities, str | None]:
+def parse_pdf(
+    source: Path | BytesIO, *, known_majors: Collection[str] = ()
+) -> tuple[ParsedPriorities, str | None]:
     """Read a PDF, releasing pdfplumber's per-page caches as we go."""
     import pdfplumber
 
@@ -159,7 +166,7 @@ def parse_pdf(source: Path | BytesIO) -> tuple[ParsedPriorities, str | None]:
             page.close()
         created_at = _pdf_creation_date(pdf.metadata.get("CreationDate"))
 
-    parsed = parse_rows(rows)
+    parsed = parse_rows(rows, known_majors=known_majors)
     if not parsed.courses:
         raise ValueError("the priority PDF contains no course rows")
     return parsed, created_at

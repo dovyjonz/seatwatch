@@ -63,3 +63,83 @@ Spec §2 (rules), §3, §3.1. Port `output/estimator/bt/prio.py` and the pool pa
 - `make check-fast` green.
 
 ## Comments
+
+- 2026-12-09. Spring 2027 covered all 430 frozen first-code keys. All 430 matched
+  on `tiers_open`, `p1_n` and `permission`. `p1_n` preserves the model's count of
+  printed comma fragments. The shared parser uses census and PDF major names for
+  eligibility, so a comma-bearing major remains one rule.
+
+  | Term | PDF CreationDate (Almaty, UTC+05) | First slot (Almaty, UTC+05) |
+  | --- | --- | --- |
+  | Spring 2025 | 2024-12-02 23:25:57 | 2024-12-09 09:00 |
+  | Fall 2025 | 2025-07-31 17:32:42 | 2025-08-06 09:00 |
+  | Spring 2026 | 2026-12-06 00:40:39 | 2025-12-17 09:00 |
+  | Fall 2026 | 2026-08-04 20:04:29 | 2026-08-05 09:00 |
+  | Spring 2027 | 2026-12-06 00:40:25 | 2026-12-22 09:00 |
+
+  Spring 2026 used the explicit Decision 19 exception. The checked files were the
+  owner's copies. The build-day Spring 2027 download is still pending.
+
+  Catalog ID review, offered groups first:
+
+  - 2183: `WCS 150` and `WCS 150/ASC 100`.
+  - 4881: `WCS 210` and `WCS 210/ASC 200`. The forecast equivalence in §3.2.1
+    follows the handbook audience.
+  - 6197: `ECON 220/SMG 200` and `SMG 200/ECON 220`.
+  - 702: `KAZ 211` and `KAZ 303`, absent from the five offered catalogs.
+
+  Review round 1. The Fall PDFs differ from the frozen inputs. Their first two
+  printed tiers changed on 73 shared Fall 2025 keys and 28 shared Fall 2026 keys.
+  The Spring 2027 PDF and census matched the research inputs byte for byte.
+  The first two printed tiers also matched across all 430 keys. Replaying the
+  frozen matcher reproduced its headcounts on all 430 keys. Comparing the earliest
+  eligible tier for each nonzero census cell accounted for all 124 headcount
+  differences before the review fixes:
+
+  | Exclusive cause | Keys | Examples |
+  | --- | ---: | --- |
+  | Y5+ eligibility. Y4 rules extend to Y5+, and printed Y5/Y6 rules share the Y5+ bucket | 74 | `BIOL 301`, `SOC 310`, `CEE 350` |
+  | Canonical major names. The medical, literature and political science aliases recover eligible cohorts | 38 | `NUSM 303`, `HST 274`, `PLS 315` |
+  | Both Y5+ eligibility and canonical major names affect the headcounts | 11 | `CHEM 100`, `PLS 413`, `PLS 451` |
+  | Y5+ eligibility and stripping a pending-graduation suffix each recover the same Y5 Anthropology cell | 1 | `ANT 214` |
+  | Total | 124 | |
+
+  Comma joining, ND-CC, undeclared rule normalization, PDF school inference,
+  cross-list keys, tier exclusion and year shifting caused zero of those 124.
+  The replay exposed a separate error shared by the first implementation and the
+  frozen script. Spring 2027's census has undeclared students in four schools,
+  and grouping by major and year put all of them in the first school, SCAI.
+  Keeping their census school changes 97 keys. It exposes 67 additional differences
+  (for example `ECON 101`, `BIOL 110`, `PHIL 207`) and changes the totals for 30 of
+  the original 124 (for example `CHEM 100`, `HST 274`, `ANT 110`). All original 124
+  still differ, for 191 headcount differences after the fix. Declared majors use
+  the target academic year's census school map. Bare-major rules use the matched
+  census cohort's school, even when a year form gives the bare major a different
+  school for profile matching.
+
+  | Cause of Spring 2027 `list_changed` disagreement | Before | Before, headcounts matched | After | After, headcounts matched | Examples |
+  | --- | ---: | ---: | ---: | ---: | --- |
+  | Legacy and current school codes normalize to the same school for named majors | 74 | 54 | 74 | 54 | `CHME 202`, `CEE 202`, `CEE 301` |
+  | Two printed names for the same literature major, one containing a comma | 5 | 0 | 5 | 0 | `LING 375`, `LING 377`, `WLL 313` |
+  | Bare-major text was identical, but the PDF inferred a different school from year forms | 34 | 34 | 0 | 0 | `ECON 413`, `ECON 415`, `CHEM 101` |
+  | Total | 113 | 88 | 79 | 54 | |
+
+  `list_changed` now compares the normalized rules used by the pools, so bare-major
+  school inference for profiles cannot create a pool list change. The other 79
+  disagreements are raw text changes with equal normalized rules.
+
+  | Term | Shared keys / frozen keys | Headcounts match | `list_changed` matches | Full rows match |
+  | --- | ---: | ---: | ---: | ---: |
+  | Spring 2025 | 458 / 458 | 241 | 458 | 241 |
+  | Fall 2025 | 410 / 472 | 182 | 410 | 182 |
+  | Spring 2026 | 600 / 600 | 366 | 548 | 345 |
+  | Fall 2026 | 410 / 426 | 143 | 298 | 104 |
+  | Spring 2027 | 430 / 430 | 239 | 351 | 185 |
+  | Total | 2308 / 2386 | 1171 | 2065 | 1057 |
+
+  The local-data test prints this table and uses Spring 2027's measured match
+  rates as regression floors. It skips when the local inputs or frozen outputs
+  are unavailable.
+
+  A dev-only install imported all forecast modules without pandas or scikit-learn.
+  pdfplumber remained installed as required by item 0 and redesign ticket 28.
