@@ -1,6 +1,6 @@
 # 02: Model, backtest and forecast build
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 Size: subtle
 Touches: `src/seatwatch/forecast/` (new: `timeline.py`, `labels.py`, `features.py`, `model.py`, `build.py`, `equivalents.py`), `src/seatwatch/main.py` (the `forecast` subcommands), `docs/operations.md` (inputs and commands), `tests/forecast/`
@@ -1028,3 +1028,5 @@ This contradicts the spec in three places: §3.4's rows and Decision 8 (.25 /
 `p_full` 0.7 would get `risky` instead of `likely full`. That reader is
 `risky` in round 1, or in rounds 2–3 because .7 < .75. Ticket 03's fixture
 needs, for example, p ≥ .75 at a round-2 or round-3 slot.
+
+- 2026-12-09: resolved in c05ff204 (v7, per-round thresholds; spec Decisions 8, 21, 22). Reviewer note, not fixed: the masked Spring 2026 backtest still gives Fall 2026 training rows Spring 2026 grades (`with_grades`, published 2026-07-30).

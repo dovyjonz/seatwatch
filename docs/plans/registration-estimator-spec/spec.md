@@ -1,6 +1,6 @@
 # Registration estimator: spec
 
-Status: ready-for-agent. Tickets 01–03, 05, 06, 08 and 09 are ready; 04 is wontfix, replaced by
+Status: in progress. 01 and 02 resolved 2026-12-09 (with redesign 28); 03, 05, 06, 08 and 09 are ready; 04 is wontfix, replaced by
 the redesign's round-3 tickets 29 and 30 (2026-12-09). 07 (production) is ready-for-human
 and is folded into the website redesign's cutover. 08 can only run after Spring 2027
 round 3 (24 Dec 2026) has data.
@@ -317,13 +317,12 @@ part of the review list.
   "schemaVersion": 1,
   "semester": "Spring 2027",
   "builtAt": "2026-12-16T18:00:00+05:00",
-  "model": "v6",
+  "model": "v7",
   "slots": ["P1 Y3", "P1 Y2", "P1 Y1", "P2 Y4+", "P2 Y3", "P2 Y2", "P2 Y1", "P3"],
   "programs": {"SCAI": ["Computer Science", "..."], "SSH": ["..."]},
   "courses": {
     "CSCI 390": {
       "permission": false,
-      "tiers": [[{"school": "SCAI", "major": null, "year": null, "undeclared": false}], [], []],
       "p1": [80, 70, 84, 186], "p2": [0, 0, 0, 186], "changed": false,
       "sections": {"1L": {"p": [0.01, 0.05, 0.20, 0.55, 0.60, 0.66, 0.70, 0.74],
                           "reasons": [{"code": "history", "term": "Spring 2026", "match": "instructor",
@@ -334,6 +333,8 @@ part of the review list.
 }
 ```
 
+No `tiers`: rounds come from `seatwatch.priorities` (redesign 28/29), which is refreshed during
+registration; a frozen copy here would duplicate it and could contradict it (Decision 22).
 `sections` maps a section code to `p` (`p_full` for each entry of `slots`, rounded to
 2 dp) and `reasons` (§3.5). `p1` and `p2` are per-year eligible counts, Y1 to Y4+.
 `P1 Y4+` is absent because nothing is full when the first slot opens. `programs` is
@@ -356,9 +357,9 @@ Rows are checked top to bottom:
 | you are in no tier (`notListed`) | `not open to you` (no forecast) |
 | course not in the priority list (`unknown`) | no verdict; show `usually fills by` |
 | your slot is `P1 Y4+` | `likely open` |
-| `p < 0.25` | `likely open` |
-| `0.25 ≤ p < 0.6` | `risky` |
-| `p ≥ 0.6` | `likely full` |
+| round 2 or 3 slot: `p < 0.2`; round 1 slot: `p < 0.25` | `likely open` (row above superseded, Decision 8) |
+| otherwise, below the `likely full` cut | `risky` |
+| round 2 or 3 slot, `p ≥ 0.75` (round 1 has no `likely full`) | `likely full` |
 
 **Usually fills by** (per section, profile-free): the first slot whose `p_full ≥ 0.5`,
 else `usually has seats`. Percentages are never shown (Decision 2).
@@ -554,7 +555,7 @@ registration (August 2027). Nothing has to be rolled back.
 | 5 | Where the forecast file lives | *Assumed*. `data/forecasts/<slug>.json`: untracked like other runtime data, read by both the site build and the bot on the VM. Copied to the VM by the owner (ticket 07). |
 | 6 | Priority tiers = rounds | **Owner, 2026-12-09**: tier n registers in round n, and a student in no tier can't register the course (`notListed`). *Assumed*: a course not in the PDF is `unknown`. If the owner learns otherwise, only `read.py`/`forecast.mjs` and their shared vectors change. |
 | 7 | Features to port | *Assumed*. v4 without grade and handbook features: neither added signal (`evidence/research.md`). The grade features are exactly `g_rel`, `g_n`, `g_course_gpa`, `g_course_fw`. `g_pool1`, `g_pool12` and `g_cap` share the prefix but are pool features and stay. Ticket 02 must show the backtest of its v5 step (§3.2) stays within 0.01 AUC of v5 in every slot; if not, it ports the grade features back and says so. |
-| 8 | Verdict thresholds | *Assumed*. `p_full` < 0.25 likely open, < 0.6 risky, else likely full; `usually fills by` at 0.5. Picked from the calibration table (`estimator4.log`): below 0.3 about 1 in 5 fill, above 0.7 about 3 in 4 or more. That table is the backtest's own test data, so the thresholds were chosen on it; ticket 08 checks them on Spring 2027, with false reassurance (the full rate among `likely open`) as the main number. Moving them stays an owner decision. |
+| 8 | Verdict thresholds | **Owner, 2026-12-09** ("you can change verdict thresholds if it will benefit the project"); values chosen by the lead from v7's backtest with the rule: full rate among `likely open` ≤ 10% and full rate among `likely full` ≥ 75%, in all three evaluations, pooled and per round group, then most definite verdicts. No single pair passes, so per round: **round 1: `likely open` below 0.25, no `likely full`** (best Spring precision 72%); **rounds 2–3: `likely open` below 0.20, `likely full` from 0.75**; `usually fills by` at 0.5. Constant `VERDICT_THRESHOLDS` in `forecast/verdicts.py`; `forecast backtest` prints the verdict table (ticket 02 Comments, round 4). Superseded text: *Assumed*. `p_full` < 0.25 likely open, < 0.6 risky, else likely full; `usually fills by` at 0.5. Picked from the calibration table (`estimator4.log`): below 0.3 about 1 in 5 fill, above 0.7 about 3 in 4 or more. That table is the backtest's own test data, so the thresholds were chosen on it; ticket 08 checks them on Spring 2027, with false reassurance (the full rate among `likely open`) as the main number. Moving them stays an owner decision. |
 | 9 | Live state vs forecast | *Assumed*. Live wins once your slot opened or the section is full now. A forecast is only about the future. |
 | 10 | Final forecast date | *Assumed*. Built Wed 16 Dec evening from the latest registrar data (sections added since 6 Dec included), shipped at cutover on 17 Dec, then frozen with the hashes of the JSON and its diagnostics CSV in `evidence/frozen.md`. The v1–v5 research files stay as they are. No rebuilds during the freeze. Sections added after the build show no verdict. |
 | 11 | Live re-forecast during registration | **Owner, 2026-12-07**: in scope for Spring 2027 ("you can move them back from freeze"). Logistic per slot pair, coefficients trained on the laptop, inference on the VM in plain Python, run by a timer at each slot opening (§3.6). It is data, not a code change, so it runs during the freeze. It is the first thing dropped if E2/E3 slip; the frozen forecast works without it. |
@@ -566,6 +567,8 @@ registration (August 2027). Nothing has to be rolled back.
 | 17 | v6 | **Owner, 2026-12-07**: "it is fine to produce v6". v6 = v5 + calibration fit on the same seed-averaged model + course equivalents and section-type aliases (§3.2, §3.2.1). The equivalents and aliases are data corrections and always ship. The calibration change ships unless the backtest's mean Brier gets worse in both directions or mean AUC drops by more than 0.01 in either; if it doesn't ship, v6 is v5 + equivalents and ticket 02 says so. No further tuning: the binding limit is three independent training terms, not the model. |
 | 19 | Point-in-time priority lists | *Assumed* from file dates, 2026-12-07. Registrar PDFs downloaded later show the system's current state, not what applied at registration. Fall 2025's 6 Dec 2026 copy differs from its 31 Jul 2025 copy in 76 of ~420 courses' priority lists (47 in the 1st tier), plus 62 courses added and 13 gone. The Spring 2025 copy downloaded 7 Dec 2026 differs from the 2 Dec 2024 one in 94 lists. Using later copies gives the training rows lists the students didn't have, while Spring 2027 gets the real pre-registration list: a train/serve mismatch. Each term uses its last copy created before its first slot (by `pdfinfo` CreationDate, checked by ticket 01). Spring 2026 has none; its list is the 6 Dec 2026 copy, and ticket 01 records that. |
 | 18 | Unknown predecessors | **Owner, 2026-12-07**: "you can use handbooks to establish other course equivalents". Rows come from the handbooks or the owner; a course whose predecessor isn't established gets `None` (new) rather than a guess. `WCS 150/ASC 100` is English for Academic Purposes (2026 handbook), so it has no pre-Fall 2026 predecessor. Its verdicts come from the department × level prior and say "less certain" (§3.5 `new`). |
+| 21 | Tuning | **Owner, 2026-12-09**: "you can tune for this. aim to get the highest model accuracy" (lifts Decision 17's "no further tuning"). Ticket 02 tried 21 configurations under a keep rule (mean Brier better in both cross-term directions, chronological row not worse). Kept: smoothing before per-slot logistic calibration, then variance-weighted smoothing = **v7**; gains small (bootstrap intervals include 0). The Spring backtest now masks Spring 2026 outcomes from Fall 2026's history features. Grade features are back (Decision 7's fallback triggered at the v5 step). |
+| 22 | Forecast file without tiers | *Assumed* (lead, 2026-12-09). The JSON omits `tiers`; rounds come from `seatwatch.priorities`. Brings the Spring 2027 file to ~200 KB (budget 250 KB). |
 | 20 | Requisite features from unparsed text | *Assumed*, after the owner asked (2026-12-09) whether unparsed requisites mislead. They never reach a reader: the forecast uses them only as features. But `n_prereq` and `max_prereq_level` misread `OR` lists, so v6 drops them unless the backtest shows they carry signal (§3.2). Parsing the AND/OR logic is not attempted: there is no grouping in the text to parse. |
 
 ## 8. Out of scope
@@ -591,12 +594,12 @@ registration (August 2027). Nothing has to be rolled back.
    row, the per-slot reliability bins and the no-demand-ahead check.
 2. `seatwatch forecast build --semester "Spring 2027"` writes a JSON that passes its
    schema test. Its `p_full` agrees with `output/estimator/bt/forecast_spring_2027_v5.csv`
-   on matching sections with Spearman ≥ 0.9 in every slot (test in ticket 02, skipped
+   on matching sections with Spearman ≥ 0.9 in every slot (P1 Y3: ≥ 0.8, since ticket 01's major aliases give PLS 4xx seminars real pools; ticket 02 Comments) (test in ticket 02, skipped
    when `data/` is absent). The build also writes the diagnostics CSV (§3.2.2), and
    for Spring 2027 every `WCS 210/ASC 200` section's history is `equivalent` (`WCS
    150`), `WCS 150/ASC 100`'s is `course` (from Fall 2026) or `new`, and `PHYS 162`'s `PLB` labs have `instructor` or `course` history.
-3. A fresh `uv sync --locked --group dev` (no `forecast` group) installs no sklearn,
-   pandas or pdfplumber. `seatwatch --help`, `seatwatch forecast --help` and the
+3. A fresh `uv sync --locked --group dev` (no `forecast` group) installs no sklearn
+   or pandas (pdfplumber is a main dependency since redesign 28). `seatwatch --help`, `seatwatch forecast --help` and the
    `--help` of every subcommand exit 0. `ty check` and `pytest` pass in that
    environment (forecast tests that need the group skip).
 4. The shared verdict vectors pass in both `pytest` and `node --test`.
@@ -608,7 +611,7 @@ registration (August 2027). Nothing has to be rolled back.
    blob for that semester. Without it, there is none and the course page shows no
    `At your slot` column (browser smoke test).
 7. On the course page, with year Y3 and program SCAI / Computer Science saved, a section
-   whose fixture `p_full` at the reader's slot is 0.7 shows `likely full` and `usually
+   whose fixture `p_full` at the reader's slot (a round-2 or round-3 slot) is 0.8 shows `likely full` and `usually
    fills by …`. After the fixture's live state makes it full, it shows the redesign's
    full state and no verdict (browser test, fixture data).
 8. The courses page `Likely open at my slot` filter hides courses whose best verdict
@@ -717,3 +720,9 @@ Worth doing after Spring 2027, in rough order of value:
   misleads: it is never shown, but `n_prereq` and `max_prereq_level` treat `OR`
   alternatives as separate requirements, so v6 tests dropping them (§3.2, Decision 20,
   ticket 02).
+- 2026-12-09: implementation run (lead): redesign 28, tickets 01 and 02 landed. Owner allowed tuning
+  and threshold changes: model v7 (Decision 21), per-round thresholds (Decision 8), no `tiers` in
+  the forecast file (Decision 22). 01's 95% pool-parity gate replaced by recorded causes (ticket 01
+  Comments). Known: the masked Spring 2026 backtest still gives Fall 2026 training rows Spring 2026
+  grades (published 2026-07-30), a small leak (ticket 02 review). Owner: "finish only 02"; 03, 05,
+  09 not started.
