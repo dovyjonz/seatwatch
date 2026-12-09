@@ -83,7 +83,7 @@ the hang first.
 
 Brier (v4, Fall 2026 / Spring 2026): R1Y1 0.127 / 0.122, ALL 0.199 / 0.183.
 Calibration is good in the middle; the 0.9-1.0 bin is overconfident in Spring 2026
-(53% full). Full logs: `bt/estimator4.log` (v3: `estimator3.log`, v2: `estimator2.log`).
+(53% full; 2026-12-07: no log has this figure, see "Calibration review"). Full logs: `bt/estimator4.log` (v3: `estimator3.log`, v2: `estimator2.log`).
 
 ## Model families compared (2026-12-06)
 
@@ -160,6 +160,107 @@ while Spring rows get only Spring 2024. Spring 2027 would also get only Spring 2
 expect nothing there. Revisit it for Fall 2027. All five together overfits (worse on
 Spring 2026). The prerequisite signal is thin: half the courses list no prerequisite
 codes, and the priority lists and pools already carry who is eligible.
+
+## Calibration review (2026-12-07)
+
+An outside set of calibration recommendations was checked against `bt/estimator2.py`,
+`bt/freeze_v5.py` and the logs. Outcome in the spec: §3.2, §3.2.1, Decisions 17-18, v6.
+
+- **Leakage.** `features(target)` builds every history feature from terms before the
+  target, so a tested term's outcomes never reach its own rows. The Fall 2026 test
+  (Fall 2025 + Spring 2026 -> Fall 2026) is chronological. The Spring 2026 test trains
+  on Fall 2026, whose history features hold Spring 2026's outcomes, so its .866 is
+  optimistic for real use. A chronological Fall 2025 -> Spring 2026 row is added as a
+  lower bound.
+- **Order.** Each slot is calibrated (isotonic), then each row is smoothed to be
+  non-decreasing across slots (PAV), `predict_all`.
+- **Calibration mismatch.** The calibrator is fit on single-seed, 80%-of-the-data
+  out-of-fold predictions (`oof`, `seeds=(0,)`) and applied to the 3-seed average fit on
+  all rows. Calibrated P1 Y1 reliability (`estimator4.log`, v4), predicted bin -> share
+  full (n):
+
+  | Test | 0-.1 | .1-.3 | .3-.5 | .5-.7 | .7-.9 | .9-1 |
+  |---|---|---|---|---|---|---|
+  | Fall 2026 | .03 (388) | .23 (298) | .55 (121) | .81 (75) | .94 (47) | 1.0 (4) |
+  | Spring 2026 | .02 (395) | .22 (313) | .47 (91) | .67 (42) | .67 (109) | .74 (19) |
+
+  Fall is underconfident from 0.3 up, as the mismatch predicts; Spring is overconfident
+  at the top, so the season shift adds to it. The "53% full" top bin above has no
+  source in any log; for P1 Y1 it is 74% of 19. v5's own bins were never printed.
+- **Not adopted:** comparing six calibrators, fitting one on another term's
+  out-of-time predictions (only one such test exists, and it would come from a
+  Fall 2025-only model, not v5), soft smoothing (reopening isn't predictable, and PAV
+  measured Brier -2 to -7%).
+
+### WCS -> ASC rename
+
+The WCS department became ASC in Fall 2026. The registrar cross-lists `WCS 150/ASC 100`
+and `WCS 210/ASC 200`; the owner says ASC 200 is WCS 150's equivalent in the handbooks.
+The model keys a cross-listed course by its first code, so in Spring 2027
+`WCS 210/ASC 200` takes `WCS 210`'s history. The data agrees with the owner:
+
+| | Lecture sections / seats | 1st-priority list | Full at P1 Y1 |
+|---|---|---|---|
+| `WCS 150`, Spring 2025 / 2026 | 40 / 800, 36 / 720 | whole schools SEDS, SMG, SSH, SoM (2026 adds Business Administration (UG)) | 0% / 0% (Fall 2025: 2%) |
+| `WCS 210`, Spring 2025 / 2026 | 8 / 192, 8 / 192 | 9 engineering and science majors | 50% / 20% |
+| `WCS 210/ASC 200`, Fall 2026 | 39 / 1350 | 2nd-years of every school | 69% |
+| `WCS 210/ASC 200`, Spring 2027 | 33 / 1146 | **1st-years of every school** | v5: 0.18-0.43 |
+
+First-years register at P1 Y1 and nobody else is on the list, so nothing
+should be full when their slot opens. v5 would show about 14 of the 33 sections as
+`risky` to first-years. `WCS 150/ASC 100` (1 section, 30 seats, whole schools in the
+1st tier) keeps the old first-year WCS 150 history, and nobody knows its predecessor.
+Fixed by the spec's course equivalents (§3.2.1). Handbook features stay dropped
+(Decision 7), so the handbook equivalence matters only through history.
+
+### Handbook equivalents and section types (2026-12-07)
+
+The 2025 and 2026 handbooks (Canva captures, OCR with tesseract) settle the rename:
+
+- 2025 core: "WCS 150 and one WCS 200-level core course" (WCS 200/210/220/230/240).
+  2026 core: `ASC 200: Academic Writing, Science Communication and Media Literacy`,
+  plus `ASC 100: English for Academic Purposes` only for IELTS below 6.5. So
+  `WCS 210/ASC 200` continues WCS 150 and `WCS 150/ASC 100` continues nothing.
+- Elective lists, 2025 → 2026: WCS 200 Introduction to Public Speaking → ASC 201;
+  WCS 240 Writing for Digital Media → ASC 202; WCS 300/301 Undergraduate Speaker
+  Consultant I/II → ASC 300/301 Peer Tutor I/II. Spring 2027 still offers WCS 200 and
+  WCS 240 under their old codes.
+- Study plans (`bt/plans2024.csv` vs `bt/plans2026.csv`, same program, year and term):
+  WCS 150 → ASC 100 or ASC 200 in 17 and 16 plan slots, WCS 210 → ASC 200 in 3
+  engineering plans; `SCAI 101` and `DMG 100` are new courses in old WCS 150/HST 100
+  slots, not renames.
+
+Spring 2027 has 111 courses (7,749 of 40,041 seats) whose sections have no same-season
+history. Most are new codes with no handbook predecessor. But a large share is not new
+at all: from Fall 2026 the registrar writes section types in upper case (`Int` → `INT`,
+`Wsh` → `WSH`) and splits labs `B` into `PLB`, `CHLB` and `CLB`:
+
+| Term | `B` | `PLB` | `CHLB` | `CLB` | `Int` / `INT` |
+|---|---|---|---|---|---|
+| Spring 2026 | 137 | – | – | – | 29 / – |
+| Fall 2026 | 134 | 28 | 17 | 13 | – / 24 |
+| Spring 2027 | 113 | 28 | 13 | 6 | – / 22 |
+
+History matching is on (course, exact type), so `PHYS 162`'s 19 lab sections, `PHYS 161`,
+`CHEM` and `CSCI 151` labs and the internships lose their history, in Spring 2027 and in
+the Fall 2026 test. Spec §3.2.1 adds type aliases and the equivalence rows to v6.
+
+### Priority PDFs: point in time and catalog ids (2026-12-07)
+
+The registrar regenerates these PDFs from its live system, so a copy downloaded after
+registration shows later edits. By `pdfinfo` CreationDate: `prio/sp25.pdf` is 2 Dec
+2024 (before Spring 2025's 9 Dec slots); `prio/fa25.pdf`, `sp26.pdf`, `fa26.pdf` and
+`sp27.pdf` are 6 Dec 2026. Fall 2025's 31 Jul 2025 copy (Downloads) differs from the
+6 Dec 2026 one in 76 of ~420 priority lists (47 in the 1st tier), with 62 courses added
+and 13 gone. A Spring 2025 copy downloaded 7 Dec 2026 differs from the 2024 one in 94
+lists. Fall 2026's (9) copy (13 Aug) is after its 5 Aug first slot; (5), 4 Aug, is the
+last before. No pre-registration copy of Spring 2026 exists. v1–v5 trained on the late
+copies for Fall 2025 and Fall 2026; spec Decision 19 switches to point-in-time copies.
+
+Catalog ids in requisite text (`… (2183)`) group codes into catalog courses: `WCS 150` =
+`WCS 150/ASC 100`, `KAZ 211` = `KAZ 303`, `SMG 200/ECON 220` = `ECON 220/SMG 200`.
+`WCS 210/ASC 200` keeps WCS 210's id (4881); the handbook and the priority lists, not
+the catalog, show it took over WCS 150's audience.
 
 ## Frozen Spring 2027 forecasts (to score after 22 Dec 2026)
 

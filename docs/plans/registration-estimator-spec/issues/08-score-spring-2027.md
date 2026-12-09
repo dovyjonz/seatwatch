@@ -12,12 +12,30 @@ Milestone: Score
   (`output/estimator/bt/forecast_spring_2027*.csv`, columns `p_full_R1Y3 …`) and the
   JSON. It checks each file's sha256 against its `.sha256` or `evidence/frozen.md`
   before scoring, and refuses on a mismatch. It computes the real labels with ticket 02's
-  label code. It prints AUC and Brier per slot, the copy-history baseline, and the verdict
-  confusion table (likely open / risky / likely full against open / full at the slot)
-  for the JSON.
+  label code. Per slot, for every file: AUC, Brier, Brier skill against the
+  training-term base rate and against copy-history, log loss, calibration intercept and
+  slope, and reliability bins with counts. Intervals are course-bootstrap (5–95%,
+  resampling courses, not sections).
+- For the shipped v6 also:
+  - the verdict table per slot (likely open / risky / likely full against open / full
+    at the slot): **false reassurance** (full rate among `likely open`) first, then the
+    open rate among `likely full` and each verdict's coverage; `usually fills by` hit
+    rate;
+  - calibration near the thresholds: sections predicted 0.15–0.35, 0.4–0.6 and
+    0.5–0.7, each with count, mean prediction and full rate;
+  - the raw, calibrated and final stages from the frozen diagnostics CSV, scored
+    separately;
+  - breakdowns by history (`instructor` / `course` / `equivalent` / `new`), seat
+    change ≥ 10%, `list_changed`, and no eligible demand ahead;
+  - each archived live file (`data/forecasts/live/spring-2027/`, hash checked): AUC
+    and Brier for the later slots against the frozen v6 on the same sections;
+  - v5 against v6 on the sections they share, and on their own: the `WCS 210/ASC 200`
+    sections at P1 Y1, and the sections that got history from §3.2.1's type aliases.
 - Write the results and two or three sentences of interpretation to
   `evidence/scoring.md`. Note any slot where the verdict thresholds (Decision 8) should
-  move. Changing them is a new decision for the owner.
+  move, and whether calibration should be refit across terms (spec §10 item 8).
+  Changing either is a new decision for the owner. Corrections for one group (a
+  breakdown above) are proposed only if they hold in Spring 2027 and in the backtest.
 
 ## Done when
 
