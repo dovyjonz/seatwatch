@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from math import nan
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from seatwatch.priorities.rules import matches_rule
 from seatwatch.website.config import semester_sort_key
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from pandas import DataFrame
+    DataFrame = Any
 
     from seatwatch.priorities.rules import Rule
 
@@ -24,7 +25,7 @@ _YEAR_COLUMNS = [f"p{tier}_y{year}" for year in _YEARS for tier in (1, 2)]
 
 def cohorts(term: str, census_csv: Path) -> DataFrame:
     """Project the prior fall census, using the target academic year's school map."""
-    import pandas as pd
+    pd = import_module("pandas")
 
     academic_year, season = semester_sort_key(term)
     census_year = academic_year - 1 if season == 0 else academic_year
@@ -63,7 +64,7 @@ def _pool_rule(rule: Rule) -> Rule:
     return rule
 
 
-def _first_tier(course: CourseRules) -> set[tuple[str | None, str, int | None, bool]]:
+def first_tier(course: CourseRules) -> set[tuple[str | None, str, int | None, bool]]:
     return {
         (
             rule["school"],
@@ -87,7 +88,7 @@ def pools(
     Pass the previous same-season rules for list_changed. Pool keys are first codes
     for model joins, and p1_pool is the model feature drawn from pool1.
     """
-    import pandas as pd
+    pd = import_module("pandas")
 
     rows = []
     keys = set()
@@ -128,7 +129,7 @@ def pools(
                 "p1_pool": first_pool,
                 "list_changed": nan
                 if earlier is None
-                else float(_first_tier(earlier) != _first_tier(course)),
+                else float(first_tier(earlier) != first_tier(course)),
                 **totals,
             }
         )

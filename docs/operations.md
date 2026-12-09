@@ -522,6 +522,26 @@ verify, then restart. Bot recovery can replay deliveries or lose watches created
 after the last replicated write; reconcile before resuming. Site Worker deployment
 stays separately authorized.
 
+## Registration forecast
+
+Run the backtest and build on the laptop with the `forecast` dependency group.
+Use the local enrollment databases and place the pre-registration PDFs in
+`data/estimator/priorities/<semester-slug>.pdf`. The other inputs are
+`data/estimator/cohorts.csv`, the Spring 2025 registrar spreadsheets and
+`index.csv` under `data/estimator/xls/spring-2025/`, and
+`data/estimator/grades.csv`, copied from `output/estimator/nuspace/all_grades.csv`.
+
+```sh
+uv run --group forecast seatwatch forecast backtest
+uv run --group forecast seatwatch forecast build --semester "Spring 2027"
+```
+
+Both commands accept `--priorities-dir` for a comparison against another PDF set.
+The build writes the forecast JSON and diagnostics CSV in `data/forecasts/` and
+prints their SHA-256 hashes. Rebuilding requires `--replace`. At the ticket 07
+cutover, the owner copies the frozen JSON to the same relative path on the VM.
+Keep the diagnostics CSV on the laptop for scoring.
+
 ## Analysis
 
 `seatwatch analyze` lists the saved DuckDB queries in `analysis/*.sql`;

@@ -39,6 +39,8 @@ from .cli import (
     StatusCommand,
 )
 from .core import setup_logging
+from .forecast.build import add_commands as add_forecast_commands
+from .forecast.build import run_command as run_forecast_command
 from .observability import init_sentry
 from .operational import build_doctor_report, write_json
 from .priorities import add_commands as add_priorities_commands
@@ -261,6 +263,12 @@ Telegram Control:
         "--keep",
         action="store_true",
         help="Keep the scratch directory (copy, download, report) for inspection",
+    )
+
+    add_forecast_commands(
+        subparsers.add_parser(
+            "forecast", help="Build or backtest registration forecasts"
+        )
     )
 
     # Database commands
@@ -527,6 +535,8 @@ async def async_main() -> int:
             return await handle_analyze_command(args)
         elif args.command == "priorities":
             return run_priorities_command(args)
+        elif args.command == "forecast":
+            return run_forecast_command(args)
         elif args.command == "db":
             return await handle_db_command(args)
         else:
