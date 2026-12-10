@@ -3,7 +3,7 @@
 Status: ready-for-agent (then ready-for-human: the owner reviews each year's table)
 Blocked by: 28 (`priorities/aliases.toml` canonical majors)
 Size: subtle
-Touches: new `src/seatwatch/handbooks/` (`2026.csv`, `2025.csv`, `shared.csv`, `equivalents.csv`, `programs.toml`, `loader.py`, `resolve.py`), `src/seatwatch/main.py` (a `handbooks` subcommand; hot), `tests/handbooks/`. No frontend.
+Touches: new `src/seatwatch/handbooks/` (`2026.csv`, `2025.csv`, `plans/2026.csv`, `plans/2025.csv`, `shared.csv`, `equivalents.csv`, `programs.toml`, `loader.py`, `resolve.py`), `src/seatwatch/main.py` (a `handbooks` subcommand; hot), `tests/handbooks/`. No frontend.
 Milestone: R3-A (starts), owner review in R3-C
 
 ## Work
@@ -32,22 +32,36 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
    `dept:CSCI level>=200 !required`, `!code:HST 100`, combinable with spaces; `!required`
    excludes the same program's `Major req` items. Cross-listed courses match on any code;
    old codes map to new through `handbooks/equivalents.csv` (old code, new code), seeded
-   with the WCS → ASC rows of the estimator spec's §3.2.1 table (`WCS 300`→`ASC 300`,
-   `WCS 301`→`ASC 301`, `WCS 200`→`ASC 201`, `WCS 240`→`ASC 202`). The estimator's
-   `forecast/equivalents.py` is separate and not built yet; don't wait for it.
+   with the WCS → ASC rows of `src/seatwatch/forecast/equivalents.py` / estimator spec §3.2.1
+   (`WCS 300`→`ASC 300`, `WCS 301`→`ASC 301`, `WCS 200`→`ASC 201`, `WCS 240`→`ASC 202`). Keep
+   in sync with `forecast/equivalents.py`.
 3. **Program map** (`programs.toml`): per handbook year, program name → (school, the
    priority list's canonical major from `priorities/aliases.toml`), so a profile's major
-   and year pick one program table. Entry year = the academic year's start − (year of
-   study − 1): for Spring 2027 Y1 = 2026 … Y4 = 2023; Y5+ = 2022, with 2021 also loadable.
-4. **Review gate**: `seatwatch handbooks review --year <y>` prints, per program, each
-   category with its resolved course count for Spring 2027 and every empty or unmatched
-   row. The ticket ends `ready-for-human` until the owner signs off each year in Comments.
+   and year pick one program table. Academic year runs **`Fall X -> Spring X+1 -> Summer X+1`**
+   (`acad_year_start = year if season == "Fall" else year - 1`). Entry year =
+   `acad_year_start - (year of study - 1)`: for Fall 2026 and Spring 2027 (`acad_year_start = 2026`),
+   Y1 = 2026, Y2 = 2025, Y3 = 2024, Y4 = 2023, Y5+ = 2022 (with 2021 also loadable).
+4. **Recommended study plans in the same pass** (`plans/2026.csv`, `plans/2025.csv`, and
+   `load_study_plans()` in `loader.py`, plain Python — no pandas/sklearn): while reading each
+   program's pages for category tags, also capture its semester-by-semester recommended 4-year
+   schedule (used by estimator v8 signal `D`, `docs/plans/registration-estimator-spec/issues/10-model-v8-accuracy-and-fixes.md`,
+   so we never OCR the same Canva PDFs twice). Schema:
+   `handbook_year, program, study_year, term, course, source_page` (`study_year` integer `1..6`,
+   `term` in `Fall|Spring`, program name matching `programs.toml`). Seed and verify `plans/2026.csv`
+   against `output/estimator/bt/plans2026.csv` (read-only); extract `plans/2025.csv` during the
+   2025 handbook pass (read page images directly where two-column schedule grids garble under
+   tesseract).
+5. **Review gate**: `seatwatch handbooks review --year <y>` prints, per program, each
+   category with its resolved course count for Spring 2027, every empty or unmatched
+   row, and the recommended study-plan row count per program/year/term. The ticket ends
+   `ready-for-human` until the owner signs off each year in Comments.
 
 ## Done when
 
-- `2026.csv`, `2025.csv` and `shared.csv` exist, every row has a `source_page`, and
+- `2026.csv`, `2025.csv`, `plans/2026.csv`, `plans/2025.csv` and `shared.csv` exist, every row has a `source_page`, and
   `uv run pytest tests/handbooks` passes: the rule language (5+ cases), cross-list and
-  WCS→ASC matching, entry-year mapping, and spot checks against the evidence (2026 CS
+  WCS→ASC matching, entry-year mapping (`Fall X -> Spring X+1 -> Summer X+1`), `load_study_plans()`
+  loading valid `(program, study_year, term, course)` rows matching `programs.toml`, and spot checks against the evidence (2026 CS
   Tech elective includes `PHYS 421` and all 18 named courses; 2021 CS Tech elective has the
   6 named courses (only if 33 has landed; else skip); 2026 core has `SCAI 101` as `AI literacy`; 2025 has `Writing core`).
 - `seatwatch handbooks review --year 2026` prints no unmatched rows other than those
@@ -55,3 +69,5 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
 - `make check-fast`.
 
 ## Comments
+
+- 2026-12-10: unified handbook study-plan extraction (`plans/2026.csv`, `plans/2025.csv`, `load_study_plans()`) into this ticket's single pass so estimator v8 (ticket 10) shares the same parsed tables without OCR-ing the PDFs twice; clarified academic year `Fall X -> Spring X+1 -> Summer X+1` and updated stale `forecast/equivalents.py` note (`c05ff204`).

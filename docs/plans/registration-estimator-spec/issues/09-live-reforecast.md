@@ -1,7 +1,7 @@
 # 09: Live re-forecast during registration
 
 Status: ready-for-agent
-Blocked by: 02 (training and backtest), 03 (read side, blob)
+Blocked by: 10 (v8 clean training/backtest), 03 (read side, blob)
 Size: subtle
 Touches: `src/seatwatch/forecast/` (`live.py` new; `model.py`, `build.py` for the coefficients; `read.py`), `frontend/src/model/forecast.mjs`, `src/seatwatch/main.py` (`forecast live`), `src/seatwatch/website/static_manifest.py` and `src/seatwatch/services/website_service.py` (hot: the `forecastLive` blob), `frontend/src/manifestData.mjs` (hot), `tests/fixtures/forecast/verdict_cases.json`, `tests/forecast/`, `frontend/test/forecast.test.mjs`, `docs/operations.md`
 Milestone: E2b
@@ -14,7 +14,8 @@ Spec §3.6, Decisions 10, 11. Read `output/estimator/bt/estimator2.py` lines 100
 1. Live features at a slot's opening, from the last snapshot before the slot time,
    for any slot (the research only built them for P2 Y4+). Same definitions.
 2. In `build`: one logistic regression per (opened slot, later slot) pair on the
-   frozen `logit(p_t)` plus the live features, trained on the training terms; write the
+   frozen v8 `logit(p_t)` plus the live features, trained on the clean pre-registration
+   (`late_added == 0`) training rows; write the
    coefficients into the JSON (`live`). `backtest`: the per-pair table (AUC, Brier,
    frozen vs live, both directions), the ship decision per pair, and the research's HGB
    live update at P2 Y4+ for comparison. Pairs that don't beat the frozen forecast in
@@ -35,3 +36,5 @@ Spec §3.6, Decisions 10, 11. Read `output/estimator/bt/estimator2.py` lines 100
 - `make check` green.
 
 ## Comments
+
+- 2026-12-10: updated `Blocked by` from 02 to 10 so live logistic models train on clean pre-registration v8 probabilities without `late_added` leakage.

@@ -1,7 +1,7 @@
 # 07: Final forecast and production
 
 Status: ready-for-human
-Blocked by: 04, 05, 06; redesign ticket 13; the owner's explicit authorization for each step
+Blocked by: 03, 05, 06, 10; redesign tickets 13, 29, 30 (and 31/33 if handbook study plans land before build day); the owner's explicit authorization for each step
 Size: subtle
 Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
 Milestone: Cutover
@@ -13,8 +13,11 @@ authorization). Done inside the redesign's cutover window, Thu 17 Dec (fallback 
 Dec 12:00). Never during the freeze (19 Dec – 23 Jan).
 
 1. Wed 16 Dec evening, laptop: sync the DBs from the VM (owner-approved, as on
-   2026-12-05), then `seatwatch forecast build --semester "Spring 2027"`. Record the
-   sha256 and build time in `evidence/frozen.md`.
+   2026-12-05), download the fresh Spring 2027 priority PDF (Decision 10), re-run
+   `seatwatch forecast backtest` with the landed `src/seatwatch/handbooks/plans/*.csv` files
+   from redesign 31 & 33 to lock final Decision 8 `VERDICT_THRESHOLDS` (Decision 24), then
+   `seatwatch forecast build --semester "Spring 2027" --replace` (model v8, embedding the
+   locked `thresholds` in the JSON). Record the sha256 and build time in `evidence/frozen.md`.
 2. Code goes out with the redesign's cutover steps 1–2 (share, VM sync). That
    deploys the bot code with the `bot_profile` table, created when the bot restarts
    (a database change: ask).
@@ -41,3 +44,5 @@ If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest
   timer is listed by `systemctl list-timers`.
 
 ## Comments
+
+- 2026-12-10: updated `Blocked by` (replaced wontfix 04 with 03, 10, redesign 29/30) and step 1 for the v8 build.

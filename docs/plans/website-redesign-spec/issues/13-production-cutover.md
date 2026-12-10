@@ -1,7 +1,7 @@
 # 13: Production cutover
 
 Status: ready-for-human
-Blocked by: 12, and the owner's explicit authorization for each step below
+Blocked by: 12, 25 (round-3 audit), and the owner's explicit authorization for each step below (coordinate with estimator ticket 07 for the combined cutover)
 Size: subtle
 Touches: production only (VM checkout, site generation, the site Worker)
 Milestone: Cutover
@@ -46,3 +46,4 @@ the old pointer's blobs regenerate.
 ## Comments
 
 - 2026-12-09: round 3 adds two steps (owner): install and enable ticket 28's `seatwatch-priorities` service and timer, and copy `data/priorities/` to the VM (or run `seatwatch priorities refresh` there once). Bot and Mini App code are unchanged by round 3.
+- 2026-12-10 (cross-spec review): added ticket 25 to `Blocked by` and noted coordination with estimator ticket 07 (when estimator 05/06/09/10 ship in the same cutover, step 2/3 also copies `data/forecasts/spring-2027.json`, restarts the bot for `bot_profile`, and installs the live re-forecast timer if 09 landed).

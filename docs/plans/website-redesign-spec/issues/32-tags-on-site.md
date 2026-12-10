@@ -3,7 +3,7 @@
 Status: ready-for-agent (builds on 31's tables as they are; the owner's sign-off of 31 must come before the cutover)
 Blocked by: 31 (2025 and 2026 tables), 29; 33 adds older years without code changes
 Size: pattern
-Touches: `src/seatwatch/website/static_manifest.py` (tags blob under manifest v3's reserved `tags` reference), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, `model/coursesFilter.mjs`, `pages/courses.ts`, `pages/course.ts`, `components/tags.ts`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `browser-smoke.spec.mjs`.
+Touches: `src/seatwatch/website/static_manifest.py` (tags blob under 29's reserved `tags` reference), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, `model/coursesFilter.mjs`, `pages/courses.ts`, `pages/course.ts`, `components/tags.ts`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `browser-smoke.spec.mjs`.
 Milestone: R3-C
 
 ## Work
@@ -34,3 +34,5 @@ Milestone: R3-C
 - `make check`, `make test-browser`, `make site-generate && make site-sizes` with data.
 
 ## Comments
+
+- 2026-12-10 (cross-spec review): replaced hardcoded `manifest v3` wording with `29's reserved tags reference` (since 29 takes v4 if estimator 03 lands first with v3).

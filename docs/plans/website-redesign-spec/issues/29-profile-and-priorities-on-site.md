@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Blocked by: 28 (data and shared vectors), 24 (table component), 27 (heatmap default column hook)
 Size: subtle
-Touches: `src/seatwatch/website/static_manifest.py` (priorities blob, manifest v3), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, new `frontend/src/model/priority.mjs` and `model/profile.mjs`, `model/slots.mjs` (remove `seatwatch.slot`), `components/slotStrip.ts`, a new `components/profileControl.ts`, a new `components/registerPanel.ts`, `pages/course.ts`, `pages/courses.ts`, `components/watching.ts`, `templates/*.jinja` (panel and column skeletons), `frontend/src/ui/components.css`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `components.css`, `browser-smoke.spec.mjs`. Reserved: the next `MANIFEST_VERSION` (§14.3: 4 if estimator 03 landed first with 3, else 3).
+Touches: `src/seatwatch/website/static_manifest.py` (priorities blob), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, new `frontend/src/model/priority.mjs` and `model/profile.mjs`, `model/slots.mjs` (remove `seatwatch.slot`), `components/slotStrip.ts`, a new `components/profileControl.ts`, a new `components/registerPanel.ts`, `pages/course.ts`, `pages/courses.ts`, `components/watching.ts`, `templates/*.jinja` (panel and column skeletons), `frontend/src/ui/components.css`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `components.css`, `browser-smoke.spec.mjs`. Reserved: the next `MANIFEST_VERSION` (§14.3: 4 if estimator 03 landed first with 3, else 3; reserve optional `priorities`, `tags`, `forecast`, and `forecastLive` per-semester keys so 09 and 32 need no extra version bump).
 Milestone: R3-C
 
 ## Work
@@ -24,7 +24,7 @@ KPI type, tags, the shared table, `<details>`, `<dialog>`), so nothing looks bol
    `Y3 · Computer Science`. It opens a `<dialog>` with Year as a `.seg`
    (`Y1 Y2 Y3 Y4 Y5+`) and Major as one `<select>` grouped by school with `<optgroup>`
    (each school ends with `Undeclared`), from the blob's `programs` (the latest published
-   published term that has a priorities blob; with no such term the button is hidden).
+   term that has a priorities blob; with no such term the button is hidden).
    Terms without a blob still show the button and use the saved profile only for the strip.
    Saved as `seatwatch.profile` `{year, school, major, undeclared}` via
    `safeStorage.mjs`. Remove `seatwatch.slot` and its code (no migration). The strip
@@ -74,3 +74,5 @@ KPI type, tags, the shared table, `<details>`, `<dialog>`), so nothing looks bol
   site-sizes`. Design-shots of the course page (panel) and courses page in Comments.
 
 ## Comments
+
+- 2026-12-10 (cross-spec review): fixed typo (`published published`), reserved optional `priorities`/`tags`/`forecast`/`forecastLive` manifest keys so 09 and 32 avoid extra version bumps, and note that estimator ticket 10 fixes `rules.py:121-124` (`<n> year UG <SCHOOL> Undeclared` keeping `year`) in `round_cases.json` — keep `priority.mjs` aligned with `round_cases.json`.
