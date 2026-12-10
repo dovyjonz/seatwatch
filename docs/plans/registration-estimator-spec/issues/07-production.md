@@ -1,7 +1,7 @@
 # 07: Final forecast and production
 
 Status: ready-for-human
-Blocked by: 03, 05, 06, 10; redesign tickets 13, 29, 30 (and 31/33 if handbook study plans land before build day); the owner's explicit authorization for each step
+Blocked by: 03, 05, 06, 10; redesign tickets 25, 29, 30 (runs inside redesign 13's cutover window); the owner's explicit authorization for each step
 Size: subtle
 Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
 Milestone: Cutover
@@ -12,15 +12,17 @@ Not for agents to run alone (AGENTS.md: each production mutation needs explicit
 authorization). Done inside the redesign's cutover window, Thu 17 Dec (fallback Fri 18
 Dec 12:00). Never during the freeze (19 Dec – 23 Jan).
 
-1. Wed 16 Dec evening, laptop: sync the DBs from the VM (owner-approved, as on
-   2026-12-05), download the fresh Spring 2027 priority PDF (Decision 10), re-run
-   `seatwatch forecast backtest` with the landed `src/seatwatch/handbooks/plans/*.csv` files
-   from redesign 31 & 33 to lock final Decision 8 `VERDICT_THRESHOLDS` (Decision 24), then
-   `seatwatch forecast build --semester "Spring 2027" --replace` (model v8, embedding the
-   locked `thresholds` in the JSON). Record the sha256 and build time in `evidence/frozen.md`.
+1. Wed 16 Dec evening, laptop (**data-only refresh**, Decision 24 — model and thresholds are
+   already locked in ticket 10): sync the DBs from the VM (owner-approved, as on 2026-12-05),
+   download the fresh Spring 2027 priority PDF (Decision 10), then run
+   `seatwatch forecast build --semester "Spring 2027" --replace` (Lean v8) and verify the
+   Spring 2027 sanity checks (`KAZ 313`/`KAZ 201`/`KAZ 350`, raw size `< 250 KB`). **Fallback:**
+   if the Dec 16 rebuild fails any sanity check, ship ticket 10's last accepted build instead.
+   Record the shipped sha256 and build time in `evidence/frozen.md`.
 2. Code goes out with the redesign's cutover steps 1–2 (share, VM sync). That
    deploys the bot code with the `bot_profile` table, created when the bot restarts
-   (a database change: ask).
+   (a database change: ask), and refreshes `data/priorities/` on the VM (incorporating ticket
+   10's Undeclared-year rule fix).
 3. Copy the forecast JSON to the VM's `data/forecasts/` (a VM sync: ask). Check the
    sha256 on the VM.
 4. The redesign's step 3 (`seatwatch deploy --force`) publishes the blob. Check
@@ -46,3 +48,4 @@ If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest
 ## Comments
 
 - 2026-12-10: updated `Blocked by` (replaced wontfix 04 with 03, 10, redesign 29/30) and step 1 for the v8 build.
+- 2026-12-10 (Claude review fixes): made Dec 16 a data-only rebuild (thresholds locked in ticket 10) with explicit fallback to ticket 10's accepted build, removed circular `Blocked by: 13`, and noted `data/priorities/` refresh for the Undeclared-year fix.

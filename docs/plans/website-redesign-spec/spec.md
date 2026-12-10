@@ -941,19 +941,21 @@ on"). Ticket 25 checks it.
   and `Clear`. One line under it: `Used for your slot per course and the handbook tags.
   Saved in this browser.`
 - **Course page**, after the title row: one band, as wide as the KPI row.
-  - Left, **Can I register?**: heading in the h2 style (`Can I register?` when no forecast, or
-    one concise verdict heading: `Likely open`, `Risky`, `Likely full`, `Permission only`,
-    `Not open to you`, `Your slot has opened` — no duplicate `Likely yes` + `likely open` double
-    label, estimator Decision 24) with its verdict tag, then the KPI-size line
-    `P2 Y3 · Wed 23 Dec, 11:00` and a muted `in 1 d 3 h`; `usually fills by P1 Y2 (before your slot)`
-    (or `at your slot` / `after your slot` / `usually has seats`, disambiguating `risky` and
-    Round 1 bottlenecks without percentages); on multi-section courses whose limiting-type
-    sections disagree, a compact spread line (`3 of 8 sections likely open at P2 Y3`); up to
-    three reasons (30, including `No earlier priority group before your slot` when ahead == 0);
-    `Why P2: 2nd priority — 3 year UG SCAI Computer Science`; `Not right? Set your round` opening
-    a `.seg` `P1 P2 P3 Permission Not open` with `Reset` (`set by you` when overridden); a footer
-    line `Priorities as of 6 Dec, 20:04 · Forecast from 16 Dec` (plus a muted note if live
-    priorities refreshed after `builtAt` and this course's tiers differ), and `<details>` "Who
+  - Left, **Can I register?**: **one** prominent verdict label in the panel header (`Can I
+    register?` when no forecast; otherwise the single verdict tag at KPI scale: `Likely open`,
+    `Risky`, `Likely full`, `Permission only`, `Not open to you`, or `Your slot has opened` —
+    no duplicate heading + tag, estimator Decision 24), then the KPI-size line
+    `P2 Y3 · Wed 23 Dec, 11:00` and a muted `in 1 d 3 h`; two-state `fills by` phrasing
+    (`often full by the time your slot opens` when `fillsBy <= your_slot` vs `usually still open
+    at your slot, fills later`, or `usually has seats` — disambiguating `risky` and Round 1
+    bottlenecks without percentages); on multi-section courses whose forecasted non-full
+    limiting-type sections disagree, a compact spread line counting sections at the **best**
+    verdict (`3 of 8 sections risky at P2 Y3`); up to three reasons (30, including `No earlier
+    priority group before your slot` when ahead == 0 and `!tiersChanged`; suppress `demand` when
+    `tiersChanged` is true); `Why P2: 2nd priority — 3 year UG SCAI Computer Science`; `Not right?
+    Set your round` opening a `.seg` `P1 P2 P3 Permission Not open` with `Reset` (`set by you`
+    when overridden); a footer line `Priorities as of 6 Dec, 20:04 · Forecast from 16 Dec` (plus
+    a muted note when the site build's `tiersChanged` flag is true), and `<details>` "Who
     registers when" (the four tiers as written) and "How the forecast works" (updated estimator
     §4 copy).
   - When your year and major are in no tier: heading `Not open to you`, the tiers listed
@@ -973,10 +975,10 @@ on"). Ticket 25 checks it.
   `pyproject.toml`/`uv.lock`, `settings.toml`. 26 and 27 both edit `course.ts`: merge one
   at a time.
 - Reserved: `SUMMARY_SCHEMA_VERSION = 3`, `COURSE_INDEX_SCHEMA_VERSION = 2`,
-  `DEPARTMENT_SCHEMA_VERSION = 4` (23). `MANIFEST_VERSION`: estimator 03 keeps 3 as its
-  spec says, and 29 takes 4 (priorities plus the optional `tags` reference 32 fills). If 29
-  is ready before estimator 03 has landed, 29 takes 3 and estimator 03 takes 4; either way
-  the second one rejects the first one's version.
+  `DEPARTMENT_SCHEMA_VERSION = 4` (23). `MANIFEST_VERSION = 3` covers all estimator and
+  round-3 blobs together (`forecast`, `forecastLive`, `priorities`, and `tags` are all optional
+  per-semester references under v3): whichever of estimator 03 or redesign 29 lands first bumps
+  2 → 3 and reserves all four keys, and the second stays on 3. No reader accepts version 2.
 - Shared vector files keep Python and JS in step: `tests/fixtures/priorities/round_cases.json`
   (28 writes, 29 reads) and the estimator's `verdict_cases.json` (30 extends; its expected rounds are regenerated from `rules.py`, Decision 34).
 - §2's Modern Web Guidance rule applies to 24–27, 29, 30, 32 and 25 (dialog, toolbar,
@@ -1024,7 +1026,7 @@ copies `data/priorities/` (owner).
 | 33 | One rule parser | *Assumed*. `seatwatch.priorities.rules` is the only parser of priority items; the estimator's 01 uses it for pools and features. |
 | 34 | Rounds from tiers | *Assumed*, as estimator Decision 6 and §3.1: **Owner, 2026-12-09** for the core: tier n = round n, and a student in no tier can't register the course (`Not open to you`). The 4th column folds into tier 3, since there is never a 4th round (**Owner, 2026-12-09**). *Assumed*: permission with no match = `Permission only`; a course missing from the PDF = `unknown`. Majors: aliases, then equal, then containment ≥ 6 characters. Year 5+ is its own profile choice; a `4 year` rule matches 4 and 5+, a `5 year (pending graduation)` rule only 5+; both use `Y4+` slots. Undeclared needs a school. School comes from the PDF's year forms, not the census. |
 | 35 | Forecast on the site | *Assumed*. Ticket 30 replaces estimator 04; the slot comes from 29 (profile, list, override), the verdict rules stay the estimator's. Owner asked for it to be prominent: the course page's first block. |
-| 36 | Handbook tags & study plans | **Owner, 2026-12-09 / 2026-12-10**: all handbooks for current students (entry years 2021–2026); agent extraction (OCR for 2023–2026) plus owner review, committed tables, rules resolved at build. General/open electives are not tags. In the same pass, tickets 31 & 33 also extract recommended 4-year study plans (`src/seatwatch/handbooks/plans/<year>.csv`, `load_study_plans()`) for estimator v8 (ticket 10) so no PDF is OCR'd twice. |
+| 36 | Handbook tags & study plans | **Owner, 2026-12-09 / 2026-12-10**: all handbooks for current students (entry years 2021–2026); agent extraction (OCR for 2023–2026) plus owner review, committed tables, rules resolved at build. General/open electives are not tags. In the same pass, tickets 31 & 33 may also extract recommended 4-year study plans (`src/seatwatch/handbooks/plans/<year>.csv`, `load_study_plans()`) for post-Spring-2027 estimator testing (**off v8's critical path**, estimator Decision 23). |
 | 37 | Entry year & academic year | **Owner, 2026-12-10**: academic year runs `Fall X -> Spring X+1 -> Summer X+1` (`acad_year_start = year if season == "Fall" else year - 1`). *Assumed*: handbook year = `acad_year_start - (year of study - 1)`; Y5+ = 2022 (for AY 2026–2027). NUFYP students count from their UG entry. |
 | 39 | Requisites | **Owner, 2026-12-09**: not shown. The registrar's AND/OR text has no grouping (20 of 283 courses mix both), so showing it would mislead. Parsed only for the estimator's features. |
 | 38 | Profile storage | *Assumed*: one localStorage profile `seatwatch.profile` replaces `seatwatch.slot` (no migration). Bot and Mini App profiles stay with estimator 05/06. |
@@ -1043,8 +1045,8 @@ R4. On the fixture site before P1, the Course page's first block after the title
     priorities or forecast blob the related UI is absent (29, 30).
 R5. Courses filters `My slot` (`slot=`), `Likely open at my slot` (`likely=1`) and
     `Counts as` (`tag=`) filter the table and survive a reload through the URL (29, 30, 32).
-R6. Handbook category tables (`2021.csv`–`2026.csv`) and recommended study plans
-    (`plans/2021.csv`–`plans/2026.csv`) exist with source pages, their tests pass, and the owner
+R6. Handbook category tables (`2021.csv`–`2026.csv`) exist with source pages (plus any
+    optional `plans/*.csv` study plans captured in the same pass), their tests pass, and the owner
     has signed off each year in tickets 31 and 33's Comments.
 R7. Title-row and badge geometry within 1 px of the title's x-height middle, at 390 and
     1440 px in both themes; on-highlight contrast ≥ 4.5:1 text, ≥ 3:1 bar (25).
@@ -1146,3 +1148,7 @@ R9. `make check`, `make test-browser`, `make worker-check`, and with local data
   and site tags share one extraction pass; recorded owner's academic-year rule
   (`Fall X -> Spring X+1 -> Summer X+1`) in Decision 37 and fixed stale Decision 8 threshold
   (`p_full` 0.7 -> 0.8 at round-2/3 slot) in ticket 30.
+- 2026-12-10 (Claude review fixes): took handbook study plans off v8's critical path (optional
+  post-Spring-2027 data in 31/33), unified `MANIFEST_VERSION = 3` across 03/09/29/32, simplified
+  §14.2 / ticket 30 to one verdict label, two-state `fills by` phrasing, best-verdict spread count,
+  and Python-computed `tiersChanged` flag (with `demand` suppression).

@@ -17,24 +17,26 @@ verdict rules, thresholds, reasons and "live state wins" are unchanged (estimato
   at. `permission` gives `permission only`; `notListed` gives `Not open to you` and no
   verdict; `unknown` gives `usually fills by` only.
 - **Course-level verdict**: the panel verdict and `usually fills by` use
-  the best verdict among sections of the course's limiting type (as on Courses), with
-  `usually fills by` the latest such slot among those sections. When the course has > 1
-  limiting-type section and their verdicts differ (e.g., 3 `likely open`, 5 `likely full`),
-  add a compact spread line directly under the verdict (`3 of 8 sections likely open at P2 Y3`)
-  so the best-section headline doesn't hide a tight professor/time spread (estimator Decision 24).
-  Per-section verdicts stay in the sections table.
+  the best verdict among forecasted, non-live-full sections of the course's limiting type (as on
+  Courses), with `usually fills by` the latest such slot among those sections. When a course has
+  `> 1` forecasted non-live-full limiting-type section and their verdicts differ, add a compact
+  spread line directly under the verdict counting sections at the **best** verdict over that
+  denominator (e.g., `3 of 8 sections likely open at P2 Y3` or `2 of 8 sections risky at P2 Y3`
+  — never `0 of 8 likely open`, estimator Decision 24). Per-section verdicts stay in the sections
+  table.
 - **Prominent** (owner item 7; estimator Decision 24): in the Course page's "Can I register?"
   panel, use **one** prominent verdict in the panel header (large verdict tag `Likely open` /
-  `Risky` / `Likely full` / `Permission only` / `Your slot has opened`, avoiding the redundant
-  `Likely yes` + `likely open` double label), followed by your slot (`P2 Y3 · Wed 23 Dec, 11:00`),
-  `usually fills by <slot>` qualified relative to your slot (`before your slot` / `at your slot`
-  / `after your slot`, or `usually has seats` — clarifying the wide `risky` bucket and Round 1
-  bottlenecks without adding a 4th tag or percentages), the multi-section spread line when
-  applicable, up to three reasons as a short list (including `No earlier priority group before
-  your slot` when ahead == 0 and `sum(p1) > 0`), then `Forecast from 16 Dec` (or `Updated …`
-  when live; plus a muted note if live priorities refreshed after `builtAt` and this course's
-  live tiers differ from the forecast's) linking to "How the forecast works" `<details>`
-  (updated estimator §4 copy).
+  `Risky` / `Likely full` / `Permission only` / `Your slot has opened` — no duplicate heading +
+  tag), followed by your slot (`P2 Y3 · Wed 23 Dec, 11:00`), the two-state `fills by` line from
+  `forecast.mjs` (`often full by the time your slot opens` when `fillsBy <= your_slot` vs
+  `usually still open at your slot, fills later`, or `usually has seats` — avoiding the misleading
+  `"at your slot"` phrasing and clarifying the wide `risky` bucket / Round 1 bottlenecks without
+  percentages), the multi-section spread line when applicable, up to three reasons as a short list
+  (including `No earlier priority group before your slot` when ahead == 0, `sum(p1) > 0`, and
+  `!tiersChanged`; `demand` is suppressed when `tiersChanged` is true), then `Forecast from 16 Dec`
+  (or `Updated …` when live; plus a muted note `Priority list updated since forecast — slot is
+  current, forecast may lag` whenever the site build sets `course.tiersChanged === true`) linking
+  to "How the forecast works" `<details>` (updated estimator §4 copy).
 - **Sections table**: an `At your slot` column with each section's verdict tag and
   `fills by …` under it (phone: under the seats cell).
 - **Courses page**: the `Your slot` column from 29 gains the course's best verdict among
@@ -61,3 +63,4 @@ verdict rules, thresholds, reasons and "live state wins" are unchanged (estimato
 
 - 2026-12-10: fixed stale Decision 8 fixture threshold (`p_full` 0.7 -> 0.8 at a round-2/3 slot, matching `forecast/verdicts.py` `VERDICT_THRESHOLDS` and estimator spec criterion 7).
 - 2026-12-10 (v8 presentation audit, Decision 24): unified panel verdict (removed redundant `Likely yes` + `likely open` double label), added relative `usually fills by` qualifier (`before/at/after your slot`) to disambiguate `risky` and Round 1 bottlenecks, added multi-section verdict spread line, and added stale-forecast note when hourly priorities update a course's tiers after `builtAt`.
+- 2026-12-10 (Claude review fixes): replaced `before/at/after` with two-state `often full by the time your slot opens` vs `usually still open at your slot, fills later`, defined spread line to count sections at the best verdict over forecasted non-full limiting-type sections, and wired the stale-forecast note + `demand` suppression to Python's `course.tiersChanged` flag.

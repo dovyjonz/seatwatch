@@ -32,18 +32,17 @@ lifts mean AUC by 0.01–0.015 in both backtest directions. Spring 2027 forecast
 are frozen with hashes for scoring after registration. Ticket 02 shipped **v7** (Decision 21)
 on 2026-12-09; the 2026-12-10 audit (`evidence/v7-audit-and-v8-benchmarks.md`) found
 post-open `late_added` leakage, a deterministic `SEEDS` no-op, and 233 empty-slot probability
-jumps on Spring 2027. **The product ships v8** (Decision 23, ticket 10): clean pre-registration
-training/evaluation, `FEATS_CORE` + cohort-matched handbook plans × census (sharing extracted
-study plans with redesign tickets 31 & 33), 10-seed `max_features=0.4` HGB + 25% RF blend, and
-priority-aware empty-step damping. What's missing:
+jumps on Spring 2027. **The product ships Lean v8** (Decision 23, ticket 10): clean
+pre-registration evaluation, `FEATS_CORE`, 10-seed `max_features=0.4` HGB, priority-aware
+empty-step damping, and locked thresholds embedded in the forecast JSON (handbook signal `D`
+and `RF` are deferred past Spring 2027). What's missing:
 
 | Item | Today | Ticket |
 | --- | --- | --- |
 | Priority lists as structured rules ("who registers in which round") | resolved (`e5ec3f39`, with redesign 28) | 01 |
 | Eligible pools from census headcount | resolved (`e5ec3f39`) | 01 |
 | Model, backtest and forecast build as a repo command | v7 resolved (`c05ff204`) | 02 |
-| v8 upgrade (leakage/bug fixes, core signals, handbook plans × census, RF blend, empty-step damping) | benchmarked in `evidence/v7-audit-and-v8-benchmarks.md` | 10 |
-| Cohort handbook study plans (`plans/2021..2026.csv`, unified with category tags) | `plans2024.csv` + `plans2026.csv` only | redesign 31, 33 |
+| Lean v8 upgrade (leakage/bug fixes, `FEATS_CORE`, empty-step damping, locked thresholds + `tiersDigest`) | benchmarked in `evidence/v7-audit-and-v8-benchmarks.md` | 10 |
 | Forecast file, read side (Python and JS), website blob | none | 03 |
 | "Your program" picker, verdicts on course and courses pages | redesign has a year-only picker, no forecast | redesign 29, 30 (was 04) |
 | Bot profile, verdict lines, Mini App profile API | bot has no profile (`subscriptions/models.py:7-24`) | 05 |
@@ -60,9 +59,11 @@ priority-aware empty-step damping. What's missing:
 - **Hot files shared with the redesign**: `static_manifest.py`, `website_service.py`,
   `manifestData.mjs`, `Makefile`, `pyproject.toml` with `uv.lock`. Merge one ticket at a
   time, after any redesign ticket touching the same file.
-- **Reserved version**: `MANIFEST_VERSION = 3` is ticket 03's (the redesign's ticket 04
-  took 2; its round-3 ticket 29 takes 4). If redesign 29 lands first, it takes 3 and 03
-  takes 4. Both validators change in the same ticket; no reader accepts the old version.
+- **Reserved version**: `MANIFEST_VERSION = 3` covers all estimator and round-3 website blobs
+  together (`forecast`, `forecastLive`, `priorities`, and `tags` are all optional per-semester
+  references under v3; whichever of ticket 03 or redesign 29 lands first bumps 2 → 3 and reserves
+  all four keys, and the second stays on 3). Both validators change in the same ticket; no reader
+  accepts version 2.
 - **The VM never trains.** scikit-learn and pandas go in a uv dependency group
   `forecast`, never in `[project].dependencies`. pdfplumber is a main dependency since
   the redesign's ticket 28 (the VM refreshes priority lists during registration, redesign
@@ -287,30 +288,30 @@ part of the review list.
 ### 3.2.3 Model v8 upgrade (ticket 10, Decision 23)
 
 Ticket 02 landed v7 (`c05ff204`). The 2026-12-10 audit (`evidence/v7-audit-and-v8-benchmarks.md`)
-identified three evaluation/training leaks (`late_added` post-open sections kept in target frames
-and evaluation, `days_listed` term-ID artifact, `SP2026` grade leak in masked Spring 2026), a
-deterministic `SEEDS` no-op in `HistGradientBoostingClassifier`, four minor parser/reason bugs,
+identified evaluation/training leaks (`late_added` post-open sections kept in target frames and
+evaluation, `days_listed` term-ID artifact, `SP2026` grade leak in masked Spring 2026), a
+deterministic `SEEDS` no-op in `HistGradientBoostingClassifier`, parser/alias/reason bugs,
 and 233 empty-slot probability jumps on Spring 2027 (where 47.1% of sections have single-year
-Tier 1). Ticket 10 ships **v8**:
+Tier 1). Ticket 10 ships **Lean v8** (handbook signal `D` and `RF` are deferred past Spring 2027
+so v8 has zero dependency on redesign 31/33):
 
-- **Clean pre-registration frames:** exclude `late_added == 1` (`first_seen >= opening`) from
-  target-term frames, `t_cap`/`t_n`, training labels, evaluation, and built forecasts, while
-  retaining all past-term sections in history lookup tables; drop `days_listed`, `late_added`,
-  `p1_pool`, and `p1_pool_per_seat`; mask `exclude_history` terms in `with_grades` and compute
-  grade publication dates deterministically beyond `SP2026`.
-- **Validated signals (`FEATS_CORE` + `D`):** per-slot `pool_step_*`, course/section capacity
-  structure (`cap_share`, `is_tiny_cap`, `course_min_type_cap`, `cap_vs_limiting`,
-  `course_n_types`), EB & within-course relative instructor popularity (`eb_p_*`,
-  `rel_cur_eb_p_*`), 4 slot-specific continuous fill-history columns per slot, and cohort-matched
-  handbook study plans × census (`D`, reading `src/seatwatch/handbooks/plans/<year>.csv` with
-  academic year `Fall X → Spring X+1 → Summer X+1` so entry year = `acad_year - (study_year - 1)`).
-  Handbook extraction itself is unified into redesign tickets 31 (2026, 2025) and 33 (2021–2024)
-  so each PDF is parsed/OCR'd once for both site tags and study plans.
-- **Ensemble & priority-aware damping:** 75% 10-seed HGB (`max_features=0.4`) + 25%
-  `RandomForestClassifier`, followed by v7's logistic calibration + monotone smoothing, then
-  empty-step damping (`pool_step == 0` when slot gap ≤ 24h) and guarded zero-ahead clamping
-  (`pool_ahead == 0` and `p1_pool > 0`) for non-permission PDF courses. Re-verify Decision 8
-  thresholds on the clean pre-registration v8 backtest.
+- **Clean pre-registration evaluation & fixes:** exclude post-open sections
+  (`first_seen >= opening - 1 min`) from target-term `t_cap`/`t_n`, backtest evaluation, and
+  built forecasts (testing whether keeping them in training without the flags improves clean Brier,
+  while retaining all past-term sections in history lookup tables); use pre-opening `typ`; drop
+  `days_listed`, `late_added`, `p1_pool`, and `p1_pool_per_seat`; mask `exclude_history` terms in
+  `with_grades` and compute grade publication dates deterministically beyond `SP2026`; unify
+  cross-list alias lookup across rules/pools/forecast output and keep missing pools `NaN`; update
+  `rules.py` so `<n> year UG <SCHOOL> Undeclared` keeps `year` (17 Spring 2027 rules).
+- **Validated signals (`FEATS_CORE`):** per-slot `pool_step_*`, course/section capacity structure
+  (`cap_share`, `is_tiny_cap` (`<= 5`), `course_min_type_cap`, `cap_vs_limiting`, `course_n_types`),
+  EB (`k = 5`) & within-course relative instructor popularity (`eb_p_*`, `rel_cur_eb_p_*`), and
+  4 slot-specific continuous fill-history columns per slot.
+- **10-seed HGB, priority-aware damping & locked thresholds:** 10-seed HGB (`max_features=0.4`)
+  with v7's logistic calibration + monotone smoothing, followed by guarded (`pool1 > 0`)
+  empty-step damping (`{0.05, 0.06}` flat vs proportional ablated in ticket 10) for non-permission
+  PDF courses. Lock Decision 8 `VERDICT_THRESHOLDS` in ticket 10 and emit required `"thresholds"`
+  plus per-course `"tiersDigest"` in the forecast JSON.
 
 ### 3.2.2 Commands
 
@@ -353,6 +354,7 @@ Tier 1). Ticket 10 ships **v8**:
   "courses": {
     "CSCI 390": {
       "permission": false,
+      "tiersDigest": "a1b2c3d4e5f6",
       "p1": [80, 70, 84, 186], "p2": [0, 0, 0, 186], "changed": false,
       "sections": {"1L": {"p": [0.01, 0.05, 0.20, 0.55, 0.60, 0.66, 0.70, 0.74],
                           "reasons": [{"code": "history", "term": "Spring 2026", "match": "instructor",
@@ -423,7 +425,7 @@ Python and JS, through the shared vector file. The kinds, in display order:
 | `history` | `term`, `match` (`instructor`/`course`), `prof`, `fullBy` (slot or null), `as` (predecessor course code, only from §3.2.1) | `Last Spring with Rybakova: full by P1 Y2` / `Last Spring (other professor): seats left through P3` / `Last Spring as WCS 150 (other professor): full by P2 Y4+` | a same-season previous term exists |
 | `new` | `level`, `dept` | `New course: estimated from similar CSCI 300-level courses, so less certain` | no history at all |
 | `seats` | `cap`, `prevCap` | `40 seats, down from 50 last Spring` | the change is at least 10% |
-| `demand` | `p1`, `p2` (per-year counts, as §3.1's `p1_y*`/`p2_y*`) | `About 420 students with earlier priority register before your slot, for 40 seats` / `No earlier priority group before your slot` | profile has a slot after `P1 Y4+`: show count when sum ahead > 0, or the zero-ahead wording when sum ahead == 0 and `sum(p1) > 0` |
+| `demand` | `p1`, `p2` (per-year counts, as §3.1's `p1_y*`/`p2_y*`) | `About 420 students with earlier priority register before your slot, for 40 seats` / `No earlier priority group before your slot` | profile has a slot after `P1 Y4+` and `tiersChanged` is not true: show count when sum ahead > 0, or zero-ahead wording when sum ahead == 0 and `sum(p1) > 0` |
 | `priority` | `changed` | `Priority list changed since last Spring` | `list_changed` |
 | `popular` | `prof`, `share` | `Rybakova's sections usually fill in round 1` | the instructor's prior sections were full by `P2 Y4+` in at least half of cases |
 
@@ -508,11 +510,11 @@ Ticket 04 adds to the redesigned pages:
   cell of each section row.
 - **Explanation box**: a `<details>` under the first forecast mention, "How the
   forecast works": built from past terms' registration at the same slots, matched by
-  professor; the priority lists; class sizes; and recommended study plans. `Likely open`
-  stays open about 9 times in 10; `risky` fills roughly half the time; `likely full` fills
-  at least 3 times in 4. Round 1 caps at `risky` because a few courses shift timing across
-  terms — check `usually fills by` to see whether a course typically fills before your
-  slot. Pre-registration forecasts are frozen on build day (while your slot updates hourly
+  professor; the priority lists; and class sizes. `Likely open` stays open about 9 times
+  in 10; `risky` fills roughly half the time; `likely full` fills at least 3 times in 4.
+  Round 1 caps at `risky` because a few courses shift timing across terms — check
+  `usually fills by` to see whether a course is often full before your slot opens.
+  Pre-registration forecasts are frozen on build day (while your slot updates hourly
   from the registrar's priority list) and don't know about seats added or sections opened
   after the build date.
 - States: no forecast for the term → nothing is shown; profile without year → `Pick
@@ -556,11 +558,11 @@ Dec 12:00), freeze Sat 19 Dec – Sat 23 Jan (owner, Decision 1: everything befo
 | Milestone | Tickets | Target | Leaves |
 | --- | --- | --- | --- |
 | E1 | 01 → 02 | Wed 9 Dec | `seatwatch forecast backtest` and `build` work locally (v7 landed) |
-| E1b | 02 → 10 (enhanced automatically when redesign 31 & 33 land `handbooks/plans/*.csv`) | Fri 11 Dec | Clean pre-reg v8 model, bug fixes, empty-step damping, Decision 8 re-verified, Spring 2027 rebuilt as v8 |
-| E2 | (02, redesign 04) → 03 → 05 | Mon 14 Dec | Forecast blob in the local site build; `seatwatch forecast show`; bot `/profile` and verdict lines, tested locally |
+| E1b | 02 → 10 | Fri 11 Dec | Lean v8 model, bug fixes, empty-step damping, locked Decision 8 thresholds + `tiersDigest`, Spring 2027 rebuilt as v8 |
+| E2 | (02, redesign 04) → 03 → 05 | Mon 14 Dec | Forecast blob in the local site build (manifest v3); `seatwatch forecast show`; bot `/profile` and verdict lines, tested locally |
 | E3 | redesign 30 (needs 03 and redesign 29); (redesign 30, 05) → 06 | Wed 16 Dec, with redesign C | Verdicts on course and courses pages and in the Mini App; `make check` and `make test-browser` green |
-| E2b | (10, 03) → 09 | Tue 15 Dec | `forecast live` writes the live file from a fixture DB on top of clean v8; read side and blob use it |
-| Cutover | 07, inside redesign 13 | Thu 17 Dec | Live (final v8 build on Wed 16 Dec after 31/33 study plans land); live timer installed |
+| E2b | (10, 03) → 09 | Tue 15 Dec | `forecast live` trained on out-of-fold damped v8 `p_t`; read side and blob use it |
+| Cutover | 07, inside redesign 13 | Thu 17 Dec | Data-only v8 rebuild on Wed 16 Dec (fallback: ticket 10 build); live + timer installed |
 | Score | 08 | from Fri 25 Dec | `evidence/scoring.md` |
 
 E1 runs side by side with redesign milestone A: it touches only `src/seatwatch/forecast/`,
@@ -589,7 +591,7 @@ registration (August 2027). Nothing has to be rolled back.
 | 4 | Where training runs | *Assumed*. On the owner's laptop, with a `forecast` uv group. The VM's units are memory-capped (bot 200M/300M, scheduler 300M/400M, site build 600M; `docs/operations.md` budget table) and have no sklearn. Only the JSON goes to the VM. |
 | 5 | Where the forecast file lives | *Assumed*. `data/forecasts/<slug>.json`: untracked like other runtime data, read by both the site build and the bot on the VM. Copied to the VM by the owner (ticket 07). |
 | 6 | Priority tiers = rounds | **Owner, 2026-12-09**: tier n registers in round n, and a student in no tier can't register the course (`notListed`). *Assumed*: a course not in the PDF is `unknown`. If the owner learns otherwise, only `read.py`/`forecast.mjs` and their shared vectors change. |
-| 7 | Features to port | Superseded by Decisions 21 & 23. Ticket 02 restored the four grade features (its v5 fallback triggered); ticket 10 (v8) adds `FEATS_CORE` and cohort-matched handbook study plans × census (`D`). |
+| 7 | Features to port | Superseded by Decisions 21 & 23. Ticket 02 restored the four grade features; ticket 10 (Lean v8) adds `FEATS_CORE` (handbook signal `D` deferred past Spring 2027). |
 | 8 | Verdict thresholds | **Owner, 2026-12-09** ("you can change verdict thresholds if it will benefit the project"); values chosen by the lead from v7's backtest with the rule: full rate among `likely open` ≤ 10% and full rate among `likely full` ≥ 75%, in all three evaluations, pooled and per round group, then most definite verdicts. No single pair passes, so per round: **round 1: `likely open` below 0.25, no `likely full`** (best Spring precision 72%); **rounds 2–3: `likely open` below 0.20, `likely full` from 0.75**; `usually fills by` at 0.5. Constant `VERDICT_THRESHOLDS` in `forecast/verdicts.py`; `forecast backtest` prints the verdict table (ticket 02 Comments, round 4). Superseded text: *Assumed*. `p_full` < 0.25 likely open, < 0.6 risky, else likely full; `usually fills by` at 0.5. Picked from the calibration table (`estimator4.log`): below 0.3 about 1 in 5 fill, above 0.7 about 3 in 4 or more. That table is the backtest's own test data, so the thresholds were chosen on it; ticket 08 checks them on Spring 2027, with false reassurance (the full rate among `likely open`) as the main number. Moving them stays an owner decision. |
 | 9 | Live state vs forecast | *Assumed*. Live wins once your slot opened or the section is full now. A forecast is only about the future. |
 | 10 | Final forecast date | *Assumed*. Built Wed 16 Dec evening from the latest registrar data (sections added since 6 Dec included), shipped at cutover on 17 Dec, then frozen with the hashes of the JSON and its diagnostics CSV in `evidence/frozen.md`. The v1–v5 research files stay as they are. No rebuilds during the freeze. Sections added after the build show no verdict. |
@@ -605,8 +607,8 @@ registration (August 2027). Nothing has to be rolled back.
 | 21 | Tuning | **Owner, 2026-12-09**: "you can tune for this. aim to get the highest model accuracy" (lifts Decision 17's "no further tuning"). Ticket 02 tried 21 configurations under a keep rule (mean Brier better in both cross-term directions, chronological row not worse). Kept: smoothing before per-slot logistic calibration, then variance-weighted smoothing = **v7**; gains small (bootstrap intervals include 0). The Spring backtest now masks Spring 2026 outcomes from Fall 2026's history features. Grade features are back (Decision 7's fallback triggered at the v5 step). |
 | 22 | Forecast file without tiers | *Assumed* (lead, 2026-12-09). The JSON omits `tiers`; rounds come from `seatwatch.priorities`. Brings the Spring 2027 file to ~200 KB (budget 250 KB). |
 | 20 | Requisite features from unparsed text | *Assumed*, after the owner asked (2026-12-09) whether unparsed requisites mislead. They never reach a reader: the forecast uses them only as features. But `n_prereq` and `max_prereq_level` misread `OR` lists, so v6 drops them unless the backtest shows they carry signal (§3.2). Parsing the AND/OR logic is not attempted: there is no grouping in the text to parse. |
-| 23 | Model v8 & cohort handbook plans | *Assumed* from 2026-12-10 audit (`evidence/v7-audit-and-v8-benchmarks.md`) and owner's academic-year rule (**Owner, 2026-12-10**: `Fall X → Spring X+1 → Summer X+1`; save findings into specs/tickets; handbook parsing stays in tickets). Ticket 10 ships **v8**: exclude post-open `late_added` sections from target frames/labels/eval (keep in past history), drop `days_listed`/`late_added`/`p1_pool*`, mask `SP2026` grades in Spring 2026 backtest, add `FEATS_CORE` + cohort-matched handbook study plans × census (`D`), 75% 10-seed HGB (`max_features=0.4`) + 25% RF, priority-aware empty-step damping (`~0.05–0.06` ablated in ticket 10) + `p1_pool > 0`-guarded zero-ahead cap, and four minor parser/reason fixes. Handbook study plans (`src/seatwatch/handbooks/plans/<year>.csv`) are extracted in the same single pass as category tags in redesign tickets 31 (2026, 2025) and 33 (2021–2024); v8 degrades gracefully to whichever years are present (`2024`, `2026` seeded immediately). |
-| 24 | v8 thresholds & site presentation | *Assumed* from 2026-12-10 v8 threshold & presentation audit (`evidence/v7-audit-and-v8-benchmarks.md` §7). **Do not freeze final numeric cutoffs yet:** Spring 2026 is the binding split for both Round 1 `B` (`74.6%` vs `75%`) and Rounds 2–3 `A` (`0.15` vs `0.20`), and lacked exact 2022/2023/2025 handbooks; lock the final Decision 8 numbers only after redesign 31 & 33 land study plans (before ticket 07's final build). To decouple UI/bot tickets from threshold tuning, `forecast build` writes `"thresholds"` into the forecast JSON (`read.py` and `forecast.mjs` read them from the JSON, eliminating Python↔JS drift). Settled now: keep 3 verdict tags and no percentages (Decision 2), `C = 0.5` (`usually fills by`, exact-slot hit rate up +4 to +9 pp), and five presentation upgrades in redesign 30 & estimator 03: (1) single verdict heading/tag in the "Can I register?" panel (drop redundant `Likely yes` + `likely open` double label); (2) qualify `usually fills by <slot>` relative to your slot (`before your slot` / `at your slot` / `after your slot`) to disambiguate the wide `risky` bucket and warn Round 1 students on bottlenecks; (3) show multi-section spread (`3 of 8 sections likely open at P2 Y3`) when limiting-type sections disagree; (4) emit positive zero-ahead `demand` reason (`No earlier priority group before your slot`) for single-year-T1 waves; (5) plain-English label meanings & hourly-priority vs frozen-forecast note in "How the forecast works". |
+| 23 | Lean Model v8 (no `D` / RF) | **Owner, 2026-12-10** (accepted cross-family review recommendation after `evidence/v7-audit-and-v8-benchmarks.md`). Ticket 10 ships **Lean v8**: exclude post-open sections (`first_seen >= opening - 1 min`) from target `t_cap`/`t_n`, evaluation, and built output (test keeping vs dropping late rows in training without the flags; keep all past rows in history), use pre-opening `typ`, drop `days_listed`/`late_added`/`p1_pool*`, mask `SP2026` grades + deterministic publication dates, add `FEATS_CORE` (`k=5` EB, `is_tiny_cap <= 5`), 10-seed HGB (`max_features=0.4`), guarded (`pool1 > 0`) empty-step damping (`{0.05, 0.06}` flat vs proportional ablated in ticket 10), unified cross-list aliases + `NaN`-preserving `pool_ahead_*`, `rules.py` Undeclared `year` fix (17 rules), and `o_only`/`popular` reason fixes. Handbook signal `D` (failed Decision 21's both-directions keep rule) and `RF` (marginal `0.0001–0.0004`) are **dropped from v8** and deferred until after Spring 2027; redesign 31 & 33 may still emit cheap `plans/<year>.csv` files off v8's critical path under `Fall X → Spring X+1 → Summer X+1`. |
+| 24 | Locked thresholds, `tiersDigest` & site presentation | **Owner, 2026-12-10** (cross-family review). Lock both the Lean v8 model and Decision 8 `VERDICT_THRESHOLDS` in **ticket 10** (Dec 16 build in ticket 07 is a data-only refresh with fallback to ticket 10's build). `forecast build` writes **required** `"thresholds"` (no fallback in `read.py`/`forecast.mjs`) and per-course `"tiersDigest"` in `data/forecasts/<slug>.json`; Python site build compares `tiersDigest` against `latest.json` and emits boolean `tiersChanged` (when true, show stale-priorities note and suppress frozen `demand`). Site presentation in redesign 30 & estimator 03: (1) one prominent verdict label in "Can I register?" (no `Likely yes` + `likely open` duplication); (2) two-state `fills by` phrasing (`often full by the time your slot opens` when `fillsBy <= your_slot` vs `usually still open at your slot, fills later`, plus `usually has seats`); (3) multi-section spread counting sections at the **best** verdict over forecasted non-full limiting-type sections; (4) positive zero-ahead `demand` reason when `ahead == 0`, `sum(p1) > 0`, and `!tiersChanged`; (5) plain-English label meanings & freshness note in "How the forecast works". |
 
 ## 8. Out of scope
 
@@ -674,12 +676,14 @@ registration (August 2027). Nothing has to be rolled back.
     the ship decision per pair; `forecast live` on a fixture DB writes the live file and
     its archive copy; with it present, the shared verdict vectors' live cases pass in
     both `pytest` and `node --test` (live `p` used, `live` reason first, `Updated …`).
-15. Ticket 10 (v8): on clean pre-registration backtests (`late_added == 0`, `SP2026` grades
-    masked), `uv run --group forecast seatwatch forecast backtest` achieves mean Brier ≤ 0.1300
-    Fall 2026, ≤ 0.1355 Spring 2026 (masked), and ≤ 0.1560 Chronological (strictly positive
-    `[5%, 95%]` course-bootstrap Brier gain over clean v7 on both Fall and Spring), passes
-    Decision 8's verdict gate cleanly, and produces 0 empty-slot jumps ≥ 0.10 and 0 guarded
-    zero-ahead `P1 Y1` ≥ 0.15 on Spring 2027.
+15. Ticket 10 (Lean v8): on clean pre-registration backtests (`first_seen < opening - 1 min`,
+    `SP2026` grades masked), `uv run --group forecast seatwatch forecast backtest` beats
+    **grade-masked shipped v7** (`0.1342` Fall / `0.1386` Spring) on both independent test terms
+    (Fall 2026 and Spring 2026 masked) in Brier and AUC, prints 2,000-draw course-bootstrap
+    intervals (Chronological reported only, not gated), locks Decision 8 `VERDICT_THRESHOLDS`
+    passing FR `<= 10%` and precision `>= 75%` (with boundary-band check), and passes Spring 2027
+    sanity (`KAZ 313 2S` `P1 Y1 <= 0.05`, `KAZ 201 2L` empty-run climb `<= 0.36`, required
+    `thresholds` + per-course `tiersDigest`, JSON `< 250 KB`).
 
 ## 10. Later: suggestions not in this spec
 
@@ -777,3 +781,11 @@ Worth doing after Spring 2027, in rough order of value:
   into redesign tickets 31 and 33 so each handbook PDF is parsed/OCR'd once for both site tags
   and estimator demand. Cleaned up stale references in tickets 03, 07, 08, 09, redesign 30, and
   `PROGRESS.md`.
+- 2026-12-10 (cross-family review by Claude Opus 5.5, accepted by owner): simplified ticket 10 to
+  **Lean v8** (dropped handbook signal `D` and `RF` from v8; took `31`/`33` off v8's critical
+  path), locked thresholds at ticket 10 (Dec 16 = data-only rebuild with fallback), gated against
+  grade-masked shipped v7 on the two independent test terms (Chrono reported only), made JSON
+  `thresholds` required with per-course `tiersDigest` -> `tiersChanged` flag, unified
+  `MANIFEST_VERSION = 3` across 03/09/29/32, fixed `fills by` two-state wording and multi-section
+  spread definition, required out-of-fold damped `p_t` in ticket 09, and extended cross-list alias
+  + `NaN` pool fixes across `pools.py`/`build.py`.

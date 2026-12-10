@@ -14,8 +14,9 @@ Spec §3.6, Decisions 10, 11. Read `output/estimator/bt/estimator2.py` lines 100
 1. Live features at a slot's opening, from the last snapshot before the slot time,
    for any slot (the research only built them for P2 Y4+). Same definitions.
 2. In `build`: one logistic regression per (opened slot, later slot) pair on the
-   frozen v8 `logit(p_t)` plus the live features, trained on the clean pre-registration
-   (`late_added == 0`) training rows; write the
+   **out-of-fold**, calibrated, smoothed, and damped frozen v8 `logit(p_t)` (never in-sample
+   `p_t`, which would over-trust the frozen forecast) plus the live features, trained on the clean
+   pre-registration (`first_seen < opening - 1 min`) training rows; write the
    coefficients into the JSON (`live`). `backtest`: the per-pair table (AUC, Brier,
    frozen vs live, both directions), the ship decision per pair, and the research's HGB
    live update at P2 Y4+ for comparison. Pairs that don't beat the frozen forecast in
@@ -38,3 +39,4 @@ Spec §3.6, Decisions 10, 11. Read `output/estimator/bt/estimator2.py` lines 100
 ## Comments
 
 - 2026-12-10: updated `Blocked by` from 02 to 10 so live logistic models train on clean pre-registration v8 probabilities without `late_added` leakage.
+- 2026-12-10 (Claude review fix): specified out-of-fold, calibrated, smoothed, and damped frozen `p_t` for training the live logistic models (never in-sample `p_t`).

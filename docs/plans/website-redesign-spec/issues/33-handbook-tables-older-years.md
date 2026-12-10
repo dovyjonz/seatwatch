@@ -15,23 +15,23 @@ historical backtest cohorts under `Fall X -> Spring X+1 -> Summer X+1`).
 differ (SEDS and SMG; Anthropology, History, WLLC).
 
 In the **same pass**, emit `src/seatwatch/handbooks/plans/2021.csv`…`2024.csv` in ticket 31's
-study-plan schema (`handbook_year, program, study_year, term, course, source_page`) for
-estimator v8 (ticket 10 consumes them automatically with zero code changes; 2022/2023/2024
-close the Spring 2026 backtest cohort coverage gap and complete Spring 2027's Y3–Y4 cohorts):
+study-plan schema (`handbook_year, program, study_year, term, course, source_page`) where cheap
+(saved for post-Spring-2027 estimator testing — **off v8's critical path**, estimator Decision 23):
 - `plans/2021.csv` and `plans/2022.csv`: extract cleanly from native text (reference parser:
   `output/estimator/bt/handbook.py`, read-only).
-- `plans/2024.csv`: seed and verify against `output/estimator/bt/plans2024.csv` (read-only).
-- `plans/2023.csv`: extract during the 2023 OCR/page-image pass alongside `2023.csv`.
+- `plans/2024.csv`: seed from `output/estimator/bt/plans2024.csv` (read-only).
+- `plans/2023.csv`: capture during the 2023 OCR pass if cheap, or defer if grids slow down tags.
 
 No code changes: if the engine needs one, note it in Comments and make it in a follow-up to 31's files.
 
 ## Done when
 
-- Four category CSVs (`2021.csv`…`2024.csv`) and four study-plan CSVs (`plans/2021.csv`…`2024.csv`)
-  exist with `source_page` on every row; `uv run pytest tests/handbooks` passes
+- Four category CSVs (`2021.csv`…`2024.csv`) exist (plus `plans/*.csv` for any study plans
+  captured in the same pass, at least native-text `2021`/`2022` and seeded `2024`)
+  with `source_page` on every row; `uv run pytest tests/handbooks` passes
   with spot checks: 2021 CS Tech elective has MATH 351/407/417, PHYS 270, ROBT 310/407;
   2024 adds MATH 322 and ROBT 205/305/414; 2023 has `Writing core`; `load_study_plans()` loads
-  all four years cleanly and every program maps through `programs.toml`.
+  present plan files cleanly and every program maps through `programs.toml`.
 - `seatwatch handbooks review --year <y>` for each year prints no unexplained unmatched rows.
 - Ends `ready-for-human` until the owner signs off each year in Comments.
 - `make check-fast`.
@@ -39,3 +39,4 @@ No code changes: if the engine needs one, note it in Comments and make it in a f
 ## Comments
 
 - 2026-12-10: extended to emit `plans/2021.csv`…`2024.csv` in the same pass (2021/2022 native text via `handbook.py` pattern, 2024 seeded from `plans2024.csv`, 2023 alongside OCR) so estimator v8 (ticket 10) gets full cohort coverage for Fall 2025 / Spring 2026 backtests and Spring 2027 Y3–Y4 without a second OCR pass.
+- 2026-12-10 (Claude review fix): took study-plan extraction off v8's critical path (estimator Decision 23 dropped `D` from v8 for Spring 2027); keep as cheap optional output without delaying category tags.

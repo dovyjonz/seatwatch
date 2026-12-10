@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Blocked by: 28 (data and shared vectors), 24 (table component), 27 (heatmap default column hook)
 Size: subtle
-Touches: `src/seatwatch/website/static_manifest.py` (priorities blob), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, new `frontend/src/model/priority.mjs` and `model/profile.mjs`, `model/slots.mjs` (remove `seatwatch.slot`), `components/slotStrip.ts`, a new `components/profileControl.ts`, a new `components/registerPanel.ts`, `pages/course.ts`, `pages/courses.ts`, `components/watching.ts`, `templates/*.jinja` (panel and column skeletons), `frontend/src/ui/components.css`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `components.css`, `browser-smoke.spec.mjs`. Reserved: the next `MANIFEST_VERSION` (§14.3: 4 if estimator 03 landed first with 3, else 3; reserve optional `priorities`, `tags`, `forecast`, and `forecastLive` per-semester keys so 09 and 32 need no extra version bump).
+Touches: `src/seatwatch/website/static_manifest.py` (priorities blob), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, new `frontend/src/model/priority.mjs` and `model/profile.mjs`, `model/slots.mjs` (remove `seatwatch.slot`), `components/slotStrip.ts`, a new `components/profileControl.ts`, a new `components/registerPanel.ts`, `pages/course.ts`, `pages/courses.ts`, `components/watching.ts`, `templates/*.jinja` (panel and column skeletons), `frontend/src/ui/components.css`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `components.css`, `browser-smoke.spec.mjs`. Reserved: unified `MANIFEST_VERSION = 3` (§14.3: whichever of 29 or estimator 03 lands first bumps 2 -> 3 and reserves all four optional per-semester keys `priorities`, `tags`, `forecast`, and `forecastLive`; the second stays on 3).
 Milestone: R3-C
 
 ## Work
@@ -15,10 +15,10 @@ KPI type, tags, the shared table, `<details>`, `<dialog>`), so nothing looks bol
 1. **Publish**: when `data/priorities/<slug>/latest.json` exists for a published
    semester, the build copies a trimmed version (courses' tiers, permission, `programs`,
    `fetchedAt`; no requisite text, Decision 39) as a content-addressed `priorities` blob
-   referenced per semester in the manifest (the next `MANIFEST_VERSION`, §14.3; the manifest
-   also gets an optional `tags` reference that ticket 32 fills). No file → no reference and
-   no priority UI; that is a normal state. Validators on both sides. Size: under 150 KB raw
-   for Spring 2027 (checked by `make site-sizes`).
+   referenced per semester in the manifest (`MANIFEST_VERSION = 3`, §14.3; if not already on v3,
+   bump 2 -> 3 and reserve optional `priorities`, `tags`, `forecast`, and `forecastLive` keys).
+   No file → no reference and no priority UI; that is a normal state. Validators on both sides
+   reject version 2. Size: under 150 KB raw for Spring 2027 (checked by `make site-sizes`).
 2. **Profile control** (replaces the strip's native "Your slot" select, handover item 5):
    a button at the strip's end reading `Set your year and major` or, once set,
    `Y3 · Computer Science`. It opens a `<dialog>` with Year as a `.seg`
@@ -76,3 +76,4 @@ KPI type, tags, the shared table, `<details>`, `<dialog>`), so nothing looks bol
 ## Comments
 
 - 2026-12-10 (cross-spec review): fixed typo (`published published`), reserved optional `priorities`/`tags`/`forecast`/`forecastLive` manifest keys so 09 and 32 avoid extra version bumps, and note that estimator ticket 10 fixes `rules.py:121-124` (`<n> year UG <SCHOOL> Undeclared` keeping `year`) in `round_cases.json` — keep `priority.mjs` aligned with `round_cases.json`.
+- 2026-12-10 (Claude review fix): unified on a single `MANIFEST_VERSION = 3` across 03/09/29/32 (no v4 bump).

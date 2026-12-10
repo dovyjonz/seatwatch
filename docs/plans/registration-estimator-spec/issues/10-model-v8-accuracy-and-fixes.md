@@ -1,27 +1,34 @@
-# 10: Model v8 — leakage fixes, core signals, priority damping and handbook plans
+# 10: Model v8 (lean) — leakage fixes, core signals, priority damping and locked thresholds
 
 Status: ready-for-agent
-Blocked by: 02 (resolved); soft enhancement from redesign 31 & 33 (handbook study plans — does not block starting, see item 4)
+Blocked by: 02 (resolved)
 Size: subtle
-Touches: `src/seatwatch/forecast/` (`labels.py`, `features.py`, `model.py`, `build.py`, `verdicts.py`, `pools.py`), `src/seatwatch/priorities/rules.py`, `src/seatwatch/handbooks/plans/` (seed `2024.csv`, `2026.csv` only if redesign 31 hasn't created them yet), `tests/forecast/`, `tests/priorities/`, `tests/fixtures/priorities/round_cases.json`, `docs/operations.md`
+Touches: `src/seatwatch/forecast/` (`labels.py`, `features.py`, `model.py`, `build.py`, `verdicts.py`, `pools.py`), `src/seatwatch/priorities/rules.py`, `tests/forecast/`, `tests/priorities/`, `tests/fixtures/priorities/round_cases.json`, `docs/plans/website-redesign-spec/issues/28-priorities-pipeline.md` (note Undeclared rule update), `docs/operations.md`
 Milestone: E1b
 
 ## Work
 
-Spec §3.2, Decision 8, Decision 23, and `evidence/v7-audit-and-v8-benchmarks.md`. Upgrade the
-forecast pipeline from v7 (`c05ff204`) to **v8**, fixing the audit's leakage and correctness bugs
-and shipping the validated `W3` improvements. Do **not** OCR or parse handbook PDFs in this
-ticket (that lives in redesign tickets 31 and 33).
+Spec §3.2.3, Decision 8, Decision 23, Decision 24, and `evidence/v7-audit-and-v8-benchmarks.md`.
+Upgrade the forecast pipeline from v7 (`c05ff204`) to **Lean v8**: bug/leakage fixes, `FEATS_CORE`,
+10-seed `max_features=0.4` HGB, and priority-aware empty-step damping. **No** handbook features
+(`D`) and **no** RandomForest blend in v8 (Decision 23: `D` failed Decision 21's both-directions
+keep rule, RF added only `0.0001–0.0004`, and `5b` + damping already hits `0.1295 / 0.1349 /
+0.1549` with zero dependency on redesign 31/33). Both the v8 model and `VERDICT_THRESHOLDS` lock
+in this ticket (Decision 24).
 
 ### 1. Leakage and correctness fixes (always ship)
 
-1. **Exclude post-open `late_added` sections from target-term frames & training labels**
-   (`labels.py`, `features.py`, `build.py`):
-   - Sections with `first_seen >= opening_time` (`late_added == 1`) must be excluded from
-     target-term feature frames, target-term `t_cap`/`t_n`, training labels, backtest evaluation,
-     and built forecasts.
-   - **Keep** all past-term sections (including historically late-added ones) in the history lookup
-     tables so instructor/course matching coverage does not drop.
+1. **Pre-registration evaluation, target frames, and `typ` lookahead** (`labels.py`, `features.py`, `build.py`):
+   - Exclude post-open sections (`first_seen >= opening - 1 min`, matching `labels.py:81`) from
+     target-term `t_cap`/`t_n`, backtest evaluation, and built forecasts.
+   - Fix `labels.py:86` so `typ` uses the section's pre-opening type rather than its end-of-term
+     last value.
+   - **Keep** all past-term sections in historical lookup tables (removing them hurts instructor
+     match coverage).
+   - **Training-row ablation:** on the final v8 stack (without `days_listed`/`late_added`), test
+     keeping historically late-added rows in *training* vs excluding them from training; keep
+     whichever yields lower mean Brier on Fall 2026 and Spring 2026 (masked), and record both in
+     Comments.
 2. **Drop artifact & duplicate model columns** (`features.py`):
    - Remove `days_listed`, `late_added`, `p1_pool`, and `p1_pool_per_seat` from `model_columns`
      (keep `n_prereq`/`max_prereq_level` dropped as in v7).
@@ -33,99 +40,98 @@ ticket (that lives in redesign tickets 31 and 33).
      keeping existing dates identical.
 4. **Fix `SEEDS` no-op determinism bug** (`model.py:19-57`):
    - Set `max_features=0.4` on `HistGradientBoostingClassifier` and `SEEDS = tuple(range(10))` so
-     multi-seed averaging is genuinely stochastic.
-5. **Fix the four minor parser/lookup/reason bugs:**
-   - `src/seatwatch/priorities/rules.py:121-124`: keep `year` on `"<n> year UG <SCHOOL> Undeclared"`
-     rules instead of clearing `year = None` (fixes 42 Spring 2027 rules; add regression case to
-     `tests/fixtures/priorities/round_cases.json` and `tests/priorities/`).
-   - `src/seatwatch/forecast/features.py` (`rules_by_key`): index cross-listed course rules on all
-     `/`-split codes (preserving full-code priority) so order-flipped aliases (`SMG 200/ECON 220`,
-     `ASC 100`) resolve their rules.
-   - `src/seatwatch/forecast/build.py:305-306`: when a section has only other-season history
-     (`o_tier > 0`, no `s_`/`s2_`), emit either a `history` reason for that other-season term or a
-     `new` reason (do not break with an empty reason list on the 21 `o_only` Spring 2027 sections).
-   - `src/seatwatch/forecast/build.py:349`: require `row.p_n >= 2` (in addition to `row.p_R2 >= 0.5`)
+     multi-seed averaging is genuinely stochastic (inside course-grouped 5-fold OOF calibration and
+     final fitting). Keep v7's smoothing -> per-slot logistic calibration -> variance-weighted
+     monotone smoothing chain.
+5. **Fix the four parser/lookup/reason bugs:**
+   - **Undeclared year (`src/seatwatch/priorities/rules.py:121-124`):** keep `year` on
+     `"<n> year UG <SCHOOL> Undeclared"` rules instead of clearing `year = None` (fixes **17 rules
+     in 17 Spring 2027 courses**, all `1 year UG SSH Undeclared`). This updates redesign ticket
+     28's original choice (`28-priorities-pipeline.md:38`): update `tests/fixtures/priorities/round_cases.json:42-43`
+     and `tests/priorities/`, add a dated note in `28`'s Comments, and regenerate
+     `data/priorities/spring-2027/latest.json` locally (VM refresh happens at cutover).
+   - **Cross-list aliases & missing pools (`features.py:170-174`, `pools.py:106-111`, `features.py:318-320`, `build.py:411`):**
+     resolve cross-listed course aliases **once** across `rules_by_key`, `pools`, and
+     `write_forecast` (preserving full-code priority, then `/`-split codes) so order-flipped
+     courses (`SMG 200/ECON 220`, `ASC 100`) never get `in_prio = 1` with missing pools. Fix
+     `features.py:318-320` so missing pool columns stay **`NaN`** in `pool_ahead_*` rather than
+     summing to `0` (eliminating false zero-ahead rows on all 63 unlisted sections).
+   - **`o_only` reasons (`build.py:305-306`):** when a section has only other-season history
+     (`o_tier > 0`, no `s_`/`s2_`), emit either an other-season `history` reason or a `new` reason
+     (fixes the 21 `o_only` Spring 2027 sections currently emitting neither).
+   - **`popular` threshold (`build.py:349`):** require `row.p_n >= 2` (in addition to `row.p_R2 >= 0.5`)
      before emitting the `popular` reason.
 
-### 2. Validated v8 features, ensemble & priority-aware damping
+### 2. Validated Lean v8 features, priority-aware damping & locked thresholds
 
 6. **`FEATS_CORE`** (`features.py`, `labels.py`):
    - Per-slot `pool_step_<slot>` (newly eligible students entering right before each slot, matching
-     `AHEAD_COLUMNS`).
-   - Capacity structure: `cap_share`, `is_tiny_cap`, `course_min_type_cap`, `cap_vs_limiting`,
-     `course_n_types`.
-   - Empirical-Bayes smoothed instructor popularity (`eb_p_R1Y3`, `eb_p_R1Y2`, `eb_p_R1Y1`,
-     `eb_p_R2Y4`, `eb_p_ALL`) and within-course relative instructor popularity (`rel_cur_eb_p_R1Y1`,
-     `rel_cur_eb_p_R2Y4`, `rel_cur_eb_p_ALL`).
+     `AHEAD_COLUMNS`; preserve `NaN` when pools are missing).
+   - Capacity structure: `cap_share` (`cap0 / t_cap`), `is_tiny_cap` (`cap0 <= 5`),
+     `course_min_type_cap`, `cap_vs_limiting`, `course_n_types`.
+   - Empirical-Bayes smoothed instructor popularity with prior strength **`k = 5`**
+     (`(sum_full + 5 * prior) / (n + 5)` over prior terms only: `eb_p_R1Y3`, `eb_p_R1Y2`,
+     `eb_p_R1Y1`, `eb_p_R2Y4`, `eb_p_ALL`) and within-course relative instructor popularity
+     (`rel_cur_eb_p_R1Y1`, `rel_cur_eb_p_R2Y4`, `rel_cur_eb_p_ALL`).
    - **Slot-specific** continuous fill history (exactly 4 columns per slot model:
      `s_h_fill_<s>`, `s_c_fill_<s>`, `o_h_fill_<s>`, `s_proj_crs_<s>`; do **not** pass all 8 slots'
      fill columns to every slot model).
-7. **Cohort-matched Handbook Study Plans × Census + CohortYoY (`D`)**:
-   - Read recommended study plans from `src/seatwatch/handbooks/plans/<year>.csv`
-     (`handbook_year, program, study_year, term, course, source_page`) via a plain-Python loader
-     (shared with redesign tickets 31 & 33 when present). If only `output/estimator/bt/plans2024.csv`
-     and `plans2026.csv` exist locally when this ticket runs, seed `src/seatwatch/handbooks/plans/2024.csv`
-     and `2026.csv` in that exact schema; do not parse PDFs here.
-   - Compute cohort entry year using **`Fall X -> Spring X+1 -> Summer X+1`**:
-     `acad_year = year if season == "Fall" else year - 1`; for study year `y in 1..4`,
-     `entry_year = acad_year - (y - 1)`. Pick `entry_year` if present in `plans/`, else nearest
-     available parsed plan year (so when redesign 31 & 33 land `2021`–`2025`, v8 uses them
-     automatically with zero code changes).
-   - Compute `sigD_in_plan`, `sigD_n_plans`, `sigD_rigidity`, `sigD_plan_per_seat`,
-     `sigD_plan_share_p1`, `sigD_plan_yoy`, `sigD_plan_mismatch`, `sigD_cohort_yoy`, plus
-     slot-specific `sigD_plan_ahead_<s>` (aligned with priority tiers × census).
-   - If `plans/` has no files (e.g., minimal fixture tests), degrade gracefully to NaN without error.
-8. **Ensemble (`model.py`)**:
-   - Blend **75%** 10-seed HGB (`max_features=0.4`) + **25%** `RandomForestClassifier` per slot
-     (inside course-grouped 5-fold OOF for calibration and in final fitting). Keep the v7
-     smoothing → per-slot logistic calibration → variance-weighted monotone smoothing chain.
-9. **Priority-aware empty-step damping (`model.py`, `build.py`)**:
+7. **Priority-aware empty-step damping (`model.py`, `build.py`)**:
    - Applied after monotone smoothing, for non-permission courses present in the priority PDF
-     (`in_prio == 1` and `permission == 0`):
+     (`in_prio == 1`, `permission == 0`, and non-NaN pools):
      - When `pool_step_j == 0` (`AHEAD_COLUMNS[j] == 0`) and the elapsed window before slot `j` is
-       `<= 24h` (excluding Fall's 7-day `P1 Y2 -> P1 Y1` gap), damp the probability jump `p_j - p_{j-1}`.
-     - Ablate proportional damping `p_j <= p_{j-1} + alpha * (1 - p_{j-1})` (`alpha` in
-       `{0.04, 0.05, 0.06}`) vs flat `max_empty_jump` (`{0.05, 0.06}`) on the clean backtest
-       (evidence §7.1 showed `0.02–0.03` over-damps Spring 2026's regenerated PDF and real-world
-       mid-reg tier edits, whereas `~0.05–0.06` beats `W2` and `v7 clean` on all 3 splits while
-       still cutting `KAZ 201 2L`'s hallucinated `+0.70` jump).
-     - Apply `zero_ahead_cap = 0.05` when `pool_ahead_j == 0` **and** `p1_pool > 0` (guarded so
-       empty-Tier-1 courses like Fall's `BIOL 120L` / `MATH 302` are not over-clamped, while
-       single-year-Y1 courses like `KAZ 313 2S` clamp cleanly at `P1 Y1`).
+       `<= 24h` (excluding Fall's 7-day `P1 Y2 -> P1 Y1` gap), damp the jump `p_j - p_{j-1}`.
+     - Ablate **guarded** (`pool1 > 0` for `zero_ahead_cap = 0.05`) **flat `{0.05, 0.06}`** and
+       **proportional `{0.05, 0.06}`** (`p_j <= p_{j-1} + alpha * (1 - p_{j-1})`) on the clean
+       backtest (drop `0.04` which already regressed Spring). Also check whether exempting `NUR`
+       (which drove 10/17 Spring `P2 Y2` empty-step fills) helps or is unnecessary noise.
+     - Verify `KAZ 201 2L`'s total climb across its 6 consecutive empty slots (`P1 Y3` to `P2 Y1`)
+       stays `<= 0.30` (proportional) or `<= 0.36` (flat), and record the exact curves for
+       `KAZ 313 2S`, `KAZ 201 2L`, `KAZ 350 1S`, `WCS 210/ASC 200 11L`, and `WCS 150/ASC 100 1L`.
    - Record raw, calibrated, pre-damped, and final `p_full` in `diagnostics.csv` (keeping existing
      columns compatible with ticket 08).
-10. **Decision 8 verdict-threshold verification & JSON emission (`verdicts.py`, `build.py`)**:
-    - Emit `"thresholds": {"1": [a1, b1], "2": [a2, b2], "3": [a3, b3], "fillsBy": c}` in the
-      forecast JSON (Decision 24) so `read.py` and `forecast.mjs` never drift from `verdicts.py`.
-    - Re-run the Decision 8 grid (FR `<= 10%`, likely-full precision `>= 75%` across all 3 clean
-      pre-registration evaluations, pooled and per round group) on the clean v8 predictions and
-      record the full table in Comments. Treat the resulting `VERDICT_THRESHOLDS` as **provisional**
-      until redesign 31 & 33 land the remaining 2021–2025 handbook study plans (Spring 2026 is the
-      binding split for both Round 1 `B` and Rounds 2–3 `A`, and lacked 2022/2023/2025 plans);
-      final numeric cutoffs are locked on the full-handbook backtest right before ticket 07's build.
-11. **Spring 2027 rebuild (`model: "v8"`)**:
-    - Run `seatwatch forecast build --semester "Spring 2027" --replace` on the owner's laptop
-      (using the latest pre-reg priority PDF in `data/estimator/priorities/`), bump `"model": "v8"`,
-      record both SHA-256 hashes, and paste the Spring 2027 empty-slot sanity audit (`KAZ 313 2S`,
-      `KAZ 201 2L`, `KAZ 350 1S`, `WCS 210/ASC 200 11L`, `WCS 150/ASC 100 1L`).
+8. **Backtest bootstrap & clean baseline comparison (`build.py` / `model.py`)**:
+   - Add a 2,000-draw course-grouped bootstrap diff in `seatwatch forecast backtest` (comparing
+     v8 against **grade-masked shipped v7** on identical clean pre-registration test rows for Fall
+     2026 and Spring 2026 masked; report Chronological Fall 2025 -> Spring 2026 without gating it).
+   - Also print clean-population `usually fills by` (`C = 0.5`) hit rates side-by-side for
+     grade-masked v7 vs v8.
+9. **Lock Decision 8 `VERDICT_THRESHOLDS` & emit JSON metadata (`verdicts.py`, `build.py`)**:
+   - Re-run the Decision 8 grid (FR `<= 10%`, likely-full precision `>= 75%` on Fall 2026, Spring
+     2026 masked, and Chronological, pooled and per round group) on the final clean v8 predictions.
+   - Also inspect the band immediately below `A` (e.g. `[A - 0.05, A)`) in Round 1 and Rounds 2–3
+     so pooled FR does not hide a 30%+ full rate right below the `likely open` cutoff (review M3).
+   - **Lock** `VERDICT_THRESHOLDS` in `forecast/verdicts.py`, update `tests/forecast/test_verdicts.py`
+     and `spec.md` Decision 8 if any cutoff moves, and paste the full clean verdict table in Comments.
+   - Emit **required** `"thresholds": {"1": [a1, b1], "2": [a2, b2], "3": [a3, b3], "fillsBy": c}`
+     at the top level of `data/forecasts/<slug>.json`, and emit a short per-course **`tiersDigest`**
+     (first 12 hex chars of SHA-256 over canonical serialized `tiers` + `permission` used at build
+     time) on every course entry so ticket 03's site build can detect post-build priority edits
+     (`tiersChanged`, Decision 24).
+10. **Spring 2027 rebuild (`model: "v8"`)**:
+    - Run `seatwatch forecast build --semester "Spring 2027" --replace` on the owner's laptop,
+      record both SHA-256 hashes (this serves as the fallback build for ticket 07 if Dec 16 fails
+      sanity checks), and verify JSON stays under 250 KB raw.
 
 ## Done when
 
-- **Clean backtest gate** (`uv run --group forecast seatwatch forecast backtest`, pre-reg sections
-  only, `SP2026` grades masked): beats clean v7 baseline (`0.1350` Fall / `0.1401` Spring /
-  `0.1573` Chrono Brier) in **all three** evaluations, achieving mean Brier `<= 0.1300` Fall 2026,
-  `<= 0.1355` Spring 2026 (masked), and `<= 0.1560` Chrono, with strictly positive `[5%, 95%]`
-  course-grouped bootstrap Brier improvement on both Fall 2026 and Spring 2026.
-- **Decision 8 clean verdict gate:** `VERDICT_THRESHOLDS` passes FR `<= 10%` and likely-full
-  precision `>= 75%` on all three clean pre-registration evaluations (full table pasted in Comments).
-- **Spring 2027 sanity:** `0` empty-slot probability jumps `>= 0.10` across `in_prio == 1,
-  permission == 0` sections; `0` zero-ahead `P1 Y1` predictions `>= 0.15` (when `p1_pool > 0`);
-  no staircase artifact on `KAZ 201 2L`; every `o_only` section emits a `history` or `new` reason;
-  no `popular` reason with `p_n < 2`; JSON stays under 250 KB raw.
-- **Unit & regression tests:** fixture tests cover `late_added` exclusion (with past history kept),
-  `SP2026` grade masking, stochastic `max_features=0.4`, `<n> year UG <SCHOOL> Undeclared` keeping
-  `year`, cross-listed `rules_by_key`, `o_only` reason emission, `popular` `p_n >= 2`, cohort-year
-  mapping (`Fall X -> Spring X+1 -> Summer X+1`), and empty-step damping.
+- **Relative clean backtest gate** (`uv run --group forecast seatwatch forecast backtest`,
+  pre-reg test rows, `SP2026` grades masked): beats **grade-masked shipped v7** (`0.1342` Fall /
+  `0.1386` Spring) on **both** independent test terms (Fall 2026 and Spring 2026 masked) in Brier
+  and AUC, with 2,000-draw course-grouped bootstrap `[5%, 95%]` intervals printed in Comments
+  (Chronological Fall 2025 -> Spring 2026 reported for reference, not gated).
+- **Decision 8 clean verdict gate:** locked `VERDICT_THRESHOLDS` passes FR `<= 10%` and likely-full
+  precision `>= 75%` across Fall 2026, Spring 2026 masked, and Chronological (full verdict table
+  plus boundary-band check pasted in Comments).
+- **Spring 2027 sanity:** `KAZ 313 2S` `P1 Y1 <= 0.05`, `KAZ 201 2L` total climb across its 6 empty
+  slots (`P1 Y3` to `P2 Y1`) `<= 0.36` (and max single empty step `<= 0.06`), every `o_only`
+  section emits a `history` or `new` reason, no `popular` reason has `p_n < 2`, `thresholds` and
+  per-course `tiersDigest` are present, and raw JSON stays under 250 KB.
+- **Unit & regression tests:** fixture tests cover pre-open cutoff (`opening - 1 min`), pre-opening
+  `typ`, `SP2026` grade masking, stochastic `max_features=0.4`, `<n> year UG <SCHOOL> Undeclared`
+  keeping `year` (`round_cases.json:42-43` updated), unified cross-list alias lookup across
+  rules/pools/forecast output, `NaN`-preserving `pool_ahead_*`, `o_only` reasons, `popular`
+  `p_n >= 2`, empty-step damping, `tiersDigest`, and required `thresholds` in JSON.
 - `make check-fast` and `uv run --group forecast pytest tests/forecast` green; dev-only sync still
   installs no sklearn/pandas (spec criterion 3).
 
