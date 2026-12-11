@@ -3,6 +3,7 @@
 import logging
 import os
 import re
+from collections.abc import Iterator
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -14,11 +15,19 @@ _initialized = False
 _BOT_TOKEN = re.compile(r"\d{6,}:[A-Za-z0-9_-]{30,}")
 
 
+def _secrets() -> Iterator[tuple[str, str]]:
+    if url := os.environ.get("HEARTBEAT_URL", "").strip():
+        yield url, "[heartbeat url]"
+        # The SDK records a request's URL and query separately.
+        yield url.partition("?")[0], "[heartbeat url]"
+    if secret := os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip():
+        yield secret, "[webhook secret]"
+
+
 def _redact(value: Any) -> Any:
     if isinstance(value, str):
-        heartbeat_url = os.environ.get("HEARTBEAT_URL", "").strip()
-        if heartbeat_url:
-            value = value.replace(heartbeat_url, "[heartbeat url]")
+        for secret, label in _secrets():
+            value = value.replace(secret, label)
         return _BOT_TOKEN.sub("[bot token]", value)
     if isinstance(value, dict):
         return {_redact(key): _redact(item) for key, item in value.items()}
@@ -29,6 +38,10 @@ def _redact(value: Any) -> Any:
 
 def _before_send(event: Any, hint: Any) -> Any:
     """Strip secrets from a finished event; an error here drops the event."""
+    # Incoming webhook and Mini App requests: user messages, ids and auth headers.
+    event.pop("request", None)
+    for crumb in (event.get("breadcrumbs") or {}).get("values") or []:
+        (crumb.get("data") or {}).pop("http.query", None)
     return _redact(event)
 
 

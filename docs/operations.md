@@ -294,8 +294,8 @@ After every successful poll, changed or unchanged, the scheduler pings
 Telegram integration there; a quiet scheduler alerts without a unit on the VM. A
 failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
 (and optionally `SENTRY_ENVIRONMENT`) to report unhandled errors to Sentry; unset, it
-is off. Events carry no local variables, and the bot token and heartbeat URL are
-redacted before sending.
+is off. Events carry no local variables or incoming request data, and the bot
+token, webhook secret and heartbeat URL are redacted before sending.
 
 The network watchdog timer is generic VM network recovery and is independent of
 polling.
