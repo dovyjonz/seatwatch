@@ -1,10 +1,10 @@
 import { renderChips } from './chips';
 import { formatNumber } from '../model/format.mjs';
-import { buildHeatmapTerm, defaultHeatmapColumn } from '../model/heatmap.mjs';
+import { buildHeatmapTerm, defaultHeatmapColumn, heatmapColumns } from '../model/heatmap.mjs';
 import { getSlotState, slotLabel as slotName } from '../model/slots.mjs';
 import { enableTableSort } from './table';
 
-type Slot = ReturnType<typeof getSlotState>['slots'][number];
+type Slot = ReturnType<typeof getSlotState>['milestones'][number];
 type Term = { name: string; data: ReturnType<typeof buildHeatmapTerm> | null };
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
@@ -15,7 +15,8 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', class
 }
 
 function slotLabel(slot: Slot, node: HTMLElement) {
-    node.append(`${slot.round} `, element('br'), element('span', slot.group));
+    if (slot.kind === 'deadline') node.textContent = slot.label;
+    else node.append(`${slot.round} `, element('br'), element('span', slot.group));
 }
 
 function legend(items: [string, string][], className = '') {
@@ -30,7 +31,7 @@ function legend(items: [string, string][], className = '') {
 }
 
 export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Term[], selectedSlot: string | null) {
-    const { slots } = state;
+    const slots = heatmapColumns(state.milestones);
     if (!slots.length) return;
     const desktopTitle = 'Seats left when each slot opened';
     const phoneTitle = 'Seats left at each slot';
@@ -142,7 +143,7 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
                 trigger.type = 'button';
                 const slot = slots[index];
                 const availability = hasSeatsData ? `, ${value} left` : notOffered ? ', not offered yet' : '';
-                trigger.setAttribute('aria-label', `${code}, ${slot.round} ${slot.group}, ${name}${availability}`);
+                trigger.setAttribute('aria-label', `${code}, ${slotName(slot)}, ${name}${availability}`);
                 const text = events.join('; ');
                 trigger.setAttribute('aria-description', text);
                 const show = () => { eventText.textContent = text; };

@@ -12,7 +12,7 @@ import {
     COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, courseSortDirection, filterCourses, pageCourses,
     parseCoursesState, serializeCoursesState, switchCoursesTerm,
 } from '../model/coursesFilter.mjs';
-import { compareSemesters, formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { compareSemesters, formatDelta, formatNumber } from '../model/format.mjs';
 import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { fullByLabel, getSlotState, slotGainHeader, slotGroupLabel, toInstant, yearInGroup } from '../model/slots.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
@@ -35,13 +35,11 @@ type Course = {
     capDeltas: number[];
 };
 type SeatTotals = { enrolled: number; capacity: number; sections: number; fullSections: number };
-type Summary = Omit<Parameters<typeof renderSlotStrip>[0], 'slotRecap'> & {
+type Summary = Parameters<typeof renderSlotStrip>[0] & {
     courses: Record<string, Omit<Course, 'level' | 'sections' | 'spark' | 'capDeltas'>>;
     departments: Record<string, SeatTotals>;
     totals: SeatTotals & { courses: number; coursesWithSeats: number };
-    slotRecap: { slotIndex: number; takenFirst5m: number | null; filled: number }[];
     sectionTypeNames: Record<string, string>;
-    dayWindow: { start: string | null; end: string | null };
 };
 
 const number = formatNumber;
@@ -84,11 +82,9 @@ function renderCourseKPIs(summary: Summary, { slots, termState, buildOpenSlotInd
         },
     ];
     if (slot) {
-        const recap = summary.slotRecap.find(item => item.slotIndex === buildOpenSlotIndex);
         const taken = slot.totalsAt ? formatDelta(totals.enrolled - slot.totalsAt.enrolled) : '';
         items.push({
             label: `Taken in ${group} slot`, value: taken || '—', tone: 'up',
-            caption: `${recap?.takenFirst5m == null ? '—' : number(recap.takenFirst5m)} in the first 5 min`,
         });
     } else if (ended) {
         const y1 = slots.findIndex(slot => slot.round === 'P1' && yearInGroup('Y1', slot.group));
@@ -140,7 +136,6 @@ function startCourses() {
     let watch: ReturnType<typeof watchForTerm>;
     let unsubscribeWatch: () => void;
     let gainHeader: ReturnType<typeof slotGainHeader>;
-    let sparkOptions: Omit<Parameters<typeof renderSparkline>[1], 'values'>;
     let selectedTerm = routeTerm;
     let shown = COURSE_PAGE_SIZE;
     let request: AbortController;
@@ -168,7 +163,6 @@ function startCourses() {
         state.sort = direction === normal ? column : `-${column}`;
         renderResults(column === 'gain' ? gainHeader.label : header.querySelector('.sort-label').textContent.trim());
     });
-    const sparkHeading = table.querySelector<HTMLElement>('#courses-spark-label .sort-label');
 
     const levelButtons = COURSE_LEVELS.map(level => {
         const control = button(level === 0 ? 'Any' : level === 500 ? '500+' : String(level));
@@ -217,7 +211,7 @@ function startCourses() {
 
         const sections = course.sections.map(([code, type, enrolled, capacity]) => ({ code, type, enrolled, capacity }));
         const spark = cell('courses-wide');
-        renderSparkline(spark, { ...sparkOptions, values: course.spark });
+        renderSparkline(spark, { values: course.spark });
         if (course.spark.length) {
             const graphic = spark.firstElementChild;
             graphic.removeAttribute('aria-hidden');
@@ -391,7 +385,7 @@ function startCourses() {
 
         try {
             const loaded = await loadSemesterManifest(pointerUrl, { signal });
-            const index = await loadCourseIndex(loaded.manifest, loaded.manifestUrl, { signal });
+            const index = await loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal });
             if (signal.aborted) return;
 
             for (const { abort } of visibleRows.values()) abort.abort();
@@ -413,16 +407,6 @@ function startCourses() {
             if (gainHeader && gainHeader.label !== gainHeader.sortLabel) {
                 gainColumn.querySelector('button').prepend(text('span', gainHeader.label, 'courses-slot-label'));
             }
-
-            const { start, end } = summary.dayWindow;
-            const bySlot = !isLatest || (summary.termEnd && toInstant(summary.asOf) >= toInstant(summary.termEnd));
-            sparkOptions = {
-                termState: bySlot ? 'ended' : 'live',
-                dayWindow: start && end ? { start: toInstant(start), end: toInstant(end) } : undefined,
-                slotStarts: slotState.slots.map(slot => toInstant(slot.time)),
-            };
-            sparkHeading.textContent = bySlot ? 'Taken by slot' : start && end
-                ? `${formatTime(start)}–${formatTime(end)}` : 'Taken';
 
             const atEnd = slotState.termState === 'ended';
             asOf.textContent = `${summary.semester}${atEnd ? ', end of registration'

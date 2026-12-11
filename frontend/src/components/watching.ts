@@ -2,9 +2,9 @@ import '../ui/pages/courses.css';
 import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
-import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { formatDelta, formatNumber } from '../model/format.mjs';
 import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
-import { fullByLabel, getDayWindow, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
+import { fullByLabel, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
 import { buildTelegramImportText, telegramImportPresentation } from '../telegramImport.mjs';
 import { courseToSlug, semesterToSlug } from '../urlSlugs.mjs';
@@ -83,16 +83,6 @@ function watchingTable(
     const { summary } = loaded;
     const semester = semesterToSlug(summary.semester);
     const gainHeader = slotGainHeader(state);
-    const day = getDayWindow(summary, state.now);
-    const bySlot = document.body.dataset.isLatest !== 'true'
-        || (summary.termEnd && toInstant(summary.asOf) >= toInstant(summary.termEnd));
-    const sparkHeading = bySlot ? 'Taken by slot' : day.start && day.end
-        ? `${formatTime(day.start)}–${formatTime(day.end)}` : 'Taken';
-    const sparkOptions: Omit<Parameters<typeof renderSparkline>[1], 'values'> = {
-        termState: bySlot ? 'ended' : 'live',
-        dayWindow: day,
-        slotStarts: state.slots.map(slot => toInstant(slot.time)),
-    };
     const chipContext = {
         timestamps: index.timestamps.map(time => new Date(toInstant(time)).toISOString()),
         sectionTypeNames: summary.sectionTypeNames,
@@ -111,7 +101,7 @@ function watchingTable(
     const header = head.insertRow();
     header.setAttribute('role', 'row');
     for (const [label, className, type] of [
-        ['Course', '', 'text'], ['Sections', '', 'number'], [sparkHeading, 'courses-wide', 'number'], ['Left', 'r', 'number'],
+        ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'courses-wide', 'number'], ['Left', 'r', 'number'],
         ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
     ]) {
         const cell = text('th', label, className);
@@ -172,7 +162,7 @@ function watchingTable(
         }
         const trend = cell('courses-wide');
         trend.dataset.value = String(spark.at(-1) ?? '');
-        renderSparkline(trend, { ...sparkOptions, values: spark });
+        renderSparkline(trend, { values: spark });
         if (spark.length) {
             const graphic = trend.firstElementChild;
             graphic.removeAttribute('aria-hidden');
@@ -264,7 +254,7 @@ export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state:
             nodes.push(text('p', 'Loading watched courses…'));
             if (!loading) {
                 loading = true;
-                void loadCourseIndex(manifest, manifestUrl).then(result => {
+                void loadCourseIndex(manifest, manifestUrl, summary).then(result => {
                     index = result;
                 }, () => {
                     indexFailed = true;

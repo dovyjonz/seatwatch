@@ -224,7 +224,6 @@ class WebsiteService:
                 summary=summary_payload,
                 departments=departments,
                 data=data,
-                archived=archived,
             )
 
         semester_preview = build_semester_preview_state(

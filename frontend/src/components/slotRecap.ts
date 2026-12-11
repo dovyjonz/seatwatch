@@ -1,12 +1,10 @@
 import { formatAstanaTime, formatDelta, formatNumber } from '../model/format.mjs';
-import { getSlotState, slotGroupLabel, toInstant } from '../model/slots.mjs';
-import { renderSeatBar } from './seatStrip';
+import { getSlotState, recapMilestones, slotGroupLabel, slotLabel, toInstant } from '../model/slots.mjs';
 import { enableTableSort, wrapTable } from './table';
 
 type SlotRecap = {
     slotIndex: number;
-    takenFirst5m: number | null;
-    takenRest: number;
+    taken: number;
     filled: number;
 };
 
@@ -32,15 +30,15 @@ export function renderSlotRecap(
     table.className = 'overview-recap';
     table.innerHTML = '<caption class="visually-hidden">Seats taken by slot</caption>'
         + '<thead><tr><th scope="col" data-type="number" aria-sort="ascending">Slot</th>'
-        + '<th scope="col" data-type="number">First 5 min</th>'
-        + '<th scope="col" class="r" data-type="number">Rest</th>'
+        + '<th scope="col" class="r" data-type="number">Taken</th>'
         + '<th scope="col" class="r" data-type="number">Filled</th></tr></thead>';
     const body = table.createTBody();
 
-    for (const { slotIndex, takenFirst5m, takenRest, filled } of recap) {
-        const slot = state.slots[slotIndex];
+    const milestones = recapMilestones(state.milestones);
+    for (const { slotIndex, taken, filled } of recap) {
+        const slot = milestones[slotIndex];
         const live = state.termState === 'live';
-        const open = live && slotIndex === state.buildOpenSlotIndex;
+        const open = live && slot === state.milestones[state.buildMilestoneIndex];
         const row = body.insertRow();
         if (open) row.className = 'overview-recap-open';
 
@@ -48,7 +46,7 @@ export function renderSlotRecap(
         label.scope = 'row';
         label.dataset.value = String(slotIndex);
         const group = document.createElement('b');
-        group.textContent = live ? slotGroupLabel(slot) : `${slot.round} ${slot.group}`;
+        group.textContent = live && slot.kind === 'slot' ? slotGroupLabel(slot) : slotLabel(slot);
         label.append(group);
         if (live) {
             const time = document.createElement('time');
@@ -59,27 +57,10 @@ export function renderSlotRecap(
         }
         row.append(label);
 
-        const first = row.insertCell();
-        first.dataset.value = String(takenFirst5m ?? '');
-        if (takenFirst5m === null) {
-            first.textContent = '—';
-        } else {
-            const content = document.createElement('span');
-            content.className = 'overview-first-five';
-            if (takenFirst5m >= 0 && takenRest >= 0 && takenFirst5m + takenRest > 0) {
-                const bar = renderSeatBar(takenFirst5m, takenFirst5m + takenRest);
-                bar.setAttribute('aria-hidden', 'true');
-                content.append(bar);
-            }
-            if (!content.hasChildNodes()) content.classList.add('overview-first-five--no-bar');
-            content.append(formatNumber(takenFirst5m));
-            first.append(content);
-        }
-
-        const rest = row.insertCell();
-        rest.className = 'r mute';
-        rest.dataset.value = String(takenRest);
-        rest.textContent = open ? `${formatNumber(takenRest)} so far` : formatDelta(takenRest);
+        const seats = row.insertCell();
+        seats.className = 'r';
+        seats.dataset.value = String(taken);
+        seats.textContent = open ? `${formatDelta(taken) || '0'} so far` : formatDelta(taken);
         const full = row.insertCell();
         full.className = 'r fl';
         full.dataset.value = String(filled);

@@ -84,15 +84,6 @@
 
     .overview-recap-open th { background: inherit; }
 
-    .overview-first-five {
-        --bar-width: 90px;
-        display: flex;
-        align-items: center;
-        gap: var(--s-3);
-    }
-
-    .overview-first-five--no-bar { padding-inline-start: calc(var(--bar-width) + var(--s-3)); }
-
     .overview-changes tbody th {
         inline-size: 3rem;
         vertical-align: top;

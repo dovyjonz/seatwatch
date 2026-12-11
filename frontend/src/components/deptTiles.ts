@@ -10,10 +10,8 @@ type Department = Parameters<typeof departmentFill>[0] & {
 };
 type Sort = Parameters<typeof sortDepartments>[1];
 
-type SlotHairlines = Pick<Parameters<typeof renderSparkline>[1], 'dayWindow' | 'slotStarts'>;
-
 function renderTile(
-    code: string, department: Department, coursesRoute: string, showGain: boolean, hairlines?: SlotHairlines,
+    code: string, department: Department, coursesRoute: string, showGain: boolean,
 ) {
     const link = document.createElement('a');
     link.href = `${coursesRoute}?${new URLSearchParams({ d: code })}`;
@@ -31,7 +29,7 @@ function renderTile(
     header.append(title, percent);
 
     const visual = document.createElement('div');
-    renderSparkline(visual, { values: department.spark, variant: 'tile', ...hairlines });
+    renderSparkline(visual, { values: department.spark, variant: 'tile' });
     const bar = renderSeatBar(department.enrolled, department.capacity, 'phone');
     bar.setAttribute('aria-hidden', 'true');
     visual.append(bar);
@@ -111,11 +109,10 @@ export function renderDeptTiles(
     departments: Record<string, Department>,
     coursesRoute: string,
     live: boolean,
-    hairlines?: SlotHairlines,
+    dayStart: number,
 ) {
     const section = document.createElement('section');
     section.setAttribute('aria-labelledby', 'overview-dept-heading');
-    const dayStart = hairlines?.dayWindow?.start;
     const showGain = live && Number.isFinite(dayStart) && formatTime(dayStart) === '08:00';
     const since = 'Since 08:00';
     section.innerHTML = '<div class="h2"><h2 id="overview-dept-heading">Departments, % of seats taken</h2>'
@@ -128,7 +125,7 @@ export function renderDeptTiles(
     grid.setAttribute('role', 'list');
     const tiles = new Map(Object.entries(departments).map(([code, department]) => {
         const item = document.createElement('li');
-        item.append(renderTile(code, department, coursesRoute, showGain, hairlines));
+        item.append(renderTile(code, department, coursesRoute, showGain));
         return [code, item] as const;
     }));
     grid.append(...sortDepartments(departments, 'az').map(code => tiles.get(code)));

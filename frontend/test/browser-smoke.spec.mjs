@@ -80,7 +80,7 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     const table = watching.getByRole('table', { name: 'Watched courses' });
     await expect(watching.locator('.h2')).toContainText('Saved in this browser');
     await expect(table.getByRole('columnheader')).toHaveText([
-        'Course', 'Sections', '08:00–12:00', 'Left', 'P3 slot', 'Status', 'Remove watch',
+        'Course', 'Sections', 'Taken by slot', 'Left', 'P3 slot', 'Status', 'Remove watch',
     ]);
     const row = table.getByRole('row').filter({ has: page.getByRole('link', { name: 'MATH 161' }) });
     await expect(row.getByText('3 of 3 open')).toBeVisible();
@@ -113,7 +113,7 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     await expect(watching.getByRole('link', { name: 'Courses' })).toHaveClass('btn');
 });
 
-test('Live Overview draws finite slot hairlines for Watching and department tiles', async ({ page }) => {
+test('Overview samples opened milestones for Watching and department trends', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.addInitScript(() => {
         localStorage.setItem('courseBookmarks', '["MATH 161"]');
@@ -131,24 +131,18 @@ test('Live Overview draws finite slot hairlines for Watching and department tile
     const reference = pointer.currentManifest.summary;
     const summaryPath = new URL(reference.url, manifestUrl).pathname;
     const summary = readSiteJson(summaryPath.slice(1));
-    summary.dayWindow = { start: '2026-08-14T08:00:00', end: '2026-08-14T12:00:00' };
-    const body = JSON.stringify(summary);
-    reference.bytes = Buffer.byteLength(body);
-    reference.sha256 = createHash('sha256').update(body).digest('hex');
-    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
-    await page.route(`**${summaryPath}`, route => route.fulfill({ body, contentType: 'application/json' }));
+    const observed = Date.parse(`${summary.asOf.replace(' ', 'T')}+05:00`);
+    const points = summary.milestones.filter(milestone => Date.parse(milestone.time) <= observed).length;
 
     await page.goto(overviewRoute);
     await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'live');
     const row = page.getByRole('table', { name: 'Watched courses' }).getByRole('row', { name: /MATH 161/ });
     const tile = page.locator('.graph-sparkline-tile').first();
-    for (const [sparkline, expectedX] of [[row.locator('.graph-sparkline-row'), '24'], [tile, '30']]) {
-        const line = sparkline.locator('line');
-        await expect(line).toHaveCount(1);
-        await expect(line).toHaveAttribute('x1', expectedX);
-        await expect(line).toHaveAttribute('x2', expectedX);
+    for (const sparkline of [row.locator('.graph-sparkline-row'), tile]) {
+        const coordinates = (await sparkline.locator('polyline').getAttribute('points')).split(' ');
+        expect(coordinates).toHaveLength(points);
+        expect(coordinates.every(point => point.split(',').every(value => Number.isFinite(Number(value))))).toBe(true);
     }
-    await expect(page.locator('line[x1="NaN"], line[x2="NaN"], line[y1="NaN"], line[y2="NaN"]')).toHaveCount(0);
     expect(errors).toEqual([]);
 
     await page.clock.setFixedTime(new Date(clocks.ended));
@@ -647,7 +641,7 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(main.locator('#course-kpis .grp .tl')).toHaveText(['Lec', 'Rec']);
         await expect(main.locator('#course-kpis .kf').filter({ has: page.getByText('Seats left', { exact: true }) })
             .locator('small')).toHaveText(/ · Rec$/);
-        const headers = ['Sec', 'Professor', 'Taken', ended ? 'Taken by slot' : '08:00–12:00', 'Left'];
+        const headers = ['Sec', 'Professor', 'Taken', 'Taken by slot', 'Left'];
         if (state !== 'before') headers.push(ended ? 'Full by' : 'P3 slot');
         headers.push('Status');
         await expect(main.getByRole('table', { name: heading }).getByRole('columnheader')).toHaveText(headers.map(label => (
@@ -673,7 +667,7 @@ for (const [state, time] of Object.entries(clocks)) {
             'empty', 'filling', 'full', 'new professor', 'seats added', 'seats cut',
         ]);
         await expect(heatmap.getByRole('columnheader')).toHaveText([
-            'Sec', 'Professor', 'P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3 ALL',
+            'Sec', 'Professor', 'P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3 ALL', 'Drop', 'Close',
         ]);
         await expect(heatmap.locator('.heat-term')).toHaveText(['Fall 2025', ended ? 'Fall 2026' : 'Fall 2026, so far']);
         await expect(heatmap.getByRole('rowheader', { name: 'With seats' })).toHaveCount(2);
@@ -1030,7 +1024,8 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     await expect(heatmap.locator('#heat-title')).toHaveText(/Seats left at each slot/, { useInnerText: true });
     await expect(heatmap.getByRole('toolbar')).toHaveCount(0);
     await expect(heatmap.getByRole('columnheader', { name: 'Professor' })).toHaveCount(0);
-    await expect(heatmap.getByRole('columnheader')).toHaveCount(10);
+    await expect(heatmap.getByRole('columnheader')).toHaveCount(fixtureMilestoneNames.length + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await expect(heatmap.getByRole('button', { name: 'Sec', exact: true })).toBeVisible();
     await expect(heatmap.getByRole('complementary')).toBeVisible();
     await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P1 Y4+');
@@ -1082,10 +1077,10 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     detail.changes = [
         { course: 'MATH 161', section: '1L', t: removedAt, kind: 'profReplaced', old: 'Former Professor', new: 'Test Instructor' },
         { course: 'MATH 161', section: '1L', t: removedAt, kind: 'capRaised', value: 1 },
-        { course: 'MATH 161', section: '1L', t: removedAt, kind: 'reopened', value: 2 },
+        { course: 'MATH 161', section: '1L', t: removedAt, kind: 'capCut', value: -2 },
         { course: 'MATH 161', section: '1R', t: removedAt, kind: 'removed', value: -20 },
-        { course: 'MATH 161', section: '1L', t: 0, kind: 'reopened', value: 1 },
-        { course: 'MATH 161', section: '3L', t: removedAt, kind: 'reopened', value: 5, slotIndex: 8 },
+        { course: 'MATH 161', section: '1L', t: 0, kind: 'capRaised', value: 1 },
+        { course: 'MATH 161', section: '3L', t: removedAt, kind: 'capRaised', value: 5 },
         { course: 'MATH 161', section: '3L', t: detail.timestamps.length, kind: 'filled' },
     ];
     delete course.sections['1R'];
@@ -1114,7 +1109,7 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await page.locator('#heat-title').hover();
     await expect(page.locator('.heat-event')).toHaveText('Hover a marked cell for the event.');
     await marked.focus();
-    await expect(page.locator('.heat-event')).toContainText('reopened 2 seats');
+    await expect(page.locator('.heat-event')).toContainText('Cut −2');
     await expect(history).toHaveJSProperty('open', false);
     await more.click();
     await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
@@ -1131,8 +1126,8 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     const slotChanges = history.getByRole('list', { name: 'P3 ALL', exact: true });
     await expect(history.locator('ol').last()).toHaveAccessibleName('Before P1');
     await expect(history.getByRole('listitem')).toHaveCount(7);
-    const reopen = slotChanges.getByRole('listitem').filter({ hasText: /3L\s*reopened 5 seats/ });
-    await expect(reopen.locator('time')).toHaveText('Thu 20 Aug 12:00');
+    const raised = slotChanges.getByRole('listitem').filter({ hasText: /3L\s*Raised \+5/ });
+    await expect(raised.locator('time')).toHaveText('Thu 20 Aug 12:00');
     const filled = slotChanges.getByRole('listitem').filter({ hasText: /3L\s*filled/ });
     await expect(filled.locator('time')).toHaveText('+4 min');
     await expect(history.locator('#changes-1L')).toContainText('New professor');
@@ -1161,7 +1156,7 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await expect(seatsLeft.locator('.display')).toHaveText('0');
     await expect(seatsLeft.locator('small')).toHaveText('all sections removed');
     const graph = page.locator('#course-graph');
-    await expect(graph.locator('.graph-event-label')).toHaveText('6 changes');
+    await expect(graph.locator('.graph-event-label')).toHaveText(['+1', '6 changes']);
     const end = await graph.locator('.graph-now').getAttribute('x1');
     await expect(graph.locator('.graph-event-line').last()).toHaveAttribute('x1', end);
 
@@ -1169,11 +1164,47 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await page.reload();
     await expect(history.locator('ol').first()).toHaveAccessibleName('P3 ALL');
     await expect(history.locator('ol').last()).toHaveAccessibleName('Before P1');
-    await expect(graph.locator('.graph-event-label')).toHaveText('6 changes');
+    await expect(graph.locator('.graph-event-label')).toHaveText(['+1', '6 changes']);
     await expect(graph.locator('.graph-now-label')).toHaveText('End');
 });
 
 const coursesRoute = '/semesters/fall-2026/courses/';
+
+test('Drop has a recap window and Close stays pending in the course heatmap', async ({ page }) => {
+    const pointerPath = `/data/${semester}/manifest.json`;
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const manifestUrl = new URL(pointer.current, new URL(pointerPath, 'http://seatwatch.test'));
+    const reference = pointer.currentManifest.summary;
+    const summaryPath = new URL(reference.url, manifestUrl).pathname;
+    const summary = readSiteJson(summaryPath.slice(1));
+    const drop = summary.milestones.find(milestone => milestone.label === 'Drop');
+    drop.time = '2026-08-14T10:00:00+05:00';
+    summary.slotRecap.at(-1).taken = 25;
+    summary.slotRecap.push({ slotIndex: summary.slotRecap.length, taken: 25, filled: 0 });
+    for (const department of Object.values(summary.departments)) department.spark.push(department.spark.at(-1));
+    const body = JSON.stringify(summary);
+    reference.bytes = Buffer.byteLength(body);
+    reference.sha256 = createHash('sha256').update(body).digest('hex');
+    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+    await page.route(`**${summaryPath}`, route => route.fulfill({ body, contentType: 'application/json' }));
+
+    await page.goto(overviewRoute);
+    const recap = page.getByRole('table', { name: 'Seats taken by slot' });
+    const dropRow = recap.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /^Drop/ }) });
+    await expect(dropRow).toHaveClass('overview-recap-open');
+    await expect(dropRow.getByRole('cell')).toHaveText(['+25 so far', '0']);
+    await expect(recap.getByRole('rowheader', { name: /^Close/ })).toHaveCount(0);
+
+    await page.goto(courseRoute);
+    const heatmap = page.locator('#course-heatmap');
+    await expect(heatmap.locator('.heat-slot-header').nth(-2)).toHaveText('Drop');
+    await expect(heatmap.locator('.heat-slot-header').last()).toHaveText('Close');
+    await expect(heatmap.getByRole('heading', { name: 'At Drop' })).toBeVisible();
+    const current = heatmap.locator('tbody').last();
+    await expect(current.locator('.heat-count').nth(-2)).toHaveText(/^\d+\/\d+$/);
+    await expect(current.locator('.heat-count').last()).toBeEmpty();
+    await expect(current.locator('.heat-cell[data-column="10"]').first()).toBeEmpty();
+});
 
 for (const width of [390, 1440]) {
     for (const colorScheme of ['light', 'dark']) {
@@ -1248,7 +1279,7 @@ test.describe('Courses redesign', () => {
             await expect(main.getByRole('heading', { level: 2 })).toHaveText(/^\d+ courses$/);
             const headers = main.getByRole('columnheader');
             await expect(headers).toHaveText([
-                'Course', 'Sections', /^\d\d:\d\d–\d\d:\d\d$/, 'Professors', 'Left',
+                'Course', 'Sections', 'Taken by slot', 'Professors', 'Left',
                 ...(state === 'live' ? ['P3 slotSince 09:00'] : state === 'ended' ? ['Full by'] : []),
                 'Status', 'Watch',
             ]);
@@ -1257,15 +1288,8 @@ test.describe('Courses redesign', () => {
             if (state === 'live') {
                 const math = main.getByRole('row').filter({ has: page.getByRole('link', { name: 'MATH 161' }) });
                 await expect(math.locator('.courses-left .lim').first()).toHaveText('Rec');
-                const pointer = readSiteJson('data/fall-2026/manifest.json');
-                const manifestPath = `data/fall-2026/${pointer.current}`;
-                const manifest = readSiteJson(manifestPath);
-                const summaryPath = new URL(manifest.summary.url, `https://fixture.test/${manifestPath}`).pathname;
-                const summary = readSiteJson(summaryPath.slice(1));
-                const firstFive = summary.slotRecap.find(slot => slot.slotIndex === summary.openSlotIndex).takenFirst5m;
-                await expect(main.locator('#courses-kpis small').last()).toHaveText(
-                    `${firstFive === null ? '—' : firstFive.toLocaleString('en-US')} in the first 5 min`,
-                );
+                const taken = main.locator('#courses-kpis .kf').filter({ hasText: 'Taken in P3 slot' });
+                await expect(taken.locator('small')).toHaveCount(0);
             }
             if (state === 'ended') await expect(main.locator('#courses-as-of')).toContainText('end of registration');
             expect(errors).toEqual([]);
@@ -1397,7 +1421,7 @@ test.describe('Overview activity and departments', () => {
                 await expect(departments.getByRole('toolbar', { name: 'Sort departments' }).getByRole('button')).toHaveText(
                     ['A–Z', 'Fill', 'Trend', 'Sections full', ...(state === 'live' ? ['Since 08:00'] : [])],
                 );
-                await expect(recap.getByRole('columnheader')).toHaveText(['Slot', 'First 5 min', 'Rest', 'Filled']);
+                await expect(recap.getByRole('columnheader')).toHaveText(['Slot', 'Taken', 'Filled']);
                 await expect(recap.locator('tbody tr')).toHaveCount(9);
                 const open = recap.locator('.overview-recap-open');
                 await expect(open).toHaveCount(state === 'live' ? 1 : 0);
@@ -1405,12 +1429,12 @@ test.describe('Overview activity and departments', () => {
                     await expect(ant.locator('header')).toHaveText(/ANT\s*60%/);
                     await expect(ant.locator('p')).toHaveText(/0\/2 full\s*\+2/);
                     await expectIntactDepartmentTiles(departments);
-                    await expect(open.getByRole('cell')).toHaveText(['25', '25 so far', '0']);
+                    await expect(open.getByRole('cell')).toHaveText(['+50 so far', '0']);
                     await expect(changes.getByRole('heading')).toHaveText('Section changes today');
                     await expect(changes.locator('.lab')).toHaveText('Seats');
-                    await expect(changes.getByText('0 seats reopened in 0 full sections today')).toBeVisible();
+                    await expect(changes.getByText('No section changes recorded.')).toBeVisible();
                 } else {
-                    await expect(recap.locator('tbody tr').last().getByRole('cell')).toHaveText(['25', '+25', '0']);
+                    await expect(recap.locator('tbody tr').last().getByRole('cell')).toHaveText(['+50', '0']);
                     await expect(changes).toHaveCount(0);
                 }
             }
@@ -1452,7 +1476,7 @@ test.describe('Overview activity and departments', () => {
         }
     });
 
-    test('groups changes on a quiet day and shows unknown first-five-minute counts', async ({ page }) => {
+    test('groups changes on a quiet day and sorts whole-window seat totals', async ({ page }) => {
         // The generated fixture has no events in its latest day window. Replace just
         // the summary and its integrity metadata to exercise a representative batch.
         const site = new URL('../../output/generated-site-smoke/site/', import.meta.url);
@@ -1462,15 +1486,13 @@ test.describe('Overview activity and departments', () => {
         const reference = pointer.currentManifest.summary;
         const summaryUrl = new URL(reference.url, new URL(pointer.current, pointerUrl));
         const summary = JSON.parse(readFileSync(summaryUrl, 'utf8'));
-        summary.slotRecap[0].takenFirst5m = null;
         summary.timestamps = ['2026-08-20T10:42:00', '2026-08-20T11:09:00'];
         summary.recentEvents = [
-            { t: 1, course: 'MATH 161', section: '1L', kind: 'reopened', value: 3 },
+            { t: 1, course: 'MATH 161', section: '1L', kind: 'capRaised', value: 3 },
             ...Array.from({ length: 6 }, (_, index) => ({
                 t: 0, course: 'ANT 101', section: `${index + 1}L`, kind: 'added', value: 20,
             })),
         ];
-        summary.reopenSummary = { seats: 5, sections: 2 };
         const body = JSON.stringify(summary);
         reference.bytes = Buffer.byteLength(body);
         reference.sha256 = createHash('sha256').update(body).digest('hex');
@@ -1482,19 +1504,14 @@ test.describe('Overview activity and departments', () => {
         await page.goto(overviewRoute);
 
         const recap = page.getByRole('region', { name: 'Slots so far' });
-        const unknown = recap.locator('tbody tr').first().getByRole('cell').first();
-        await expect(unknown).toHaveText('—');
-        await expect(unknown.locator('.bar')).toHaveCount(0);
-        await sortEachColumn(page, recap.getByRole('table'), 4);
-        await expect(recap.locator('tbody tr').last().getByRole('cell').first()).toHaveText('—');
+        await sortEachColumn(page, recap.getByRole('table'), 3);
         const changes = page.getByRole('region', { name: 'Section changes, Thu 20 Aug' });
         const batches = changes.locator('tbody');
         await expect(batches.getByRole('rowheader')).toHaveText(['Thu 11:09', ...Array(5).fill('Thu 10:42')]);
-        await expect(batches.first().getByRole('cell', { name: 'Reopened' })).toBeVisible();
+        await expect(batches.first().getByRole('cell', { name: 'Raised' })).toBeVisible();
         await expect(batches.first().getByRole('cell', { name: '+3' })).toBeVisible();
         await expect(batches.last().getByRole('link', { name: 'ANT 101' })).toHaveCount(5);
         await expect(changes.getByText('Thu 10:42: +1 more', { exact: true })).toBeVisible();
         await sortEachColumn(page, changes.getByRole('table'), 4);
-        await expect(changes.getByText('5 seats reopened in 2 full sections on Thu 20 Aug')).toBeVisible();
     });
 });

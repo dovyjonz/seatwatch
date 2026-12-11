@@ -15,11 +15,11 @@ import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs
 import { buildCourseSeries } from '../model/courseSeries.mjs';
 import { allChangesEntry, eventTime, graphMarkers, sectionChips } from '../model/eventText.mjs';
 import { graphSchedule } from '../model/graphScale.mjs';
-import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
-import { buildHeatmapTerm, buildProfessorRows, removedSections } from '../model/heatmap.mjs';
+import { formatDelta, formatNumber } from '../model/format.mjs';
+import { buildHeatmapTerm, buildProfessorRows, heatmapColumns, removedSections } from '../model/heatmap.mjs';
 import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
-    fullByLabel, getDayWindow, getSlots, getSlotState, openSlotAt,
+    fullByLabel, getSlots, getSlotState, openSlotAt,
     slotGainHeader, slotGroupLabel, toInstant,
 } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
@@ -36,7 +36,7 @@ type Section = {
     h: { i: number; e: number; c: number; f: number }[];
 };
 type Detail = { s: Record<string, Section>; ev: { et: string; sc: string; nv?: string; timestampIdx?: number }[] };
-type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string; slotIndex?: number | null };
+type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string };
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const markerColours = {
@@ -94,7 +94,7 @@ function renderCourseKPIs(
             { label: 'Full by', value: element('span', full.text, `display ${full.className}`), caption: 'every section' },
             {
                 label: 'Changes', value: changes.length,
-                caption: `${count(['removed'])} removed, ${count(['reopened', 'reopenedByCap'])} reopened, ${count(['profAssigned', 'profReplaced'])} new professor`,
+                caption: `${count(['removed'])} removed, ${count(['profAssigned', 'profReplaced'])} new professor`,
             },
         );
     } else {
@@ -149,8 +149,6 @@ function renderSections(
     const ended = state.termState === 'ended';
     if (ended) heading.replaceChildren('Sections at end', element('span', ' of term', 'course-heading-end'));
     else heading.textContent = 'Sections now';
-    const day = getDayWindow(summary, state.now);
-    const { start: dayStart, end: dayEnd } = day;
     const times = timestamps.map(toInstant);
     const starts = state.slots.map(slot => toInstant(slot.time));
     const asOf = toInstant(summary.asOf);
@@ -158,8 +156,9 @@ function renderSections(
     const snapshotAt = (time: number) => times.findLastIndex(observed => observed <= time);
     const ends = [...starts.slice(1), summary.termEnd ? toInstant(summary.termEnd) : asOf];
     const slotEndIndices = ends.slice(0, open + 1).map(snapshotAt);
-    const sampleIndices = ended ? slotEndIndices : Array.from({ length: 24 }, (_, index) => (
-        snapshotAt(dayStart + (dayEnd - dayStart) * index / 23)
+    const milestoneStarts = state.milestones.map(milestone => toInstant(milestone.time));
+    const sampleIndices = milestoneStarts.filter(start => start <= asOf).map((_, index) => (
+        snapshotAt(Math.min(milestoneStarts[index + 1] ?? toInstant(summary.termEnd ?? summary.asOf), asOf))
     ));
     const slotStartIndex = snapshotAt(starts[open]);
     const gainHeader = slotGainHeader(state);
@@ -188,7 +187,7 @@ function renderSections(
     const sectionHeader = addHeader('Sec', '', 'text', 'Section');
     const professorHeader = addHeader('Professor');
     addHeader('Taken', '', 'number');
-    addHeader(ended ? 'Taken by slot' : `${day.label}–${formatTime(day.end)}`, '', 'number');
+    addHeader('Taken by slot', '', 'number');
     const leftHeader = addHeader('Left', 'r', 'number', 'Seats left');
     leftHeader.setAttribute('aria-sort', 'descending');
     leftHeader.dataset.sortDirection = 'descending';
@@ -238,12 +237,7 @@ function renderSections(
         spark.className = 'course-spark';
         const values = sampleIndices.map(index => 100 * (pointAt(index)?.f ?? 0));
         spark.dataset.value = String(values.at(-1) ?? '');
-        renderSparkline(spark, {
-            values,
-            termState: ended ? 'ended' : 'live',
-            dayWindow: { start: dayStart, end: dayEnd },
-            slotStarts: starts,
-        });
+        renderSparkline(spark, { values });
 
         const left = section.cc - section.ce;
         const leftCell = row.insertCell();
@@ -349,7 +343,7 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
     const groups = new Map<number, { label: string; entries: Change[] }>();
     for (const change of ordered) {
         const time = toInstant(context.timestamps[change.t]);
-        const slotIndex = (change.slotIndex === undefined ? openSlotAt(context.slots, time) : change.slotIndex) ?? -1;
+        const slotIndex = openSlotAt(context.slots, time) ?? -1;
         const slot = context.slots[slotIndex];
         const label = slot ? `${slot.round} ${slot.group}` : 'Before P1';
         const group = groups.get(slotIndex) ?? { label, entries: [] };
@@ -565,7 +559,8 @@ function heatmapData(
 ) {
     const model = (detail: Detail, timestamps: string[], summary: Summary, changes: Change[], events: ReturnType<typeof courseEvents>) =>
         buildHeatmapTerm({
-            detail, timestamps, asOf: summary.asOf, context: events.eventContext, columns: state.slots,
+            detail, timestamps, asOf: summary.asOf, context: events.eventContext,
+            milestones: summary.milestones, columns: heatmapColumns(state.milestones),
             changes: changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) })),
         });
     const current = {

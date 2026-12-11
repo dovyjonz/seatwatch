@@ -50,8 +50,7 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
             }
         }
         activity.append(renderSectionChanges(
-            dayWindow.heading, semester, rows, summary.reopenSummary,
-            dayWindow.today ? 'today' : `on ${formatActivityDate(summary.asOf)}`,
+            dayWindow.heading, semester, rows,
             before ? beforeCopy : null,
         ));
     }
@@ -61,7 +60,7 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
     departments.replaceChildren(renderDeptTiles(
         summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`,
         state.termState === 'live',
-        state.termState === 'live' ? { dayWindow, slotStarts: state.slots.map(slot => toInstant(slot.time)) } : undefined,
+        dayWindow.start,
     ));
 }
 

@@ -1,4 +1,4 @@
-"""Summary v2 from real snapshot fixtures."""
+"""Summary v3 from real snapshot fixtures."""
 
 from datetime import datetime
 
@@ -7,9 +7,7 @@ import pytest
 from seatwatch.automation.scheduler import Schedule
 from seatwatch.availability import SECTION_TYPE_NAMES
 from seatwatch.registration import get_priority_milestones
-from seatwatch.website.aggregates import _slot_recap
 from seatwatch.website.config import get_milestones
-from seatwatch.website.data import _parse_registrar_timestamp
 from seatwatch.website.static_manifest import build_frontend_payloads_v3
 
 _SPRING_SLOTS = [
@@ -127,8 +125,8 @@ def test_summary_totals_and_slot_baselines(build_summary_fixture, archived):
     ]
     assert [m["fullSectionsAt"] for m in summary["milestones"]] == [1, 2, *([None] * 9)]
     assert summary["slotRecap"] == [
-        {"slotIndex": 0, "takenFirst5m": 2, "takenRest": 1, "filled": 1},
-        {"slotIndex": 1, "takenFirst5m": None, "takenRest": 3, "filled": 0},
+        {"slotIndex": 0, "taken": 3, "filled": 1},
+        {"slotIndex": 1, "taken": 3, "filled": 0},
     ]
     assert summary["dayWindow"] == {
         "start": "2026-12-22T08:00:00+05:00",
@@ -154,14 +152,8 @@ def test_summary_totals_and_slot_baselines(build_summary_fixture, archived):
         "atDayStart": 24,
         "atSlotStart": 27,
     }
-    if archived:
-        assert department["spark"] == [96, *([104] * 8)]
-        assert summary["departments"]["PHIL"]["spark"] == [20, *([30] * 8)]
-    else:
-        assert len(department["spark"]) == 24
-        assert department["spark"][0] == 86
-        assert department["spark"][-1] == 104
-        assert summary["departments"]["PHIL"]["spark"] == [20] * 17 + [30] * 7
+    assert department["spark"] == [96, 104]
+    assert summary["departments"]["PHIL"]["spark"] == [20, 30]
 
     math = summary["courses"]["MATH 101"]
     assert {
@@ -191,8 +183,7 @@ def test_summary_missing_slot_baseline(build_summary_fixture):
     assert first_slot["totalsAt"] is first_slot["fullSectionsAt"] is None
     assert summary["slotRecap"][0] == {
         "slotIndex": 0,
-        "takenFirst5m": None,
-        "takenRest": 1,
+        "taken": 1,
         "filled": 1,
     }
     assert summary["departments"]["MATH"]["atDayStart"] is None
@@ -204,22 +195,8 @@ def test_summary_before_first_slot(build_summary_fixture):
     assert summary["slotRecap"] == []
     assert summary["milestones"][0]["fullSectionsAt"] is None
     assert summary["courses"]["MATH 101"]["atSlotStart"] is None
-
-
-@pytest.mark.parametrize(
-    ("observation", "expected"), [("09:05:00", 0), ("09:05:01", None)]
-)
-def test_first_five_requires_a_stored_snapshot_even_when_totals_do_not_change(
-    observation, expected
-):
-    def time(clock):
-        return _parse_registrar_timestamp(f"2026-12-22T{clock}+05:00")
-
-    start, end = time("09:00:00"), time("10:00:00")
-    observations = [time("08:59:59"), time(observation), end]
-    assert (
-        _slot_recap([], [start], [end], [0], observations)[0]["takenFirst5m"]
-        == expected
+    assert all(
+        department["spark"] == [] for department in summary["departments"].values()
     )
 
 
@@ -238,4 +215,4 @@ def test_drop_and_close_are_dated_strip_cells_without_registration_groups():
         ("Close", "2027-01-22T17:30:00+05:00", None, None),
     ]
     assert summary["openSlotIndex"] == 8
-    assert [row["slotIndex"] for row in summary["slotRecap"]] == list(range(9))
+    assert [row["slotIndex"] for row in summary["slotRecap"]] == list(range(10))

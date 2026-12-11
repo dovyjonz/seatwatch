@@ -33,6 +33,10 @@ export function getSlots(summary) {
     return summary.milestones.filter(milestone => milestone.kind === 'slot');
 }
 
+export function recapMilestones(milestones) {
+    return milestones.filter(milestone => milestone.kind === 'slot' || milestone.label === 'Drop');
+}
+
 /** Index of the latest slot whose start is at or before `time`, or null. */
 export function openSlotAt(slots, time) {
     const index = slots.findLastIndex(slot => toInstant(slot.time) <= time);
@@ -49,6 +53,7 @@ export function getSlotState(summary, { isLatest = true, now = Date.now() } = {}
     const browserOpenSlotIndex = openSlotAt(slots, now);
     const browserMilestoneIndex = openSlotAt(milestones, now);
     const buildOpenSlotIndex = summary.openSlotIndex ?? null;
+    const buildMilestoneIndex = openSlotAt(milestones, toInstant(summary.asOf));
     const termEnd = summary.termEnd ? toInstant(summary.termEnd) : Infinity;
     let termState = 'live';
     if (!isLatest || now >= termEnd) termState = 'ended';
@@ -57,7 +62,7 @@ export function getSlotState(summary, { isLatest = true, now = Date.now() } = {}
         (browserOpenSlotIndex ?? -1) > (buildOpenSlotIndex ?? -1)
         || now - toInstant(summary.asOf) > STALE_AFTER
     );
-    return { milestones, slots, now, termState, browserMilestoneIndex, browserOpenSlotIndex, buildOpenSlotIndex, stale };
+    return { milestones, slots, now, termState, browserMilestoneIndex, browserOpenSlotIndex, buildOpenSlotIndex, buildMilestoneIndex, stale };
 }
 
 /** `Y2 slot` / `P3 slot`; `ALL` groups are named by their round. */
@@ -100,8 +105,8 @@ export function getDayWindow(summary, now = Date.now()) {
     };
 }
 
-export function slotLabel({ round, group }) {
-    return `${round} ${group}`;
+export function slotLabel({ kind, label, round, group }) {
+    return kind === 'deadline' ? label : `${round} ${group}`;
 }
 
 export function readYourSlot(slots, { inferredSlot = null, ...options } = {}) {

@@ -21,8 +21,6 @@ from .data import (
     _SectionRunState,
 )
 
-_SPARK_POINTS = 24
-
 
 @dataclass(frozen=True, slots=True)
 class _Seats:
@@ -131,34 +129,17 @@ def _slot_recap(
     slots: list[datetime],
     observed_slot_ends: list[datetime],
     filled: list[int],
-    observations: list[datetime],
+    first_observation: datetime | None,
 ) -> list[dict[str, Any]]:
-    if not observations:
+    if first_observation is None:
         return []
-    first_observation = observations[0]
     recap = []
     for index, end in enumerate(observed_slot_ends):
-        start = slots[index]
-        split = min(start + timedelta(minutes=5), end)
-        first_in_window = bisect_left(observations, start)
-        first_five = (
-            _at(semester, split).enrolled - _at(semester, start).enrolled
-            if first_observation <= start
-            and first_in_window < len(observations)
-            and observations[first_in_window] <= split
-            else None
-        )
-        rest_start = max(split, first_observation)
-        rest = (
-            _at(semester, end).enrolled - _at(semester, rest_start).enrolled
-            if rest_start <= end
-            else 0
-        )
+        start = min(end, max(slots[index], first_observation))
         recap.append(
             {
                 "slotIndex": index,
-                "takenFirst5m": first_five,
-                "takenRest": rest,
+                "taken": _at(semester, end).enrolled - _at(semester, start).enrolled,
                 "filled": filled[index],
             }
         )
@@ -166,26 +147,23 @@ def _slot_recap(
 
 
 def _spark_times(
-    slots: list[datetime],
+    milestones: list[datetime],
     term_end: datetime | None,
-    day_start: datetime | None,
     as_of: datetime | None,
-    archived: bool,
-) -> list[datetime] | None:
-    if archived or (as_of is not None and term_end is not None and as_of >= term_end):
-        return [*slots[1:], term_end] if slots and term_end is not None else []
-    if day_start is None or as_of is None:
-        return None
-    start = min(day_start, as_of)
+) -> list[datetime]:
+    if as_of is None:
+        return []
+    opened = bisect_right(milestones, as_of)
+    return [min(end, as_of) for end in [*milestones[1:], term_end or as_of][:opened]]
+
+
+def _recap_milestones(milestones: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
-        start + (as_of - start) * index / (_SPARK_POINTS - 1)
-        for index in range(_SPARK_POINTS)
+        item for item in milestones if item["kind"] == "slot" or item["label"] == "Drop"
     ]
 
 
-def _spark(timeline: _Timeline, times: list[datetime] | None) -> list[int]:
-    if times is None:
-        return [0] * _SPARK_POINTS
+def _spark(timeline: _Timeline, times: list[datetime]) -> list[int]:
     samples = [_at(timeline, time) for time in times]
     return [
         round(100 * seats.enrolled / seats.capacity) if seats.capacity else 0
@@ -201,7 +179,6 @@ def build_summary_aggregates(
     snapshot_timestamps: list[str],
     as_of_text: str | None,
     section_runs: dict[str, dict[str, list[_SectionRun]]],
-    archived: bool,
 ) -> dict[str, Any]:
     """Aggregate the change points once, then look up the milestone and spark values."""
     milestone_times = [_parse_registrar_timestamp(item["time"]) for item in milestones]
@@ -253,13 +230,31 @@ def build_summary_aggregates(
             else as_of.replace(hour=8, minute=0, second=0, microsecond=0)
         )
 
-    recap_ends = [*slots[1:opened], as_of] if opened and as_of is not None else []
+    recap_starts = [
+        _parse_registrar_timestamp(item["time"])
+        for item in _recap_milestones(milestones)
+    ]
+    close = next(
+        (
+            time
+            for time, item in zip(milestone_times, milestones, strict=True)
+            if item["label"] == "Close"
+        ),
+        None,
+    )
+    recap_ends = []
+    if as_of is not None:
+        recap_opened = bisect_right(recap_starts, as_of)
+        recap_ends = [
+            min(end, as_of)
+            for end in [*recap_starts[1:], close or as_of][:recap_opened]
+        ]
     full_by_ends = slots[1:] + ([term_end] if term_end is not None else [])
     slot_start_index = (
         bisect_right(dates, open_slot_start) - 1 if open_slot_start is not None else -1
     )
     slot_end_indices = [bisect_right(dates, end) - 1 for end in full_by_ends[:opened]]
-    filled = [0] * opened
+    filled = [0] * len(recap_ends)
     semester_deltas: defaultdict[datetime, _Seats] = defaultdict(_Seats)
     department_deltas: defaultdict[str, defaultdict[datetime, _Seats]] = defaultdict(
         lambda: defaultdict(_Seats)
@@ -285,8 +280,8 @@ def build_summary_aggregates(
                     and previous.state.enrollment < previous.state.capacity
                     and seats.full_sections
                 ):
-                    index = bisect_left(slots, time) - 1
-                    if 0 <= index < opened:
+                    index = bisect_left(recap_starts, time) - 1
+                    if 0 <= index < len(recap_ends) and time <= recap_ends[index]:
                         filled_slots.add(index)
                 previous = run
             for index in filled_slots:
@@ -326,7 +321,7 @@ def build_summary_aggregates(
             history_timestamps.append(time.isoformat())
             last_counts = counts
 
-    sample_times = _spark_times(slots, term_end, day_start, as_of, archived)
+    sample_times = _spark_times(milestone_times, term_end, as_of)
     departments = {}
     for code, current in department_current.items():
         timeline = _timeline(department_deltas[code])
@@ -355,7 +350,9 @@ def build_summary_aggregates(
             ),
         },
         "semesterHistory": {"timestamps": history_timestamps, "runs": history_runs},
-        "slotRecap": _slot_recap(semester, slots, recap_ends, filled, dates),
+        "slotRecap": _slot_recap(
+            semester, recap_starts, recap_ends, filled, first_observation
+        ),
         "dayWindow": {"start": iso(day_start), "end": iso(as_of)},
         "departments": departments,
     }

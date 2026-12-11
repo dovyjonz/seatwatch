@@ -1,5 +1,4 @@
 import type { overviewRows } from '../model/eventText.mjs';
-import { formatNumber } from '../model/format.mjs';
 import { courseToSlug } from '../urlSlugs.mjs';
 import { enableTableSort, wrapTable } from './table';
 
@@ -7,8 +6,6 @@ export function renderSectionChanges(
     heading: string,
     semesterSlug: string,
     rows: ReturnType<typeof overviewRows>,
-    reopenSummary: { seats: number; sections: number },
-    day: string,
     beforeCopy: string | null,
 ) {
     const section = document.createElement('section');
@@ -74,14 +71,11 @@ export function renderSectionChanges(
         if (batches.hasChildNodes()) section.append(batches);
     }
 
-    const note = document.createElement('p');
-    note.className = 'overview-activity-note mute';
-    const { seats, sections } = reopenSummary;
-    const seatLabel = seats === 1 ? 'seat' : 'seats';
-    const sectionLabel = sections === 1 ? 'section' : 'sections';
-    note.textContent = beforeCopy ?? (
-        `${formatNumber(seats)} ${seatLabel} reopened in ${formatNumber(sections)} full ${sectionLabel} ${day}`
-    );
-    section.append(note);
+    if (!rows.length) {
+        const note = document.createElement('p');
+        note.className = 'overview-activity-note mute';
+        note.textContent = beforeCopy ?? 'No section changes recorded.';
+        section.append(note);
+    }
     return section;
 }

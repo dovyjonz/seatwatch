@@ -12,11 +12,9 @@ from .data import _parse_registrar_timestamp, _SectionRun
 
 CHANGE_KINDS = frozenset(
     {
-        "reopened",
         "filled",
         "capRaised",
         "capCut",
-        "reopenedByCap",
         "capReverted",
         "added",
         "removed",
@@ -102,7 +100,7 @@ def _reverted_capacity(changes: list[TimedChange]) -> list[TimedChange]:
             pending.pop(section, None)
             if "related" in change:
                 pending.pop(change["related"], None)
-        if kind in {"capRaised", "reopenedByCap", "capCut"}:
+        if kind in {"capRaised", "capCut"}:
             prior = pending.pop(section, None)
             if prior is not None and (earlier := result[prior]) is not None:
                 earlier_at, previous = earlier
@@ -130,7 +128,6 @@ def classify_course_events(
     course: str,
     events: list[tuple[str | None, dict[str, Any]]],
     runs: dict[str, list[_SectionRun]],
-    snapshot_timestamps: list[str],
     snapshot_indices: dict[str, int],
     sections: dict[str, Any],
 ) -> list[TimedChange]:
@@ -191,12 +188,7 @@ def classify_course_events(
                     if after and after.enrollment > new:
                         capacity_change["over"] = after.enrollment - new
                 else:
-                    kind = (
-                        "reopenedByCap"
-                        if before and before.enrollment >= old
-                        else "capRaised"
-                    )
-                    capacity_change = {"kind": kind}
+                    capacity_change = {"kind": "capRaised"}
                 changes.append(
                     (
                         timestamp,
@@ -228,25 +220,6 @@ def classify_course_events(
             (timestamp, change) for change in _paired_sections(removed, added)
         )
 
-    for section, history in sorted(runs.items()):
-        for previous, run in pairwise(history):
-            old, new = previous.state, run.state
-            if (
-                previous.last + 1 == run.first
-                and old.capacity == new.capacity
-                and old.enrollment >= old.capacity > new.enrollment
-            ):
-                changes.append(
-                    (
-                        snapshot_timestamps[run.first],
-                        {
-                            "section": section,
-                            "kind": "reopened",
-                            "value": new.capacity - new.enrollment,
-                        },
-                    )
-                )
-
     changes.sort(key=lambda item: _parse_registrar_timestamp(item[0]))
     return [
         (timestamp, {"course": course, **change})
@@ -254,17 +227,16 @@ def classify_course_events(
     ]
 
 
-def net_seat_changes(
+def net_fills(
     course: str,
     runs: dict[str, list[_SectionRun]],
     snapshot_timestamps: list[str],
     snapshot_slots: list[int],
     slot_starts: list[int],
 ) -> list[TimedChange]:
-    """Net seats freed and record fills that last through the slot window."""
+    """Record fills that last through the slot window."""
     changes: list[TimedChange] = []
     for section, history in sorted(runs.items()):
-        by_slot: dict[int, tuple[int, str, str]] = {}
         last_fills: dict[int, str] = {}
         for previous, run in pairwise(history):
             slot = snapshot_slots[run.first]
@@ -278,12 +250,8 @@ def net_seat_changes(
                 if before > 0 and after == 0:
                     last_fills.pop(slot, None)
                 continue
-            timestamp = snapshot_timestamps[run.first]
-            net, first, _ = by_slot.get(slot, (0, timestamp, timestamp))
-            if after != before and (after > before or net):
-                by_slot[slot] = (max(0, net + after - before), first, timestamp)
             if before > 0 and after == 0:
-                last_fills[slot] = timestamp
+                last_fills[slot] = snapshot_timestamps[run.first]
 
         for slot, timestamp in last_fills.items():
             end = bisect_right(snapshot_slots, slot) - 1
@@ -302,21 +270,6 @@ def net_seat_changes(
                     )
                 )
 
-        changes.extend(
-            (
-                last,
-                {
-                    "course": course,
-                    "section": section,
-                    "kind": "reopened",
-                    "value": net,
-                    "slotIndex": slot if slot >= 0 else None,
-                    "firstAt": first,
-                },
-            )
-            for slot, (net, first, last) in by_slot.items()
-            if net
-        )
     return changes
 
 
@@ -326,8 +279,6 @@ def summarise_events(
 ) -> dict[str, Any]:
     """Index recent events against the summary's shared timestamps."""
     recent: list[tuple[str, dict[str, Any]]] = []
-    reopen_seats = 0
-    reopened_sections = set()
     if day_window["start"] is not None and day_window["end"] is not None:
         start, end = map(
             _parse_registrar_timestamp, (day_window["start"], day_window["end"])
@@ -337,19 +288,16 @@ def summarise_events(
             when = _parse_registrar_timestamp(timestamp)
             if start <= when <= end:
                 day_changes.append((when, change))
-        for when, change in sorted(day_changes, key=lambda item: item[0], reverse=True):
-            if change["kind"] == "reopened":
-                reopen_seats += change["value"]
-                reopened_sections.add((change["course"], change["section"]))
-                if change["value"] == 1:
-                    continue
-            if len(recent) < RECENT_EVENT_LIMIT:
-                recent.append((when.isoformat(), change))
+        recent = [
+            (when.isoformat(), change)
+            for when, change in sorted(
+                day_changes, key=lambda item: item[0], reverse=True
+            )[:RECENT_EVENT_LIMIT]
+        ]
 
     timestamps = sorted({time for time, _ in recent})
     indices = {time: index for index, time in enumerate(timestamps)}
     return {
         "timestamps": timestamps,
         "recentEvents": [{"t": indices[time], **change} for time, change in recent],
-        "reopenSummary": {"seats": reopen_seats, "sections": len(reopened_sections)},
     }
