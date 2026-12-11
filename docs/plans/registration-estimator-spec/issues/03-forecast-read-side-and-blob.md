@@ -1,7 +1,7 @@
 # 03: Forecast read side, verdicts and the site blob
 
 Status: ready-for-agent
-Blocked by: 02; redesign ticket 04 (it takes `MANIFEST_VERSION = 2` in the same files)
+Blocked by: 02; 10 (it adds the required `thresholds` and per-course `tiersDigest` to the forecast JSON); redesign ticket 04 (it takes `MANIFEST_VERSION = 2` in the same files)
 Size: pattern
 Touches: `src/seatwatch/forecast/read.py` (new), `src/seatwatch/main.py` (`forecast show`), `src/seatwatch/website/static_manifest.py` (hot), `src/seatwatch/services/website_service.py` (hot), `frontend/src/manifestData.mjs` (hot), `frontend/src/model/forecast.mjs` (new), `tests/fixtures/forecast/verdict_cases.json`, `tests/forecast/`, `frontend/test/forecast.test.mjs`, `docs/architecture.md`
 Milestone: E2
