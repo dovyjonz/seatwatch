@@ -201,6 +201,31 @@ def mock_config() -> dict[str, Any]:
 # =============================================================================
 
 
+@pytest.fixture
+def open_registrar_sheet():
+    """Open every workbook as a small registrar sheet with the given first cell."""
+    from unittest.mock import MagicMock
+
+    header = ["Level", "Course Abbr", "S/T", "Course Title", "Enr", "Cap", "Faculty"]
+    rows = [
+        ["UG", "CS 101", "1L", "Intro", 25, 30, "Ann Lee(P)"],
+        ["UG", "CS 101", "1L", "Intro", 25, 30, "Ann Lee(P)"],  # second meeting day
+        ["UG", "MATH 161", "2R", "Calculus", 0, 24, ""],
+    ]
+
+    def opened(label: str):
+        cells = [[label], ["12/10/2026 10:30:00 AM"], header, *rows]
+        sheet = MagicMock(nrows=len(cells), ncols=len(header))
+        sheet.cell_value.side_effect = lambda row, column: cells[row][column]
+        workbook = MagicMock()
+        workbook.sheet_by_index.return_value = sheet
+        return patch(
+            "seatwatch.data.excel_reader.xlrd.open_workbook", return_value=workbook
+        )
+
+    return opened
+
+
 # =============================================================================
 # Comparison Fixtures
 # =============================================================================

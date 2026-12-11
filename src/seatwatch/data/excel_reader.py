@@ -5,6 +5,14 @@ from typing import Any
 
 import xlrd
 
+# The undergraduate-only file (``academiclevel=1``) prefixes its semester cell.
+LEVEL_PREFIX = re.compile(r"^Undergraduate,\s*")
+
+
+def normalize_semester_label(raw: str) -> str:
+    """Return the bare semester: ``Undergraduate, Spring 2027`` is ``Spring 2027``."""
+    return LEVEL_PREFIX.sub("", raw.strip())
+
 
 class ExcelReader:
     """Reads and processes Excel data files."""
@@ -12,7 +20,7 @@ class ExcelReader:
     def read_semester(self, input_file: str) -> str:
         """Return the semester label in the first cell without parsing the rows."""
         wb = xlrd.open_workbook(input_file, ignore_workbook_corruption=True)
-        return str(wb.sheet_by_index(0).cell_value(0, 0)).strip()
+        return normalize_semester_label(str(wb.sheet_by_index(0).cell_value(0, 0)))
 
     def read_excel_data(self, input_file: str) -> tuple[str, str, list[dict[str, Any]]]:
         """Read and process the Excel data file."""
@@ -20,7 +28,7 @@ class ExcelReader:
         sheet = wb.sheet_by_index(0)
 
         # Semester and timestamp are expected in the first two rows
-        semester = str(sheet.cell_value(0, 0))
+        semester = normalize_semester_label(str(sheet.cell_value(0, 0)))
         timestamp = str(sheet.cell_value(1, 0))
         ieee_timestamp = timestamp
 

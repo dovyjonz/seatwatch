@@ -156,3 +156,29 @@ class TestProcessSpecificFile:
         assert processed.success is False
         assert processed.snapshot is None
         mock_deps["processor"].save_snapshot.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_undergraduate_label_gives_the_same_state_as_the_bare_one(
+        self, open_registrar_sheet, tmp_path
+    ):
+        from seatwatch.data.checkpointed_state import canonical_state_hash
+        from seatwatch.data.database_manager import DatabaseManager
+
+        file_path = tmp_path / "data.xls"
+        file_path.write_bytes(b"")
+        polls = []
+        for number, label in enumerate(("Undergraduate, Spring 2027", "Spring 2027")):
+            database = DatabaseManager(
+                db_path=str(tmp_path / f"{number}.db"), semester="Spring 2027"
+            )
+            service = MonitoringService(semester="Spring 2027", db_manager=database)
+            with open_registrar_sheet(label):
+                polls.append(await service.process_specific_file(str(file_path)))
+
+        filtered, bare = polls
+        assert filtered.snapshot is not None
+        assert bare.snapshot is not None
+        assert filtered.digest == bare.digest
+        assert canonical_state_hash(filtered.snapshot) == canonical_state_hash(
+            bare.snapshot
+        )
