@@ -6,7 +6,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | Plan | State (2026-12-11) | Next |
 | --- | --- | --- |
 | [Spring 2027 poller fixes](spring-2027-immediate-spec.md) | 4 of 4 slices built, not deployed | Rehearse and deploy before the freeze; archive the Spring 2027 requirements again before 22 Dec (owner-run) |
-| [Website redesign](website-redesign-spec/spec.md), round 3 | Rounds 1–2 and tickets 22, 23, 24, 28 and 31 built, not deployed; 31 waits for the owner's review | 27, then 26 |
+| [Website redesign](website-redesign-spec/spec.md), round 3 | Rounds 1–2 and tickets 22, 23, 24, 28 and 31 built, not deployed | 27, then 26 |
 | [Registration estimator](registration-estimator-spec/spec.md) | 01, 02 and 10 built, not deployed | 03, then 05 and 09 |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then start the period (owner-run) |
 | [Roadmap ideas](future-roadmap-ideas.md) | Exploratory, after Spring 2027 | none |
