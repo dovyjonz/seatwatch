@@ -200,3 +200,4 @@ make check-fast
   `seatwatch-heavy-site-upload`, because systemd may still be removing the build's scope when
   the upload starts. A job that times out or fails is killed with its whole process group, so
   npm or wrangler can't overlap the next job.
+- 2026-12-11: Scoped jobs survive scheduler cancellation and event-loop shutdown. Failed or timed-out jobs use a bounded scope stop, and the queue waits for any remaining scope before starting more work.

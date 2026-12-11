@@ -1,7 +1,9 @@
 """The heavy-work queue around slots, on a virtual clock with fake children."""
 
 import asyncio
+import contextlib
 import datetime as dt
+import gc
 import itertools
 import logging
 import os
@@ -79,6 +81,7 @@ class Simulation:
         self.poll_seconds = 2.0
         self.poll_score = 0.0
         self.old_scope_ends: float | None = None
+        self.scope_lingers_after_stop = False
 
     def run(
         self,
@@ -108,38 +111,48 @@ class Simulation:
 
         async def simulate():
             loop = asyncio.get_running_loop()
+            scope_ends = self.old_scope_ends
 
             def now() -> float:
                 return round(start + loop.time(), 3)
 
-            async def spawn(*command, **_kwargs):
-                process = MagicMock(pid=-1, returncode=None)
-                if command[0] == "systemctl":
-                    scope_is_active = now() < (self.old_scope_ends or start)
-                    process.returncode = 0
-                    process.communicate = AsyncMock(
+            async def list_scopes(*command, **_kwargs):
+                assert command[:3] == ("systemctl", "--user", "list-units")
+                scope_is_active = scope_ends is not None and now() < scope_ends
+                return MagicMock(
+                    returncode=0,
+                    communicate=AsyncMock(
                         return_value=(
                             b"seatwatch-heavy-site.scope loaded active running"
                             if scope_is_active
                             else b"",
                             None,
                         )
-                    )
-                    return process
+                    ),
+                )
+
+            def spawn(command, **_kwargs):
+                nonlocal scope_ends
+                if command[0] == "systemctl":
+                    assert command[1:3] == ["--user", "stop"]
+                    if self.scope_lingers_after_stop:
+                        scope_ends = now() + 25
+                        return MagicMock(poll=MagicMock(return_value=None))
+                    return MagicMock(poll=MagicMock(return_value=0))
+                process = MagicMock(pid=-1)
                 name = _child_name(list(command))
                 record = Child(name, now(), list(command))
                 result.children.append(record)
                 seconds, code = child(name, record.started)
 
-                async def wait():
-                    if process.returncode is not None:
-                        return process.returncode
-                    await asyncio.sleep(seconds)
-                    record.ended = now()
-                    process.returncode = code
+                def poll():
+                    if now() < record.started + seconds:
+                        return None
+                    if record.ended is None:
+                        record.ended = now()
                     return code
 
-                process.wait = wait
+                process.poll = poll
                 return process
 
             async def download():
@@ -169,7 +182,8 @@ class Simulation:
             scheduler.report_cooldown_seconds = 0.0  # it runs on the host's clock
             scheduler.reporting_service = MagicMock(run_stateful_report_cycle=report)
             with (
-                patch(f"{MODULE}.asyncio.create_subprocess_exec", spawn),
+                patch(f"{MODULE}.asyncio.create_subprocess_exec", list_scopes),
+                patch(f"{MODULE}.subprocess.Popen", spawn),
                 patch(f"{MODULE}.os.killpg"),
                 patch(f"{MODULE}.DatabaseManager", return_value=self.db),
                 patch.object(scheduler, "_scheduled_report_loop", AsyncMock()),
@@ -289,6 +303,21 @@ def test_nothing_starts_while_a_job_from_before_the_restart_runs(
     assert all("MemoryMax=600M" in child.command for child in run.children)
 
 
+def test_the_next_job_waits_if_scope_cleanup_times_out(simulation, monkeypatch):
+    monkeypatch.setattr(scheduler_module, "_has_user_manager", lambda: True)
+    simulation.scope_lingers_after_stop = True
+
+    def child(name, _began):
+        return 3.0, int(name == "refresh")
+
+    run = simulation.run(start=HOUR, stop=HOUR + MINUTE, child=child)
+
+    (refresh,) = run.starts("refresh")
+    (build,) = run.starts("build")
+    assert build == refresh + 3 + 25
+    assert run.polls[0] < build
+
+
 def test_polls_and_reports_do_not_wait_for_a_heavy_job(simulation, caplog):
     def slow_build(name, began):
         return (30 * MINUTE if name == "build" and began > -25 * MINUTE else 3.0), 0
@@ -394,6 +423,7 @@ def test_a_changed_priority_list_makes_the_site_due(simulation, changed, builds)
 
 def test_a_timed_out_job_takes_its_own_children_down(tmp_path, monkeypatch):
     """With real processes: npm and wrangler must not outlive a killed build."""
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     pid_file = tmp_path / "pid"
     script = f"sleep 60 & echo $! > {pid_file}.tmp; mv {pid_file}.tmp {pid_file}; wait"
     monkeypatch.setattr(
@@ -411,6 +441,81 @@ def test_a_timed_out_job_takes_its_own_children_down(tmp_path, monkeypatch):
         return
     os.kill(grandchild, signal.SIGKILL)
     pytest.fail("the grandchild survived")
+
+
+@pytest.mark.parametrize("managed", [True, False], ids=["scoped", "unscoped"])
+def test_cancelling_a_heavy_job_leaves_only_scoped_children_running(
+    tmp_path, monkeypatch, managed
+):
+    ready, release, finished = (
+        tmp_path / name for name in ("ready", "release", "done")
+    )
+    command = [
+        "sh",
+        "-c",
+        (
+            'echo $$ > "$1.tmp"; mv "$1.tmp" "$1"; '
+            'while [ ! -f "$2" ]; do sleep 0.02; done; touch "$3"'
+        ),
+        "test-heavy-job",
+        str(ready),
+        str(release),
+        str(finished),
+    ]
+    monkeypatch.setattr(scheduler_module, "isolated_command", lambda *_: command)
+    monkeypatch.setattr(scheduler_module, "_has_user_manager", lambda: managed)
+
+    async def cancel():
+        task = asyncio.create_task(scheduler_module._run_seatwatch([], "site", 10.0))
+        try:
+            async with asyncio.timeout(3):
+                while not ready.exists():
+                    await asyncio.sleep(0.02)
+        finally:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+    try:
+        asyncio.run(cancel())
+        gc.collect()
+        pid = int(ready.read_text())
+        if not managed:
+            with pytest.raises(ProcessLookupError):
+                os.kill(pid, 0)
+            return
+        release.touch()
+        deadline = time.monotonic() + 3
+        while not finished.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert finished.exists(), "the scoped child did not survive asyncio.run"
+    finally:
+        if ready.exists() and not finished.exists():
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(int(ready.read_text()), signal.SIGKILL)
+
+
+@pytest.mark.parametrize("failure", ["timeout", "nonzero", "missing_scope"])
+def test_a_failed_scoped_job_waits_for_systemctl_stop(tmp_path, monkeypatch, failure):
+    stopped = tmp_path / "stopped"
+    systemctl = tmp_path / "systemctl"
+    systemctl.write_text(
+        '#!/bin/sh\nsleep 0.2\nprintf "%s\\n" "$@" > "$STOPPED"\nexit "$STOP_CODE"\n'
+    )
+    systemctl.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("STOPPED", str(stopped))
+    monkeypatch.setenv("STOP_CODE", "5" if failure == "missing_scope" else "0")
+    monkeypatch.setattr(scheduler_module, "_has_user_manager", lambda: True)
+    command = ["sleep", "60"] if failure == "timeout" else ["sh", "-c", "exit 1"]
+    monkeypatch.setattr(scheduler_module, "isolated_command", lambda *_: command)
+
+    assert not asyncio.run(scheduler_module._run_seatwatch([], "site", 0.5))
+    assert stopped.read_text().splitlines() == [
+        "--user",
+        "stop",
+        "seatwatch-heavy-site.scope",
+    ]
 
 
 def test_the_priority_refresh_has_no_systemd_unit_of_its_own():

@@ -32,6 +32,7 @@ import math
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import time
 from collections.abc import Awaitable, Callable
@@ -73,6 +74,8 @@ HEAVY_SCOPE_PREFIX = "seatwatch-heavy-"
 QUIET_WINDOW = (dt.timedelta(minutes=-20), dt.timedelta(minutes=10))
 HEAVY_RETRY_SECONDS = 600.0
 HEAVY_SCOPE_CHECK_SECONDS = 10.0
+HEAVY_SCOPE_STOP_SECONDS = 15.0
+HEAVY_CHILD_POLL_SECONDS = 0.125
 SITE_REST_MIN_SECONDS = 300.0
 SITE_REST_FACTOR = 3  # builds take at most about a quarter of the time
 PRIORITIES_INTERVAL_SECONDS = 3600.0
@@ -125,10 +128,42 @@ def _prefer_oom_kill() -> None:
         pass
 
 
+async def _wait_for_child(child: subprocess.Popen) -> int:
+    while (returncode := child.poll()) is None:
+        await asyncio.sleep(HEAVY_CHILD_POLL_SECONDS)
+    return returncode
+
+
+async def _kill_heavy_process_group(child: subprocess.Popen) -> None:
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(child.pid, signal.SIGKILL)
+    await _wait_for_child(child)
+
+
+async def _stop_heavy_scope(name: str) -> None:
+    scope = f"{HEAVY_SCOPE_PREFIX}{name}.scope"
+    try:
+        stop = subprocess.Popen(
+            ["systemctl", "--user", "stop", scope],
+            stderr=subprocess.DEVNULL,  # a completed scope may already be gone
+        )
+        try:
+            async with asyncio.timeout(HEAVY_SCOPE_STOP_SECONDS):
+                await _wait_for_child(stop)
+        finally:
+            if stop.poll() is None:
+                stop.kill()
+    except (OSError, TimeoutError):
+        logger.warning("Could not finish stopping heavy scope name=%s", scope)
+
+
 async def _run_seatwatch(args: list[str], name: str, timeout: float) -> bool:
     """Run one ``seatwatch`` command as an isolated child; return its success."""
-    child = await asyncio.create_subprocess_exec(
-        *isolated_command(
+    managed = _has_user_manager()
+    # A scoped job must survive event-loop shutdown. An asyncio subprocess
+    # transport would kill it when closed, even if we skipped explicit cleanup.
+    child = subprocess.Popen(
+        isolated_command(
             [sys.executable, "-m", "seatwatch.main", *args],
             get_settings().website.build_memory_max,
             name,
@@ -139,49 +174,62 @@ async def _run_seatwatch(args: list[str], name: str, timeout: float) -> bool:
     )
     try:
         async with asyncio.timeout(timeout):
-            await child.wait()
+            returncode = await _wait_for_child(child)
+    except asyncio.CancelledError:
+        if not managed:
+            await _kill_heavy_process_group(child)
+        raise
     except TimeoutError:
         logger.exception("Heavy child timed out name=%s timeout_s=%d", name, timeout)
-        return False
-    finally:
-        if child.returncode != 0:
-            # Take npm and wrangler down too, or they would overlap the next job.
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.killpg(child.pid, signal.SIGKILL)
-            await child.wait()
-    if child.returncode != 0:
-        logger.error("Heavy child failed name=%s exit_code=%s", name, child.returncode)
-    return child.returncode == 0
+    else:
+        if returncode == 0:
+            return True
+        logger.error("Heavy child failed name=%s exit_code=%s", name, returncode)
+
+    if managed:
+        await _stop_heavy_scope(name)
+        if child.poll() is None:
+            # The deadline can expire before systemd-run enters the scope.
+            child.kill()
+    else:
+        await _kill_heavy_process_group(child)
+    return False
 
 
 async def _active_heavy_scopes() -> str | None:
     """List the job scopes that still run; None if systemd cannot tell."""
     try:
-        child = await asyncio.create_subprocess_exec(
-            "systemctl",
-            "--user",
-            "list-units",
-            "--plain",
-            "--no-legend",
-            "--state=activating,active,deactivating",
-            f"{HEAVY_SCOPE_PREFIX}*.scope",
-            stdout=asyncio.subprocess.PIPE,
-        )
-        output, _ = await child.communicate()
-    except OSError:
+        async with asyncio.timeout(HEAVY_SCOPE_CHECK_SECONDS):
+            child = await asyncio.create_subprocess_exec(
+                "systemctl",
+                "--user",
+                "list-units",
+                "--plain",
+                "--no-legend",
+                "--state=activating,active,deactivating",
+                f"{HEAVY_SCOPE_PREFIX}*.scope",
+                stdout=asyncio.subprocess.PIPE,
+            )
+            try:
+                output, _ = await child.communicate()
+            finally:
+                if child.returncode is None:
+                    with contextlib.suppress(ProcessLookupError):
+                        child.kill()
+    except (OSError, TimeoutError):
         return None
     return output.decode().strip() if child.returncode == 0 else None
 
 
 async def _wait_for_old_heavy_jobs() -> None:
-    """Wait for the job scopes a previous scheduler process left running."""
+    """Wait for scopes left running by a restart or failed job."""
     if not _has_user_manager():
         return
     logged = False
     while (scopes := await _active_heavy_scopes()) != "":
         if not logged:
             logger.warning(
-                "Heavy work waits for jobs from before the restart: %s",
+                "Heavy work waits for remaining job scopes: %s",
                 "cannot list systemd user units" if scopes is None else scopes,
             )
             logged = True
@@ -455,6 +503,8 @@ class HeavyQueue:
             logger.error("Heavy job failed name=%s duration_s=%.1f", job.name, duration)
             job.due = True
             job.not_before = ended + HEAVY_RETRY_SECONDS
+            # A bounded stop can expire while systemd is still cleaning up.
+            await _wait_for_old_heavy_jobs()
 
 
 def _pending_activity(comparison, current, previous) -> tuple[float, bool]:
