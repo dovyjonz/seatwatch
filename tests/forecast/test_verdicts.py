@@ -19,15 +19,15 @@ def test_verdict_boundaries_and_pooled_counts(capsys):
         {"course": ["CSCI 101", "CSCI 101", "MATH 201"], "sec": ["1L", "2L", "1L"]}
     )
     test[list(TARGETS)] = np.nan
-    # P1 Y3 (round 1): 0.249 shows as 0.25 and is risky; no "likely full" in
+    # P1 Y3 (round 1): 0.149 shows as 0.15 and is risky; no "likely full" in
     # round 1, so 0.95 is risky too.
     test[TARGETS[0]] = [1, 0, 1]
     # P2 Y4+ (round 2): 0.194 is likely open, 0.199 shows as 0.20 and is risky,
-    # 0.75 is likely full.
+    # 0.70 is likely full.
     test[TARGETS[3]] = [1, 1, 0]
     estimates = np.zeros((len(test), len(SLOTS)))
-    estimates[:, 0] = [0.249, 0.95, 0.10]
-    estimates[:, 3] = [0.75, 0.194, 0.199]
+    estimates[:, 0] = [0.149, 0.95, 0.10]
+    estimates[:, 3] = [0.70, 0.194, 0.199]
 
     groups = verdict_groups(verdict_observations(test, estimates))
     assert "P1 Y4+" not in groups
@@ -45,8 +45,8 @@ def test_verdict_boundaries_and_pooled_counts(capsys):
     print_verdict_table(test, estimates)
     output = capsys.readouterr().out
     assert (
-        "Verdict thresholds: round 1 A=0.25, no likely full; "
-        "round 2 A=0.2, B=0.75; round 3 A=0.2, B=0.75; C=0.5"
+        "Verdict thresholds: round 1 A=0.15, no likely full; "
+        "round 2 A=0.2, B=0.7; round 3 A=0.2, B=0.7; C=0.5"
     ) in output
     assert (
         "All slots pooled | 33.3% [2/2/2] | 50.0% [3/3/2] "

@@ -1,6 +1,6 @@
 # 10: Model v8 (lean) — leakage fixes, core signals, priority damping and locked thresholds
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02 (resolved)
 Size: subtle
 Touches: `src/seatwatch/forecast/` (`labels.py`, `features.py`, `model.py`, `build.py`, `verdicts.py`, `pools.py`), `src/seatwatch/priorities/rules.py`, `tests/forecast/`, `tests/priorities/`, `tests/fixtures/priorities/round_cases.json`, `docs/plans/website-redesign-spec/issues/28-priorities-pipeline.md` (note Undeclared rule update), `docs/operations.md`
@@ -136,3 +136,156 @@ in this ticket (Decision 24).
   installs no sklearn/pandas (spec criterion 3).
 
 ## Comments
+
+**2026-12-11 — Lean v8 ablations and clean backtest.**
+The shipped v7 code was run before editing, with the `SP2026` grade mask and the
+common pre-registration evaluation rows. The baseline at `/private/tmp/e10/v7.csv`
+has SHA-256 `402b1a996217996483135c8d1078adeb5cfd9f054158dc2095cfed0d43c17acb`.
+The Fall and Spring comparisons use 893 and 922 sections, respectively.
+
+The late-row comparison at the selected damping setting favored keeping late rows in
+training, with mean Brier **0.131100** versus **0.132313** when dropped. Fall Brier
+was 0.128642/0.127091 and Spring masked was 0.133558/0.137535 (keep/drop). Historical
+lookup tables retain all sections. Target capacity counts and evaluation rows use
+only sections observed before `opening − 1 minute`.
+
+The table gives Brier/AUC with late training rows kept. Guarded proportional 0.06
+with all departments had the lowest two-term mean Brier. A NUR exemption hurt
+Fall Brier under all four damping variants. The zero-ahead cap is 0.05 when
+the first-tier pool is positive.
+
+| Damping | NUR exempt | Fall 2026 | Spring 2026 masked | Chronological |
+| --- | --- | --- | --- | --- |
+| flat 0.05 | no | 0.128763/0.873546 | 0.133690/0.870518 | 0.151630/0.837789 |
+| flat 0.05 | yes | 0.129239/0.872664 | 0.133662/0.870258 | 0.151506/0.837988 |
+| flat 0.06 | no | 0.128940/0.873396 | 0.133326/0.870974 | 0.151166/0.839126 |
+| flat 0.06 | yes | 0.129424/0.872531 | 0.133419/0.870546 | 0.151139/0.839116 |
+| proportional 0.05 | no | 0.128655/0.873687 | 0.133934/0.870251 | 0.151540/0.837957 |
+| proportional 0.05 | yes | 0.129090/0.872814 | 0.133806/0.870199 | 0.151333/0.838325 |
+| proportional 0.06 | no | 0.128642/0.873660 | 0.133558/0.870770 | 0.151118/0.839165 |
+| proportional 0.06 | yes | 0.129086/0.872771 | 0.133571/0.870434 | 0.151005/0.839331 |
+
+| Split | Mean Brier v7 → v8 | Mean AUC v7 → v8 | Brier gain [5%, 95%] | AUC gain [5%, 95%] |
+| --- | --- | --- | --- | --- |
+| Fall 2026 | 0.134222 → 0.128642 | 0.863481 → 0.873660 | +0.0056 [-0.0008, +0.0127] | +0.0102 [-0.0035, +0.0243] |
+| Spring 2026 masked | 0.138617 → 0.133558 | 0.857646 → 0.870770 | +0.0051 [+0.0002, +0.0110] | +0.0131 [+0.0032, +0.0252] |
+| Chronological | 0.155887 → 0.151118 | 0.828214 → 0.839165 | +0.0048 [-0.0008, +0.0117] | +0.0110 [+0.0009, +0.0216] |
+
+Gain intervals use 2,000 paired course bootstrap draws. Both independent point
+estimates pass. The Fall intervals include zero. Chronological is a reference split.
+
+`Usually fills by` with C = 0.5, among sections with a predicted fill slot.
+
+| Split | Full at predicted slot v7 → v8 | Exact first full slot v7 → v8 |
+| --- | --- | --- |
+| Fall 2026 | 294/457 (64.3%) → 285/426 (66.9%) | 183/457 (40.0%) → 194/426 (45.5%) |
+| Spring 2026 masked | 260/475 (54.7%) → 272/447 (60.9%) | 163/475 (34.3%) → 174/447 (38.9%) |
+| Chronological | 258/510 (50.6%) → 254/460 (55.2%) | 156/510 (30.6%) → 160/460 (34.8%) |
+
+Decision 8 grid on the rounded reader-facing probabilities. Round 1 A = 0.15
+avoids the high fill rates immediately below A = 0.20 (34.6% Fall, 28.4% masked
+Spring and 34.1% chronological). No grid cutoff for Round 1 likely full met
+75% precision in the chronological split. Rounds 2–3 A = 0.20 passes in each
+split, while 0.25 fails on Fall and masked Spring. Rounds 2–3 B = 0.70 is the
+lowest grid value that passes all splits. At B = 0.60, chronological precision
+is 72.5%. All pooled and round-group gates pass.
+
+Verdict shares show [section-slot observations / distinct sections / distinct courses].
+
+| Split | Slot | Likely open | Risky | Likely full | False reassurance | Likely-full precision |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fall 2026 | P1 Y3 | 87.9% [785/785/323] | 12.1% [108/108/87] | 0.0% [0/0/0] | 0.6% | — |
+| Fall 2026 | P1 Y2 | 71.9% [642/642/248] | 28.1% [251/251/167] | 0.0% [0/0/0] | 0.9% | — |
+| Fall 2026 | P1 Y1 | 53.2% [475/475/207] | 46.8% [418/418/216] | 0.0% [0/0/0] | 5.5% | — |
+| Fall 2026 | P2 Y4+ | 35.2% [314/314/172] | 45.5% [406/406/170] | 19.4% [173/173/93] | 8.3% | 90.2% |
+| Fall 2026 | P2 Y3 | 29.7% [265/265/139] | 50.1% [447/447/194] | 20.3% [181/181/98] | 7.5% | 87.8% |
+| Fall 2026 | P2 Y2 | 26.3% [235/235/122] | 49.4% [441/441/208] | 24.3% [217/217/107] | 7.2% | 86.2% |
+| Fall 2026 | P2 Y1 | 22.7% [203/203/103] | 51.2% [457/457/215] | 26.1% [233/233/121] | 6.4% | 86.3% |
+| Fall 2026 | P3 | 17.0% [152/152/96] | 54.4% [486/486/212] | 28.6% [255/255/131] | 17.1% | 82.7% |
+| Fall 2026 | Round 1 pooled | 71.0% [1902/785/323] | 29.0% [777/418/216] | 0.0% [0/0/0] | 1.9% | — |
+| Fall 2026 | Rounds 2–3 pooled | 26.2% [1169/314/172] | 50.1% [2237/568/242] | 23.7% [1059/255/131] | 8.7% | 86.3% |
+| Fall 2026 | All slots pooled | 43.0% [3071/785/323] | 42.2% [3014/700/323] | 14.8% [1059/255/131] | 4.5% | 86.3% |
+| Spring 2026 masked | P1 Y3 | 89.4% [824/824/366] | 10.6% [98/98/85] | 0.0% [0/0/0] | 1.6% | — |
+| Spring 2026 masked | P1 Y2 | 74.9% [691/691/288] | 25.1% [231/231/167] | 0.0% [0/0/0] | 3.0% | — |
+| Spring 2026 masked | P1 Y1 | 58.9% [543/543/241] | 41.1% [379/379/223] | 0.0% [0/0/0] | 5.3% | — |
+| Spring 2026 masked | P2 Y4+ | 36.8% [339/339/202] | 38.7% [357/357/158] | 24.5% [226/226/114] | 7.1% | 78.8% |
+| Spring 2026 masked | P2 Y3 | 31.1% [287/287/173] | 42.5% [392/392/176] | 26.4% [243/243/123] | 6.6% | 78.6% |
+| Spring 2026 masked | P2 Y2 | 26.7% [246/246/147] | 46.0% [424/424/195] | 27.3% [252/252/128] | 8.9% | 82.9% |
+| Spring 2026 masked | P2 Y1 | 25.2% [232/232/140] | 46.2% [426/426/192] | 28.6% [264/264/140] | 8.6% | 84.1% |
+| Spring 2026 masked | P3 | 21.6% [199/199/129] | 45.3% [418/418/199] | 33.1% [305/305/149] | 7.5% | 80.3% |
+| Spring 2026 masked | Round 1 pooled | 74.4% [2058/824/366] | 25.6% [708/379/223] | 0.0% [0/0/0] | 3.1% | — |
+| Spring 2026 masked | Rounds 2–3 pooled | 28.3% [1303/339/202] | 43.8% [2017/497/233] | 28.0% [1290/305/149] | 7.7% | 81.0% |
+| Spring 2026 masked | All slots pooled | 45.6% [3361/824/366] | 36.9% [2725/665/336] | 17.5% [1290/305/149] | 4.8% | 81.0% |
+| Chronological | P1 Y3 | 89.5% [825/825/367] | 10.5% [97/97/84] | 0.0% [0/0/0] | 2.9% | — |
+| Chronological | P1 Y2 | 72.0% [664/664/269] | 28.0% [258/258/187] | 0.0% [0/0/0] | 3.3% | — |
+| Chronological | P1 Y1 | 53.6% [494/494/218] | 46.4% [428/428/249] | 0.0% [0/0/0] | 4.7% | — |
+| Chronological | P2 Y4+ | 29.9% [276/276/163] | 45.7% [421/421/190] | 24.4% [225/225/119] | 6.5% | 75.1% |
+| Chronological | P2 Y3 | 23.0% [212/212/130] | 50.8% [468/468/210] | 26.2% [242/242/127] | 3.3% | 74.4% |
+| Chronological | P2 Y2 | 18.8% [173/173/101] | 52.7% [486/486/233] | 28.5% [263/263/138] | 5.2% | 78.7% |
+| Chronological | P2 Y1 | 16.9% [156/156/91] | 50.3% [464/464/222] | 32.8% [302/302/156] | 7.1% | 75.8% |
+| Chronological | P3 | 13.0% [120/120/85] | 49.0% [452/452/219] | 38.0% [350/350/166] | 9.2% | 76.3% |
+| Chronological | Round 1 pooled | 71.7% [1983/825/367] | 28.3% [783/428/249] | 0.0% [0/0/0] | 3.5% | — |
+| Chronological | Rounds 2–3 pooled | 20.3% [937/276/163] | 49.7% [2291/577/261] | 30.0% [1382/350/166] | 6.0% | 76.1% |
+| Chronological | All slots pooled | 39.6% [2920/825/367] | 41.7% [3074/761/370] | 18.7% [1382/350/166] | 4.3% | 76.1% |
+
+Full rates immediately below A.
+
+- Fall 2026. Round 1 pooled boundary [0.10, 0.15): 19/106 full (17.9%). Rounds 2–3 pooled boundary [0.15, 0.20): 52/235 full (22.1%).
+- Spring 2026 masked. Round 1 pooled boundary [0.10, 0.15): 20/81 full (24.7%). Rounds 2–3 pooled boundary [0.15, 0.20): 63/294 full (21.4%).
+- Chronological. Round 1 pooled boundary [0.10, 0.15): 27/139 full (19.4%). Rounds 2–3 pooled boundary [0.15, 0.20): 21/362 full (5.8%).
+
+**2026-12-11 — Spring 2027 rebuild and sanity.** Re-parsed the December 9 PDF
+for the build and `latest.json`. The same 433 courses are present in the priority
+JSON with 17 corrected first-year Undeclared rules. The forecast has 857 sections,
+all observed before the cutoff. Each of the 21 other-season-only sections emits
+`history` or `new`. All 303 `popular` reasons have `p_n >= 2`. The locked thresholds
+are present, and every course digest agrees with the regenerated priorities.
+The JSON is **213,078 bytes**. Diagnostics record raw, calibrated, pre-damped and
+final probabilities.
+
+Final `p_full` in slot order `P1 Y3, P1 Y2, P1 Y1, P2 Y4+, P2 Y3, P2 Y2, P2 Y1, P3`.
+
+| Section | Final diagnostic curve |
+| --- | --- |
+| KAZ 313 2S | `[0.00153460, 0.00955872, 0.05000000, 0.88512508, 0.89918659, 0.95175293, 0.96045760, 0.96045760]` |
+| KAZ 201 2L | `[0.05198504, 0.10886594, 0.16233399, 0.21259395, 0.25983831, 0.30424801, 0.34599313, 0.80708510]` |
+| KAZ 350 1S | `[0.71473661, 0.73185241, 0.74418730, 0.75953606, 0.77396390, 0.95225040, 0.96510797, 0.96510797]` |
+| WCS 210/ASC 200 11L | `[0.00095844, 0.00150688, 0.02613592, 0.60435735, 0.60435735, 0.60435735, 0.60435735, 0.60435735]` |
+| WCS 150/ASC 100 1L | `[0.56415428, 0.58656770, 0.58656770, 0.84445469, 0.84452345, 0.84533195, 0.84533195, 0.84533195]` |
+
+KAZ 313 2S meets the P1 Y1 cap of 0.05. KAZ 201 2L climbs 0.29400809 across
+its six empty steps, with a maximum step of 0.05688090.
+
+| Untracked artifact | SHA-256 |
+| --- | --- |
+| `data/forecasts/spring-2027.json` | `53435dfa59594333b9adaeb7bfd657f99f6246a637b5d5ab8ccecf351e0f8346` |
+| `data/forecasts/spring-2027.diagnostics.csv` | `fbfbeb80ef9589f70e23c2e2728aec8b8d14543ac5dba1b9bb1d25864b93ff05` |
+| `data/priorities/spring-2027/latest.json` and `20261211T165115.json` | `3180c18d37c41a2cc502ad7b5b4acbb1c08cacd38629c09bd067257b2b268b13` |
+
+**2026-12-11 — Verification.** `uv run --group forecast pytest tests/forecast tests/priorities`
+passed with 87 tests and two optional frozen-reference comparisons skipped.
+A fresh locked dev-only environment contained neither pandas nor scikit-learn,
+and the CLI and forecast subcommand help passed. `make check-fast` passed
+formatting, lint and types. Its only test failure was the sandbox denying
+`127.0.0.1` bind in `test_runtime_registers_webhook_and_enforces_the_secret_header`.
+With that test deselected, 695 tests passed and 16 skipped.
+
+The final `seatwatch forecast backtest` reproduced the three paired comparisons
+and verdict tables above. `seatwatch forecast build --semester "Spring 2027"
+--replace` produced the audited JSON and diagnostics hashes.
+
+**2026-12-11 — Review and landing.** A cross-family review reproduced the leakage
+fixes, metrics, intervals and hashes and found no blocking defects. Accepted limits:
+
+- The Fall gain interval includes zero (estimated probability of a gain 91%). Fall P3
+  has 17.1% false reassurance, above the 10% target that applies to pooled rounds 2–3
+  (v7 was 23.9%). BUS 101 accounts for 12 of its 26 cases.
+- Late-added training rows can have no `t_cap` (62 of 144) and still enter calibration,
+  as in the ablation above. Revisit after Spring 2027.
+- A catalog course `A/B` whose PDF lists `A` and `B` separately, with no joint row,
+  resolves to `A` only. No course is affected today.
+
+Tests removed as obsolete: the v5 rank-correlation and v5/v6 score checks in
+`test_model_reference.py`, and the frozen v5 pool comparison in
+`test_priority_pool_reference.py`. The history-leakage, JSON size and Spring 2027
+history checks stay and pass on v8 with the local registrar data.

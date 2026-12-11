@@ -73,23 +73,23 @@ def term_sections(
         raise ValueError(f"{term}: no sections with positive capacity")
     windows = slot_times(term)
     opening = windows[OPENING]
-    first, last = rows.t.min(), rows.t.max()
+    last = rows.t.max()
+    cutoff = opening - timedelta(minutes=1)
     end = windows["P3"] + timedelta(days=10)
     result = []
     for _, section in rows.groupby("section_id"):
         times = section.t
-        pre = times.searchsorted(opening - timedelta(minutes=1), side="right")
+        pre = times.searchsorted(cutoff, side="left")
         start = section.iloc[max(0, pre - 1)]
         row = {
             "course": start.course,
             "sec": start.sec,
-            "typ": section.typ.iloc[-1],
+            "typ": start.typ,
             "prof": instructor_identity(start.instructor),
             "instructor": clean_instructor_text(start.instructor),
             "cap0": int(start.cap),
-            "late_added": nan if first >= opening else float(pre == 0),
+            "late_added": pre == 0,
             "pre_cap_change": start.cap / section.cap.iloc[0] - 1,
-            "days_listed": (opening - times.iloc[0]).days,
             "cap_grew": nan,
             "reopened": nan,
         }
@@ -97,6 +97,8 @@ def term_sections(
             at = times.searchsorted(windows[slot], side="right")
             full = at > 0 and section.enr.iloc[at - 1] >= section.cap.iloc[at - 1]
             row[f"full_{slot}"] = nan if windows[slot] > last else float(full)
+            fill = section.enr.iloc[at - 1] / section.cap.iloc[at - 1] if at else 0
+            row[f"fill_{slot}"] = nan if windows[slot] > last else min(fill, 1.5)
         if end <= last:
             at_end = times.searchsorted(end, side="right")
             if at_end:

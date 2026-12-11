@@ -24,14 +24,11 @@ class VerdictThresholds(NamedTuple):
     likely_full: float | None
 
 
-# Registration estimator spec, Decision 8; chosen in ticket 02's threshold round
-# from the v7 backtest. Keys are registration rounds (P1, P2, P3). Round 1's
-# "likely full" missed 75% precision at every tried cutoff on Spring 2026, so
-# round 1 has none. Ticket 03's read side uses these values.
+# Registration estimator spec, Decision 8. Locked against the clean v8 backtest.
 VERDICT_THRESHOLDS: Mapping[int, VerdictThresholds] = {
-    1: VerdictThresholds(0.25, None),
-    2: VerdictThresholds(0.20, 0.75),
-    3: VerdictThresholds(0.20, 0.75),
+    1: VerdictThresholds(0.15, None),
+    2: VerdictThresholds(0.20, 0.70),
+    3: VerdictThresholds(0.20, 0.70),
 }
 # "Usually fills by" is the first slot with `p_full` at or above this.
 USUALLY_FILLS_BY = 0.5
@@ -124,7 +121,8 @@ def print_verdict_table(test: DataFrame, predictions: ndarray) -> None:
     print(
         "Slot | Likely open | Risky | Likely full | False reassurance | Likely-full precision"
     )
-    for name, rows in verdict_groups(verdict_observations(test, predictions)).items():
+    groups = verdict_groups(verdict_observations(test, predictions))
+    for name, rows in groups.items():
         counts = verdict_counts(rows)
         shares = [
             f"{percentage(item.observations, len(rows))} "
@@ -135,3 +133,12 @@ def print_verdict_table(test: DataFrame, predictions: ndarray) -> None:
         reassurance = percentage(opened.full, opened.observations)
         precision = percentage(full.full, full.observations)
         print(" | ".join([name, *shares, reassurance, precision]))
+    for name, round_number in (("Round 1 pooled", 1), ("Rounds 2–3 pooled", 2)):
+        rows = groups[name]
+        upper = VERDICT_THRESHOLDS[round_number].likely_open
+        lower = round(upper - 0.05, 2)
+        band = rows[(rows.p >= lower) & (rows.p < upper)]
+        full = int(band.full.sum())
+        print(
+            f"{name} boundary [{lower:.2f}, {upper:.2f}): {full}/{len(band)} full ({percentage(full, len(band))})"
+        )

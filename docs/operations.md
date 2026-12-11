@@ -536,14 +536,23 @@ Use the local enrollment databases and place the pre-registration PDFs in
 
 ```sh
 uv run --group forecast seatwatch forecast backtest
-uv run --group forecast seatwatch forecast build --semester "Spring 2027"
+uv run seatwatch priorities parse data/estimator/priorities/spring-2027.pdf --semester "Spring 2027"
+uv run --group forecast seatwatch forecast build --semester "Spring 2027" --replace
 ```
 
-Both commands accept `--priorities-dir` for a comparison against another PDF set.
+Forecast backtest and build accept `--priorities-dir` for another PDF set.
+Use the same point-in-time Spring 2027 PDF for both the priority JSON and the forecast.
+The clean v8 backtest reads paired grade-masked v7 predictions from
+`data/estimator/v7-backtest.csv` if present, or from `--v7-baseline <csv>`. The
+reference has one row per `split`, `course`, and `sec`, with `full_<slot>` outcomes
+and `p_<slot>` predictions. The split key joins training terms with `+` and appends
+` -> <test term>`. Ticket 10 records the reference hash and the threshold audit.
+
 The build writes the forecast JSON and diagnostics CSV in `data/forecasts/` and
 prints their SHA-256 hashes. Rebuilding requires `--replace`. At the ticket 07
 cutover, the owner copies the frozen JSON to the same relative path on the VM.
-Keep the diagnostics CSV on the laptop for scoring.
+Keep the diagnostics CSV on the laptop for scoring. Its probability columns are
+`raw`, `calibrated`, `pre_damped`, and final `p_full`.
 
 ## Analysis
 

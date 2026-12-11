@@ -94,7 +94,7 @@ def merge_xls(rows: DataFrame, index_path: Path) -> DataFrame:
     # The research only admitted XLS rows with a matching SQLite section identity.
     identities = rows.groupby(["course", "sec"], as_index=False)[
         ["typ", "section_id"]
-    ].last()
+    ].first()
     backfill = pd.concat(frames, ignore_index=True).merge(
         identities, on=["course", "sec"]
     )
