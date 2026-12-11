@@ -51,7 +51,9 @@ Reusable pytest fixtures go in `tests/conftest.py`. Prefer existing libraries.
 ## Verification
 
 Run the closest focused test, then `make check-fast` (`make check` for cross-cutting
-or frontend changes). Browser tests only when UI behavior changed. No evidence docs.
+or frontend changes). Browser tests only when UI behavior changed. No standalone
+verification reports (keep spec measurements/frames inside a spec's `evidence/`
+only when using `write-spec` / `implement-spec`).
 
 ## Version control
 
@@ -87,4 +89,8 @@ Issues live in GitHub Issues (`gh` from this checkout): `gh issue create --title
 `gh issue comment <n> --body "..."`, `gh issue edit <n> --add-label "..."`,
 `gh issue close <n> --comment "..."`.
 
-No ADRs or separate specs; lasting decisions go in `docs/architecture.md`.
+For non-trivial upcoming work, use the `write-spec` / `implement-spec` workflow:
+keep active specs and roadmap docs under `docs/plans/` (with `PROGRESS.md` at the
+repo root during multi-slice `implement-spec` runs), delete completed specs once
+shipped, and promote lasting architectural decisions into `docs/architecture.md`
+(no separate ADRs).
