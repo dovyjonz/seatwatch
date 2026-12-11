@@ -1,9 +1,8 @@
-import '../ui/pages/courses.css';
 import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
 import { formatDelta, formatNumber } from '../model/format.mjs';
-import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
+import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import { fullByLabel, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
 import { buildTelegramImportText, telegramImportPresentation } from '../telegramImport.mjs';
@@ -12,7 +11,7 @@ import { renderChips } from './chips';
 import { renderSeatStrip } from './seatStrip';
 import { renderLoadError } from './slotStrip';
 import { renderSparkline } from './sparkline';
-import { enableTableSort, wrapTable } from './table';
+import { enhanceTable } from './table';
 import { renderStatusTag } from './tags';
 
 type WatchStore = ReturnType<typeof createWatchStore>;
@@ -92,8 +91,7 @@ function watchingTable(
 
     const table = document.createElement('table');
     // Share the Courses table's responsive grid and cell layout.
-    table.id = 'courses-table';
-    table.style.setProperty('--table-min', '0');
+    table.className = 't--reflow watching-table';
     table.setAttribute('role', 'table');
     table.createCaption().replaceChildren(text('span', 'Watched courses', 'visually-hidden'));
     const head = table.createTHead();
@@ -101,7 +99,7 @@ function watchingTable(
     const header = head.insertRow();
     header.setAttribute('role', 'row');
     for (const [label, className, type] of [
-        ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'courses-wide', 'number'], ['Left', 'r', 'number'],
+        ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'table-wide', 'number'], ['Left', 'r', 'number'],
         ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
     ]) {
         const cell = text('th', label, className);
@@ -121,17 +119,17 @@ function watchingTable(
         row.className = 'courses-row';
         row.dataset.code = code;
         row.setAttribute('role', 'row');
-        const identity = text('th', '', 'courses-identity');
+        const identity = text('th', '', 'table-identity');
         identity.scope = 'row';
         identity.dataset.value = code;
         identity.setAttribute('role', 'rowheader');
-        const link = text('a', code, 'courses-code big');
+        const link = text('a', code, 'table-code big');
         link.href = `/courses/${semester}/${encodeURIComponent(courseToSlug(code))}/`;
-        const title = text('span', course.title, 'courses-course-title mute');
+        const title = text('span', course.title, 'courses-course-title table-ellipsis mute');
         title.title = course.title;
         identity.append(link, title);
         if (details?.sections.length) {
-            identity.append(text('p', `Watching sections ${details.sections.join(', ')}`, 'caption mute'));
+            identity.append(text('p', `Watching sections ${details.sections.toSorted((a, b) => compareSections(a, b)).join(', ')}`, 'caption mute'));
         }
 
         const [note] = watchRow(chips.slice(0, 1), chipContext);
@@ -160,7 +158,7 @@ function watchingTable(
             phoneNote.classList.add('slot-time-phone');
             seats.append(phoneNote);
         }
-        const trend = cell('courses-wide');
+        const trend = cell('table-wide');
         trend.dataset.value = String(spark.at(-1) ?? '');
         renderSparkline(trend, { values: spark });
         if (spark.length) {
@@ -169,7 +167,7 @@ function watchingTable(
             graphic.setAttribute('role', 'img');
             graphic.setAttribute('aria-label', `Percent taken: ${spark.join('%, ')}%`);
         }
-        const left = cell('r courses-left', text('span', formatNumber(course.left), 'big'));
+        const left = cell('r courses-left table-row-second', text('span', formatNumber(course.left), 'big'));
         left.dataset.value = String(course.left);
         const limit = limitingTypeLabel(summary, course);
         if (limit) left.append(text('span', limit, 'lim'));
@@ -185,7 +183,7 @@ function watchingTable(
             const gain = state.termState === 'ended' ? fullByLabel(state.slots, course.fullBy) : {
                 text: delta === null ? '' : formatDelta(delta), className: delta < 0 ? 'fl' : 'up',
             };
-            const gainCell = cell('r courses-gain', text('span', gain.text, gain.className));
+            const gainCell = cell('r table-row-second-secondary', text('span', gain.text, gain.className));
             gainCell.dataset.value = String((state.termState === 'ended'
                 ? (course.fullBy >= 0 ? course.fullBy : null) : delta) ?? '');
             row.append(gainCell);
@@ -196,22 +194,20 @@ function watchingTable(
         remove.addEventListener('click', () => void store.remove(code));
         const removeCell = cell('r courses-watch', remove);
         removeCell.dataset.value = String(details?.count ?? 1);
-        row.append(cell('r courses-status', renderStatusTag(course.left, course.capacity, !typed.length)), removeCell);
+        row.append(cell('r table-row-third', renderStatusTag(course.left, course.capacity, !typed.length)), removeCell);
     }
-    enableTableSort(table);
-    return wrapTable(table);
+    return enhanceTable(table);
 }
 
 export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state: SlotState, store: WatchStore) {
     const { summary, manifest, manifestUrl } = loaded;
     const semester = semesterToSlug(summary.semester);
     const section = document.createElement('section');
-    section.className = 'page--courses';
     const header = text('div', '', 'h2');
     const heading = text('h2', 'Watching');
     heading.tabIndex = -1;
     const caption = text('span', store.kind === 'web' ? 'Saved in this browser' : 'Alerts go to Telegram', 'lab');
-    const content = text('div', '', 'courses-results');
+    const content = text('div', '');
     header.append(heading, caption);
     section.append(header, content);
     host.replaceChildren(section);
@@ -243,7 +239,7 @@ export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state:
             const link = text('a', 'Courses', 'btn');
             link.href = `/semesters/${semester}/courses/`;
             const message = text('p', "You're not watching any courses. Use Watch on a course to follow it here.", 'small mute');
-            const empty = text('div', '', 'courses-empty prose');
+            const empty = text('div', '', 'watching-empty prose');
             empty.append(message, link);
             nodes.push(empty);
         } else if (index) {

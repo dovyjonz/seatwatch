@@ -2,7 +2,7 @@ import { renderChips } from './chips';
 import { formatNumber } from '../model/format.mjs';
 import { buildHeatmapTerm, defaultHeatmapColumn, heatmapColumns } from '../model/heatmap.mjs';
 import { getSlotState, slotLabel as slotName } from '../model/slots.mjs';
-import { enableTableSort } from './table';
+import { enhanceTable, tableName } from './table';
 
 type Slot = ReturnType<typeof getSlotState>['milestones'][number];
 type Term = { name: string; data: ReturnType<typeof buildHeatmapTerm> | null };
@@ -16,7 +16,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', class
 
 function slotLabel(slot: Slot, node: HTMLElement) {
     if (slot.kind === 'deadline') node.textContent = slot.label;
-    else node.append(`${slot.round} `, element('br'), element('span', slot.group));
+    else node.append(`${slot.round} `, element('span', slot.group));
 }
 
 function legend(items: [string, string][], className = '') {
@@ -46,14 +46,10 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
     heading.append(title);
 
     const layout = element('div', '', 'heat-layout');
-    const wrapper = element('div', '', 'table-wrap heat-table-wrap');
-    wrapper.setAttribute('role', 'region');
-    wrapper.setAttribute('aria-labelledby', title.id);
     const table = element('table', '', 'heat');
     table.id = 'heat-table';
     const caption = table.createCaption();
     caption.className = 'visually-hidden';
-    wrapper.append(table);
     const panel = element('div', '', 'heat-panel');
     const answerPanel = element('aside', '', 'heat-answer-panel');
     answerPanel.setAttribute('aria-labelledby', 'heat-answer-title');
@@ -72,20 +68,24 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
         ['empty', 'heat-empty'], ['filling', 'heat-filling'], ['full', 'heat-full'],
     ], 'heat-desktop'), legend(markerItems, 'heat-desktop'), eventText);
     eventText.classList.add('heat-desktop');
-    layout.append(wrapper, panel, legend(markerItems, 'heat-phone'));
     block.append(heading, layout);
 
     const head = table.createTHead();
     const headers = head.insertRow();
-    for (const [label, className] of [['Sec', 'lab heat-section-code'], ['Professor', 'lab heat-professor-col heat-desktop']]) {
+    for (const [label, className] of [['Sec', 'heat-section-code'], ['Professor', 'heat-professor-col']]) {
         const cell = element('th', '', className);
         cell.scope = 'col';
-        cell.dataset.type = 'text';
+        cell.dataset.type = label === 'Sec' ? 'number' : 'text';
+        if (label === 'Sec') cell.setAttribute('aria-sort', 'ascending');
         cell.append(label);
         headers.append(cell);
     }
+    const professorHeader = headers.cells[1];
+    const phoneSort = head.insertRow(0);
+    phoneSort.hidden = true;
+    phoneSort.className = 'heat-phone-sort';
     const slotHeaders = slots.map((slot, index) => {
-        const cell = element('th', '', 'heat-slot-header');
+        const cell = element('th', '', 'heat-slot-header r');
         cell.scope = 'col';
         cell.dataset.column = String(index);
         const text = element('span', '', 'heat-slot-label');
@@ -107,17 +107,19 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
         termRow.setAttribute('data-sort-fixed', '');
         termRow.append(term);
         if (!data) continue;
-        for (const { code, professor, professorChips, cells } of data.rows) {
+        for (const [order, { code, professor, professorChips, cells }] of data.rows.entries()) {
             const row = body.insertRow();
             const section = element('th', code, 'code');
             section.scope = 'row';
-            const instructor = element('td', professor || '—', 'heat-desktop heat-professor-name');
+            section.dataset.value = String(order);
+            const instructor = element('td', '', 'heat-desktop table-professor');
             instructor.dataset.value = professor;
+            instructor.append(tableName(professor));
             if (professorChips.length) instructor.append(renderChips(professorChips));
             row.append(section, instructor);
             for (const [index, { left, capacity, marks, events }] of cells.entries()) {
                 const cell = row.insertCell();
-                cell.className = 'heat-cell';
+                cell.className = 'heat-cell r';
                 cell.dataset.column = String(index);
                 const hasSeatsData = typeof left === 'number';
                 const notOffered = !hasSeatsData && Boolean(data.answers[index]?.count);
@@ -170,7 +172,7 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
         label.scope = 'row';
         count.append(label);
         countLabels.push(label);
-        for (const answer of data.answers) count.append(element('td', answer.count, 'heat-count'));
+        for (const answer of data.answers) count.append(element('td', answer.count, 'heat-count r'));
     }
 
     let highlighted: number | undefined;
@@ -189,13 +191,19 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
             return row;
         }));
     }
-    enableTableSort(table);
+    const wrapper = enhanceTable(table);
+    wrapper.classList.add('heat-table-wrap');
+    layout.append(wrapper, panel, legend(markerItems, 'heat-phone'));
     select(selectedSlot);
     const desktop = matchMedia('(width >= 600px)');
     function resize() {
         wrapper.tabIndex = desktop.matches ? 0 : -1;
         caption.textContent = desktop.matches ? desktopTitle : phoneTitle;
         const leadingCount = desktop.matches ? 2 : 1;
+        phoneSort.hidden = desktop.matches;
+        professorHeader.colSpan = desktop.matches ? 1 : slots.length + leadingCount;
+        if (desktop.matches) headers.insertBefore(professorHeader, slotHeaders[0]);
+        else phoneSort.append(professorHeader);
         for (const cell of spanning) cell.colSpan = slots.length + leadingCount;
         for (const cell of countLabels) cell.colSpan = leadingCount;
     }

@@ -48,16 +48,17 @@ async function expectFixtureMilestoneAxis(surface) {
 }
 
 async function sortEachColumn(page, table, count) {
+    await expect(table).toHaveClass(/\bt\b/);
     const headers = table.locator('thead th:has(button[command="--sort"])');
     await expect(headers).toHaveCount(count);
     for (const header of await headers.all()) {
         const before = await header.getAttribute('aria-sort');
-        expect(['none', 'ascending', 'descending']).toContain(before);
+        expect([null, 'ascending', 'descending']).toContain(before);
         const button = header.getByRole('button');
         await button.click();
         await expect(header).toHaveAttribute('aria-sort', /^(ascending|descending)$/);
         const direction = await header.getAttribute('aria-sort');
-        await expect(table.locator('th[aria-sort]:not([aria-sort="none"])')).toHaveCount(1);
+        await expect(table.locator('th[aria-sort]')).toHaveCount(1);
         await expect(page.locator('#status')).toHaveText(/^Sorted by /);
         await button.press('Enter');
         await expect(header).toHaveAttribute('aria-sort', direction === 'ascending' ? 'descending' : 'ascending');
@@ -137,8 +138,8 @@ test('Overview samples opened milestones for Watching and department trends', as
     await page.goto(overviewRoute);
     await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'live');
     const row = page.getByRole('table', { name: 'Watched courses' }).getByRole('row', { name: /MATH 161/ });
-    const tile = page.locator('.graph-sparkline-tile').first();
-    for (const sparkline of [row.locator('.graph-sparkline-row'), tile]) {
+    const departmentTrend = page.locator('#overview-departments .graph-sparkline').first();
+    for (const sparkline of [row.locator('.graph-sparkline-row'), departmentTrend]) {
         const coordinates = (await sparkline.locator('polyline').getAttribute('points')).split(' ');
         expect(coordinates).toHaveLength(points);
         expect(coordinates.every(point => point.split(',').every(value => Number.isFinite(Number(value))))).toBe(true);
@@ -148,8 +149,8 @@ test('Overview samples opened milestones for Watching and department trends', as
     await page.clock.setFixedTime(new Date(clocks.ended));
     await page.reload();
     await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'ended');
-    await expect(tile).toBeVisible();
-    await expect(tile.locator('line')).toHaveCount(0);
+    await expect(departmentTrend).toBeVisible();
+    await expect(departmentTrend.locator('line')).toHaveCount(0);
 });
 
 test('Copy for bot falls back to click when invoker commands are unavailable', async ({ page }) => {
@@ -263,7 +264,7 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
     await expect(page.getByRole('button', { name: 'Watching KAZ 100' })).toBeVisible();
     expect(added).toEqual([{ semester: active, course: 'KAZ 100' }]);
     await page.getByRole('link', { name: 'Overview', exact: true }).click();
-    await expect(watching.locator('tbody .courses-code')).toHaveText(['KAZ 100', 'MATH 161']);
+    await expect(watching.locator('tbody .table-code')).toHaveText(['KAZ 100', 'MATH 161']);
     await watching.getByRole('button', { name: 'Stop watching MATH 161 (2 watches)' }).click();
     await expect(watching.getByRole('link', { name: 'MATH 161' })).toHaveCount(0);
     expect(removed).toEqual(['math/1L', 'math/1R']);
@@ -316,7 +317,7 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
         const strip = await page.locator('.slot-band').boundingBox();
         const top = await page.locator('.overview-top').boundingBox();
-        expect(top.y - strip.y - strip.height).toBeCloseTo(32, 0);
+        expect(top.y - strip.y - strip.height).toBeCloseTo(24, 0);
         if (state === 'before') {
             await expect(graph.getByText('No seats taken yet')).toBeVisible();
             await expect(graph.locator('.graph-taken, .graph-previous, .graph-open')).toHaveCount(0);
@@ -386,15 +387,6 @@ async function expectAlignedTitleRows(page) {
 async function expectCentred(first, second) {
     const [a, b] = await Promise.all([first.boundingBox(), second.boundingBox()]);
     expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThanOrEqual(2);
-}
-
-async function expectIntactDepartmentTiles(departments) {
-    const cards = await departments.locator('.overview-dept-tile').evaluateAll(tiles => tiles.map(tile => {
-        const bounds = tile.getBoundingClientRect();
-        const parts = [...tile.children].map(child => child.getBoundingClientRect());
-        return parts.every(part => part.left >= bounds.left && part.right <= bounds.right + 1);
-    }));
-    expect(cards).toEqual(Array(cards.length).fill(true));
 }
 
 test('404 has a single heading and keeps the shared shell margins', async ({ page }) => {
@@ -873,8 +865,10 @@ test('Course term, slot, Watch and sort controls preserve their selected state',
     await expect(page.getByText(/Pick your (slot|year)/)).toHaveCount(0);
 
     const table = page.getByRole('table', { name: 'Sections now' });
-    const active = table.locator('th[aria-sort]:not([aria-sort="none"])');
-    await expect(active).toHaveAttribute('aria-sort', 'descending');
+    const active = table.locator('th[aria-sort]');
+    await expect(active).toHaveAttribute('aria-sort', 'ascending');
+    await expect(table.locator('tbody th')).toHaveText(['1L', '3L', '1R']);
+    await table.getByRole('button', { name: 'Left', exact: true }).click();
     const sectionSort = table.getByRole('button', { name: 'Sec', exact: true });
     await sectionSort.focus();
     await page.keyboard.press('Enter');
@@ -884,8 +878,8 @@ test('Course term, slot, Watch and sort controls preserve their selected state',
     await expect(sectionSort.locator('..')).toHaveAttribute('aria-sort', 'ascending');
     await expect(active).toHaveCount(1);
     await expect(page.locator('#status')).toHaveText('Sorted by Section, ascending, 3 rows');
-    await expect(table.locator('tbody th')).toHaveText(['1L', '1R', '3L']);
-    await expect(page.getByRole('group', { name: 'Sort sections' }).getByRole('button', { name: 'Section', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(table.locator('tbody th')).toHaveText(['1L', '3L', '1R']);
+    await expect(page.getByRole('group', { name: 'Sort sections' })).toHaveCount(0);
     expect(await page.locator('*').evaluateAll(nodes => (
         nodes.every(node => getComputedStyle(node).transitionDuration === '0s')
     ))).toBe(true);
@@ -981,13 +975,33 @@ test('Course heatmap outlines populated cells and labels slots before a section 
     await expect(picker.getByRole('option', { name: /Cap\+/ })).toHaveCount(0);
 });
 
+test('Course tables share headers and keep professors on one line at 1440 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(courseRoute);
+    const sections = page.getByRole('table', { name: 'Sections now' });
+    const professors = page.getByRole('table', { name: /^Professors,/ });
+    const heatmap = page.locator('#heat-table');
+    await sortEachColumn(page, sections, 7);
+    await sortEachColumn(page, professors, 4);
+    await sortEachColumn(page, heatmap, 2);
+    for (const name of await page.locator('table.t :is(.table-professor, .course-professor-heading) .table-ellipsis').all()) {
+        const lines = await name.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return range.getClientRects().length;
+        });
+        expect(lines).toBe(1);
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await sortEachColumn(page, sections, 7);
+    await sortEachColumn(page, heatmap, 2);
+});
+
 test('Course reflows to sortable section rows on phone', async ({ page }) => {
     await page.goto(courseRoute);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: 'Sections now' })).toBeVisible();
-    const sort = main.getByRole('group', { name: 'Sort sections' });
-    await sort.getByRole('button', { name: 'Section', exact: true }).click();
-    await expect(sort.getByRole('button', { name: 'Section', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(main.getByRole('group', { name: 'Sort sections' })).toHaveCount(0);
     await main.getByRole('combobox', { name: 'Your slot:' }).selectOption('P1 Y4+');
     for (const width of [320, 390, 768, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 844 });
@@ -1014,7 +1028,7 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     await expect(main.locator('.course-phone-caption')).toHaveText('Left');
     await expect(main.locator('.course-phone-caption')).toBeVisible();
     await expect(main.locator('.course-table').getByRole('columnheader')).toHaveCount(7);
-    await expect(main.locator('.course-sort')).toBeHidden();
+    await expect(main.locator('.course-sort')).toHaveCount(0);
     await expect(main.locator('.course-table thead th').first()).toHaveAttribute('aria-sort', 'ascending');
     await expect(main.locator('#course-graph')).toBeHidden();
     await expect(main.locator('.kf:visible dt')).toHaveText(['Sections', 'Seats left']);
@@ -1023,8 +1037,11 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     const heatmap = main.locator('#course-heatmap');
     await expect(heatmap.locator('#heat-title')).toHaveText(/Seats left at each slot/, { useInnerText: true });
     await expect(heatmap.getByRole('toolbar')).toHaveCount(0);
-    await expect(heatmap.getByRole('columnheader', { name: 'Professor' })).toHaveCount(0);
-    await expect(heatmap.getByRole('columnheader')).toHaveCount(fixtureMilestoneNames.length + 1);
+    await expect(heatmap.getByRole('button', { name: 'Professor' })).toBeVisible();
+    await expect(heatmap.getByRole('columnheader')).toHaveCount(fixtureMilestoneNames.length + 2);
+    const slotHeader = await heatmap.locator('thead [data-column="0"]').boundingBox();
+    const slotCell = await heatmap.locator('tbody [data-column="0"]').first().boundingBox();
+    expect(slotHeader.x).toBeCloseTo(slotCell.x);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await expect(heatmap.getByRole('button', { name: 'Sec', exact: true })).toBeVisible();
     await expect(heatmap.getByRole('complementary')).toBeVisible();
@@ -1134,7 +1151,6 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await expect(history.locator('s')).toHaveText('Former Professor');
     await page.reload();
     await expect(history.locator('#changes-1L')).toBeInViewport();
-    await page.getByRole('group', { name: 'Sort sections' }).getByRole('button', { name: 'Section', exact: true }).click();
     const lastSection = page.locator('.course-table tbody tr').last();
     await expect(lastSection).toContainText('1R');
     await expect(lastSection).toContainText('−20');
@@ -1370,7 +1386,7 @@ test.describe('Courses redesign', () => {
         await department.selectOption('MATH');
         await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 course in MATH');
         await expect(page.locator('.courses-row')).toHaveCSS('display', 'grid');
-        await expect(page.locator('.courses-row .courses-wide').first()).toBeHidden();
+        await expect(page.locator('.courses-row .table-wide').first()).toBeHidden();
         await expect(page.getByRole('columnheader', { name: 'Professors' })).toBeVisible();
 
         const watch = page.getByRole('button', { name: 'Watch MATH 161' });
@@ -1413,22 +1429,22 @@ test.describe('Overview activity and departments', () => {
                 await expect(changes.getByText(empty)).toBeVisible();
                 await expect(recap.getByRole('table')).toHaveCount(0);
             } else {
-                await expect(departments.getByRole('heading', { name: 'Departments, % of seats taken' })).toBeVisible();
-                await expect(departments.locator('.lab')).toHaveText(state === 'live' ? 'today since 08:00' : 'at close');
-                await expect(departments.getByRole('heading', { level: 3 }).first()).toHaveText('ANT');
+                await expect(departments.getByRole('heading', { name: 'Departments' })).toBeVisible();
+                await expect(departments.getByRole('rowheader').first()).toHaveText('All');
                 await expect(ant).toHaveAttribute('href', `${overviewRoute}courses/?d=ANT`);
-                await expect(departments.locator('.graph-sparkline-tile').first()).toBeVisible();
-                await expect(departments.getByRole('toolbar', { name: 'Sort departments' }).getByRole('button')).toHaveText(
-                    ['A–Z', 'Fill', 'Trend', 'Sections full', ...(state === 'live' ? ['Since 08:00'] : [])],
+                await expect(departments.locator('.graph-sparkline').first()).toBeVisible();
+                await expect(departments.getByRole('columnheader')).toHaveText(
+                    ['Department', 'Fill', 'Trend', 'Seats left', 'Sections full', ...(state === 'live' ? [/P3 slot.*Since/] : [])],
                 );
                 await expect(recap.getByRole('columnheader')).toHaveText(['Slot', 'Taken', 'Filled']);
                 await expect(recap.locator('tbody tr')).toHaveCount(9);
                 const open = recap.locator('.overview-recap-open');
                 await expect(open).toHaveCount(state === 'live' ? 1 : 0);
                 if (state === 'live') {
-                    await expect(ant.locator('header')).toHaveText(/ANT\s*60%/);
-                    await expect(ant.locator('p')).toHaveText(/0\/2 full\s*\+2/);
-                    await expectIntactDepartmentTiles(departments);
+                    const antRow = ant.locator('xpath=ancestor::tr');
+                    await expect(antRow.getByRole('cell').first()).toHaveText('60%');
+                    await expect(antRow.getByRole('cell').nth(2)).toHaveText('16');
+                    await expect(antRow.getByRole('cell').nth(3)).toHaveText('0/2');
                     await expect(open.getByRole('cell')).toHaveText(['+50 so far', '0']);
                     await expect(changes.getByRole('heading')).toHaveText('Section changes today');
                     await expect(changes.locator('.lab')).toHaveText('Seats');
@@ -1445,35 +1461,29 @@ test.describe('Overview activity and departments', () => {
                 await expect(departments).toBeHidden();
                 return;
             }
-            await expect(departments.getByRole('heading', { name: 'Departments, % of seats taken' })).toBeVisible();
+            await expect(departments.getByRole('heading', { name: 'Departments' })).toBeVisible();
             await expect(ant).toBeVisible();
-            await expect(departments.locator('.bar--phone').first()).toBeVisible();
-            await expect(departments.locator('.graph-sparkline-tile').first()).toBeHidden();
-            const [a, b, c, d] = await Promise.all(
-                (await departments.getByRole('link').all()).slice(0, 4).map(tile => tile.boundingBox()),
-            );
-            expect([b.y, c.y]).toEqual([a.y, a.y]);
-            expect(d.y).toBeGreaterThan(a.y);
+            await expect(departments.locator('.bar').first()).toBeVisible();
+            await expect(departments.locator('.graph-sparkline').first()).toBeHidden();
+            await expect(departments.locator('tbody tr').first()).toHaveCSS('display', 'grid');
+            await expect(departments.getByRole('button', { name: 'Trend' })).toBeVisible();
         });
     }
 
-    test('department sort controls reorder intact tiles and support the keyboard', async ({ page }) => {
+    test('department headers sort the rows and keep All first', async ({ page }) => {
         await page.goto(overviewRoute);
-        const sorts = page.getByRole('toolbar', { name: 'Sort departments' });
-        const fill = sorts.getByRole('button', { name: 'Fill', exact: true });
-        const since = sorts.getByRole('button', { name: 'Since 08:00', exact: true });
-        const firstTile = page.locator('#overview-dept-grid .overview-dept-tile').first();
-        await fill.focus();
-        await page.keyboard.press('Enter');
+        const departments = page.getByRole('table', { name: 'Department seat availability' });
+        await expect(page.getByRole('toolbar', { name: 'Sort departments' })).toHaveCount(0);
+        const fill = departments.getByRole('button', { name: 'Fill', exact: true });
+        await fill.click();
         await expect(fill).toBeFocused();
-        await expect(firstTile.getByRole('heading')).toHaveText('TEST');
-        await since.press('Space');
-        await expect(firstTile.getByRole('heading')).toHaveText('ZOO');
-        for (const button of await sorts.getByRole('button').all()) {
-            await button.click();
-            await expect(button).toHaveAttribute('aria-pressed', 'true');
-            await expect(sorts.getByRole('button', { pressed: true })).toHaveCount(1);
-        }
+        const row = departments.locator('tbody tr').nth(1);
+        await expect(row.getByRole('rowheader')).not.toHaveText('TEST');
+        await fill.press('Space');
+        await expect(row.getByRole('rowheader')).toHaveText('TEST');
+        await expect(departments.getByRole('rowheader').first()).toHaveText('All');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await sortEachColumn(page, departments, 6);
     });
 
     test('groups changes on a quiet day and sorts whole-window seat totals', async ({ page }) => {

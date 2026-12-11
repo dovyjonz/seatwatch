@@ -1,6 +1,6 @@
 import type { overviewRows } from '../model/eventText.mjs';
 import { courseToSlug } from '../urlSlugs.mjs';
-import { enableTableSort, wrapTable } from './table';
+import { enhanceTable } from './table';
 
 export function renderSectionChanges(
     heading: string,
@@ -39,6 +39,7 @@ export function renderSectionChanges(
                 course.href = `/courses/${encodeURIComponent(semesterSlug)}/${encodeURIComponent(courseToSlug(change.course))}/`;
                 course.textContent = change.course;
                 const courseCell = row.insertCell();
+                courseCell.className = 'overview-change-course';
                 courseCell.append(course);
                 if (change.section) {
                     const code = document.createElement('span');
@@ -66,8 +67,7 @@ export function renderSectionChanges(
                 batches.append(`${group.time}: ${group.more}`);
             }
         }
-        enableTableSort(table);
-        section.append(wrapTable(table));
+        section.append(enhanceTable(table));
         if (batches.hasChildNodes()) section.append(batches);
     }
 

@@ -1,6 +1,6 @@
 # 24: One table component, header-only sorting, section type order, Departments as a table
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 23 (the tables it restyles lose and gain columns there)
 Size: pattern
 Touches: `frontend/src/components/table.ts`, `frontend/src/ui/components.css`, `frontend/src/model/sectionTypes.mjs`, `components/deptTiles.ts` (replaced), `components/slotRecap.ts`, `components/heatmap.ts` (styling only), `components/watching.ts`, `pages/course.ts`, `pages/courses.ts`, `pages/overview.ts`, `frontend/test/`. Hot: `components.css`, `browser-smoke.spec.mjs`.
@@ -43,3 +43,33 @@ Handover items 7, 8, 10, 11, Q6, Q8.
   Comments.
 
 ## Comments
+
+2026-12-11
+
+- `node --test frontend/test/sectionTypes.test.mjs` passed. Covers type then number,
+  including PLB, CHLB, CLB and B with labs.
+- `make test-browser` passed all 47 tests. All eight tables use `.t`, every sortable
+  header updates `aria-sort` and announces through `#status`, and Course and Overview
+  have no segmented sort controls. Phone tests exercise the header buttons and check
+  heatmap column alignment. Professor names stay on one line at 1440 px.
+- `make check` passed with 698 Python tests, 16 skips and 153 frontend unit tests.
+  The checks used local loopback permissions.
+- Fixture design shots are in `output/design-shots/{overview,courses,course}/` as
+  `{before,live,ended}-{1440,390}-{light,dark}.png`. Overview includes sample watches.
+- Departments keeps All first during sorting and uses the current highlight. Gain is
+  measured from the open slot in live registration. Ended terms show fill, trend and
+  sections full.
+- Modern Web Guidance's sortable-table, responsive-table and dynamic-sort patterns
+  guided the captioned region, invoker buttons, click fallback and in-place row
+  sorting. Phone layouts retain the headers for sorting as required by the ticket.
+  Courses also updates its visible page when the sorted results cross the page limit.
+
+2026-12-11, owner review of the screenshots (changes made while landing)
+
+- Heatmap slot headers are on one line on desktop; they stack only at phone width.
+- Departments gained a Seats left column and a longer fill bar. Its slot header is one line.
+- Copy for bot is a quiet text action, and every section heading has the same height.
+- Section changes sits under Watching, beside Slots so far, so a short watch list leaves
+  less empty space. The gap between sections is 24 px at every width from 600 px
+  (was 32 px from 1024 px).
+- Phone: removed the stray cell borders and the extra row height in the reflowed tables.

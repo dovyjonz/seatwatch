@@ -5,6 +5,7 @@
         justify-content: space-between;
         align-items: center;
         gap: var(--s-1) var(--s-4);
+        min-block-size: 1.875rem;
         border-block-end: 1.5px solid var(--ink);
         padding-block-end: var(--s-1);
         margin-block-end: var(--s-0);
@@ -108,7 +109,121 @@
     }
 
     .t :is(th, td):last-child { padding-inline-end: 0; }
-    .t .r { text-align: end; }
+    .t .r { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .t .table-ellipsis {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .t .chg, .t .was { white-space: nowrap; }
+    .t .chips > span { min-inline-size: 0; max-inline-size: 100%; }
+    .t .chips .chg:not(a), .t .chips .was {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
+        max-inline-size: 100%;
+    }
+    .t .chips .was { display: inline-block; }
+    .t .table-professor .table-ellipsis {
+        display: inline-block;
+        max-inline-size: 100%;
+        vertical-align: middle;
+    }
+    .t .table-professor { white-space: nowrap; }
+    .t .table-professor:has(.chips) .table-ellipsis { max-inline-size: 42%; }
+    .t .table-professor .chips {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        max-inline-size: 56%;
+        margin-inline-start: var(--s-0);
+        vertical-align: middle;
+    }
+    .t .table-professor .chips > span {
+        display: flex;
+        align-items: center;
+    }
+    .t .table-professor .chips > span:has(a) { flex: none; }
+
+    .table-wrap:has(> .t--reflow) { container: table / inline-size; }
+
+    .t .table-identity {
+        max-inline-size: 15.625rem;
+        font: inherit;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .table-code {
+        color: inherit;
+        font: 600 1rem/1.2 var(--font-condensed);
+        white-space: nowrap;
+    }
+
+    .table-identity .table-code {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 24px;
+    }
+
+    @media (pointer: coarse) {
+        .table-identity .table-code { min-block-size: var(--control-min); }
+    }
+
+    .courses-course-title, .courses-left .lim, .table-slot-label { display: block; }
+
+    .courses-course-title { font-size: 0.8125rem; }
+    .courses-professors { max-inline-size: 12.5rem; font-size: 0.875rem; }
+    .courses-left { white-space: nowrap; }
+    .table-slot-label { font-size: 0.6875rem; }
+
+    @container table (inline-size < 552px) {
+        .t--reflow { min-inline-size: 0; }
+        .t--reflow, .t--reflow thead, .t--reflow tbody { display: block; }
+
+        .t--reflow tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto 4.25rem;
+            align-items: start;
+            gap: var(--s-1) var(--s-4);
+            padding-block: var(--s-3);
+            border-block-end: 1px solid var(--rule);
+        }
+
+        .t--reflow thead tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 0;
+            border-block-end-color: var(--ink);
+        }
+
+        .t.t--reflow :is(th, td) { border: 0; padding: 0; min-inline-size: 0; }
+        .t--reflow thead .thb { padding-inline: var(--s-1); }
+        .t--reflow thead [hidden] { display: none; }
+        .t--reflow tbody .table-identity { max-inline-size: none; }
+        .t--reflow .courses-group { display: block; border-block-end-color: var(--ink); }
+        .t--reflow .courses-group th { padding: 0; }
+
+        .t--reflow tbody .table-wide, .courses-cap-delta { display: none; }
+
+        .table-identity .table-code { min-block-size: var(--control-min); font-size: 1.0625rem; }
+        .courses-sections { grid-area: 2 / 1; }
+        .table-row-second { grid-area: 1 / 2; }
+        .table-row-second-secondary { grid-area: 2 / 2; font-size: 0.75rem; }
+        .table-row-third { grid-area: 1 / 3; }
+        .courses-watch { grid-area: 2 / 3; }
+        .courses-watch .btn {
+            inline-size: 100%;
+            min-inline-size: 0;
+            padding-inline: var(--s-0);
+            font-size: 0.6875rem;
+            white-space: nowrap;
+        }
+    }
+
     .t th:has(> .thb) { padding: 0; }
 
     .thb {
@@ -223,8 +338,7 @@
         background: linear-gradient(to right, var(--fill) var(--taken), var(--rule) var(--taken));
     }
 
-    .bar--phone, .bar--nav { inline-size: 100%; }
-    .bar--phone { block-size: 5px; }
+    .bar--nav { inline-size: 100%; }
     .bar--nav { block-size: 3px; }
 
     .kfs {
@@ -277,6 +391,18 @@
         background: var(--paper);
         cursor: default;
     }
+
+    /* A text action keeps its hit area without making its heading taller than the others. */
+    .h2 > .btn {
+        margin-block: calc(-1 * var(--s-5));
+        padding: 0;
+        border: 0;
+        background: transparent;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .h2 > .lab:has(+ .btn) { margin-inline-start: auto; }
+    .h2 > .caption:empty { display: none; }
 
     .watch-toggle { min-inline-size: 84px; }
     .seg { display: inline-flex; flex-wrap: wrap; max-inline-size: 100%; }

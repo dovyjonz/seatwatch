@@ -82,7 +82,7 @@
         background: color-mix(in srgb, var(--accent) 20%, var(--paper));
     }
 
-    .overview-recap-open th { background: inherit; }
+    .overview-recap .overview-recap-open th { background: inherit; }
 
     .overview-changes tbody th {
         inline-size: 3rem;
@@ -91,6 +91,8 @@
         letter-spacing: normal;
         text-transform: none;
     }
+
+    .overview-change-course { white-space: nowrap; }
 
     .overview-changes td a {
         display: inline-block;
@@ -107,44 +109,31 @@
         font-size: 0.8125rem;
     }
 
-    .overview-dept-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
-        gap: 0 var(--s-5);
-        padding: 0;
-        list-style: none;
+    .watching-empty { display: grid; gap: var(--s-4); }
+    .watching-empty .btn { justify-self: start; }
+    .department-all { background: var(--accent); color: var(--accent-ink); }
+    .department-fill .bar { --bar-width: 12rem; margin-inline-end: var(--s-3); }
+    .department-fill { inline-size: 18rem; }
+    .departments-table .table-slot-label { display: inline; font-size: inherit; }
+
+    @container table (inline-size < 552px) {
+        .department-fill { inline-size: auto; }
+        .department-fill .bar { display: block; inline-size: 100%; block-size: 5px; margin: 0; }
+        .departments-table .table-identity { grid-row: 1 / 3; align-self: center; }
+        .departments-table tbody tr { row-gap: 0; padding-block: var(--s-1); }
+        .departments-table .table-row-third { grid-row: 1 / 3; align-self: center; }
     }
 
-    .overview-dept-link { display: block; }
-    .overview-dept-tile {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--s-0);
-        padding-block: var(--s-3);
-        border-block-end: 1px solid var(--rule);
-    }
-
-    .overview-dept-tile :is(header, p) {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: var(--s-1);
-    }
-
-    .overview-dept-tile header { font-size: 1rem; font-weight: 500; }
-    .overview-dept-tile h3 {
-        margin: 0;
-        font: 600 1rem/1.25 var(--font-condensed);
-        overflow-wrap: anywhere;
-    }
-
-    .overview-dept-tile p { font-size: 0.75rem; }
-    .overview-dept-tile .bar { display: none; }
-    .overview-dept-sort .btn { min-inline-size: 24px; }
-
+    /* Watching and Section changes share the left column beside the taller Slots so far. */
     @media (width >= 1024px) {
-        .overview-middle:has(> #overview-watching:not(:empty)) {
+        .overview-middle:has(> #overview-watching:not(:empty), > #overview-activity > :nth-child(2)) {
             grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+            grid-template-rows: auto 1fr;
+
+            #overview-activity:not(:empty) { display: contents; }
+            #overview-activity > * { min-inline-size: 0; }
+            #overview-activity > :first-child { grid-area: 1 / 2 / span 2; }
+            #overview-activity > :nth-child(2) { grid-column: 1; }
         }
     }
 
@@ -153,21 +142,13 @@
             --overview-slot-height: 6.75rem;
         }
 
+        #overview-watching .h2 > .lab:has(+ .btn) { display: none; }
+        #overview-watching .h2 > .btn { margin-inline-start: auto; }
         .overview-top { grid-template-columns: minmax(0, 1fr); }
-        .overview-kpis { min-block-size: 7.75rem; }
-        .overview-kpis .skeleton { min-block-size: 7.75rem; }
+        .overview-kpis { min-block-size: 6.25rem; }
+        .overview-kpis .skeleton { min-block-size: 6.25rem; }
         .overview-kpis .h2, .overview-graph, #overview-activity,
-        .overview-middle:has(> #overview-watching:empty),
-        .overview-dept-gain, .overview-dept-tile .graph-sparkline { display: none; }
-
-        .overview-dept-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            column-gap: var(--s-4);
-        }
-
-        .overview-dept-tile .bar { display: block; }
-        .overview-dept-tile { gap: var(--s-1); }
-        .overview-dept-tile p { font-size: 0.6875rem; }
+        .overview-middle:has(> #overview-watching:empty) { display: none; }
 
         .overview-kpis .kfs {
             grid-template-columns: repeat(2, minmax(0, 1fr));

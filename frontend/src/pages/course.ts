@@ -8,7 +8,7 @@ import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { renderStepGraph } from '../components/stepGraph';
-import { enableTableSort, wrapTable } from '../components/table';
+import { enhanceTable, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
 import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
@@ -17,7 +17,7 @@ import { allChangesEntry, eventTime, graphMarkers, sectionChips } from '../model
 import { graphSchedule } from '../model/graphScale.mjs';
 import { formatDelta, formatNumber } from '../model/format.mjs';
 import { buildHeatmapTerm, buildProfessorRows, heatmapColumns, removedSections } from '../model/heatmap.mjs';
-import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
+import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
     fullByLabel, getSlots, getSlotState, openSlotAt,
     slotGainHeader, slotGroupLabel, toInstant,
@@ -38,7 +38,6 @@ type Section = {
 type Detail = { s: Record<string, Section>; ev: { et: string; sc: string; nv?: string; timestampIdx?: number }[] };
 type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string };
 
-const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const markerColours = {
     'var(--ink)': 'ink', 'var(--ink-2)': 'ink-3', 'var(--up)': 'up', 'var(--down)': 'down',
 } as const;
@@ -169,7 +168,7 @@ function renderSections(
         group.push({ ...change, t: eventIndex.get(change.t) });
         bySection.set(change.section, group);
     }
-    const table = element('table', '', 'course-table');
+    const table = element('table', '', 't--reflow course-table');
     // Preserve table semantics when the narrow layout changes the display types.
     table.setAttribute('role', 'table');
     const caption = table.createCaption();
@@ -184,13 +183,12 @@ function renderSections(
         header.append(cell);
         return cell;
     };
-    const sectionHeader = addHeader('Sec', '', 'text', 'Section');
-    const professorHeader = addHeader('Professor');
-    addHeader('Taken', '', 'number');
+    const sectionHeader = addHeader('Sec', '', 'number', 'Section');
+    sectionHeader.setAttribute('aria-sort', 'ascending');
+    addHeader('Professor');
+    addHeader('Taken', 'r', 'number');
     addHeader('Taken by slot', '', 'number');
-    const leftHeader = addHeader('Left', 'r', 'number', 'Seats left');
-    leftHeader.setAttribute('aria-sort', 'descending');
-    leftHeader.dataset.sortDirection = 'descending';
+    addHeader('Left', 'r', 'number', 'Seats left').dataset.sortDirection = 'descending';
     if (gainHeader) addHeader(gainHeader.label, 'r', 'number');
     addHeader('Status', 'r');
 
@@ -198,15 +196,15 @@ function renderSections(
     const removed = table.createTBody();
     for (const body of [live, removed]) body.setAttribute('role', 'rowgroup');
     const ordered = Object.entries(detail.s).sort(([codeA, a], [codeB, b]) => (
-        (b.cc - b.ce) - (a.cc - a.ce) || collator.compare(codeA, codeB)
+        compareSections(codeA, codeB, a.t, b.t)
     ));
     const removals = removedSections(detail, timestamps, changes, changeTimestamps);
 
-    function addSectionCode(row: HTMLTableRowElement, code: string, gone = false) {
+    function addSectionCode(row: HTMLTableRowElement, code: string, order: number, gone = false) {
         const cell = element('th', gone ? '' : code, 'course-section-code');
         cell.scope = 'row';
         cell.setAttribute('role', 'rowheader');
-        cell.dataset.value = code;
+        cell.dataset.value = String(order);
         if (gone) cell.append(element('s', code));
         row.append(cell);
     }
@@ -215,16 +213,16 @@ function renderSections(
         appendChips(cell, code, chips);
     }
 
-    for (const [code, section] of ordered) {
+    for (const [order, [code, section]] of ordered.entries()) {
         const row = live.insertRow();
-        addSectionCode(row, code);
+        addSectionCode(row, code, order);
         const professor = row.insertCell();
-        professor.className = 'course-professor';
+        professor.className = 'course-professor table-professor';
         professor.dataset.value = section.in;
-        professor.append(element('span', section.in || '—', 'course-professor-name'));
+        professor.append(tableName(section.in));
         addChips(professor, code, bySection.get(code) ?? []);
         const taken = row.insertCell();
-        taken.className = 'course-taken';
+        taken.className = 'r course-taken';
         taken.dataset.value = section.cc ? String(section.ce / section.cc) : '';
         taken.append(renderSeatBar(section.ce, section.cc),
             element('span', `${formatNumber(section.ce)}/${formatNumber(section.cc)}`, 'small mute'));
@@ -272,14 +270,15 @@ function renderSections(
         status.append(renderStatusTag(left, section.cc));
     }
 
-    for (const [sectionCode, removal] of [...removals].sort(([a], [b]) => collator.compare(a, b))) {
+    const orderedRemovals = [...removals].sort(([a], [b]) => compareSections(a, b));
+    for (const [order, [sectionCode, removal]] of orderedRemovals.entries()) {
         const row = removed.insertRow();
         row.className = 'course-removed';
-        addSectionCode(row, sectionCode, true);
+        addSectionCode(row, sectionCode, order, true);
         const professor = row.insertCell();
-        professor.className = 'course-professor';
+        professor.className = 'course-professor table-professor';
         const name = detail.ev.findLast(event => event.sc === sectionCode && event.et === 'instructor_changed')?.nv;
-        professor.append(element('span', name || '—', 'course-professor-name'));
+        professor.append(tableName(name ?? ''));
         professor.dataset.value = name ?? '';
         const note = row.insertCell();
         note.className = 'course-removal-note';
@@ -312,25 +311,7 @@ function renderSections(
         row.setAttribute('role', 'row');
         for (const cell of row.querySelectorAll('td')) cell.setAttribute('role', 'cell');
     }
-    root.querySelector('.skeleton').replaceWith(wrapTable(table));
-    enableTableSort(table);
-    const sort = segment('Sort sections');
-    sort.classList.add('course-sort');
-    const controls = [leftHeader, sectionHeader, professorHeader].map(column => {
-        const button = segmentButton(column.dataset.sortLabel, column === leftHeader);
-        button.addEventListener('click', () => column.querySelector('button').click());
-        sort.append(button);
-        return { column, button };
-    });
-    const syncSort = () => {
-        for (const { column, button } of controls) {
-            button.setAttribute('aria-pressed', String(column.getAttribute('aria-sort') !== 'none'));
-        }
-    };
-    table.addEventListener('command', syncSort);
-    table.addEventListener('click', syncSort);
-    root.querySelector('.h2').append(sort);
-
+    root.querySelector('.skeleton').replaceWith(enhanceTable(table));
 }
 
 function renderAllChanges(sections: HTMLElement, changes: Change[], context: ReturnType<typeof courseEvents>['eventContext']) {
@@ -538,7 +519,7 @@ function renderProfessors(
         professor.scope = 'row';
         const link = element('a', name);
         link.href = `${coursesUrl}?q=${encodeURIComponent(name)}`;
-        professor.append(link);
+        professor.append(tableName(name, link));
         row.append(professor);
         const sectionCell = row.insertCell();
         sectionCell.dataset.value = String(sections.length);
@@ -548,8 +529,7 @@ function renderProfessors(
         row.cells[3].dataset.value = String(fullByIndex ?? '');
     }
     block.append(heading, table);
-    wrapTable(table);
-    enableTableSort(table);
+    enhanceTable(table);
     return block;
 }
 

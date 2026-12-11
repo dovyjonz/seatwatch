@@ -3,6 +3,7 @@ import {
 } from '../historicalComparison.mjs';
 import { allChangesEntry, sectionChips } from './eventText.mjs';
 import { formatDelta, formatNumber } from './format.mjs';
+import { compareSections } from './sectionTypes.mjs';
 import { fullByLabel, openSlotAt, slotLabel, toInstant } from './slots.mjs';
 
 const sectionOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
@@ -23,7 +24,7 @@ export function defaultHeatmapColumn(state, selectedSlot) {
 
 function sampleSections(detail, timestamps) {
     return Object.entries(detail.s)
-        .sort(([a], [b]) => sectionOrder.compare(a, b))
+        .sort(([a, x], [b, y]) => compareSections(a, b, x.t, y.t))
         .map(([code, section]) => {
             const activity = buildSectionActivityTimeline(code, section, detail.ev, timestamps, detail);
             return {
@@ -63,7 +64,7 @@ function removalLines(removals, slots) {
     return [...groups.entries()].sort(([a], [b]) => a - b).map(([index, { sections, seats }]) => {
         const when = index < 0 ? 'before P1' : `in ${slotLabel(slots[index])}`;
         const total = seats === null ? '' : ` (${formatDelta(seats) || '0'} seats)`;
-        return `Removed ${when}: ${sections.sort(sectionOrder.compare).join(', ')}${total}`;
+        return `Removed ${when}: ${sections.sort((a, b) => compareSections(a, b)).join(', ')}${total}`;
     });
 }
 

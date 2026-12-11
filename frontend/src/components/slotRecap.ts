@@ -1,6 +1,6 @@
 import { formatAstanaTime, formatDelta, formatNumber } from '../model/format.mjs';
 import { getSlotState, recapMilestones, slotGroupLabel, slotLabel, toInstant } from '../model/slots.mjs';
-import { enableTableSort, wrapTable } from './table';
+import { enhanceTable } from './table';
 
 type SlotRecap = {
     slotIndex: number;
@@ -66,7 +66,6 @@ export function renderSlotRecap(
         full.dataset.value = String(filled);
         full.textContent = formatNumber(filled);
     }
-    enableTableSort(table);
-    section.append(wrapTable(table));
+    section.append(enhanceTable(table));
     return section;
 }

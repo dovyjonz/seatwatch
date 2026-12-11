@@ -13,6 +13,7 @@ export function renderChips(chips: readonly Chip[], { moreHref }: { moreHref?: s
     // eventText supplies the display order, overflow chip, and all wording.
     for (const { text, className, strike } of chips) {
         const item = document.createElement('span');
+        item.title = text;
         const more = moreHref && /^\+[\d,]+ more$/.test(text);
         const chip = more ? document.createElement('a') : document.createElement('span');
         if (chip instanceof HTMLAnchorElement) chip.href = moreHref;

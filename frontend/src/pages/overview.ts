@@ -1,5 +1,5 @@
 import '../components/header';
-import { renderDeptTiles } from '../components/deptTiles';
+import { renderDepartments } from '../components/departments';
 import { renderKPIs } from '../components/kpi';
 import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
@@ -57,10 +57,8 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
     const departments = document.getElementById('overview-departments');
     departments.hidden = state.termState === 'before';
     if (departments.hidden) return;
-    departments.replaceChildren(renderDeptTiles(
-        summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`,
-        state.termState === 'live',
-        dayWindow.start,
+    departments.replaceChildren(renderDepartments(
+        summary, state, `/semesters/${encodeURIComponent(semester)}/courses/`,
     ));
 }
 
