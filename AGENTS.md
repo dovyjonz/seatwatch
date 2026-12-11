@@ -55,6 +55,20 @@ or frontend changes). Browser tests only when UI behavior changed. No standalone
 verification reports (keep spec measurements/frames inside a spec's `evidence/`
 only when using `write-spec` / `implement-spec`).
 
+## Where work lives
+
+- `main` is the only long-lived branch. One thread, one branch, one pull request per
+  ticket or slice; no integration branches. New threads start from `origin/main`, so
+  they can't see unmerged work.
+- Merge with a merge commit (specs quote hashes), then delete the branch.
+- Merging is not deploying: `main` may be ahead of production.
+- Plans live only in `docs/plans/`, listed in its `README.md`. The `Status` line in a
+  spec or ticket is the record of progress; update it in the pull request that does the
+  work. `PROGRESS.md` is scratch for one `implement-spec` run.
+- Merge new or changed plans on their own, before building from them.
+- Before ending a thread, run `make work-status` and tell the owner about anything
+  uncommitted, unpushed or unmerged.
+
 ## Version control
 
 This is a colocated Jujutsu/Git repository. Use `jj status`, bounded `jj log`, and
@@ -67,7 +81,7 @@ T3 Code threads run in Git worktrees under `~/.t3/worktrees/`, created from
 on the thread's branch there. Untracked files stay in the main checkout,
 `~/Code/seatwatch`: `data/`, `output/`, `.env`, `.scratch/` and `PROGRESS.md`. Read
 them there; copy a database into the worktree's `data/` before running anything that
-writes to it. Land work on `main` through a pull request, or the next thread won't see it.
+writes to it.
 
 Cloud sessions have no `jj`; use plain `git` on a feature branch there.
 `scripts/cloud_setup.sh` runs from `.claude/settings.json` at session start and
@@ -96,8 +110,6 @@ Issues live in GitHub Issues (`gh` from this checkout): `gh issue create --title
 `gh issue comment <n> --body "..."`, `gh issue edit <n> --add-label "..."`,
 `gh issue close <n> --comment "..."`.
 
-For non-trivial upcoming work, use the `write-spec` / `implement-spec` workflow:
-keep active specs and roadmap docs under `docs/plans/` (indexed in its `README.md`, with `PROGRESS.md` at the
-root of the main checkout during multi-slice `implement-spec` runs), delete completed
-specs once shipped, and promote lasting architectural decisions into `docs/architecture.md`
-(no separate ADRs).
+For non-trivial upcoming work, use the `write-spec` / `implement-spec` workflow. Delete
+completed specs once shipped, and promote lasting architectural decisions into
+`docs/architecture.md` (no separate ADRs).
