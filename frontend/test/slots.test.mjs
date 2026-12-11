@@ -46,7 +46,6 @@ const summer2026 = {
         slot('2026-05-13T10:00:00', 'P2', 'Y3+'),
         slot('2026-05-13T11:00:00', 'P2', 'Y1+'),
         slot('2026-05-14T10:00:00', 'P3', 'ALL'),
-        slot('2026-05-18T15:00:00', 'P4', 'Cap+'),
         deadline('2026-06-03T12:00:00', 'Drop'),
         deadline('2026-06-05T17:30:00', 'Close'),
     ],
@@ -104,8 +103,8 @@ test('slot gain header names the build open slot, hides before and becomes Full 
     assert.deepEqual(header({ ...spring2027, openSlotIndex: 8 }, '2026-12-24T09:30:00'),
         { label: 'P3 slot', sortLabel: 'Since 09:00' });
     assert.deepEqual(header(summer2026, '2026-05-13T10:20:00'), { label: 'Y3+ slot', sortLabel: 'Since 10:00' });
-    assert.deepEqual(header({ ...summer2026, openSlotIndex: 7 }, '2026-05-18T15:30:00'),
-        { label: 'Cap+ slot', sortLabel: 'Since 15:00' });
+    assert.deepEqual(header({ ...summer2026, openSlotIndex: 6 }, '2026-05-18T15:30:00'),
+        { label: 'P3 slot', sortLabel: 'Since 10:00' });
     assert.equal(header({ ...spring2027, openSlotIndex: null }, '2026-12-22T08:00:00'), null);
     assert.deepEqual(header(spring2027, '2026-12-22T13:30:00', false), { label: 'Full by', sortLabel: 'Full by' });
 });
@@ -150,8 +149,6 @@ test('groups contain years as settings.toml labels them', () => {
     assert.deepEqual(contains('Y3+'), ['Y3', 'Y4+']);
     assert.deepEqual(contains('Y1+'), ['Y1', 'Y2', 'Y3', 'Y4+']);
     assert.deepEqual(contains('ALL'), ['Y1', 'Y2', 'Y3', 'Y4+']);
-    assert.deepEqual(contains('Cap+'), ['Y1', 'Y2', 'Y3', 'Y4+']);
-    assert.deepEqual(contains('_Cap+'), ['Y1', 'Y2', 'Y3', 'Y4+']);
     assert.equal(yearInGroup(null, 'ALL'), false);
 });
 
@@ -184,7 +181,7 @@ test('phone shows four milestones and keeps registration slots separate', () => 
     assert.deepEqual(window(spring2027, '2027-01-20T12:00:00'), ['P2 Y1', 'P3 ALL', 'Drop', 'Close']);
     assert.deepEqual(window(spring2027, '2027-02-01T12:00:00'), ['P2 Y1', 'P3 ALL', 'Drop', 'Close']);
     assert.deepEqual(window(summer2026, '2026-05-13T10:20:00'), ['P1 Y1', 'P2 Y3+', 'P2 Y1+', 'P3 ALL']);
-    assert.deepEqual(window(summer2026, '2026-05-13T10:20:00', false), ['P3 ALL', 'P4 Cap+', 'Drop', 'Close']);
+    assert.deepEqual(window(summer2026, '2026-05-13T10:20:00', false), ['P2 Y1+', 'P3 ALL', 'Drop', 'Close']);
 });
 
 test('Drop and Close become current milestones without changing registration slot indexes', () => {

@@ -1,8 +1,12 @@
 """Summary v2 from real snapshot fixtures."""
 
+from datetime import datetime
+
 import pytest
 
+from seatwatch.automation.scheduler import Schedule
 from seatwatch.availability import SECTION_TYPE_NAMES
+from seatwatch.registration import get_priority_milestones
 from seatwatch.website.aggregates import _slot_recap
 from seatwatch.website.config import get_milestones
 from seatwatch.website.data import _parse_registrar_timestamp
@@ -27,8 +31,46 @@ _SUMMER_SLOTS = [
     ("P2", "Y3+"),
     ("P2", "Y1+"),
     ("P3", "ALL"),
-    ("P4", "Cap+"),
 ]
+
+
+def test_hidden_milestones_are_excluded_only_from_the_website(
+    monkeypatch, make_settings
+):
+    semester = "Summer 2026"
+    settings = make_settings(
+        timezone="Asia/Almaty",
+        semesters={
+            semester: {
+                "priorities": {
+                    "2": [("2026-05-13T10:00:00", "Y3+")],
+                    "4": [("2026-05-18T15:00:00", "_Cap+")],
+                },
+                "deadlines": [
+                    ("2026-06-03T12:00:00", "_Internal"),
+                    ("2026-06-05T17:30:00", "Close"),
+                ],
+            }
+        },
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr("seatwatch.config.get_settings", lambda: settings)
+        patch.setattr("seatwatch.website.config.get_settings", lambda: settings)
+        website_milestones = get_milestones(semester)
+        priority_milestones = get_priority_milestones(semester)
+
+    assert [(item["round"], item["label"]) for item in website_milestones] == [
+        ("P2", "Y3+"),
+        (None, "Close"),
+    ]
+    assert priority_milestones[-1] == {
+        "time": "2026-05-18T15:00:00+05:00",
+        "label": "_Cap+",
+        "priority": "4",
+    }
+    scheduled_milestones = Schedule.from_settings(settings).milestones
+    assert datetime(2026, 5, 18, 15) in scheduled_milestones
+    assert datetime(2026, 6, 3, 12) in scheduled_milestones
 
 
 @pytest.mark.parametrize(

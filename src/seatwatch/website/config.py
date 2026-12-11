@@ -118,7 +118,7 @@ def content_security_policy(*, header: bool) -> str:
 
 
 def get_milestones(semester: str) -> list[dict[str, Any]]:
-    """Load the strip's registration slots and deadline cells in time order."""
+    """Load visible registration slots and deadline cells in time order."""
     settings = get_settings()
     registrar_timezone = get_timezone(settings)
     sem_data = settings.semesters.get(semester)
@@ -128,9 +128,10 @@ def get_milestones(semester: str) -> list[dict[str, Any]]:
             **milestone,
             "kind": "slot",
             "round": f"P{milestone['priority']}",
-            "group": milestone["label"].lstrip("_"),
+            "group": milestone["label"],
         }
         for milestone in get_priority_milestones(semester)
+        if not milestone["label"].startswith("_")
     ]
     deadlines = [
         {
@@ -141,6 +142,7 @@ def get_milestones(semester: str) -> list[dict[str, Any]]:
             "group": None,
         }
         for time, label in (sem_data.deadlines if sem_data else [])
+        if not label.startswith("_")
     ]
     return sorted(slots + deadlines, key=lambda milestone: milestone["time"])
 

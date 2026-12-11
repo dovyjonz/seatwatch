@@ -132,20 +132,20 @@ on **Tue 22 Dec 2026 09:00** (section 10).
 
 ## 3. Shared definitions (all tickets use these words)
 
-- **Slot**: every entry under `settings.toml` `[semesters.X.priorities]`, in time
-  order. This is generic, because terms differ:
-  - Summer 2026 has P2 groups `Y3+` and `Y1+`, and a round `"4"` labelled `_Cap+`.
+- **Slot** is a visible entry under `settings.toml` `[semesters.X.priorities]`.
+  The site orders slots by time and omits milestones whose label starts with
+  `_`. Terms differ.
+  - Summer 2026 has P2 groups `Y3+` and `Y1+`. Its round `"4"` is hidden by the
+    label `_Cap+`.
   - Fall 2025's P1 Y1 is a week after its other P1 slots.
   - Spring 2026, Fall 2025 and Summer 2025 have no deadlines.
 
-  `round` = `P{key}` (`"1"` → `P1`, `"4"` → `P4`). `group` = the label with any leading
-  `_` stripped (`Y4+`, `Y3+`, `ALL`, `Cap+`). Deadlines (Drop, WL, Close) are
-  `kind: "deadline"` and are not slots. The graph has **one column per slot** (9 for
-  Spring 2027, 8 for Summer 2026). The slot strip shows **every slot**, including the
-  last round, because P3 stays open for a month and needs its own cell. The mock's 8
-  columns are a special case.
+  `round` = `P{key}` (`"1"` → `P1`, `"2"` → `P2`). `group` = the configured
+  label (`Y4+`, `Y3+`, `ALL`). Deadlines (Drop, WL, Close) use `kind: "deadline"`.
+  The graph has **one column per slot** (9 for Spring 2027, 7 for Summer 2026).
+  The slot strip shows **every slot**, including P3, which stays open for a month.
 - **Year in group**: `Y4+` contains Y4+. `Y3` contains Y3. `Y3+` contains Y3 and Y4+.
-  `Y1+`, `ALL` and `Cap+` contain every year.
+  `Y1+` and `ALL` contain every year.
 - **As of**: Python's "now" is the latest snapshot's `observedAt` (`asOf` in the
   summary). It is never the wall clock, so builds are deterministic and blobs are
   content-addressed. Snapshots are stored only when data changes
@@ -814,8 +814,9 @@ the scheduler starts polling it. At cutover the latest published semester may be
    - `fullSectionsAt` and `totalsAt` at each slot.
    - `takenFirst5m` is 0 when no snapshot changed in the first 5 min, and null for a
      slot after `asOf`.
-   - Slot `round` and `group` for a Summer 2026-shaped config (`Y3+`, `_Cap+`, round 4)
-     and a config with no deadlines (term end = last slot + 7 days).
+   - Slot `round` and `group` for a Summer 2026-shaped config, with `Y3+` in
+     P2 and `_Cap+` omitted from website milestones. A config with no deadlines
+     sets term end to the last slot + 7 days.
    - Every change kind in section 5.2, including `moved` vs `replaced` vs `typeChanged`
      and spelling-only instructor changes dropped.
    - The raw `events` list is unchanged.

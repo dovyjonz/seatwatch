@@ -984,10 +984,7 @@ test('Course heatmap outlines populated cells and labels slots before a section 
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/courses/summer-2026/math-161/');
-    await picker.selectOption('P4 Cap+');
-    const unmatched = heatmap.locator('tbody').first().locator('.heat-cell[data-column="7"]').first();
-    await expect(unmatched).toHaveText('');
-    await expect(unmatched).toHaveCSS('outline-style', 'none');
+    await expect(picker.getByRole('option', { name: /Cap\+/ })).toHaveCount(0);
 });
 
 test('Course reflows to sortable section rows on phone', async ({ page }) => {

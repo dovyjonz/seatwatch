@@ -121,13 +121,13 @@ function yearNumber(text) {
 }
 
 /**
- * Whether a settings group (`Y4+`, `Y3`, `Y3+`, `Y1+`, `ALL`, `Cap+`) contains a year.
+ * Whether a settings group (`Y4+`, `Y3`, `Y3+`, `Y1+`, `ALL`) contains a year.
  * `Yn` is that year only, `Yn+` is that year and later, anything else is everyone.
  */
 export function yearInGroup(year, group) {
     const own = YEARS.includes(year) ? yearNumber(year) : null;
     if (!own || !group) return false;
-    const range = yearNumber(group.replace(/^_+/, ''));
+    const range = yearNumber(group);
     if (!range) return true;
     return range.andUp ? own.year >= range.year : own.year === range.year;
 }
