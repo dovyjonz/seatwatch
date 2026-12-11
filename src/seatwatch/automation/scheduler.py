@@ -455,6 +455,7 @@ class TwoPhaseScheduler:
             poll, self._latest_poll = self._latest_poll, None
             if poll is not None and poll.db_manager is not None:
                 db_manager = poll.db_manager
+                semester = poll.semester
             else:
                 poll = None
                 semester = self._semester or await detect_active_semester()
