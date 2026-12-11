@@ -300,7 +300,9 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
         await expect(page.locator('h1')).toHaveText(['Fall 2026 registration']);
         await expect(page.locator('#overview-top .h2 h2')).toHaveText(['So far', 'Seats taken by slot']);
-        await expect(page.locator('.overview-graph .lab')).toHaveText('All courses');
+        await expect(page.locator('.overview-graph .graph-legend > span')).toHaveText(
+            state === 'before' ? ['Capacity'] : ['Taken', 'Capacity', 'Fall 2025'],
+        );
         await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
         await expect(page.locator('#overview-kpis dt')).toHaveText(['Seats left', 'Sections full']);
         await expect(page.locator('#overview-kpis .display')).toHaveText(['208', '1 of 27']);
@@ -530,8 +532,8 @@ test('Overview plots the comparison fixture without drops or overlapping labels'
     expect(levels).toEqual([...levels].sort((a, b) => b - a));
 
     const graph = page.getByRole('img', { name: /^All courses:/ });
-    const annotations = '.graph-open-label, .graph-capacity-label, .graph-left, .graph-taken-label, .graph-previous-label, .graph-now-label';
-    await expect(graph.locator(annotations)).toHaveCount(6);
+    const annotations = '.graph-open-label, .graph-capacity-label, .graph-left, .graph-taken-label, .graph-now-label';
+    await expect(graph.locator(annotations)).toHaveCount(5);
     await expectFixtureMilestoneAxis(graph);
     const { anchors, collisions } = await graph.evaluate((svg, annotations) => {
         const nowX = Number(svg.querySelector('.graph-now').getAttribute('x1'));
@@ -666,7 +668,7 @@ for (const [state, time] of Object.entries(clocks)) {
         const graph = main.getByRole('region', { name: 'Seats taken by slot' });
         await expect(graph.getByRole('img', { name: /^MATH 161:/ })).toBeVisible();
         await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
-        await expect(graph.locator('.course-graph-legend > span')).toHaveText(
+        await expect(graph.locator('.graph-legend > span')).toHaveText(
             state === 'before' ? ['Capacity'] : ['Taken', 'Capacity', 'Fall 2025'],
         );
         if (state === 'before') {
@@ -675,7 +677,7 @@ for (const [state, time] of Object.entries(clocks)) {
         } else {
             await expect(graph.locator('.graph-previous').first()).toBeVisible();
             await expect(graph.getByText('OPEN NOW', { exact: true })).toHaveCount(ended ? 0 : 1);
-            await expect(graph.locator('.graph-previous-label')).toHaveText('Fall 2025');
+            await expect(graph.getByRole('img').getByText('Fall 2025')).toHaveCount(0);
             await expect(graph.locator('.graph-capacity-label')).toHaveText('Capacity 20');
             await expect(graph.locator('.graph-left')).toHaveText('10 left');
             await expect(graph.locator('.graph-taken-label')).toHaveText('Taken 10');
@@ -683,7 +685,7 @@ for (const [state, time] of Object.entries(clocks)) {
             await expect.poll(() => graph.getByRole('img').evaluate(svg => {
                 const callouts = [
                     '.graph-open-label', '.graph-capacity-label', '.graph-left', '.graph-taken-label',
-                    '.graph-previous-label', '.graph-now-label', '.graph-event-label',
+                    '.graph-now-label', '.graph-event-label',
                 ].join(', ');
                 const labels = [...svg.querySelectorAll('text')].filter(label => getComputedStyle(label).display !== 'none')
                     .map(label => ({ text: label.textContent, box: label.getBBox(), callout: label.matches(callouts) }));
@@ -817,14 +819,14 @@ test('Course handles a missing comparison type or course detail', async ({ page 
     await expect(graph.locator('.graph-previous').first()).toBeVisible();
     await graph.getByRole('button', { name: 'Lec' }).click();
     await expect(graph.locator('.graph-previous')).toHaveCount(0);
-    await expect(graph.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(graph.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await graph.getByRole('button', { name: 'Rec' }).click();
     await expect(graph.locator('.graph-previous').first()).toBeVisible();
     delete detail.courses['MATH 161'];
     body = updatePayload();
     await page.reload();
     await expect(page.locator('.heat-term')).toHaveText(['Not offered in Fall 2025', 'Fall 2026, so far']);
-    await expect(graph.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(graph.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await expect(page.locator('#course-professors')).toHaveCount(0);
 });
 
@@ -889,7 +891,7 @@ test('Course term, slot, Watch and sort controls preserve their selected state',
     await expect(terms.getByRole('button', { name: 'Fall 2025' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: 'Sections at end of term' })).toBeVisible();
     const past = page.getByRole('region', { name: 'Seats taken by slot' });
-    await expect(past.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(past.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await expect(past.locator('.graph-previous')).toHaveCount(0);
     await expect(past.locator('.graph-milestone-label')).toHaveText(fixtureSlotNames);
     await expect(page.locator('#course-professors')).toHaveCount(0);
@@ -1069,12 +1071,12 @@ test('Course handles absent terms and load errors', async ({ page }) => {
     await page.goto('/courses/spring-2026/math-161/');
     await expect(page.getByRole('group', { name: 'Term', exact: true }).getByRole('button')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Sections at end of term' })).toBeVisible();
-    await expect(page.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(page.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await expect(page.locator('.heat-term')).toHaveText(['Spring 2026']);
     await expect(page.locator('#course-professors')).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/ant-233/');
-    await expect(page.locator('.course-graph-legend > span')).toHaveText(['Taken', 'Capacity']);
+    await expect(page.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await expect(page.getByRole('group', { name: 'Section type' })).toHaveCount(0);
     await expect(page.locator('.heat-term')).toHaveText(['Not offered in Fall 2025', 'Fall 2026, so far']);
     await expect(page.locator('#course-professors')).toHaveCount(0);

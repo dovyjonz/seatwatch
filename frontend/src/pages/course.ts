@@ -7,7 +7,7 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
-import { renderStepGraph } from '../components/stepGraph';
+import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { enhanceTable, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
@@ -436,7 +436,7 @@ function renderCourseGraph(
     const title = element('h2', 'Seats taken by slot');
     title.id = 'course-graph-title';
     const heading = element('div', '', 'h2');
-    const legend = element('span', '', 'lab course-graph-legend');
+    const legend = element('span', '', 'lab graph-legend');
     const plot = element('div');
     heading.append(title, legend);
     root.removeAttribute('aria-hidden');
@@ -459,10 +459,7 @@ function renderCourseGraph(
             ? { milestones: prior.milestones, termEnd: prior.termEnd, ...previousType }
             : undefined;
         const prevName = comparison ? prior.name : undefined;
-        legend.replaceChildren();
-        if (!before) legend.append(element('span', 'Taken', 'course-legend-taken'));
-        legend.append(element('span', 'Capacity', 'course-legend-capacity'));
-        if (prevName) legend.append(element('span', prevName, 'course-legend-previous'));
+        fillGraphLegend(legend, { taken: !before, prevName });
         renderStepGraph(plot, {
             ...schedule,
             now,

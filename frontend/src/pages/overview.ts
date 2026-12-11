@@ -5,7 +5,7 @@ import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
 import { renderSlotRecap } from '../components/slotRecap';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
-import { renderStepGraph } from '../components/stepGraph';
+import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
 import { overviewRows } from '../model/eventText.mjs';
@@ -111,6 +111,9 @@ async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: Ret
     const { milestones, termEnd, taken, capacity } = graphData(summary);
     const previousUrl = document.body.dataset.previousManifestUrl;
     const previous = previousUrl && state.termState !== 'before' ? await loadPreviousSummary(previousUrl) : undefined;
+    fillGraphLegend(el.previousElementSibling.querySelector('.lab'), {
+        taken: state.termState !== 'before', prevName: previous?.semester,
+    });
     el.replaceChildren();
     renderStepGraph(el, {
         milestones,

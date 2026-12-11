@@ -80,3 +80,4 @@ Handover items 7, 8, 10, 11, Q6, Q8.
   Watch is a text action; phone headers list only the columns a phone shows, so the phone
   heatmap has no Professor header; heatmap totals and the All row's counts no longer collide or clip;
   from 600 to 1023 px the clock has its own row, so slot times no longer break mid-number.
+- Owner, graph: the previous term is named only in the legend beside the heading (Overview now has the same legend as Course), not inside the plot.

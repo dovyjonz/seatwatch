@@ -95,6 +95,23 @@
     .graph-event-label { fill: var(--graph-event-colour); }
     .graph-event-label.graph-colour-ink-3 { fill: var(--ink-2); }
 
+    .graph-legend, .graph-legend > span {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-5);
+    }
+
+    .graph-legend > span { gap: var(--s-2); }
+    .graph-legend > span::before {
+        content: '';
+        inline-size: 18px;
+        border-block-start: var(--legend-stroke) solid var(--legend-ink);
+    }
+    .graph-legend-taken { --legend-stroke: 3px; --legend-ink: var(--ink); }
+    .graph-legend-capacity { --legend-stroke: 2px; --legend-ink: var(--down); }
+    .graph-legend-previous { --legend-stroke: 1.5px; --legend-ink: var(--ink-3); }
+
     .graph-sparkline { display: block; }
     .graph-sparkline-row { overflow: visible; }
     .graph-sparkline-line {

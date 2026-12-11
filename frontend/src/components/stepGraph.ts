@@ -117,6 +117,20 @@ function graphTable(options: GraphOptions) {
     return table;
 }
 
+/** Name the lines beside the heading, so a term name never reads as a point on its line. */
+export function fillGraphLegend(legend: HTMLElement, { taken, prevName }: { taken: boolean; prevName?: string }) {
+    legend.classList.add('graph-legend');
+    const items = [
+        ...(taken ? [['Taken', 'taken']] : []), ['Capacity', 'capacity'], ...(prevName ? [[prevName, 'previous']] : []),
+    ];
+    legend.replaceChildren(...items.map(([label, line]) => {
+        const item = document.createElement('span');
+        item.className = `graph-legend-${line}`;
+        item.textContent = label;
+        return item;
+    }));
+}
+
 function defaultCaption(el: HTMLElement) {
     const heading = el.previousElementSibling;
     return heading?.matches('.h2')
@@ -343,13 +357,8 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
                     `Taken ${formatGraphNumber(takenNow)}`, 'graph-taken-label'),
             );
         }
-        const lastPrevious = previous?.segments.at(-1)?.at(-1);
-        const previousLabel = lastPrevious && prevName
-            ? text(nowX, yAt(lastPrevious[1]) - 7, prevName, 'graph-muted graph-previous-label')
-            : null;
         nowLabels.push(text(nowX, base - 6, termState === 'ended' ? 'End' : nowText, 'graph-emphasis graph-now-label'));
         const note = 'Equal width per milestone, first minutes stretched'
-            + (hasPrevious ? ` · solid grey: ${prevName || 'previous term'}` : '')
             + (markers.length ? ', dashed: section changes' : '');
         text(plotEnd, base + 34, note, 'graph-muted', 'end');
 
@@ -382,21 +391,13 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
 
         const rules = milestones.map((_, index) => columnX(index));
         const nowMeasurements = nowLabels.map(measure);
-        const historical = previousLabel && measure(previousLabel);
-        const widest = Math.max(...[...nowMeasurements, ...(historical ? [historical] : [])]
-            .map(({ box, advance }) => Math.max(box.width, advance)));
+        const widest = Math.max(...nowMeasurements.map(({ box, advance }) => Math.max(box.width, advance)));
         const nearDeadline = milestones[current]?.kind === 'deadline' || milestones[current + 1]?.kind === 'deadline';
         const nowPlacement = graphLabelAnchor(nowX, widest, plotEnd, rules, nearDeadline ? 'end' : 'start');
         const positions = eventLabels.map<{ label: SVGTextElement; box: Box; x: number; anchor: string }>(label => ({
             label, box: label.getBBox(), x: Number(label.getAttribute('x')), anchor: label.getAttribute('text-anchor'),
         }));
         positions.push(...nowMeasurements.map(label => position(label, nowPlacement)));
-        if (historical) {
-            // Keep the comparison name at the end of its series when the now labels fit on the right.
-            const placement = nowPlacement.anchor === 'end' ? nowPlacement
-                : graphLabelAnchor(lastPrevious[0], historical.advance, plotEnd, [...rules, nowX], 'end');
-            positions.push(position(historical, placement));
-        }
         const offsets = graphLabelOffsets(positions.map(({ box }) => box), obstacles, strokes, plotEnd);
         if (beforeX !== axis) beforeLabel.setAttribute('x', String(beforeX));
         positions.forEach(({ label, x, anchor }, index) => {

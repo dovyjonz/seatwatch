@@ -6,22 +6,6 @@
     .course-table-skeleton { --skeleton-height: 12rem; }
     .course-graph-space { min-block-size: 17rem; }
 
-    .course-graph-legend, .course-graph-legend > span {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--s-5);
-    }
-
-    .course-graph-legend > span { gap: var(--s-2); }
-    .course-graph-legend > span::before {
-        content: '';
-        inline-size: 18px;
-        border-block-start: var(--legend-stroke) solid var(--legend-ink);
-    }
-    .course-legend-taken { --legend-stroke: 3px; --legend-ink: var(--ink); }
-    .course-legend-capacity { --legend-stroke: 2px; --legend-ink: var(--down); }
-    .course-legend-previous { --legend-stroke: 1.5px; --legend-ink: var(--ink-3); }
     .course-graph-types { margin-block-start: var(--s-2); }
     .course-graph-ended-removal :is(.graph-now, .graph-now-label) { display: none; }
 
