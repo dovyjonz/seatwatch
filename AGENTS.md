@@ -62,6 +62,13 @@ This is a colocated Jujutsu/Git repository. Use `jj status`, bounded `jj log`, a
 Inspect `jj op log` before recovery. Avoid Git worktree/history rewrites and do
 not add co-author trailers.
 
+T3 Code threads run in Git worktrees under `~/.t3/worktrees/`, created from
+`origin/main` and set up by `make bootstrap`. They have no `.jj`, so use plain `git`
+on the thread's branch there. Untracked files stay in the main checkout,
+`~/Code/seatwatch`: `data/`, `output/`, `.env`, `.scratch/` and `PROGRESS.md`. Read
+them there; copy a database into the worktree's `data/` before running anything that
+writes to it. Land work on `main` through a pull request, or the next thread won't see it.
+
 Cloud sessions have no `jj`; use plain `git` on a feature branch there.
 `scripts/cloud_setup.sh` runs from `.claude/settings.json` at session start and
 installs Python and npm dependencies. Cloud sessions have no `.env`, no
@@ -91,6 +98,6 @@ Issues live in GitHub Issues (`gh` from this checkout): `gh issue create --title
 
 For non-trivial upcoming work, use the `write-spec` / `implement-spec` workflow:
 keep active specs and roadmap docs under `docs/plans/` (indexed in its `README.md`, with `PROGRESS.md` at the
-repo root during multi-slice `implement-spec` runs), delete completed specs once
-shipped, and promote lasting architectural decisions into `docs/architecture.md`
+root of the main checkout during multi-slice `implement-spec` runs), delete completed
+specs once shipped, and promote lasting architectural decisions into `docs/architecture.md`
 (no separate ADRs).
