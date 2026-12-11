@@ -186,3 +186,55 @@ async def test_old_downloads_are_pruned_but_recent_ones_and_other_files_stay(
     # The newest old files survive alongside the new download.
     assert set(old[-(KEEP_DOWNLOADS - 1) :]) < set(remaining)
     assert other.exists()
+
+
+@pytest.mark.asyncio
+async def test_a_trickling_response_is_cut_off_at_the_total_deadline(
+    mock_config, mock_httpx_client, monkeypatch
+):
+    """httpx's per-phase timeout never fires while bytes keep arriving."""
+    import asyncio
+
+    async def trickle(*args, **kwargs):
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr(
+        "seatwatch.automation.downloader.DOWNLOAD_DEADLINE_SECONDS", 0.01
+    )
+    mock_httpx_client.get.side_effect = trickle
+
+    with pytest.raises(FileProcessingError, match="Download timeout"):
+        await DataDownloader().download()
+
+
+@pytest.mark.asyncio
+async def test_every_attempt_logs_its_outcome_without_the_url(
+    mock_config, mock_httpx_client, caplog
+):
+    import httpx
+
+    def respond(status):
+        request = httpx.Request("GET", "http://test.url")
+        return httpx.Response(status, content=b"12345", request=request)
+
+    mock_httpx_client.get.side_effect = [
+        respond(200),
+        respond(503),
+        httpx.ReadTimeout("slow http://test.url"),
+    ]
+    downloader = DataDownloader()
+    with caplog.at_level("INFO", logger="seatwatch.automation.downloader"):
+        await downloader.download()
+        for _ in range(2):
+            with pytest.raises(FileProcessingError):
+                await downloader.download()
+
+    ok, rejected, hung = [r.getMessage() for r in caplog.records]
+    assert ok.startswith("Download ok semester=Fall 2026 status=200 bytes=5 duration_s")
+    assert rejected.startswith(
+        "Download failed semester=Fall 2026 status=503 bytes=5 duration_s="
+    )
+    assert rejected.endswith("error=HTTPStatusError")
+    assert "status=None bytes=0" in hung
+    assert hung.endswith("error=ReadTimeout")
+    assert "test.url" not in caplog.text

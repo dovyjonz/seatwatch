@@ -352,9 +352,13 @@ class TestPollHandoff:
                 cli_utils, "detect_active_semester", new_callable=AsyncMock
             ) as detect,
             patch("seatwatch.automation.scheduler.DatabaseManager") as db_cls,
+            patch.object(scheduler, "_run_website_update") as update,
         ):
             await scheduler._check_and_trigger_updates()
+            assert scheduler._website_job.task is not None
+            await scheduler._website_job.task
 
+        update.assert_called_once_with()
         detect.assert_not_called()
         db_cls.assert_not_called()
         db.get_snapshot_data.assert_not_called()
@@ -385,13 +389,10 @@ class TestStartInitialization:
     @pytest.mark.asyncio
     async def test_start_initializes_and_cleans_up(self):
         scheduler = TwoPhaseScheduler(no_telegram=True)
+        poll = MagicMock(success=True, change_score=5.0)
         with (
-            patch.object(
-                scheduler,
-                "_single_poll_and_process",
-                new_callable=AsyncMock,
-                return_value=5.0,
-            ),
+            patch.object(scheduler.downloader, "download", AsyncMock()),
+            patch.object(scheduler, "_process_file", AsyncMock(return_value=poll)),
             patch.object(
                 scheduler, "_check_and_trigger_updates", new_callable=AsyncMock
             ),
@@ -399,15 +400,9 @@ class TestStartInitialization:
                 scheduler, "_process_pending_polls_loop", new_callable=AsyncMock
             ),
             patch.object(scheduler, "_scheduled_report_loop", new_callable=AsyncMock),
-            patch.object(
-                scheduler, "get_next_poll_interval", return_value=(60, MagicMock())
-            ),
-            patch(
-                "seatwatch.automation.scheduler.asyncio.sleep",
-                side_effect=KeyboardInterrupt,
-            ),
+            patch.object(scheduler, "_wait_for_poll", side_effect=KeyboardInterrupt),
         ):
             await scheduler.start()
 
         assert scheduler._last_change_score == 5.0
-        assert scheduler._last_poll_time is not None
+        assert scheduler._last_poll_start is not None

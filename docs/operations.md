@@ -130,9 +130,11 @@ bundle, system verification applies. The registrar file embeds a generation
 timestamp, so its bytes differ on every download; the scheduler instead compares a
 digest of the parsed rows with the previous poll's, and an unchanged poll skips the
 snapshot write, comparison, report, and publish. `data/downloads` keeps the newest 5
-files and `data/changes` the newest 200 reports. Each poll logs one line,
-`Poll <status> duration=… peak_rss=…`; each generation phase logs its duration and
-peak RSS, and each digest batch logs `Digest batch processed … peak_rss_mb=…`.
+files and `data/changes` the newest 200 reports. Each download attempt logs
+`Download <ok|failed> … status=… bytes=… duration_s=… error=…` (it is cut off after 35
+seconds in total) and each poll logs `Poll <status> duration=… peak_rss=…`; each
+generation phase logs its duration and peak RSS, and each digest batch logs
+`Digest batch processed … peak_rss_mb=…`.
 
 ### Priority lists
 
@@ -292,7 +294,8 @@ After every successful poll, changed or unchanged, the scheduler pings
 Telegram integration there; a quiet scheduler alerts without a unit on the VM. A
 failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
 (and optionally `SENTRY_ENVIRONMENT`) to report unhandled errors to Sentry; unset, it
-is off.
+is off. Events carry no local variables or incoming request data, and the bot
+token, webhook secret and heartbeat URL are redacted before sending.
 
 The network watchdog timer is generic VM network recovery and is independent of
 polling.

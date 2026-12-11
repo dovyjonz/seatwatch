@@ -64,9 +64,15 @@ def configured_databases(settings: Settings | None = None) -> dict[str, Path]:
 def registration_rows(
     settings: Settings, semesters: Sequence[str]
 ) -> tuple[
-    list[tuple[str, int, str, datetime]], list[tuple[str, datetime, datetime | None]]
+    list[tuple[str, int, str, datetime]],
+    list[tuple[str, datetime, datetime | None]],
+    list[tuple[str, str, datetime]],
 ]:
-    """Registration gates and windows from settings.toml, as naive local times."""
+    """Gates, windows and deadlines from settings.toml, as naive local times.
+
+    Older semesters have no deadlines: their window has no close, and they have no
+    deadline rows.
+    """
     zone = get_timezone(settings)
 
     def naive(text: str) -> datetime:
@@ -77,6 +83,7 @@ def registration_rows(
 
     gates: list[tuple[str, int, str, datetime]] = []
     windows: list[tuple[str, datetime, datetime | None]] = []
+    deadlines: list[tuple[str, str, datetime]] = []
     for semester in semesters:
         semester_config = settings.semesters.get(semester)
         if semester_config is None:
@@ -87,17 +94,18 @@ def registration_rows(
             for text, label in items
         ]
         gates.extend(semester_gates)
+        semester_deadlines = [
+            (semester, str(label), naive(text))
+            for text, label in semester_config.deadlines
+        ]
+        deadlines.extend(semester_deadlines)
         if not semester_gates:
             continue
-        closes = [
-            naive(text)
-            for text, label in semester_config.deadlines
-            if str(label).lower() == "close"
-        ]
+        closes = [at for _, label, at in semester_deadlines if label.lower() == "close"]
         windows.append(
             (semester, min(g[3] for g in semester_gates), max(closes, default=None))
         )
-    return gates, windows
+    return gates, windows, deadlines
 
 
 def _quote(text: str) -> str:
@@ -153,8 +161,8 @@ def open_analysis(
     """Open an in-memory DuckDB spanning ``databases`` (semester name -> path).
 
     The connection exposes the union views in ``UNION_TABLES`` plus the derived
-    views in ``analysis/_base.sql`` and the ``registration_gate`` and
-    ``registration_window`` tables from settings.toml. Nothing is written to
+    views in ``analysis/_base.sql`` and the ``registration_gate``,
+    ``registration_window`` and ``registration_deadline`` tables from settings.toml. Nothing is written to
     the SQLite files.
     """
     if not databases:
@@ -180,7 +188,7 @@ def open_analysis(
             connection.execute(
                 f"CREATE VIEW {table} AS " + " UNION ALL BY NAME ".join(parts)
             )
-        gates, windows = registration_rows(settings, list(databases))
+        gates, windows, deadlines = registration_rows(settings, list(databases))
         connection.execute(
             "CREATE TABLE registration_gate (semester VARCHAR, priority INTEGER, "
             "label VARCHAR, gate_at TIMESTAMP)"
@@ -189,6 +197,10 @@ def open_analysis(
             "CREATE TABLE registration_window (semester VARCHAR, "
             "opens_at TIMESTAMP, closes_at TIMESTAMP)"
         )
+        connection.execute(
+            "CREATE TABLE registration_deadline (semester VARCHAR, label VARCHAR, "
+            "deadline_at TIMESTAMP)"
+        )
         if gates:
             connection.executemany(
                 "INSERT INTO registration_gate VALUES (?,?,?,?)", gates
@@ -196,6 +208,10 @@ def open_analysis(
         if windows:
             connection.executemany(
                 "INSERT INTO registration_window VALUES (?,?,?)", windows
+            )
+        if deadlines:
+            connection.executemany(
+                "INSERT INTO registration_deadline VALUES (?,?,?)", deadlines
             )
         connection.execute((ANALYSIS_DIR / "_base.sql").read_text())
     except BaseException:

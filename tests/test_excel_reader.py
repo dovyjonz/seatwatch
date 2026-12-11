@@ -162,3 +162,17 @@ class TestReadExcelData:
             _, _, data = reader.read_excel_data("fake.xls")
 
         assert data[0]["Instructor"] == "Smith"
+
+
+class TestSemesterLabel:
+    @pytest.mark.parametrize("label", ["Undergraduate, Spring 2027", "Spring 2027"])
+    def test_both_readers_return_the_bare_semester(self, open_registrar_sheet, label):
+        with open_registrar_sheet(label):
+            assert ExcelReader().read_semester("x.xls") == "Spring 2027"
+            assert ExcelReader().read_excel_data("x.xls")[0] == "Spring 2027"
+
+    def test_other_prefixes_stay_so_the_semester_check_rejects_them(
+        self, open_registrar_sheet
+    ):
+        with open_registrar_sheet("Graduate, Spring 2027"):
+            assert ExcelReader().read_semester("x.xls") == "Graduate, Spring 2027"

@@ -1,6 +1,6 @@
 ---
-status: ready-for-agent
-updated: 2026-12-10
+status: built (4 of 4 slices), not deployed
+updated: 2026-12-11
 scope: pre-Spring 2027 capture hardening, filtered UG polling, raw metadata/requirements capture, offline DuckDB analytics
 ---
 
@@ -155,3 +155,27 @@ uv run seatwatch rehearse --semester "Spring 2027"
   on the owner's laptop already has PDFs for Spring 2025, Fall 2025, Spring 2026, Fall 2026 and
   Spring 2027. Before building Slice 3, reuse that downloader and fetch only what is missing.
   Slice 2 edits the line above `priorities_url` in `settings.toml`: expect a small merge there.
+- 2026-12-11: all four slices built. Choices and findings:
+  - **Slice 1.** The 20/30/60 s retry waits run from the failure, not from the poll start: after a
+    35 s timeout a start-based 20 s would mean no pause at all. A retry is cut short so a poll
+    still starts at the next gate.
+  - **Found on the way:** since 5 Nov every poll that stored a change failed in
+    `_check_and_trigger_updates` (unset `semester`), so only the :15/:45 reports worked and change-driven
+    reports and site updates never ran. Fixed here; `ec40fee7` has the bug too.
+  - **Slice 2.** Live re-check Fri 2026-12-11 16:16: undergraduate-only and full files gave the same
+    state hash (419 courses); 421 KB in 3.0 s against 733 KB in 5.1 s.
+  - **Slice 3.** No script: `download_pdf` from `seatwatch.priorities` already does this. PDFs for all
+    six terms are in `data/registrar_archive/requirements/` on the owner's laptop. The optional XLS
+    archive was not built.
+  - **Slice 4.** `professor_demand` has a tenth column, `active_gate_label`, for the gate label its note
+    asks for. `last_seen_at` is not written for unchanged files, so poll gaps are upper bounds.
+- 2026-12-11: cross-family review (Gemini 4 Neon) found nine defects, all fixed: overlapping retries
+  when the hot window ends mid-backoff, webhook request data in Sentry events, and window and seat
+  errors in the new queries.
+- 2026-12-11, left for the owner:
+  - Copy `data/registrar_archive/requirements/` to R2.
+  - Archive Spring 2027 requirements once more just before 22 Dec; the list grew from 430 to 435
+    courses between 9 and 11 Dec. Run `scripts/fetch_registrar_ca.sh` once, then
+    `seatwatch priorities refresh --semester "Spring 2027"`: it keeps the PDF whenever the content
+    changed. The hourly VM timer does the same once deployed.
+  - `seatwatch rehearse --semester "Spring 2027"` on the polling host, then the authorized deploy.

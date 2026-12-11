@@ -224,6 +224,38 @@ class TestPollCommand:
 # ── ReportCommand tests ───────────────────────────────────────────
 
 
+class TestFirstPollOfTheUndergraduateFile:
+    @pytest.mark.asyncio
+    async def test_semester_comes_from_the_file(
+        self, open_registrar_sheet, tmp_path, monkeypatch
+    ):
+        from seatwatch.cli.commands import PollCommand
+        from seatwatch.config import get_settings
+        from seatwatch.data.database_manager import DatabaseManager
+
+        monkeypatch.setenv("DIRECTORIES__DATA_STORAGE", str(tmp_path))
+        get_settings.cache_clear()
+        # A fresher database that the fallback would pick instead.
+        for semester in ("Spring 2027", "Fall 2026"):
+            DatabaseManager(
+                db_path=str(
+                    tmp_path / f"enrollment_{semester.lower().replace(' ', '_')}.db"
+                ),
+                semester=semester,
+            )
+        file_path = tmp_path / "data.xls"
+        file_path.write_bytes(b"")
+
+        with open_registrar_sheet("Undergraduate, Spring 2027"):
+            result = await PollCommand().run_with_result(
+                file_path=str(file_path), semester=None
+            )
+
+        assert result.success
+        assert result.semester == "Spring 2027"
+        assert result.snapshot_id_after is not None
+
+
 class TestReportCommand:
     @pytest.mark.asyncio
     async def test_no_snapshots_returns_false(self):

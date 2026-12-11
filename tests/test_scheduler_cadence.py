@@ -20,8 +20,7 @@ def run(cadence, scores, now=NOON, schedule=NO_MILESTONES):
 def enter_burst(cadence, now=NOON):
     first = cadence.step(15.0, now, NO_MILESTONES)
     assert cadence.mode == "burst"
-    assert first.reset  # mode change resets to the 5 minute interval
-    assert first.interval == 300
+    assert (first.interval, first.reset) == (60, False)  # no detour through 300s
 
 
 class TestQuietMode:
@@ -56,6 +55,12 @@ class TestBurstMode:
         enter_burst(cadence)
         assert run(cadence, [30.0, 15.0, 7.0, 6.0]) == [10, 60, 120, 120]
 
+    def test_burst_starts_at_once_after_silent_polls(self):
+        cadence = Cadence()
+        run(cadence, [0.0, 0.0])
+        decision = cadence.step(30.0, NOON, NO_MILESTONES)
+        assert (decision.interval, decision.reset, cadence.mode) == (10, False, "burst")
+
     def test_cooling_down_polls_use_the_slowest_burst_tier(self):
         cadence = Cadence()
         enter_burst(cadence)
@@ -68,7 +73,7 @@ class TestBurstMode:
         assert (cadence.mode, cadence.consecutive_low) == ("burst", 2)
         decision = cadence.step(1.0, NOON, NO_MILESTONES)
         assert cadence.mode == "quiet"
-        assert decision.reset
+        assert (decision.interval, decision.reset) == (300, True)
 
     def test_activity_resets_low_counter(self):
         cadence = Cadence()
@@ -81,6 +86,23 @@ class TestBurstMode:
         enter_burst(cadence)
         cadence.step(1.0, NOON, NO_MILESTONES, update=False)
         assert cadence.consecutive_low == 0
+
+
+class TestElapsed:
+    """The interval runs from the start of the last poll."""
+
+    def test_elapsed_time_counts_toward_the_interval(self):
+        decision = Cadence().step(0.0, NOON, NO_MILESTONES, elapsed=15)
+        assert decision.interval == 1785
+
+    def test_an_interval_that_already_passed_polls_at_once(self):
+        decision = Cadence().step(30.0, NOON, NO_MILESTONES, elapsed=15)
+        assert decision.interval == 0
+
+    def test_the_milestone_cut_ignores_elapsed_time(self):
+        milestone = NOON + timedelta(seconds=90, milliseconds=500)
+        decision = Cadence().step(0.0, NOON, Schedule((milestone,)), elapsed=20)
+        assert decision.interval == 91  # never a moment early
 
 
 class TestSchedule:

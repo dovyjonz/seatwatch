@@ -63,7 +63,8 @@ inactive_user_days = 180
 
 # Spring 2027 undergraduate registration key dates.
 [semesters."Spring 2027"]
-registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=826"
+# academiclevel=1 asks for undergraduate rows only; the poller drops the rest anyway.
+registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=826&academiclevel=1"
 priorities_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=course_requirements&termid=826&academiclevel=1"
 deadlines = [
     ["2027-01-20T12:00:00", "Drop"],
