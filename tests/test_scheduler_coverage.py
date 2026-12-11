@@ -352,13 +352,11 @@ class TestPollHandoff:
                 cli_utils, "detect_active_semester", new_callable=AsyncMock
             ) as detect,
             patch("seatwatch.automation.scheduler.DatabaseManager") as db_cls,
-            patch.object(scheduler, "_run_website_update") as update,
+            patch.object(scheduler._heavy, "request") as request,
         ):
             await scheduler._check_and_trigger_updates()
-            assert scheduler._website_job.task is not None
-            await scheduler._website_job.task
 
-        update.assert_called_once_with()
+        request.assert_called_once_with(scheduler._site_job)
         detect.assert_not_called()
         db_cls.assert_not_called()
         db.get_snapshot_data.assert_not_called()

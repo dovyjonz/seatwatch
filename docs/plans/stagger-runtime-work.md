@@ -1,6 +1,6 @@
 # Stagger heavy work on the VM: spec
 
-Status: ready-for-agent. Two slices, before the Thu 17 Dec cutover.
+Status: slices 1 and 2 built, not deployed. Due before the Thu 17 Dec cutover.
 Source: owner request, 2026-12-11: heavy work must not run at the same time as other heavy
 work or during important polling.
 Checked: code at `d60d18f9`. Not checked: the VM itself. Build times there have not been
@@ -178,3 +178,25 @@ make check-fast
   stopping builds halfway, builds that would miss a new forecast or priority list, a
   re-forecast input that contradicted the poll it waits for, and a rule that could keep
   heavy jobs from ever starting during 10-second polling.
+- 2026-12-11, criterion 1: pass. `tests/test_scheduler_heavy.py::test_jobs_due_together_run_one_by_one_in_order`;
+  every simulated run there also checks that no two children overlap.
+- 2026-12-11, criterion 2: pass. `test_no_build_starts_in_the_quiet_window`, for a slot and
+  for a deadline: builds at 08:39 and 09:10 only.
+- 2026-12-11, criterion 3: pass. `test_restart_in_the_quiet_window_still_builds_after_it`
+  (the priority refresh, also due at start, runs at 09:10 and the build right after it) and
+  `test_nothing_starts_while_a_job_from_before_the_restart_runs`, with a fake `systemctl`;
+  not tried against real systemd.
+- 2026-12-11, criterion 4: pass. `test_polls_and_reports_do_not_wait_for_a_heavy_job` and
+  `test_heavy_jobs_start_while_polls_are_always_in_flight`.
+- 2026-12-11, criterion 5: pass. `test_the_next_build_rests_in_proportion_to_the_last`:
+  12 minutes after a 4-minute build, 5 minutes after a 30-second one.
+- 2026-12-11, criterion 6: pass. `test_a_failed_job_is_retried_without_blocking_the_others`
+  and `test_a_retry_waits_for_the_quiet_window_to_end`.
+- 2026-12-11, criterion 7: pass. The grep finds nothing;
+  `test_the_priority_refresh_has_no_systemd_unit_of_its_own` keeps it so.
+- 2026-12-11, criterion 8: pass. `test_a_changed_priority_list_makes_the_site_due`.
+- 2026-12-11, criterion 9: open, owner-only, on the first slot day.
+- 2026-12-11, implementation notes: the upload uses its own scope name,
+  `seatwatch-heavy-site-upload`, because systemd may still be removing the build's scope when
+  the upload starts. A job that times out or fails is killed with its whole process group, so
+  npm or wrangler can't overlap the next job.

@@ -16,16 +16,22 @@ Intervals run from the start of the last poll and are re-evaluated as soon as a 
 finishes. A poll that fails inside that milestone window says nothing about activity,
 so it leaves the cadence alone and is retried 20s, 30s, then every 60s after the
 failure, one poll at a time.
+
+Heavy work (the priority list refresh, the site build and upload) goes through one
+``HeavyQueue``: one job at a time, none started around a milestone, and never in the
+way of a poll.
 """
 
 import asyncio
+import contextlib
 import datetime as dt
+import hashlib
 import json
 import logging
 import math
 import os
 import shutil
-import subprocess
+import signal
 import sys
 import time
 from collections.abc import Awaitable, Callable
@@ -61,25 +67,40 @@ HOT_WINDOW = (dt.timedelta(minutes=-5), dt.timedelta(minutes=30))
 HOT_CAP_SECONDS = 300
 HOT_RETRY_SECONDS = (20, 30, 60)  # after consecutive failures; the last one repeats
 COOLDOWN_SECONDS = 300.0
-BUILD_OOM_SCORE_ADJ = "500"  # the kernel kills a build before the poller
+HEAVY_OOM_SCORE_ADJ = "500"  # the kernel kills a heavy job before the poller
+HEAVY_SCOPE_PREFIX = "seatwatch-heavy-"
+# No heavy job starts from 20 minutes before to 10 minutes after a milestone.
+QUIET_WINDOW = (dt.timedelta(minutes=-20), dt.timedelta(minutes=10))
+HEAVY_RETRY_SECONDS = 600.0
+HEAVY_SCOPE_CHECK_SECONDS = 10.0
+SITE_REST_MIN_SECONDS = 300.0
+SITE_REST_FACTOR = 3  # builds take at most about a quarter of the time
+PRIORITIES_INTERVAL_SECONDS = 3600.0
+PRIORITIES_TIMEOUT_SECONDS = 600.0
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
-def isolated_command(command: list[str], memory_max: str) -> list[str]:
-    """Prefix ``command`` so a build cannot starve or take down the poller.
+def _has_user_manager() -> bool:
+    return bool(shutil.which("systemd-run") and os.environ.get("XDG_RUNTIME_DIR"))
+
+
+def isolated_command(command: list[str], memory_max: str, name: str) -> list[str]:
+    """Prefix ``command`` so a heavy job cannot starve or take down the poller.
 
     With ``systemd-run`` and a user runtime directory the command gets its own
-    transient scope with a memory cap and low CPU and I/O weight; the
-    scheduler unit sets ``XDG_RUNTIME_DIR`` and the runtime user lingers. Without
-    them it still runs at low CPU and I/O priority.
+    transient scope, ``seatwatch-heavy-<name>``, with a memory cap and low CPU and
+    I/O weight; the scheduler unit sets ``XDG_RUNTIME_DIR`` and the runtime user
+    lingers. Without them it still runs at low CPU and I/O priority.
     """
     prefix: list[str] = []
-    if shutil.which("systemd-run") and os.environ.get("XDG_RUNTIME_DIR"):
+    if _has_user_manager():
         prefix += [
             "systemd-run",
             "--user",
             "--scope",
             "--quiet",
             "--collect",
+            f"--unit={HEAVY_SCOPE_PREFIX}{name}",
             "-p",
             f"MemoryMax={memory_max}",
             "-p",
@@ -96,22 +117,75 @@ def isolated_command(command: list[str], memory_max: str) -> list[str]:
 
 
 def _prefer_oom_kill() -> None:
-    """Child-side: raise the OOM score so the kernel picks the build first."""
+    """Child-side: raise the OOM score so the kernel picks the job first."""
     try:
         with open("/proc/self/oom_score_adj", "w") as f:
-            f.write(BUILD_OOM_SCORE_ADJ)
+            f.write(HEAVY_OOM_SCORE_ADJ)
     except OSError:
         pass
 
 
-# Deploy runs in the same kind of scope as generation: wrangler is a Node process.
-DEPLOY_COMMAND = [
-    sys.executable,
-    "-m",
-    "seatwatch.main",
-    "deploy",
-    "--upload-only",
-]
+async def _run_seatwatch(args: list[str], name: str, timeout: float) -> bool:
+    """Run one ``seatwatch`` command as an isolated child; return its success."""
+    child = await asyncio.create_subprocess_exec(
+        *isolated_command(
+            [sys.executable, "-m", "seatwatch.main", *args],
+            get_settings().website.build_memory_max,
+            name,
+        ),
+        cwd=PROJECT_ROOT,
+        preexec_fn=_prefer_oom_kill,
+        start_new_session=True,
+    )
+    try:
+        async with asyncio.timeout(timeout):
+            await child.wait()
+    except TimeoutError:
+        logger.exception("Heavy child timed out name=%s timeout_s=%d", name, timeout)
+        return False
+    finally:
+        if child.returncode != 0:
+            # Take npm and wrangler down too, or they would overlap the next job.
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(child.pid, signal.SIGKILL)
+            await child.wait()
+    if child.returncode != 0:
+        logger.error("Heavy child failed name=%s exit_code=%s", name, child.returncode)
+    return child.returncode == 0
+
+
+async def _active_heavy_scopes() -> str | None:
+    """List the job scopes that still run; None if systemd cannot tell."""
+    try:
+        child = await asyncio.create_subprocess_exec(
+            "systemctl",
+            "--user",
+            "list-units",
+            "--plain",
+            "--no-legend",
+            "--state=activating,active,deactivating",
+            f"{HEAVY_SCOPE_PREFIX}*.scope",
+            stdout=asyncio.subprocess.PIPE,
+        )
+        output, _ = await child.communicate()
+    except OSError:
+        return None
+    return output.decode().strip() if child.returncode == 0 else None
+
+
+async def _wait_for_old_heavy_jobs() -> None:
+    """Wait for the job scopes a previous scheduler process left running."""
+    if not _has_user_manager():
+        return
+    logged = False
+    while (scopes := await _active_heavy_scopes()) != "":
+        if not logged:
+            logger.warning(
+                "Heavy work waits for jobs from before the restart: %s",
+                "cannot list systemd user units" if scopes is None else scopes,
+            )
+            logged = True
+        await asyncio.sleep(HEAVY_SCOPE_CHECK_SECONDS)
 
 
 def _tier(table: tuple[tuple[int, int], ...], score: float) -> int:
@@ -156,6 +230,14 @@ class Schedule:
     def in_hot_zone(self, now: dt.datetime) -> bool:
         before, after = HOT_WINDOW
         return any(m + before <= now <= m + after for m in self.milestones)
+
+    def quiet_until(self, now: dt.datetime) -> dt.datetime | None:
+        """End of the quiet window for heavy work around ``now``, if inside one."""
+        before, after = QUIET_WINDOW
+        return max(
+            (m + after for m in self.milestones if m + before <= now < m + after),
+            default=None,
+        )
 
     def seconds_until_next_event(self, now: dt.datetime) -> float | None:
         """Seconds to the next hot window start or milestone, if any."""
@@ -280,6 +362,101 @@ class _Coalesced:
                 pass
 
 
+@dataclass(eq=False)
+class HeavyJob:
+    """One kind of heavy work. Times are on the event loop's monotonic clock."""
+
+    name: str
+    run: Callable[[], Awaitable[bool]]  # returns success
+    rest: Callable[[float], float]  # seconds to wait after a run of this length
+    needed: Callable[[], bool] = lambda: True  # False clears the job without a run
+    repeats: bool = False  # due again by itself after a success
+    due: bool = True  # everything is due at start: a restart forgets waiting work
+    not_before: float = 0.0
+
+
+class HeavyQueue:
+    """Run heavy jobs one at a time, in list order, outside the quiet windows."""
+
+    def __init__(self, jobs: list[HeavyJob]) -> None:
+        self.jobs = jobs
+        self._requested = asyncio.Event()
+        self._held_until: dt.datetime | None = None  # quiet window already logged
+
+    def request(self, job: HeavyJob) -> None:
+        """Mark ``job`` due; requests made before it starts become one run."""
+        job.due = True
+        self._requested.set()
+
+    async def run(self) -> None:
+        await _wait_for_old_heavy_jobs()
+        while True:
+            self._requested.clear()
+            clock = asyncio.get_running_loop().time()
+            now = _registrar_now()
+            due = [job for job in self.jobs if job.due]
+            ready = [job for job in due if job.not_before <= clock]
+            quiet_until = Schedule.from_settings().quiet_until(now)
+            if ready and quiet_until is None:
+                await self._run_job(ready[0])
+                continue
+            if ready and quiet_until is not None:
+                wait = (quiet_until - now).total_seconds()
+                if quiet_until != self._held_until:
+                    self._held_until = quiet_until
+                    logger.info(
+                        "Quiet window holds heavy work names=%s until=%s",
+                        ",".join(job.name for job in ready),
+                        quiet_until.isoformat(),
+                    )
+            else:
+                wait = min((job.not_before - clock for job in due), default=None)
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(wait):
+                    await self._requested.wait()
+
+    async def _run_job(self, job: HeavyJob) -> None:
+        loop = asyncio.get_running_loop()
+        job.due = False  # a request during the run makes it due again
+        started = loop.time()
+        now = _registrar_now()
+        overrun_warnings = []
+        succeeded = False
+        try:
+            if not job.needed():
+                return
+            logger.info("Heavy job started name=%s", job.name)
+            overrun_warnings = [
+                loop.call_later(
+                    (milestone - now).total_seconds(),
+                    logger.warning,
+                    "Heavy job still running at milestone name=%s milestone=%s",
+                    job.name,
+                    milestone.isoformat(),
+                )
+                for milestone in Schedule.from_settings().milestones
+                if milestone > now
+            ]
+            succeeded = await job.run()
+        except Exception:
+            logger.exception("Heavy job raised name=%s", job.name)
+        finally:
+            for warning in overrun_warnings:
+                warning.cancel()
+        ended = loop.time()
+        duration = ended - started
+        if succeeded:
+            logger.info(
+                "Heavy job finished name=%s duration_s=%.1f", job.name, duration
+            )
+            job.due = job.due or job.repeats
+            job.not_before = ended + job.rest(duration)
+        else:
+            logger.error("Heavy job failed name=%s duration_s=%.1f", job.name, duration)
+            job.due = True
+            job.not_before = ended + HEAVY_RETRY_SECONDS
+
+
 def _pending_activity(comparison, current, previous) -> tuple[float, bool]:
     """Score unreported changes and report whether any section changed state."""
     score = len(comparison.new_courses) * 5.0 + len(comparison.removed_courses) * 5.0
@@ -335,18 +512,33 @@ class TwoPhaseScheduler:
         self._last_failure: dt.datetime | None = None
         self._hot_failures = 0  # consecutive failed polls inside a hot window
         self._last_change_score = 0.0
-        self._deferred = False  # an update was held back by a cooldown
+        self._deferred = False  # a report was held back by its cooldown
         self.last_report_sent_time: dt.datetime | None = None
-        self.last_website_updated_time: dt.datetime | None = None
         self.report_cooldown_seconds = COOLDOWN_SECONDS
-        self.website_cooldown_seconds = COOLDOWN_SECONDS
 
         self._report_cycle_lock = asyncio.Lock()
         self._report_job = _Coalesced(
             "Telegram report", lambda: self._run_report_cycle(force_poll=False)
         )
-        self._website_job = _Coalesced(
-            "website update", lambda: asyncio.to_thread(self._run_website_update)
+        self._site_job = HeavyJob(
+            "site",
+            self._build_and_upload_site,
+            rest=lambda duration: max(
+                SITE_REST_MIN_SECONDS, SITE_REST_FACTOR * duration
+            ),
+            needed=self._any_semester_active,
+        )
+        # In priority order, so one build publishes what the jobs before it changed.
+        self._heavy = HeavyQueue(
+            [
+                HeavyJob(
+                    "priorities",
+                    self._refresh_priorities,
+                    rest=lambda _: PRIORITIES_INTERVAL_SECONDS,
+                    repeats=True,
+                ),
+                self._site_job,
+            ]
         )
         self.reporting_service = None
         self._reporting_service_class = None
@@ -458,57 +650,45 @@ class TwoPhaseScheduler:
         ]
         return min(t for t in slots if t > now)
 
-    def _run_website_update(self):
-        """Generate, then deploy, each in a disposable resource-capped process."""
-        try:
-            from ..services.website_service import (
-                DEPLOY_TIMEOUT_SECONDS,
-                WebsiteService,
-            )
+    def _any_semester_active(self) -> bool:
+        from ..services.website_service import WebsiteService
 
-            settings = get_settings()
-            generation_timeout_seconds = settings.website.generation_timeout_seconds
-            memory_max = settings.website.build_memory_max
-            root = Path(__file__).resolve().parents[3]
+        if WebsiteService().is_any_semester_active():
+            return True
+        logger.info("Outside active registration windows; skipping the site build")
+        return False
 
-            logger.info("Starting website update")
-            service = WebsiteService()
-            if not service.is_any_semester_active():
-                logger.info(
-                    "Outside active registration windows; skipping website build/deploy"
-                )
-                return
-            generation = subprocess.run(
-                isolated_command(
-                    [sys.executable, "-m", "seatwatch.main", "deploy"],
-                    memory_max,
-                ),
-                cwd=root,
-                check=False,
-                timeout=generation_timeout_seconds,
-                preexec_fn=_prefer_oom_kill,
-            )
-            if generation.returncode != 0:
-                logger.error(
-                    "Website generation child failed exit_code=%s",
-                    generation.returncode,
-                )
-                return
+    async def _build_and_upload_site(self) -> bool:
+        """Generate, then upload, each in a disposable resource-capped process."""
+        from ..services.website_service import DEPLOY_TIMEOUT_SECONDS
 
-            deployment = subprocess.run(
-                isolated_command(DEPLOY_COMMAND, memory_max),
-                cwd=root,
-                check=False,
-                timeout=DEPLOY_TIMEOUT_SECONDS + 60,
-                preexec_fn=_prefer_oom_kill,
-            )
-            if deployment.returncode != 0:
-                logger.error(
-                    "Website deploy child failed exit_code=%s", deployment.returncode
-                )
+        # Two scope names: systemd may still be removing the first scope when the
+        # upload starts. Wrangler is a Node process, so it gets the same caps.
+        return await _run_seatwatch(
+            ["deploy"], "site", get_settings().website.generation_timeout_seconds
+        ) and await _run_seatwatch(
+            ["deploy", "--upload-only"], "site-upload", DEPLOY_TIMEOUT_SECONDS + 60
+        )
 
-        except Exception:
-            logger.exception("Website update failed")
+    async def _refresh_priorities(self) -> bool:
+        """Refresh the priority lists; a changed one makes the site due."""
+        before = self._priority_list_hashes()
+        succeeded = await _run_seatwatch(
+            ["priorities", "refresh"], "priorities", PRIORITIES_TIMEOUT_SECONDS
+        )
+        # One term can change even when another one fails.
+        if self._priority_list_hashes() != before:
+            logger.info("Priority lists changed; the site is out of date")
+            self._heavy.request(self._site_job)
+        return succeeded
+
+    @staticmethod
+    def _priority_list_hashes() -> dict[Path, str]:
+        root = Path(get_settings().directories.data_storage) / "priorities"
+        return {
+            path: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in root.glob("*/latest.json")
+        }
 
     def _cooled_down(self, last, seconds: float, now: dt.datetime) -> bool:
         return last is None or (now - last).total_seconds() >= seconds
@@ -607,15 +787,7 @@ class TwoPhaseScheduler:
                 else:
                     self._deferred = True
                     logger.info("Telegram report on cooldown; will report next cycle")
-            if self._cooled_down(
-                self.last_website_updated_time, self.website_cooldown_seconds, now
-            ):
-                logger.info("Triggering website update semester=%s", semester)
-                self._website_job.trigger()
-                self.last_website_updated_time = now
-            else:
-                self._deferred = True
-                logger.info("Website update on cooldown; will update next cycle")
+            self._heavy.request(self._site_job)
 
         except Exception:
             logger.exception("Error in check_and_trigger_updates")
@@ -761,6 +933,7 @@ class TwoPhaseScheduler:
 
         processor_task = asyncio.create_task(self._process_pending_polls_loop())
         scheduled_report_task = asyncio.create_task(self._scheduled_report_loop())
+        heavy_task = asyncio.create_task(self._heavy.run())
         try:
             while True:
                 self._poll_finished.clear()
@@ -784,12 +957,11 @@ class TwoPhaseScheduler:
         except KeyboardInterrupt:
             logger.warning("Scheduler interrupted by user")
         finally:
-            for task in (processor_task, scheduled_report_task):
+            for task in (processor_task, scheduled_report_task, heavy_task):
                 task.cancel()
                 try:
                     await task
                 except asyncio.CancelledError:
                     pass
             await self._report_job.cancel()
-            await self._website_job.cancel()
             logger.info("Scheduler stopped")

@@ -52,127 +52,67 @@ class TestCheckAndTriggerUpdates:
                 "seatwatch.automation.scheduler.DatabaseManager",
                 return_value=mock_db,
             ),
-            patch("seatwatch.automation.scheduler.asyncio.to_thread") as mock_to_thread,
+            patch.object(scheduler._heavy, "request") as request,
             patch.object(
                 TwoPhaseScheduler, "_run_report_cycle", new_callable=AsyncMock
             ) as mock_run_report_cycle,
         ):
             await scheduler._check_and_trigger_updates()
 
-        mock_to_thread.assert_not_called()
+        request.assert_not_called()
         mock_run_report_cycle.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_status_change_triggers_website_update(self, scheduler):
-        """A status change (new course) should trigger website update when cooldown has elapsed."""
-        # Build mock course with a section change (open -> full)
-        mock_curr_sec = MagicMock()
-        mock_curr_sec.enrollment = 30
-        mock_curr_sec.capacity = 30  # Now full
+    @pytest.mark.parametrize(
+        ("enrollment", "requests"),
+        [(30, 1), (28, 0)],
+        ids=["section filled up", "minor change"],
+    )
+    async def test_only_a_significant_change_makes_the_site_due(
+        self, scheduler, enrollment, requests
+    ):
+        """Open to full counts even when the enrollment barely moved."""
 
-        mock_prev_sec = MagicMock()
-        mock_prev_sec.enrollment = 29
-        mock_prev_sec.capacity = 30  # Was open
+        def snapshot(enrolled):
+            section = MagicMock(enrollment=enrolled, capacity=30)
+            return _make_snapshot({"CS101": MagicMock(sections={"01": section})})
 
-        mock_sec_mod = MagicMock()
-        mock_sec_mod.section_id = "01"
-        mock_sec_mod.current_enrollment = 30
-        mock_sec_mod.previous_enrollment = 29
-        mock_sec_mod.current_capacity = 30
-        mock_sec_mod.previous_capacity = 30
-
-        mock_course_change = MagicMock()
-        mock_course_change.course_code = "CS101"
-        mock_course_change.added_sections = []
-        mock_course_change.removed_sections = []
-        mock_course_change.modified_sections = [mock_sec_mod]
-
-        mock_curr_course = MagicMock()
-        mock_curr_course.sections = {"01": mock_curr_sec}
-
-        mock_prev_course = MagicMock()
-        mock_prev_course.sections = {"01": mock_prev_sec}
-
-        curr_snap = MagicMock()
-        curr_snap.courses = {"CS101": mock_curr_course}
-
-        prev_snap = MagicMock()
-        prev_snap.courses = {"CS101": mock_prev_course}
-
-        mock_comparison = _make_comparison(changed=[mock_course_change])
-
-        mock_db = MagicMock()
-        mock_db.get_latest_snapshot_id.return_value = "snap_002"
-        mock_db.get_last_reported_snapshot_id.return_value = "snap_001"
-        mock_db.get_snapshot_data.side_effect = lambda sid: (
-            curr_snap if sid == "snap_002" else prev_snap
+        section_change = MagicMock(
+            section_id="01",
+            current_enrollment=enrollment,
+            previous_enrollment=29,
+            current_capacity=30,
+            previous_capacity=30,
         )
-
-        mock_comparator = MagicMock()
-        mock_comparator.compare_snapshots.return_value = mock_comparison
-
-        website_called = []
-
-        async def mock_website(*a, **kw):
-            website_called.append(True)
+        change = MagicMock(
+            course_code="CS101",
+            added_sections=[],
+            removed_sections=[],
+            modified_sections=[section_change],
+        )
+        db = MagicMock()
+        db.get_latest_snapshot_id.return_value = 2
+        db.get_last_reported_snapshot_id.return_value = 1
+        scheduler._latest_poll = MagicMock(
+            db_manager=db,
+            snapshot_id_after=2,
+            latest_snapshot=snapshot(enrollment),
+            previous_snapshot_id=1,
+            previous_snapshot=snapshot(29),
+        )
 
         with (
             patch(
-                "seatwatch.automation.scheduler.TwoPhaseScheduler._run_website_update"
-            ),
-            patch("asyncio.to_thread", new=AsyncMock(side_effect=mock_website)),
+                "seatwatch.data.snapshot_comparator.SnapshotComparator"
+            ) as comparator,
+            patch.object(scheduler._heavy, "request") as request,
         ):
-            # Directly call with injected dependencies
-            async def inner():
-                try:
-                    await AsyncMock(return_value="Summer 2026")()
-                    db = mock_db
-                    comparator = mock_comparator
+            comparator.return_value.compare_snapshots.return_value = _make_comparison(
+                changed=[change]
+            )
+            await scheduler._check_and_trigger_updates()
 
-                    latest_snapshot_id = db.get_latest_snapshot_id()
-                    last_reported_id = db.get_last_reported_snapshot_id()
-
-                    if not latest_snapshot_id or latest_snapshot_id == last_reported_id:
-                        return
-
-                    current_snapshot = db.get_snapshot_data(latest_snapshot_id)
-                    previous_snapshot = db.get_snapshot_data(last_reported_id)
-                    comparison = comparator.compare_snapshots(
-                        current_snapshot, previous_snapshot
-                    )
-
-                    # Check status change (open -> full)
-                    status_changed = False
-                    for cc in comparison.changed_courses:
-                        if not status_changed:
-                            curr_c = current_snapshot.courses.get(cc.course_code)
-                            prev_c = previous_snapshot.courses.get(cc.course_code)
-                            if curr_c and prev_c:
-                                for sm in cc.modified_sections:
-                                    cs = curr_c.sections.get(sm.section_id)
-                                    ps = prev_c.sections.get(sm.section_id)
-                                    if cs and ps:
-                                        was_full = (
-                                            ps.enrollment >= ps.capacity
-                                            if ps.capacity > 0
-                                            else False
-                                        )
-                                        is_full = (
-                                            cs.enrollment >= cs.capacity
-                                            if cs.capacity > 0
-                                            else False
-                                        )
-                                        if was_full != is_full:
-                                            status_changed = True
-                                            break
-
-                    assert status_changed, (
-                        "Expected status_changed=True for open->full transition"
-                    )
-                except Exception as e:
-                    pytest.fail(f"Unexpected exception: {e}")
-
-            await inner()
+        assert request.call_count == requests
 
     @pytest.mark.asyncio
     async def test_report_cycle_force_poll_false_uses_cached_score(self):
