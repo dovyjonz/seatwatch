@@ -40,10 +40,14 @@
     .slot-choice select {
         min-block-size: 24px;
         max-inline-size: 100%;
-        border: 1px solid var(--rule-strong);
-        background: var(--paper);
+        padding: 0;
+        border: 0;
+        background: transparent;
         color: var(--ink);
-        font: 600 0.75rem/1.25 var(--font-condensed);
+        font: 600 0.875rem/1.25 var(--font-condensed);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
     }
 
     .slots {
@@ -194,14 +198,17 @@
 
         .t--reflow thead tr {
             display: flex;
-            flex-wrap: wrap;
+            gap: var(--s-5);
             align-items: center;
             padding: 0;
+            overflow-x: auto;
+            scrollbar-width: none;
             border-block-end-color: var(--ink);
         }
 
         .t.t--reflow :is(th, td) { border: 0; padding: 0; min-inline-size: 0; }
-        .t--reflow thead .thb { padding-inline: var(--s-1); }
+        .t--reflow thead th { flex: none; }
+        .t--reflow thead .thb { padding: 0; }
         .t--reflow thead [hidden] { display: none; }
         .t--reflow tbody .table-identity { max-inline-size: none; }
         .t--reflow .courses-group { display: block; border-block-end-color: var(--ink); }
@@ -209,7 +216,9 @@
 
         .t--reflow tbody .table-wide, .courses-cap-delta { display: none; }
 
-        .table-identity .table-code { min-block-size: var(--control-min); font-size: 1.0625rem; }
+        .table-identity .table-code { position: relative; min-block-size: 0; font-size: 1.0625rem; }
+        /* The tap area is taller than the text, so rows keep an even rhythm. */
+        .table-identity .table-code::after { content: ''; position: absolute; inset-block: calc(-1 * var(--s-4)); inset-inline: 0; }
         .courses-sections { grid-area: 2 / 1; }
         .table-row-second { grid-area: 1 / 2; }
         .table-row-second-secondary { grid-area: 2 / 2; font-size: 0.75rem; }
@@ -483,6 +492,7 @@
         .slot-term, .slot-date, .slot--off-phone, .slot-time-wide { display: none; }
         .slot-clock { flex: 0 0 5.5rem; padding-inline-end: var(--s-10); }
         .slot-choice { flex-direction: column; align-items: start; gap: 0; }
+        .slot-choice select { margin-block: calc(-1 * var(--s-3)); margin-inline-start: calc(-1 * var(--s-1)); }
         .slot { padding-inline-start: var(--s-2); }
         .slot-time { font-size: 0.8125rem; }
         .grps { --seat-height: 12px; --seat-width: 6px; }

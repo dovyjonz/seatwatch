@@ -82,7 +82,10 @@ export function renderDepartments(summary: Summary, state: SlotState, coursesRou
         const fill = row.insertCell();
         fill.className = 'r table-row-second department-fill';
         fill.dataset.value = String(ratio);
-        fill.append(renderSeatBar(enrolled, capacity), `${formatNumber(Math.round(100 * ratio))}%`);
+        const percent = document.createElement('span');
+        percent.className = 'department-percent';
+        percent.textContent = `${formatNumber(Math.round(100 * ratio))}%`;
+        fill.append(renderSeatBar(enrolled, capacity), percent);
 
         const trend = row.insertCell();
         trend.className = 'table-wide';

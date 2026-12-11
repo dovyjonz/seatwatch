@@ -73,3 +73,6 @@ Handover items 7, 8, 10, 11, Q6, Q8.
   less empty space. The gap between sections is 24 px at every width from 600 px
   (was 32 px from 1024 px).
 - Phone: removed the stray cell borders and the extra row height in the reflowed tables.
+- Second owner pass: the slot picker is underlined text with no box. On phones the table
+  headers stay on one line and scroll sideways, Departments rows are one line each, and
+  removing a watch is a plain × with the same tap area.

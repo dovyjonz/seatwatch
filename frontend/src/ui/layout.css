@@ -133,9 +133,8 @@
         }
 
         .site-header nav {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
             flex: 1 0 100%;
+            column-gap: var(--s-6);
         }
 
         .site-term { margin-inline-start: auto; }
