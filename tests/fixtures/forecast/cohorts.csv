@@ -1,0 +1,13 @@
+term,dim_level,dim_school,dim_major,y,value,value_flag
+Fall 2024,UG,SEDS,Computer Science,1,10,exact
+Fall 2024,UG,SEDS,Computer Science,4,3,exact
+Fall 2024,UG,SSH,History,1,6,exact
+Fall 2025,UG,SEDS,Computer Science,1,20,exact
+Fall 2025,UG,SEDS,Computer Science,4,4,exact
+Fall 2025,UG,SEDS,Electrical and Computer Engineering,2,17,exact
+Fall 2025,UG,SSH,Undeclared,1,7,exact
+Fall 2025,UG,SSH,"Philosophy, Politics and Economics",2,13,exact
+Fall 2026,UG,SCAI,Computer Science,1,99,exact
+Fall 2026,UG,SoE,Electrical and Computer Engineering,3,19,exact
+Fall 2026,UG,SSH,Undeclared,1,11,exact
+Fall 2026,UG,SoE,Undeclared,1,8,exact

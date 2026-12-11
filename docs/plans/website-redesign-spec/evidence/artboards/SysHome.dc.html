@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SeatWatch: overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=EB+Garamond:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+.sw{font-family:'IBM Plex Sans',Arial,sans-serif;color:#151515;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.sw *{box-sizing:border-box}
+.sw a{color:inherit;text-decoration:none}
+.sw a:hover{text-decoration:underline;text-underline-offset:3px}
+.sw :focus-visible{outline:2px solid #1f5c99;outline-offset:2px}
+.cn{font-family:'IBM Plex Sans Condensed','IBM Plex Sans',Arial,sans-serif}
+.lab{font-family:'IBM Plex Sans Condensed',Arial,sans-serif;font-weight:600;font-size:12px;line-height:1.2;letter-spacing:.07em;text-transform:uppercase;color:#6e6e6e}
+.h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1.5px solid #151515;padding-bottom:4px;margin:0 0 2px}
+.h2 h2{margin:0;font:500 23px/1.15 'EB Garamond',Georgia,serif;color:#151515}
+.serif{font-family:'EB Garamond',Georgia,serif}
+.side .strip{max-width:104px;flex-wrap:wrap;height:auto;row-gap:2px}
+.side .strip i{height:12px}
+.side .grps{flex-direction:column;align-items:flex-start;gap:3px}
+.mute{color:#6e6e6e}.up{color:#1f5c99}.fl{color:#b43c1a}
+.t{width:100%;border-collapse:collapse}
+.t th{font:600 12px/1.2 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#6e6e6e;text-align:left;padding:6px 10px 4px 0;border-bottom:1px solid #151515;white-space:nowrap}
+.t td{padding:6px 10px 6px 0;border-bottom:1px solid #e6e6e3;vertical-align:middle}
+.t .r{text-align:right}.t th:last-child,.t td:last-child{padding-right:0}
+.code{font-family:'IBM Plex Sans Condensed',Arial,sans-serif;font-weight:600;white-space:nowrap}
+.ttl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#6e6e6e;font-size:13px}
+.big{font-weight:500;font-size:20px}
+.tag{display:inline-block;font:600 11px/1 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:3px 5px 2px;border:1.5px solid #151515;white-space:nowrap}
+.tag.full{background:#b43c1a;border-color:#b43c1a;color:#ffffff}
+.tag.fast{background:#ffd60a;border-color:#ffd60a}
+.strip{display:inline-flex;gap:2px;align-items:stretch;height:18px;vertical-align:middle}
+.strip i{display:block;width:7px}
+.btn{font:600 12px/1 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;border:1.5px solid #151515;background:#ffffff;color:#151515;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap}
+.btn[aria-pressed="true"]{background:#151515;color:#ffffff}
+.kfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:2px solid #151515}
+.kf{display:flex;flex-direction:column;gap:3px;padding:10px 14px 12px 0;border-right:1px solid #e6e6e3;margin-right:14px}
+.kf:last-child{border-right:0;margin-right:0}
+.kf b{font-weight:500;font-size:34px;line-height:1;letter-spacing:-.01em}
+.kf small{font-size:13px}
+.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-bottom:1px solid #151515}
+.slot{display:flex;flex-direction:column;padding:5px 8px 6px;border-left:1px solid #e6e6e3;font-size:13px;line-height:1.25}
+.slot b{font-weight:600;font-size:15px}
+.slot.done{color:#9a9a96}.slot.now{background:#ffd60a;border-left-color:#ffd60a}
+.slot.r2{border-left:1px solid #151515}
+.grps{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;vertical-align:middle}
+.grp{display:inline-flex;align-items:center;gap:4px}
+.tl{font:600 10px/1 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6e6e6e}
+.lim{display:block;font:600 10px/1.2 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6e6e6e}
+.chg{display:inline-block;font:600 11px/1.2 'IBM Plex Sans Condensed',Arial,sans-serif;letter-spacing:.04em;background:#ffd60a;padding:1px 4px;white-space:nowrap}
+.chg.dn{background:#f6e0d9;color:#b43c1a}.chg.mu{background:#ececea;color:#555555}
+.was{color:#6e6e6e;font-size:12px;white-space:nowrap}.was s{text-decoration-thickness:1px}
+.chg.up{background:#dbe7f3;color:#1f5c99}
+.t .strip{flex-wrap:wrap;max-width:156px;height:auto;row-gap:2px}.t .strip i{height:16px}
+.seg{display:inline-flex}.seg .btn+.btn{margin-left:-1.5px}
+.thb{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.thb:hover{color:#151515}
+</style>
+
+</helmet>
+<div class="sw" style="max-width: 1280px; margin: 0 auto; padding: 0 28px 60px; display: flex; flex-direction: column; gap: 26px">
+<header style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 14px 0 10px">
+<a href="#" class="cn" style="font-weight: 600; font-size: 17px; letter-spacing: .12em; text-transform: uppercase">SeatWatch</a>
+<nav aria-label="Main" class="cn" style="display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; font-weight: 500"><a href="#" aria-current="page" style="text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px">Overview</a><a href="#">Courses</a><a href="#">Professors</a><a href="#">Watching</a></nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; flex: 0 1 300px"><span class="lab" style="position: absolute; left: -9999px">Search</span><input type="search" placeholder="Course, title or professor" style="font: inherit; font-size: 14px; width: 100%; padding: 6px 10px; border: 1.5px solid #151515; min-height: 34px"></label>
+</div>
+<div style="display: flex; align-items: stretch; border-top: 2px solid #151515">
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px 6px 0; border-bottom: 1px solid #151515">
+<span class="lab">Spring 2026</span>
+<span style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 500; font-size: 30px; line-height: 1">13:30</span><span class="mute" style="font-size: 13px">Wed 17 Dec</span></span>
+</div>
+<div class="slots" style="flex: 1 1 auto; min-width: 0">
+<div class="slot done"><b>09:00</b><span>Y4+ <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">0 full</span></div>
+<div class="slot done"><b>11:00</b><span>Y3 <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">60 full</span></div>
+<div class="slot now"><b>13:00</b><span>Y2 <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">open, 146 full</span></div>
+<div class="slot next"><b>15:00</b><span>Y1 <span style="opacity: .6">P1</span></span><span class="cn" style="font-size: 12px">in 1 h 30</span></div>
+<div class="slot later r2"><b>Thu 09:00</b><span>Y4+ <span style="opacity: .6">P2</span></span><span class="cn" style="font-size: 12px">&nbsp;</span></div>
+<div class="slot later"><b>11:00</b><span>Y3 <span style="opacity: .6">P2</span></span><span class="cn" style="font-size: 12px">&nbsp;</span></div>
+<div class="slot later"><b>13:00</b><span>Y2 <span style="opacity: .6">P2</span></span><span class="cn" style="font-size: 12px">&nbsp;</span></div>
+<div class="slot later"><b>15:00</b><span>Y1 <span style="opacity: .6">P2</span></span><span class="cn" style="font-size: 12px">&nbsp;</span></div>
+</div>
+</div>
+</header>
+
+
+<div style="display: grid; grid-template-columns: 210px minmax(0, 1fr); column-gap: 36px; align-items: start">
+<section aria-labelledby="k-h">
+<div class="h2"><h2 id="k-h">So far</h2></div>
+<sc-for list="{{ kfs }}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 3px; padding: 12px 0 14px; border-bottom: 1px solid #e6e6e3"><span class="lab">{{ k.l }}</span><b style="font-weight: 500; font-size: 34px; line-height: 1">{{ k.v }}</b><small class="{{ k.dcls }}" style="font-size: 13px">{{ k.d }}</small></div>
+</sc-for>
+</section>
+<section aria-labelledby="g-h">
+<div class="h2"><h2 id="g-h">Seats taken by slot</h2><span class="lab">All courses</span></div>
+<svg viewBox="0 0 1200 262" width="100%" role="img" aria-label="{{ gr.label }}" style="display: block; margin-top: 6px; font-family: 'IBM Plex Sans Condensed', Arial, sans-serif">
+<rect x="{{ gr.nowX }}" y="44" width="{{ gr.futW }}" height="170" fill="#f4f4f1"/>
+<rect x="{{ gr.hiX }}" y="44" width="{{ gr.hiW }}" height="170" fill="#ffd60a" opacity=".2"/>
+<line x1="58" x2="1176" y1="{{ gr.t2y }}" y2="{{ gr.t2y }}" stroke="#e6e6e3"/><line x1="58" x2="1176" y1="{{ gr.t1y }}" y2="{{ gr.t1y }}" stroke="#e6e6e3"/>
+<g font-size="12" fill="#6e6e6e" text-anchor="end"><text x="54" y="{{ gr.t2ty }}">{{ gr.t2 }}</text><text x="54" y="{{ gr.t1ty }}">{{ gr.t1 }}</text><text x="54" y="218">0</text></g>
+<line x1="74.0" x2="74.0" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="79.0" y="26" font-size="13" font-weight="600" fill="#151515">Y4+ <tspan font-weight="400" fill="#6e6e6e">P1</tspan></text>
+<text x="79.0" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d0 }}</text>
+<line x1="99.0" x2="99.0" y1="214" y2="219" stroke="#9a9a96"/>
+<text x="99.0" y="231" font-size="11" fill="#9a9a96" text-anchor="middle">+5m</text>
+<line x1="135.2" x2="135.2" y1="214" y2="219" stroke="#9a9a96"/>
+<text x="135.2" y="231" font-size="11" fill="#9a9a96" text-anchor="middle">+30m</text>
+<line x1="196.4" x2="196.4" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="201.4" y="26" font-size="13" font-weight="600" fill="#151515">Y3 <tspan font-weight="400" fill="#6e6e6e">P1</tspan></text>
+<text x="201.4" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d1 }}</text>
+<line x1="221.4" x2="221.4" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="257.6" x2="257.6" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="318.9" x2="318.9" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="323.9" y="26" font-size="13" font-weight="600" fill="#151515">Y2 <tspan font-weight="400" fill="#6e6e6e">P1</tspan></text>
+<text x="323.9" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d2 }}</text>
+<line x1="343.9" x2="343.9" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="380.1" x2="380.1" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="441.3" x2="441.3" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="446.3" y="26" font-size="13" font-weight="600" fill="#151515">Y1 <tspan font-weight="400" fill="#6e6e6e">P1</tspan></text>
+<text x="446.3" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d3 }}</text>
+<line x1="449.6" x2="449.6" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="461.7" x2="461.7" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="563.8" x2="563.8" y1="14" y2="214" stroke="#151515" stroke-width="1"/>
+<text x="568.8" y="26" font-size="13" font-weight="600" fill="#151515">Y4+ <tspan font-weight="400" fill="#6e6e6e">P2</tspan></text>
+<text x="568.8" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d4 }}</text>
+<line x1="588.8" x2="588.8" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="625.0" x2="625.0" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="686.2" x2="686.2" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="691.2" y="26" font-size="13" font-weight="600" fill="#151515">Y3 <tspan font-weight="400" fill="#6e6e6e">P2</tspan></text>
+<text x="691.2" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d5 }}</text>
+<line x1="711.2" x2="711.2" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="747.4" x2="747.4" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="808.7" x2="808.7" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="813.7" y="26" font-size="13" font-weight="600" fill="#151515">Y2 <tspan font-weight="400" fill="#6e6e6e">P2</tspan></text>
+<text x="813.7" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d6 }}</text>
+<line x1="833.7" x2="833.7" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="869.9" x2="869.9" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="931.1" x2="931.1" y1="14" y2="214" stroke="#c9c9c4" stroke-width="0.75"/>
+<text x="936.1" y="26" font-size="13" font-weight="600" fill="#151515">Y1 <tspan font-weight="400" fill="#6e6e6e">P2</tspan></text>
+<text x="936.1" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d7 }}</text>
+<line x1="939.4" x2="939.4" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="951.5" x2="951.5" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="1053.6" x2="1053.6" y1="14" y2="214" stroke="#151515" stroke-width="1"/>
+<text x="1058.6" y="26" font-size="13" font-weight="600" fill="#151515">ALL <tspan font-weight="400" fill="#6e6e6e">P3</tspan></text>
+<text x="1058.6" y="39" font-size="11.5" fill="#6e6e6e">{{ gr.d8 }}</text>
+<line x1="1060.8" x2="1060.8" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="1071.2" x2="1071.2" y1="214" y2="219" stroke="#9a9a96"/>
+<line x1="1176" x2="1176" y1="14" y2="214" stroke="#c9c9c4" stroke-width=".75"/>
+<line x1="58" x2="1176" y1="214" y2="214" stroke="#151515"/>
+<text x="58" y="231" font-size="11" fill="#9a9a96">before</text>
+<text x="1176" y="248" font-size="11.5" fill="#6e6e6e" text-anchor="end">Equal width per slot · first minutes stretched · dashed: section changes</text>
+<path d="{{ gr.prev }}" fill="none" stroke="#9a9a96" stroke-width="1.5" stroke-dasharray="1 0"/>
+<text x="{{ gr.prevLX }}" y="{{ gr.prevLY }}" font-size="12" fill="#6e6e6e" text-anchor="end">{{ gr.prevText }}</text>
+<path d="{{ gr.area }}" fill="#151515" opacity=".08"/>
+<path d="{{ gr.cap }}" fill="none" stroke="#b43c1a" stroke-width="2"/>
+<path d="{{ gr.taken }}" fill="none" stroke="#151515" stroke-width="2.5" stroke-linejoin="round"/>
+<line x1="{{ gr.e1x }}" x2="{{ gr.e1x }}" y1="{{ gr.e1y }}" y2="214" stroke="{{ gr.e1col }}" stroke-width="1" stroke-dasharray="3 2"/><text x="{{ gr.e1tx }}" y="{{ gr.e1ty }}" font-size="12" font-weight="600" fill="{{ gr.e1col }}" text-anchor="{{ gr.e1anchor }}">{{ gr.e1text }}</text>
+<line x1="{{ gr.e2x }}" x2="{{ gr.e2x }}" y1="{{ gr.e2y }}" y2="214" stroke="{{ gr.e2col }}" stroke-width="1" stroke-dasharray="3 2"/><text x="{{ gr.e2tx }}" y="{{ gr.e2ty }}" font-size="12" font-weight="600" fill="{{ gr.e2col }}" text-anchor="{{ gr.e2anchor }}">{{ gr.e2text }}</text>
+<line x1="{{ gr.nowX }}" x2="{{ gr.nowX }}" y1="44" y2="214" stroke="#151515" stroke-width=".75"/>
+<line x1="{{ gr.nowX }}" x2="{{ gr.nowX }}" y1="{{ gr.gapY1 }}" y2="{{ gr.gapY2 }}" stroke="#151515" stroke-width="3"/>
+<text x="{{ gr.nowTX }}" text-anchor="{{ gr.nowA }}" y="{{ gr.gapMid }}" font-size="15" font-weight="600" fill="#151515">{{ gr.gapText }}</text>
+<text x="{{ gr.nowTX }}" text-anchor="{{ gr.nowA }}" y="{{ gr.capY }}" font-size="12" fill="#b43c1a">{{ gr.capText }}</text>
+<text x="{{ gr.nowTX }}" text-anchor="{{ gr.nowA }}" y="{{ gr.tkY }}" font-size="12" fill="#151515">{{ gr.tkText }}</text>
+<text x="{{ gr.hiTX }}" y="57" font-size="11" font-weight="600" fill="#151515" letter-spacing=".04em">{{ gr.hiText }}</text>
+<text x="{{ gr.nowTX }}" y="208" font-size="12" font-weight="600" fill="#151515" text-anchor="{{ gr.nowA }}">{{ gr.nowText }}</text>
+</svg>
+</section>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 26px 36px; align-items: flex-start">
+<section aria-labelledby="w-h" style="flex: 999 1 620px; min-width: 0">
+<div class="h2"><h2 id="w-h">Watching</h2><span class="lab">Alerts go to Telegram</span></div>
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 640px">
+<thead><tr><th>Course</th><th>Sections</th><th>08:00–13:30</th><th class="r">Left</th><th class="r">Y2 slot</th><th class="r">Status</th></tr></thead>
+<tbody>
+<sc-for list="{{ watch }}" as="r" hint-placeholder-count="6">
+<tr>
+<td style="max-width: 220px"><a href="#" class="code big">{{ r.c }}</a><span class="ttl">{{ r.t }}</span><span style="display: {{ r.noteD }}; margin-top: 3px"><span class="{{ r.noteCls }}">{{ r.note }}</span></span></td>
+<td><span class="grps"><sc-for list="{{ r.groups }}" as="g" hint-placeholder-count="2"><span class="grp"><span class="tl">{{ g.t }}</span><span class="strip"><sc-for list="{{ g.cells }}" as="x" hint-placeholder-count="4"><i style="background: {{ x.bg }}"></i></sc-for></span></span></sc-for></span><span class="ttl" style="font-size: 12px">{{ r.open }}</span></td>
+<td><svg width="96" height="20" aria-hidden="true" style="display: block; overflow: visible"><line x1="17.5" x2="17.5" y1="0" y2="20" stroke="#e6e6e3"/><line x1="52.4" x2="52.4" y1="0" y2="20" stroke="#e6e6e3"/><line x1="87.3" x2="87.3" y1="0" y2="20" stroke="#e6e6e3"/><polyline points="{{ r.sp.pts }}" fill="none" stroke="#151515" stroke-width="1.25"/><circle cx="{{ r.sp.cx }}" cy="{{ r.sp.cy }}" r="2.25" fill="{{ r.sp.dot }}"/></svg></td>
+<td class="r big">{{ r.left }}<span class="lim">{{ r.lim }}</span><span class="lim" style="color: {{ r.cd.col }}">{{ r.cd.t }}</span></td>
+<td class="r up">{{ r.gain }}</td>
+<td class="r"><span class="{{ r.st.cls }}">{{ r.st.s }}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<div class="side" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<section aria-labelledby="sl-h">
+<div class="h2"><h2 id="sl-h">Slots so far</h2><span class="lab">Seats taken</span></div>
+<table class="t">
+<thead><tr><th>Slot</th><th>First 5 min</th><th class="r">Rest</th><th class="r">Filled</th></tr></thead>
+<tbody>
+<sc-for list="{{ slotsSoFar }}" as="r" hint-placeholder-count="3">
+<tr style="background: {{ r.bg }}"><td style="white-space: nowrap"><b style="font-weight: 600">{{ r.y }}</b> <span class="mute">{{ r.t }}</span></td>
+<td><span style="display: flex; align-items: center; gap: 8px"><span style="display: block; width: 90px; height: 8px; background: {{ r.bar }}"></span><span>{{ r.first }}</span></span></td>
+<td class="r mute">{{ r.rest }}</td><td class="r fl">{{ r.filled }}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="cap-h">
+<div class="h2"><h2 id="cap-h">Section changes today</h2><span class="lab">Seats</span></div>
+<table class="t">
+<tbody>
+<sc-for list="{{ capev }}" as="r" hint-placeholder-count="4">
+<tr><td class="mute" style="width: 48px">{{ r.at }}</td><td><a href="#" class="code">{{ r.c }}</a> <span class="mute">{{ r.sec }}</span></td><td class="mute">{{ r.kind }}</td><td class="r" style="color: {{ r.col }}; font-weight: 500">{{ r.d }}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<p class="mute" style="margin: 6px 0 0; font-size: 13px">{{ reopenSum }}</p>
+</section>
+</div>
+</div>
+
+<section aria-labelledby="d-h">
+<div class="h2"><h2 id="d-h">Departments, % of seats taken since 08:00</h2>
+<div role="group" aria-label="Sort departments" style="display: flex; gap: 6px">
+<sc-for list="{{ sorts }}" as="s" hint-placeholder-count="3"><button type="button" class="btn" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{ s.l }}</button></sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: 18px">
+<sc-for list="{{ depts }}" as="d" hint-placeholder-count="40">
+<a href="#" style="display: flex; flex-direction: column; gap: 3px; padding: 9px 0 10px; border-bottom: 1px solid #e6e6e3; text-decoration: none">
+<span style="display: flex; justify-content: space-between; align-items: baseline"><span class="code" style="font-size: 16px">{{ d.d }}</span><span style="font-weight: 500; font-size: 16px">{{ d.pct }}</span></span>
+<svg width="100%" height="24" viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true" style="display: block"><polyline points="{{ d.sp.pts }}" fill="none" stroke="#151515" stroke-width="1.25" vector-effect="non-scaling-stroke"/></svg>
+<span style="display: flex; justify-content: space-between; font-size: 12px"><span class="{{ d.fcls }}">{{ d.full }}</span><span class="up">{{ d.g }}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1760}}'>
+var K={"enr":17206,"cap":37044,"full":223,"n":907,"enr13":10793,"full13":146};
+var WATCH=[{"c":"PHIL 210","t":"Ethics","s":[[33,50],[40,40],[40,40],[21,50],[50,50],[40,40],[25,50],[50,50],[1,50],[0,50],[1,50],[0,50]],"left":269,"g":[["S",[[33,50],[40,40],[40,40],[21,50],[50,50],[40,40],[25,50],[50,50],[1,50],[0,50],[1,50],[0,50]],269]],"lt":"","d":"PHIL","cap":570,"gain":1,"nf":0,"open":7,"p":["Siegfried Van Duffel","Donovan Cox","Chandler Hatch","Matthew Heeney","Mihnea Capraru","Ted Parent","James Hutchinson"],"cv":[0,0,0,0,0,0,4,4,5,5,5,5,5,5,5,44,51,52,52,52,52,53,53,53,53,53,53,53],"cat":"h","lv":200,"cd":[-50],"note":"15S: new professor 10:42"},{"c":"WCS 200","t":"Introduction to Public Speaking","s":[[24,24],[24,24],[24,24],[24,24],[24,24],[24,24],[24,24]],"left":0,"g":[["L",[[24,24],[24,24],[24,24],[24,24],[24,24],[24,24],[24,24]],0]],"lt":"","d":"WCS","cap":168,"gain":167,"nf":7,"open":0,"p":["Tiffany Moore","Samira Esat","Thomas Carl Hughes"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,100,100,100],"cat":"","lv":200,"cd":[-24,24],"note":"2L reopened 1 seat 13:27","noteKind":"up"},{"c":"BIOL 101","t":"Introductory Biology","s":[[36,90],[18,90],[46,90],[56,90]],"left":204,"g":[["L",[[36,90],[18,90],[46,90],[56,90]],204]],"lt":"","d":"BIOL","cap":360,"gain":139,"nf":0,"open":4,"p":["Zarina Sautbayeva","yingqiu Xie","Nurtilek Galimov","Aigerim Soltabayeva"],"cv":[0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,2,3,4,5,5,5,5,5,5,5,37,42,43],"cat":"n","lv":100},{"c":"ECON 101","t":"Introduction to Microeconomics","s":[[16,170]],"left":154,"g":[["L",[[16,170]],154],["T",[[9,65],[2,65],[5,65]],179]],"lt":"","d":"ECON","cap":170,"gain":16,"nf":0,"open":1,"p":["Alejandro Melo Ponce"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,9],"cat":"s","lv":100},{"c":"MATH 273","t":"Linear Algebra with Applications","s":[[11,90],[6,90]],"left":163,"g":[["L",[[11,90],[6,90]],163],["R",[[11,90],[6,90]],163]],"lt":"","d":"MATH","cap":180,"gain":17,"nf":0,"open":2,"p":["Viktor Ten"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,9],"cat":"","lv":200},{"c":"CSCI 152","t":"Performance and Data Structures","s":[[4,80],[1,140],[0,80]],"left":295,"g":[["L",[[4,80],[1,140],[0,80]],295],["B",[[1,75],[0,75],[3,75],[1,75]],295]],"lt":"","d":"CSCI","cap":300,"gain":4,"nf":0,"open":3,"p":["Jean Marie Guillaume Gerard de Nivelle","Ben Tyler","Yesdaulet Izenov"],"cv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2],"cat":"","lv":100}];
+var DEPTS=[{"d":"ACCT","e":0,"c":72,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"ANT","e":257,"c":687,"f":4,"n":20,"g":90,"sp":[0,0,0,0,0,3,4,6,6,6,6,6,6,24,24,24,24,24,24,24,24,24,37,37]},{"d":"BBA","e":15,"c":23,"f":0,"n":5,"g":12,"sp":[0,0,0,0,0,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,65,65]},{"d":"BIOL","e":606,"c":1655,"f":2,"n":42,"g":239,"sp":[0,0,0,0,0,9,9,9,10,10,10,10,10,21,22,22,22,22,22,22,22,22,36,37]},{"d":"BUS","e":927,"c":1199,"f":7,"n":14,"g":537,"sp":[0,0,0,0,0,4,5,5,5,5,5,5,5,30,32,32,32,32,32,32,33,33,75,77]},{"d":"CEE","e":1059,"c":1200,"f":11,"n":28,"g":311,"sp":[0,0,0,0,0,27,28,30,30,30,30,30,30,60,62,62,62,62,62,62,62,62,88,88]},{"d":"CHEM","e":492,"c":1358,"f":7,"n":46,"g":67,"sp":[0,0,0,0,0,13,14,14,15,15,15,15,15,30,31,31,31,31,31,31,31,31,36,36]},{"d":"CHME","e":555,"c":671,"f":4,"n":22,"g":118,"sp":[0,0,0,0,0,46,46,46,46,46,46,46,46,63,64,64,64,65,65,65,65,65,82,83]},{"d":"CHN","e":47,"c":72,"f":1,"n":3,"g":21,"sp":[0,0,0,0,0,1,1,1,1,1,1,1,1,32,35,36,36,36,36,36,36,36,65,65]},{"d":"CSCI","e":2504,"c":4369,"f":21,"n":58,"g":563,"sp":[0,0,0,0,0,18,19,19,19,19,19,19,19,44,44,44,44,44,44,44,44,44,57,57]},{"d":"DUT","e":57,"c":72,"f":2,"n":3,"g":1,"sp":[0,0,0,0,0,50,67,68,69,69,69,69,69,75,76,79,78,78,78,78,78,78,79,79]},{"d":"ECON","e":1123,"c":2260,"f":17,"n":43,"g":446,"sp":[0,0,0,0,0,9,9,9,9,9,9,9,9,28,29,29,30,30,30,30,30,30,49,50]},{"d":"ELCE","e":601,"c":1043,"f":8,"n":29,"g":279,"sp":[0,0,0,0,0,5,5,5,5,5,5,5,5,30,30,30,30,31,31,31,31,31,57,58]},{"d":"ENG","e":772,"c":1411,"f":2,"n":24,"g":572,"sp":[0,0,0,0,0,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,54,55]},{"d":"FIN","e":0,"c":72,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"GEOL","e":303,"c":465,"f":1,"n":12,"g":35,"sp":[0,0,0,0,0,24,27,28,28,28,28,28,28,57,57,57,57,57,58,58,58,58,65,65]},{"d":"GER","e":32,"c":48,"f":1,"n":2,"g":12,"sp":[0,0,0,0,0,4,4,4,4,4,4,4,4,33,40,40,42,42,44,42,42,42,67,67]},{"d":"HST","e":184,"c":1840,"f":5,"n":50,"g":5,"sp":[0,0,0,0,0,6,6,6,6,6,6,6,6,9,10,10,10,10,10,10,10,10,10,10]},{"d":"KAZ","e":816,"c":1472,"f":16,"n":54,"g":291,"sp":[0,0,0,0,0,29,30,30,30,30,30,30,30,34,35,35,35,35,35,36,36,36,55,55]},{"d":"KFL","e":0,"c":32,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"KOR","e":44,"c":72,"f":0,"n":3,"g":17,"sp":[0,0,0,0,0,6,6,6,6,6,6,6,6,36,36,38,36,38,38,38,38,38,61,61]},{"d":"LING","e":125,"c":329,"f":3,"n":11,"g":26,"sp":[0,0,0,0,0,16,16,15,16,16,16,16,16,29,30,30,30,30,30,30,30,30,38,38]},{"d":"MAE","e":1207,"c":1447,"f":10,"n":32,"g":280,"sp":[0,0,0,0,0,19,20,20,20,20,20,20,20,63,63,64,64,64,64,64,64,64,83,83]},{"d":"MATH","e":1566,"c":4868,"f":14,"n":71,"g":571,"sp":[0,0,0,0,0,9,9,9,9,9,9,9,9,20,20,20,20,20,20,20,20,20,32,32]},{"d":"MINE","e":82,"c":145,"f":0,"n":10,"g":28,"sp":[0,0,0,0,0,9,9,10,11,11,11,11,11,27,27,27,30,34,34,34,37,37,57,57]},{"d":"NUR","e":16,"c":347,"f":0,"n":17,"g":0,"sp":[0,0,0,0,0,1,1,1,1,1,1,1,1,5,5,5,5,5,5,5,5,5,5,5]},{"d":"NUSM","e":141,"c":578,"f":0,"n":13,"g":9,"sp":[0,0,0,0,0,1,5,5,7,7,8,10,11,17,18,19,19,20,22,22,23,23,24,24]},{"d":"OM","e":50,"c":50,"f":1,"n":1,"g":0,"sp":[0,0,0,0,0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100]},{"d":"PER","e":11,"c":48,"f":0,"n":2,"g":6,"sp":[0,0,0,0,0,2,2,2,2,2,2,2,2,12,10,10,10,10,10,10,10,10,21,23]},{"d":"PETE","e":213,"c":330,"f":0,"n":11,"g":89,"sp":[0,0,0,0,0,7,7,7,7,7,7,7,7,31,34,34,34,35,36,38,38,38,63,65]},{"d":"PHIL","e":349,"c":674,"f":7,"n":16,"g":1,"sp":[0,0,0,0,0,11,11,11,11,11,11,11,11,47,51,51,51,51,52,52,52,52,52,52]},{"d":"PHYS","e":265,"c":3095,"f":2,"n":61,"g":163,"sp":[0,0,0,0,0,1,1,1,1,1,1,1,1,3,3,3,3,3,3,3,3,3,8,9]},{"d":"PLS","e":343,"c":715,"f":15,"n":31,"g":109,"sp":[0,0,0,0,0,8,8,8,8,8,8,8,8,32,32,32,33,33,33,33,33,33,47,48]},{"d":"POL","e":39,"c":72,"f":0,"n":3,"g":18,"sp":[0,0,0,0,0,19,19,19,19,19,19,19,19,26,26,29,29,29,29,29,29,29,54,54]},{"d":"REL","e":5,"c":22,"f":0,"n":1,"g":1,"sp":[0,0,0,0,0,0,5,5,5,5,9,9,9,18,18,18,18,18,18,18,18,18,23,23]},{"d":"ROBT","e":733,"c":1016,"f":8,"n":28,"g":533,"sp":[0,0,0,0,0,5,5,5,5,5,5,5,5,19,20,20,20,20,20,20,20,20,72,72]},{"d":"SMG","e":15,"c":20,"f":0,"n":1,"g":1,"sp":[0,0,0,0,0,65,65,65,65,65,65,65,65,70,70,70,70,70,70,70,70,70,70,75]},{"d":"SOC","e":394,"c":554,"f":11,"n":21,"g":89,"sp":[0,0,0,0,0,27,28,28,28,28,28,28,28,55,55,55,55,55,55,55,55,55,70,71]},{"d":"SPA","e":78,"c":144,"f":2,"n":6,"g":34,"sp":[0,0,0,0,0,19,19,19,19,19,19,19,19,30,30,31,31,31,31,31,31,31,53,54]},{"d":"SSH","e":0,"c":100,"f":0,"n":2,"g":0,"sp":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"d":"TUR","e":146,"c":174,"f":5,"n":6,"g":2,"sp":[0,0,0,0,0,75,75,75,75,75,75,75,75,83,83,83,83,83,83,83,83,83,84,84]},{"d":"WCS","e":812,"c":1745,"f":27,"n":80,"g":740,"sp":[0,0,0,0,0,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,46,47]},{"d":"WLL","e":222,"c":478,"f":9,"n":19,"g":97,"sp":[0,0,0,0,0,22,23,23,23,23,23,23,23,26,26,26,26,26,26,26,26,26,46,46]}];
+var CAPEV=[["08:44","PHIL 210","11S","Removed",-50],["08:44","WCS 200","2L","Removed",-24],["08:44","WCS 200","9L","Added",24],["08:44","BIOL 468","1L","Removed",-30]];
+var SLOTSUM=[["Y4+","09:00",4316,536,58,0],["Y3","11:00",5400,529,88,0],["Y2","13:00",6055,358,77,1]];
+var PCHG={"c":"PHIL 210","sec":"15S","old":"Siegfried Van Duffel","new":"Mihnea Capraru","at":"10:42","since":0};
+var G={"ph":[[-0.12,0,620],[-0.032,0,570],[0.1054,19,570],[0.1202,22,570],[0.1323,24,570],[0.1616,25,570],[0.1936,24,570],[0.238,25,570],[0.2492,26,570],[0.2598,24,570],[0.2651,25,570],[0.2848,26,570],[0.3009,25,570],[0.4711,24,570],[0.5145,26,570],[0.5856,27,570],[0.8166,26,570],[0.8584,27,570],[0.9068,28,570],[0.9309,27,570],[0.9984,28,570],[1.1118,236,570],[1.1328,244,570],[1.1439,249,570],[1.1541,251,570],[1.1633,253,570],[1.172,254,570],[1.1803,256,570],[1.1882,257,570],[1.1954,258,570],[1.2028,260,570],[1.2098,265,570],[1.2163,266,570],[1.2291,268,570],[1.2354,269,570],[1.2412,271,570],[1.2525,270,570],[1.2579,274,570],[1.2685,275,570],[1.2736,274,570],[1.2833,276,570],[1.3178,281,570],[1.3416,285,570],[1.3536,288,570],[1.4113,295,570],[1.5221,297,570],[1.5615,296,570],[1.5984,297,570],[1.6472,299,570],[1.7398,300,570],[1.7682,301,570],[1.9166,300,570],[2.4528,301,570]],"ph25":[[-0.12,0,670],[-0.0428,0,510],[0.178,78,510],[0.2,79,510],[0.2336,83,510],[0.2695,86,510],[0.3012,88,510],[0.4458,89,510],[0.5026,90,510],[0.7146,89,510],[0.7272,90,510],[0.8767,91,510],[1.1323,357,510],[1.1505,372,510],[1.1612,380,510],[1.1712,387,510],[1.1803,398,510],[1.1889,400,510],[1.1965,404,510],[1.2045,406,510],[1.2449,410,510],[1.2796,421,510],[1.3102,420,510],[1.3379,426,510],[1.3638,430,510],[1.3877,431,510],[1.4101,434,510],[1.4518,433,510],[1.4713,435,510],[1.5253,436,510],[1.5421,437,510],[1.68,442,510],[1.8055,444,510],[2.0453,443,510],[2.0878,442,510],[2.099,444,510],[2.1505,446,510],[2.2015,448,510],[2.3779,450,510],[2.4062,451,510],[2.5642,454,510],[2.8541,452,510],[2.9357,448,510],[2.9989,452,510],[3.2093,451,510],[3.3118,450,510],[3.4965,451,510],[3.9952,447,510],[4.1184,446,510],[4.1434,445,510],[4.2227,446,510],[4.549,447,510],[4.7117,446,510],[5.5069,503,510],[5.6543,504,510],[6.0816,508,510],[6.1384,509,510],[6.8641,510,510],[7.9998,509,510],[8.022,510,510],[8.0332,509,510],[8.0373,510,510]],"tot":[[-0.12,12,37124],[-0.032,12,37044],[-0.001,12,37044],[0.105,2858,37044],[0.12,3437,37044],[0.132,3717,37044],[0.143,3872,37044],[0.152,4001,37044],[0.162,4077,37044],[0.17,4150,37044],[0.178,4205,37044],[0.186,4255,37044],[0.194,4288,37044],[0.2,4328,37044],[0.207,4352,37044],[0.214,4380,37044],[0.22,4399,37044],[0.226,4412,37044],[0.232,4432,37044],[0.238,4442,37044],[0.244,4450,37044],[0.249,4456,37044],[0.255,4473,37044],[0.26,4478,37044],[0.265,4488,37044],[0.27,4498,37044],[0.275,4511,37044],[0.28,4522,37044],[0.285,4527,37044],[0.301,4548,37044],[0.329,4587,37044],[0.342,4609,37044],[0.354,4618,37044],[0.411,4677,37044],[0.432,4688,37044],[0.452,4698,37044],[0.471,4693,37044],[0.515,4744,37044],[0.532,4754,37044],[0.548,4755,37044],[0.586,4780,37044],[0.606,4790,37044],[0.612,4792,37044],[0.647,4809,37044],[0.771,4827,37044],[0.785,4829,37044],[0.791,4829,37044],[0.801,4829,37044],[0.817,4829,37044],[0.827,4833,37044],[0.833,4835,37044],[0.858,4845,37044],[0.883,4855,37044],[0.907,4861,37044],[0.93,4864,37044],[0.935,4864,37044],[0.998,4893,37044],[1.112,8273,37044],[1.133,9291,37044],[1.144,9654,37044],[1.154,9868,37044],[1.163,9994,37044],[1.172,10074,37044],[1.18,10135,37044],[1.188,10179,37044],[1.195,10214,37044],[1.203,10264,37044],[1.21,10318,37044],[1.216,10346,37044],[1.223,10362,37044],[1.229,10385,37044],[1.235,10397,37044],[1.241,10409,37044],[1.247,10427,37044],[1.252,10435,37044],[1.258,10462,37044],[1.263,10473,37044],[1.268,10474,37044],[1.274,10480,37044],[1.278,10484,37044],[1.283,10489,37044],[1.288,10485,37044],[1.318,10519,37044],[1.342,10540,37044],[1.354,10554,37044],[1.411,10592,37044],[1.432,10605,37044],[1.479,10618,37044],[1.522,10633,37044],[1.561,10651,37044],[1.598,10669,37044],[1.606,10670,37044],[1.612,10671,37044],[1.647,10687,37044],[1.679,10713,37044],[1.71,10722,37044],[1.74,10740,37044],[1.768,10757,37044],[1.785,10763,37044],[1.791,10767,37044],[1.818,10770,37044],[1.844,10775,37044],[1.869,10779,37044],[1.893,10785,37044],[1.917,10787,37044],[1.931,10792,37044],[1.935,10793,37044],[2.14,15842,37044],[2.151,16282,37044],[2.161,16496,37044],[2.17,16613,37044],[2.179,16693,37044],[2.187,16749,37044],[2.195,16804,37044],[2.202,16848,37044],[2.209,16891,37044],[2.216,16905,37044],[2.223,16926,37044],[2.229,16939,37044],[2.235,16949,37044],[2.241,16966,37044],[2.247,16965,37044],[2.253,16976,37044],[2.258,16985,37044],[2.264,17000,37044],[2.269,17002,37044],[2.274,17013,37044],[2.28,17011,37044],[2.285,17011,37044],[2.301,17035,37044],[2.329,17066,37044],[2.342,17086,37044],[2.354,17097,37044],[2.411,17143,37044],[2.433,17169,37044],[2.453,17190,37044],[2.472,17206,37044]],"tot25":[[-0.043,12,38194],[-0.002,12,38194],[0.178,4625,38194],[0.2,4802,38194],[0.234,4921,38194],[0.27,4974,38194],[0.301,5044,38194],[0.33,5079,38194],[0.356,5111,38194],[0.38,5127,38194],[0.403,5136,38194],[0.425,5148,38194],[0.446,5163,38194],[0.465,5178,38194],[0.484,5190,38194],[0.503,5201,38194],[0.52,5203,38194],[0.537,5210,38194],[0.554,5223,38194],[0.569,5222,38194],[0.585,5223,38194],[0.715,5265,38194],[0.727,5297,38194],[0.739,5307,38194],[0.751,5310,38194],[0.856,5326,38182],[0.866,5334,38182],[0.877,5340,38182],[0.887,5341,38182],[0.977,5393,38182],[0.987,5401,38182],[0.996,5403,38182],[1.132,9799,38182],[1.15,10755,38182],[1.161,11024,38182],[1.171,11173,38182],[1.18,11274,38182],[1.189,11336,38182],[1.196,11384,38182],[1.204,11427,38182],[1.245,11523,38182],[1.28,11605,38182],[1.31,11633,38182],[1.338,11695,38182],[1.364,11711,38182],[1.388,11728,38182],[1.41,11754,38182],[1.431,11771,38182],[1.452,11797,38182],[1.471,11805,38182],[1.49,11808,38182],[1.508,11815,38182],[1.525,11818,38182],[1.542,11821,38182],[1.68,11860,38182],[1.693,11860,38182],[1.805,11889,38182],[1.816,11890,38182],[1.914,11908,38182],[1.924,11908,38182],[2.016,17782,38182],[2.02,18634,38182],[2.027,18951,38182],[2.031,18995,38182],[2.036,19041,38182],[2.04,19063,38182],[2.045,19092,38182],[2.088,19220,38182],[2.099,19246,38182],[2.151,19332,38182],[2.161,19352,38182],[2.168,19356,38182],[2.201,19386,38182],[2.207,19386,38182],[2.212,19385,38182],[2.378,19451,38182],[2.385,19452,38182],[2.39,19459,38182],[2.395,19464,38182],[2.399,19463,38182],[2.404,19464,38182],[2.409,19469,38182],[2.564,19562,38182],[2.687,19568,38182],[2.854,19562,38182],[2.936,19580,38187],[2.999,19613,38187],[3.051,25347,38187],[3.055,26023,38187],[3.06,26777,38187],[3.065,27208,38187],[3.069,27535,38187],[3.073,27781,38187],[3.083,28134,38187],[3.093,28440,38187],[3.102,28585,38187],[3.109,28695,38187],[3.116,28751,38187],[3.122,28778,38187],[3.128,28810,38187],[3.134,28837,38187],[3.14,28821,38187],[3.145,28847,38187],[3.15,28856,38187],[3.155,28876,38187],[3.16,28877,38187],[3.165,28880,38187],[3.169,28888,38187],[3.174,28899,38187],[3.178,28902,38187],[3.182,28907,38187],[3.186,28913,38187],[3.19,28913,38187],[3.194,28929,38187],[3.198,28929,38187],[3.202,28933,38187],[3.206,28940,38187],[3.213,28945,38187],[3.312,28968,38187],[3.317,28970,38187],[3.338,29015,38522],[3.359,29268,38522],[3.378,29446,38522],[3.382,29537,38522],[3.386,29613,38522],[3.406,29621,38522],[3.425,29620,38522],[3.443,29626,38522],[3.496,29623,38516],[3.512,29630,38516],[3.527,29641,38516],[3.553,29639,38516],[3.566,29637,38516],[3.617,29644,38516],[3.995,29638,38516],[4.0,29620,38516],[4.063,29945,38516],[4.086,30016,38516],[4.103,30057,38516],[4.118,30073,38516],[4.131,30085,38516],[4.143,30096,38516],[4.154,30105,38516],[4.165,30115,38516],[4.174,30117,38516],[4.183,30118,38516],[4.191,30127,38516],[4.199,30126,38516],[4.223,30131,38516],[4.261,30143,38516],[4.293,30156,38516],[4.323,30163,38516],[4.35,30168,38516],[4.364,30170,38516],[4.549,30194,38516],[4.565,30200,38516],[4.581,30198,38516],[4.712,30209,38516],[4.724,30209,38516],[4.833,30213,38516],[4.844,30217,38516],[4.938,30220,38516],[4.948,30220,38516],[5.507,30690,38516],[5.654,30701,38516],[5.668,30703,38516],[5.879,30749,38516],[5.97,30766,38516],[5.98,30767,38516],[5.998,30772,38516],[6.082,31352,38516],[6.107,31444,38516],[6.125,31469,38516],[6.138,31489,38516],[6.151,31498,38516],[6.162,31498,38516],[6.172,31498,38516],[6.182,31503,38516],[6.191,31501,38516],[6.2,31501,38516],[6.223,31497,38516],[6.261,31493,38516],[6.294,31483,38516],[6.545,31553,38516],[6.561,31560,38516],[6.578,31567,38516],[6.593,31567,38516],[6.61,31568,38516],[6.624,31570,38516],[6.748,31582,38516],[6.76,31583,38516],[6.864,31602,38516],[6.875,31603,38516],[6.885,31607,38516],[6.976,31616,38516],[6.985,31617,38516],[6.995,31616,38516],[7.025,32420,38516],[7.033,32844,38516],[7.039,33001,38516],[7.043,33146,38516],[7.048,33266,38516],[7.055,33436,38516],[7.062,33503,38516],[7.067,33560,38516],[7.081,33588,38516],[7.093,33589,38516],[7.103,33596,38516],[7.113,33597,38516],[7.118,33601,38516],[7.126,33602,38516],[7.186,33605,38516],[7.192,33606,38516],[7.236,33615,38516],[7.24,33614,38516],[7.276,33633,38516],[7.28,33633,38516],[7.312,33636,38516],[7.344,33640,38516],[7.373,33641,38516],[7.4,33641,38516],[7.422,33643,38516],[7.446,33648,38516],[7.469,33651,38516],[7.507,33649,38516],[7.527,33652,38516],[7.547,33651,38516],[7.565,33649,38516],[7.582,33648,38516],[7.599,33651,38516],[7.665,33652,38516],[7.683,33664,38516],[7.984,33640,38516],[7.995,33637,38516],[8.0,33611,38516],[8.022,34476,38516],[8.028,34711,38516],[8.033,34787,38516],[8.037,34824,38516],[8.044,34863,38516],[8.05,34892,38516],[8.056,34904,38516],[8.07,34929,38516],[8.081,34953,38516],[8.09,34957,38516],[8.098,34966,38516],[8.109,34979,38516],[8.116,34981,38516],[8.123,34983,38516],[8.129,34984,38516],[8.134,34991,38516],[8.14,34999,38516],[8.145,34998,38516],[8.151,35002,38516],[8.156,35006,38516],[8.196,35041,38516],[8.203,35048,38516],[8.207,35048,38516],[8.28,35072,38516],[8.326,35085,38516],[8.349,35085,38516],[8.407,35099,38516],[8.425,35108,38516],[8.487,35128,38516],[8.527,35131,38516],[8.541,35132,38516],[8.554,35139,38516],[8.571,35148,38516],[8.584,35144,38516],[8.597,35145,38516]],"e844":-0.032,"e1042":0.922,"dFall":["Wed 6 Aug 09:00","11:00","13:00","Wed 13 Aug 09:00","Thu 14 Aug 09:00","11:00","13:00","15:00","Fri 15 Aug 09:00"],"evFall":[{"x":-0.06,"text":"4 sections removed before P1, \u2212160","col":"#b43c1a","ty":70},{"x":2.3,"text":"3L new professor in P1 Y2","col":"#151515","ty":140}]};
+var REOPEN={"n":58,"seats":61,"secs":37,"big":[["13:04","ROBT 206","4L",3],["13:22","KAZ 313","5S",2]]};
+var SW=96,SH=20;
+function fmt(n){return Math.round(n).toLocaleString("en-US");}
+function spark(a,w,h){w=w||SW;h=h||SH;var n=a.length;var pts=a.map(function(v,i){return (i*w/(n-1)).toFixed(1)+","+(h-1-Math.min(v,100)/100*(h-2)).toFixed(1);});
+  var last=pts[n-1].split(",");return {pts:pts.join(" "),cx:last[0],cy:last[1],dot:a[n-1]>=100?"#b43c1a":"#151515"};}
+function cell(e,c){var p=c?Math.round(Math.min(e/c,1)*100):0;var col=p>=100?"#b43c1a":"#151515";return {bg:"linear-gradient(to top,"+col+" "+p+"%,#e2e2de "+p+"%)",tip:e+"/"+c};}
+function bar(e,c){var p=c?Math.round(Math.min(e/c,1)*100):0;var col=p>=100?"#b43c1a":"#151515";return "linear-gradient(to right,"+col+" "+p+"%,#e2e2de "+p+"%)";}
+var TL={L:"Lec",S:"Sem",B:"Lab",R:"Rec",T:"Tut",Int:"Int",P:"Prac",IS:"Ind",ClinPract:"Clin",Wsh:"Wsh",CP:"CP"};
+function groups(c){return c.g.map(function(g){return {t:TL[g[0]]||g[0],cells:g[1].map(function(s){return cell(s[0],s[1]);}),left:g[2]};});}
+function limit(c){return c.lt?(TL[c.lt]||c.lt):"";}
+function sgn(d){return (d>0?"+":"\u2212")+Math.abs(d);}
+function capd(c){if(!c.cd)return {t:"",col:"#6e6e6e"};var net=c.cd.reduce(function(a,b){return a+b;},0);
+  return {t:"cap "+c.cd.map(sgn).join(" "),col:net<0?"#b43c1a":(net>0?"#1f5c99":"#6e6e6e")};}
+function status(left,cap){if(left<=0)return {s:"Full",cls:"tag full"};return left<=Math.max(5,cap*0.1)?{s:"Few left",cls:"tag fast"}:{s:"Open",cls:"tag"};}
+var GX0=74,GPW=(1176-74)/9,GYT=44,GYB=214;
+var GDS=["Wed 17 Dec 09:00","11:00","13:00","15:00","Thu 18 Dec 09:00","11:00","13:00","15:00","Fri 19 Dec 09:00"];
+function graph(cur,prev,ymax,ticks,evs,name,prevName,opt){opt=opt||{now:2.5,nowText:"13:30",dates:GDS,hi:2};var GNOW=opt.now;function px(x){return +(GX0+GPW*x).toFixed(1);}function gy(v){return +(GYB-(GYB-GYT)*v/ymax).toFixed(1);}
+  function step(pts,k,scale,endX){var d="M"+px(pts[0][0])+","+gy(pts[0][k]*scale(pts[0]));for(var i=1;i<pts.length;i++){d+="H"+px(pts[i][0])+"V"+gy(pts[i][k]*scale(pts[i]));}return d+(endX!==undefined?"H"+px(endX):"");}
+  var one=function(){return 1;},last=cur[cur.length-1],cap=last[2],tk=last[1];
+  var taken=step(cur,1,one,GNOW),pl=prev?prev[prev.length-1]:[-99,0,1];
+  var share=function(p){return cap/p[2];};
+  var E=[0,1].map(function(i){var e=evs[i];if(!e)return {x:-99,y:GYB,tx:-99,ty:0,col:"#151515",text:"",anchor:"start"};var x=px(e.x),right=x>900;
+    var ty=e.ty||GYT+38+i*18;return {x:x,y:ty-12,tx:right?x-5:x+5,ty:ty,col:e.col,text:e.text,anchor:right?"end":"start"};});
+  var o={area:taken+"V"+GYB+"H"+px(cur[0][0])+"Z",taken:taken,cap:step(cur,2,one,GNOW),prev:prev?step(prev,1,share):"",
+    prevLX:px(pl[0]),prevLY:gy(pl[1]*share(pl))-7,prevText:prevName,
+    nowX:px(GNOW),nowTX:px(GNOW)>1000?px(GNOW)-7:px(GNOW)+7,nowA:px(GNOW)>1000?"end":"start",nowText:opt.nowText,futW:Math.max(0,1176-px(GNOW)).toFixed(1),
+    hiX:opt.hi===undefined?0:px(opt.hi),hiW:opt.hi===undefined?0:(GPW).toFixed(1),
+    t1y:gy(ticks[0]),t1:fmt(ticks[0]),t1ty:(gy(ticks[0])+4).toFixed(1),t2y:gy(ticks[1]),t2:fmt(ticks[1]),t2ty:(gy(ticks[1])+4).toFixed(1),
+    capY:(gy(cap)-6).toFixed(1),gapY1:gy(cap),gapY2:gy(tk),gapMid:((gy(cap)+gy(tk))/2+5).toFixed(1),gapText:fmt(cap-tk)+" left",
+    label:name+": "+fmt(tk)+" of "+fmt(cap)+" seats taken "+(opt.at||"by "+opt.nowText)+(prev?"; "+prevName+" shown for comparison":"")};
+  opt.dates.forEach(function(d,i){o["d"+i]=d;});
+  o.capText=(cap===tk?fmt(cap)+" seats, all taken":"Capacity "+fmt(cap));if(cap===tk)o.gapText="";
+  o.tkText=cap===tk?"":"Taken "+fmt(tk);o.tkY=(gy(tk)+16).toFixed(1);if(gy(tk)+16>GYB-18)o.tkY=(gy(tk)-6).toFixed(1);
+  o.hiTX=opt.hi===undefined?-99:px(opt.hi)+5;o.hiText=opt.hi===undefined?"":"OPEN NOW";
+  ["e1","e2"].forEach(function(k,i){var e=E[i];o[k+"x"]=e.x;o[k+"y"]=e.y;o[k+"tx"]=e.tx;o[k+"ty"]=e.ty;o[k+"col"]=e.col;o[k+"text"]=e.text;o[k+"anchor"]=e.anchor;});
+  return o;}
+
+var SLN=["P1 Y4+","P1 Y3","P1 Y2","P1 Y1","P2 Y4+","P2 Y3","P2 Y2","P2 Y1","P3"];
+function slotIn(i){return i<0?"before P1":"in "+SLN[i];}
+// Event chips for one section. ev: [slot, kind, value, at]. Order: gone > professor > capacity > seats; two chips, then "+N more".
+function chips(ev){var out=[],ro=[];
+  ev.forEach(function(e){var k=e[1],v=e[2];
+    if(k==="removed")out.push({o:0,cls:"chg dn",t:"Removed "+slotIn(e[0])+", "+sgn(v)});
+    else if(k==="prof")out.push({o:1,cls:"chg",t:"New "+slotIn(e[0]),was:v});
+    else if(k==="added")out.push({o:2,cls:"chg up",t:"Added "+slotIn(e[0])+", "+sgn(v)});
+    else if(k==="cap")out.push({o:2,cls:v>0?"chg up":"chg dn",t:sgn(v)+" seats "+slotIn(e[0])});
+    else if(k==="reopen")ro.push(e);});
+  if(ro.length){var n=ro.reduce(function(a,e){return a+e[2];},0);out.push({o:3,cls:"chg up",t:ro.length>1?"Reopened "+ro.length+"×, "+sgn(n):"Reopened "+slotIn(ro[0][0])+", "+sgn(n)});}
+  out.sort(function(a,b){return a.o-b.o;});
+  if(out.length>2){var more=out.length-2;out=out.slice(0,2).concat([{cls:"chg mu",t:"+"+more+" more"}]);}
+  return out.map(function(c){return {cls:c.cls,t:c.t,was:c.was||"",wasD:c.was?"inline":"none"};});}
+// Marks inside a heatmap cell: yellow left edge = new professor, blue underline = seats added, rust underline = seats cut.
+function marks(ev,i){var m=[],tip=[];
+  ev.forEach(function(e){if(e[0]!==i)return;var k=e[1],v=e[2],s;
+    if(k==="prof"){s="inset 4px 0 0 #ffd60a";tip.push("new professor, was "+v);}
+    else if(k==="reopen"||k==="added"||(k==="cap"&&v>0)){s="inset 0 -3px 0 #1f5c99,inset 0 -4px 0 #ffffff";tip.push(k==="reopen"?"reopened "+sgn(v)+" "+e[3]:(k==="added"?"added ":"")+sgn(v)+" seats "+e[3]);}
+    else{s="inset 0 -3px 0 #b43c1a,inset 0 -4px 0 #ffffff";tip.push(sgn(v)+" seats "+e[3]);}
+    if(m.indexOf(s)<0)m.push(s);});
+  return {mk:m.length?m.join(","):"none",tip:tip.join("; ")};}
+
+function row(c){var st=status(c.left,c.cap);return {note:c.note||"",noteD:c.note?"block":"none",noteCls:c.noteKind==="up"?"chg up":"chg",c:c.c,t:c.t,groups:groups(c),open:c.open+" of "+c.s.length+" open",
+  sp:spark(c.cv),left:fmt(c.left),lim:limit(c),cd:capd(c),gain:c.gain?"+"+fmt(c.gain):"0",st:st,nf:c.nf+" of "+c.s.length};}
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={sort:"az"};}
+  renderVals() {
+    var self=this,k=K,pct=100*k.enr/k.cap,pct13=100*k.enr13/k.cap;
+    var ds=DEPTS.slice();
+    if(this.state.sort==="fill")ds.sort(function(a,b){return b.e/b.c-a.e/a.c;});
+    if(this.state.sort==="gain")ds.sort(function(a,b){return b.g-a.g;});
+    return {
+      kfs:[{l:"Seats left",v:fmt(k.cap-k.enr),d:Math.round(pct)+"% taken, +"+fmt(k.enr-k.enr13)+" in Y2 slot",dcls:"up"},
+           {l:"Sections full",v:fmt(k.full)+" of "+k.n,d:"+"+(k.full-k.full13)+" in Y2 slot",dcls:"fl"}],
+      watch:WATCH.map(row),capev:CAPEV.map(function(e){return {at:e[0],c:e[1],sec:e[2],kind:e[3],d:sgn(e[4]),col:e[4]>0?"#1f5c99":"#b43c1a"};}).concat([{at:PCHG.at,c:PCHG.c,sec:PCHG.sec,kind:"New professor",d:"+"+PCHG.since+" since",col:"#1f5c99"}]).concat(REOPEN.big.map(function(r){return {at:r[0],c:r[1],sec:r[2],kind:"Reopened",d:"+"+r[3]+" free",col:"#1f5c99"};})).sort(function(a,b){return a.at<b.at?-1:1;}),reopenSum:fmt(REOPEN.seats)+" seats reopened in "+REOPEN.secs+" full sections today, most one at a time",gr:graph(G.tot,G.tot25,42000,[20000,40000],[{x:G.e844,text:"3 removed, 1 added 08:44, "+sgn(-80),col:"#b43c1a"}],"All courses","Fall 2025"),
+      slotsSoFar:SLOTSUM.map(function(s){return {y:s[0],t:s[1],first:fmt(s[2]),rest:(s[5]?"":"+")+fmt(s[3])+(s[5]?" so far":""),filled:s[4],bar:bar(s[2],s[2]+s[3]),bg:s[5]?"#fff8cc":"transparent"};}),
+      sorts:[["az","A–Z"],["fill","Fill"],["gain","Since 13:00"]].map(function(s){return {l:s[1],on:self.state.sort===s[0]?"true":"false",pick:function(){self.setState({sort:s[0]});}};}),
+      depts:ds.map(function(d){return {d:d.d,pct:Math.round(100*d.e/d.c)+"%",sp:spark(d.sp,120,24),full:d.f+"/"+d.n+" full",fcls:d.f?"fl":"mute",g:d.g?"+"+fmt(d.g):""};})
+    };
+  }
+}
+</script>
+</body>
+</html>

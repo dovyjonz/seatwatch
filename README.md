@@ -2,7 +2,9 @@
 
 SeatWatch downloads registrar spreadsheets, stores enrollment history in
 SQLite, reports changes to Telegram, and publishes a static dashboard as
-Cloudflare Workers Static Assets. Telegram users can also watch courses or sections in a private chat.
+Cloudflare Workers Static Assets. The dashboard has separate Overview, Courses,
+and Course pages. The Overview includes Watching. Telegram users can also watch
+courses or sections in a private chat.
 Design and glossary: [`docs/architecture.md`](docs/architecture.md). Production,
 publication, and Telegram operations: [`docs/operations.md`](docs/operations.md).
 
@@ -64,7 +66,7 @@ make deploy-vm REV=<revision> UNIT=<unit>.service   # authorized VM deploy only
 
 ```text
 src/seatwatch/  automation, data, reporting, services, subscriptions, website
-frontend/              Vite dashboard
+frontend/              Vite pages and shared design system in src/ui/
 workers/site/          Worker: /preview/* images; serves frontend/public as Static Assets
 scripts/               host setup and maintenance
 tests/                 Python tests

@@ -15,7 +15,12 @@ export default defineConfig({
     assetsDir: '', // Put assets directly in outDir to avoid assets/assets/
     manifest: true, // Generate manifest.json for Python to read
     rollupOptions: {
-      input: { main: resolve(import.meta.dirname, 'src/main.js') }
+      input: {
+        header: resolve(import.meta.dirname, 'src/components/header.ts'),
+        overview: resolve(import.meta.dirname, 'src/pages/overview.ts'),
+        course: resolve(import.meta.dirname, 'src/pages/course.ts'),
+        courses: resolve(import.meta.dirname, 'src/pages/courses.ts'),
+      }
     }
   },
   publicDir: false, // Disable public dir copying to avoid recursion/conflicts

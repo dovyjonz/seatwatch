@@ -1,0 +1,51 @@
+# 07: Final forecast and production
+
+Status: ready-for-human
+Blocked by: 03, 05, 06, 10; redesign tickets 25, 29, 30 (runs inside redesign 13's cutover window); the owner's explicit authorization for each step
+Size: subtle
+Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
+Milestone: Cutover
+
+## Work
+
+Not for agents to run alone (AGENTS.md: each production mutation needs explicit
+authorization). Done inside the redesign's cutover window, Thu 17 Dec (fallback Fri 18
+Dec 12:00). Never during the freeze (19 Dec – 23 Jan).
+
+1. Wed 16 Dec evening, laptop (**data-only refresh**, Decision 24 — model and thresholds are
+   already locked in ticket 10): sync the DBs from the VM (owner-approved, as on 2026-12-05),
+   download the fresh Spring 2027 priority PDF (Decision 10), then run
+   `seatwatch forecast build --semester "Spring 2027" --replace` (Lean v8) and verify the
+   Spring 2027 sanity checks (`KAZ 313`/`KAZ 201`/`KAZ 350`, raw size `< 250 KB`). **Fallback:**
+   if the Dec 16 rebuild fails any sanity check, ship ticket 10's last accepted build instead.
+   Record the shipped sha256 and build time in `evidence/frozen.md`.
+2. Code goes out with the redesign's cutover steps 1–2 (share, VM sync). That
+   deploys the bot code with the `bot_profile` table, created when the bot restarts
+   (a database change: ask), and refreshes `data/priorities/` on the VM (incorporating ticket
+   10's Undeclared-year rule fix).
+3. Copy the forecast JSON to the VM's `data/forecasts/` (a VM sync: ask). Check the
+   sha256 on the VM.
+4. The redesign's step 3 (`seatwatch deploy --force`) publishes the blob. Check
+   that the Spring 2027 manifest references it, or that Fall 2026 is the latest
+   published term and Spring 2027 has no site yet (then the blob appears when Spring
+   2027 publishes).
+5. Restart the bot (service state: ask). In Telegram, `/profile` then `/watches` on the
+   owner's account.
+6. If ticket 09 is green: install the live re-forecast timer (systemd unit and timer
+   for `seatwatch forecast live --semester "Spring 2027"` a minute after each priority
+   time in `settings.toml`; service state: ask). Dry-run it once on the VM; it must
+   refuse because no slot has opened. It runs through the freeze as data, not code.
+   Without 09, skip this step.
+
+If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest.
+
+## Done when
+
+- Live site course page shows `At your slot` for a Spring 2027 course with a program
+  set; the bot shows a verdict line; `evidence/frozen.md` has the hash; with 09, the
+  timer is listed by `systemctl list-timers`.
+
+## Comments
+
+- 2026-12-10: updated `Blocked by` (replaced wontfix 04 with 03, 10, redesign 29/30) and step 1 for the v8 build.
+- 2026-12-10 (Claude review fixes): made Dec 16 a data-only rebuild (thresholds locked in ticket 10) with explicit fallback to ticket 10's accepted build, removed circular `Blocked by: 13`, and noted `data/priorities/` refresh for the Undeclared-year fix.

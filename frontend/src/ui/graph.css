@@ -1,0 +1,111 @@
+@layer components {
+    .step-graph {
+        position: relative;
+        margin-block-start: var(--s-2);
+    }
+
+    .step-graph-surface {
+        display: block;
+        width: 100%;
+        fill: var(--ink);
+        font: 400 12px "IBM Plex Sans Condensed", Arial, sans-serif;
+        font-variant-numeric: tabular-nums;
+        touch-action: pan-y pinch-zoom;
+    }
+
+    .step-graph-surface:focus-visible {
+        outline: 2px solid var(--up);
+        outline-offset: 2px;
+    }
+
+    .step-graph-readout {
+        min-inline-size: 0;
+        overflow: hidden;
+        color: var(--ink-2);
+        font-size: 0.8125rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .step-graph-readout-inline {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: var(--s-2);
+        pointer-events: none;
+    }
+
+    .step-graph-caption {
+        position: relative;
+        min-inline-size: 0;
+        flex: 1;
+        text-align: end;
+    }
+
+    .step-graph-caption .step-graph-readout {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    [data-graph-scrubbing] {
+        visibility: hidden;
+    }
+
+    .graph-visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .graph-muted { fill: var(--ink-2); }
+    .graph-regular { font-weight: 400; }
+    .graph-emphasis { font-weight: 600; }
+    .graph-left { font-size: 15px; }
+    .graph-future { fill: var(--tint); }
+    .graph-open { fill: var(--accent); fill-opacity: 0.2; }
+    .graph-open-label { letter-spacing: 0.04em; }
+    .graph-unavailable { fill: var(--down-tint); }
+    .graph-grid { stroke: var(--rule); }
+    .graph-divider { stroke: var(--rule-strong); stroke-width: 0.75; }
+    .graph-axis, .graph-gap, .graph-now, .graph-scrub { stroke: var(--ink); }
+    .graph-now { stroke-width: 0.75; }
+    .graph-gap { stroke-width: 3; }
+    .graph-scrub { pointer-events: none; }
+    .graph-tick { stroke: var(--ink-3); }
+    .graph-area { fill: var(--ink); fill-opacity: 0.08; }
+    .graph-taken, .graph-capacity, .graph-previous, .graph-sparkline-line {
+        fill: none;
+        stroke-linejoin: round;
+    }
+    .graph-taken { stroke: var(--ink); stroke-width: 2; }
+    .graph-capacity { stroke: var(--down); stroke-width: 2; }
+    .graph-capacity-label { fill: var(--down); }
+    .graph-previous { stroke: var(--ink-3); stroke-width: 1.5; }
+
+    .graph-colour-ink { --graph-event-colour: var(--ink); }
+    .graph-colour-ink-3 { --graph-event-colour: var(--ink-3); }
+    .graph-colour-up { --graph-event-colour: var(--up); }
+    .graph-colour-down { --graph-event-colour: var(--down); }
+    .graph-event-line { stroke: var(--graph-event-colour); stroke-dasharray: 3 2; }
+    .graph-event-label { fill: var(--graph-event-colour); }
+    .graph-event-label.graph-colour-ink-3 { fill: var(--ink-2); }
+
+    .graph-sparkline { display: block; }
+    .graph-sparkline-row { overflow: visible; }
+    .graph-sparkline-line {
+        stroke: var(--ink);
+        stroke-width: 1.25;
+        vector-effect: non-scaling-stroke;
+    }
+    .graph-sparkline-end { fill: var(--ink); }
+    .graph-sparkline-full { fill: var(--down); }
+
+    @media (width < 600px) {
+        .step-graph-surface, .step-graph-readout { display: none; }
+    }
+}

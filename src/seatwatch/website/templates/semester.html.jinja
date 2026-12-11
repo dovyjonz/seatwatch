@@ -1,225 +1,29 @@
 {% extends "base.html.jinja" %}
 
-{% block body_attrs %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% if preview_hash %} data-preview-hash="{{ preview_hash }}"{% endif %} data-page-archived="{{ 'true' if archived else 'false' }}"{% if initial_course %} data-initial-course="{{ initial_course }}" data-preview-state-url="{{ preview_state_url }}"{% endif %}{% endblock %}
+{% block body_attrs %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% if preview_hash %} data-preview-hash="{{ preview_hash }}"{% endif %} data-page-archived="{{ 'true' if archived else 'false' }}" data-is-latest="{{ 'true' if is_latest else 'false' }}"{% if previous_manifest_url %} data-previous-manifest-url="{{ previous_manifest_url }}"{% endif %}{% endblock %}
 
-{% block content %}
-    <a href="#main-content" class="skip-link">Skip to main content</a>
-
-    <header>
-        <div class="header-topline">
-            <h1>SeatWatch</h1>
-            <nav class="semester-links" aria-label="Semester navigation">
-                {{ nav_html | safe }}
-            </nav>
-        </div>
-        <div class="header-summary">
-            <p id="lastUpdated">{{ last_updated }}</p>
-            <section class="stats" aria-label="Statistics">
-                <div class="stat">
-                    <div class="stat-value" id="totalCourses">0</div>
-                    <div class="stat-label">Courses</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-value" id="totalSections">0</div>
-                    <div class="stat-label">Sections</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-value" id="fullSections">0</div>
-                    <div class="stat-label">Full</div>
-                </div>
-                <div class="stat" title="Number of data snapshots collected over time">
-                    <div class="stat-value" id="snapshotCount">0</div>
-                    <div class="stat-label">Snapshots</div>
-                </div>
-            </section>
-        </div>
-        <details class="milestone-details">
-            <summary>
-                <span>Registration timeline</span>
-                <span class="milestone-summary-value" id="milestoneSummaryValue">View milestones</span>
-            </summary>
-            <div class="milestone-progress" id="milestoneProgress" aria-label="Registration progress"></div>
-        </details>
-    </header>
-
-    <!-- Unified Controls Panel -->
-    <div class="controls-panel">
-        <div class="controls-row">
-            <div class="search-field">
-                <label for="courseSearch" class="visually-hidden">Search courses</label>
-                <input type="search" id="courseSearch" placeholder="Search courses…" aria-description="Search by course code, title, or professor"
-                    class="search-input">
-                <button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" title="Clear search" hidden>×</button>
-                <span class="search-hint" aria-hidden="true"><kbd>/</kbd></span>
-            </div>
-
-            <div class="filter-buttons" role="group" aria-label="Filter by status">
-                <button type="button" class="filter-btn active" data-filter="all" title="Show all courses" aria-pressed="true">All</button>
-                <button type="button" class="filter-btn" data-filter="full" title="Show full courses only" aria-pressed="false">Full</button>
-                <button type="button" class="filter-btn" data-filter="near" title="Show near-full courses" aria-pressed="false">Near</button>
-                <button type="button" class="filter-btn" data-filter="open" title="Show open courses" aria-pressed="false">Open</button>
-                <button type="button" class="filter-btn" data-filter="starred" title="Show bookmarked courses" aria-label="Show bookmarked courses" aria-pressed="false">
-                    <svg class="filter-bookmark-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path d="M7.25 4.75A2.25 2.25 0 0 1 9.5 2.5h5A2.25 2.25 0 0 1 16.75 4.75V21L12 17.8 7.25 21V4.75Z"></path>
-                    </svg>
-                    <span>Starred</span>
-                </button>
-            </div>
-
-            <label for="electiveFilter" class="visually-hidden">Filter by elective requirement</label>
-            <div class="catalog-select elective-field">
-                <select id="electiveFilter" class="elective-select" title="Filter by elective requirement">
-                    <option value="all">All courses</option>
-                    <option value="social-science">Social Science electives</option>
-                    <option value="natural-science">Natural Science electives</option>
-                    <option value="humanities">Humanities electives</option>
-                </select>
-                <span class="catalog-select-label" aria-hidden="true">All courses</span>
-            </div>
-
-            <label for="sortSelect" class="visually-hidden">Sort courses</label>
-            <div class="catalog-select">
-                <select id="sortSelect" class="sort-select" title="Sort courses by">
-                    <option value="department">By department</option>
-                    <option value="code">By code</option>
-                    <option value="fill-desc">Most full first</option>
-                    <option value="fill-asc">Least full first</option>
-                </select>
-                <span class="catalog-select-label" aria-hidden="true">By department</span>
-            </div>
-            <button type="button" class="department-toggle" id="departmentToggle"
-                aria-controls="departmentPanel" aria-expanded="false" hidden>
-                Departments <span id="departmentCount"></span>
-                <svg class="department-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M6 9l6 6 6-6"></path>
-                </svg>
-            </button>
-        </div>
-
-        <button type="button" class="telegram-import-btn" id="telegramBookmarkImport"
-            aria-label="Copy starred courses for the Telegram bot" hidden>
-            Copy for bot
-        </button>
-
-        <p id="searchAnnouncement" aria-live="polite" class="visually-hidden"></p>
-
-        <p class="elective-disclaimer">
-            Double-check the electives against your degree requirements (handbooks).
-        </p>
-
-        <div class="department-panel" id="departmentPanel" hidden>
-            <label for="departmentSearch" class="visually-hidden">Find department</label>
-            <input type="search" id="departmentSearch" class="department-search"
-                placeholder="Find department…" autocomplete="off" spellcheck="false">
-            <nav class="jump-to-nav" id="jumpToNav" aria-label="Jump to department"></nav>
-            <p class="department-empty" id="departmentEmpty" hidden>No matching department</p>
-        </div>
+{% block page_content %}
+    <h1 class="visually-hidden">{{ semester }} registration</h1>
+    <div class="overview-slots" id="overview-slots">
+        <div class="skeleton" aria-hidden="true"></div>
     </div>
-
-    <main id="main-content">
-        <div class="course-grid" id="courseGrid">
-            <div id="loadingIndicator" class="loading-indicator">
-                <div class="loading-spinner" aria-hidden="true"></div>
-                <p class="loading-message">Loading enrollment data...</p>
+    <div class="overview-top" id="overview-top">
+        <section class="overview-kpis">
+            <div class="h2"><h2>So far</h2></div>
+            <div id="overview-kpis">
+                <div class="skeleton" aria-hidden="true"></div>
             </div>
-        </div>
-    </main>
-
-    <!-- Toast notification container -->
-    <div id="toastContainer" class="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
-
-    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <div class="modal">
-            <div class="modal-header">
-                <div class="modal-header-left">
-                    <h2 id="modalTitle" class="modal-course-heading">
-                        <span class="modal-course-code" id="modalCourseCode">Course</span>
-                        <span class="modal-course-name" id="modalCourseName">Details</span>
-                        <span class="modal-course-semester" id="modalSemester">{{ semester }}</span>
-                    </h2>
-                </div>
-                <div class="modal-header-right">
-                    <button type="button" class="modal-icon-btn bookmark-btn" id="modalBookmark"
-                        aria-label="Bookmark course" aria-pressed="false" title="Bookmark this course">
-                        <svg class="modal-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path class="modal-icon-bookmark" d="M7.25 4.75A2.25 2.25 0 0 1 9.5 2.5h5A2.25 2.25 0 0 1 16.75 4.75V21L12 17.8 7.25 21V4.75Z"></path>
-                        </svg>
-                    </button>
-                    <button type="button" class="modal-icon-btn share-btn" id="modalShareLink"
-                        aria-label="Copy share link" title="Copy share link" style="display:none;">
-                        <svg class="modal-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <circle cx="6.75" cy="12" r="2.25"></circle>
-                            <circle cx="17.25" cy="6.5" r="2.25"></circle>
-                            <circle cx="17.25" cy="17.5" r="2.25"></circle>
-                            <path d="m8.8 10.9 6.4-3.35M8.8 13.1l6.4 3.35"></path>
-                        </svg>
-                    </button>
-                    <button type="button" class="modal-icon-btn close-btn" id="modalCloseBtn" aria-label="Close modal">
-                        <svg class="modal-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path d="M5 5 19 19"></path>
-                            <path d="m19 5-14 14"></path>
-                        </svg>
-                    </button>
-                </div>
+        </section>
+        <section class="overview-graph">
+            <div class="h2"><h2>Seats taken by slot</h2><span class="lab">All courses</span></div>
+            <div class="overview-graph-plot" id="overview-graph">
+                <div class="skeleton" aria-hidden="true"></div>
             </div>
-            <div class="modal-body">
-                <div class="watch-bar" id="watchBar" hidden></div>
-                <div class="course-state" id="courseState" hidden></div>
-                <div class="section-type-selector" id="sectionTypeSelector"></div>
-                <div class="section-list" id="sectionList" role="list"></div>
-
-                <div class="chart-container" id="chartContainer">
-                    <div class="chart-toolbar">
-                        <!-- Chart mode toggle -->
-                        <div class="chart-mode-toggle" id="chartModeToggle" role="group" aria-label="Chart display mode">
-                            <button class="chart-mode-btn active" data-mode="phased" aria-pressed="true" title="Equally spaced milestones">Phases</button>
-                            <button class="chart-mode-btn" data-mode="snapshots" aria-pressed="false" title="Equal-width snapshots">Steps</button>
-                            <button class="chart-mode-btn" data-mode="timeline" aria-pressed="false" title="Literal elapsed time">Time</button>
-                        </div>
-                        <div class="chart-action-controls">
-                            <div class="chart-zoom-controls">
-                                <button type="button" class="chart-zoom-btn" id="chartZoomReset" disabled title="Reset chart zoom">Reset zoom</button>
-                            </div>
-                            <div class="historical-comparison-controls" id="historicalComparisonControls" data-state="hidden">
-                                <button type="button" class="historical-comparison-toggle" id="historicalComparisonToggle"
-                                    aria-pressed="false" aria-label="Checking for an earlier semester comparison" disabled>
-                                    Checking history…
-                                </button>
-                            </div>
-                            <div class="chart-legend" id="chartLegend">
-                                <div class="chart-legend-item">
-                                    <span class="capacity-legend-line" aria-hidden="true"></span>
-                                    <span>Capacity</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="registration-unavailable-guide" id="registrationUnavailableGuide" hidden>
-                        <span class="registration-unavailable-swatch" aria-hidden="true"></span>
-                        <span>Required sections full</span>
-                    </div>
-                    <div class="chart-readout" id="chartReadout" aria-live="polite" hidden></div>
-                    <div class="chart-wrapper">
-                        <div class="chart-placeholder" id="chartPlaceholder">
-                            Click a section to view enrollment history
-                        </div>
-                        <canvas id="enrollment-chart" class="chart-hidden" aria-label="Enrollment chart" aria-describedby="chartSummary" role="img"></canvas>
-                        <p id="chartSummary" class="visually-hidden">Select a course to view its enrollment history.</p>
-                    </div>
-                </div>
-
-                <!-- Collapsible event history -->
-                <details class="event-history" id="eventHistory">
-                    <summary class="event-history-summary">
-                        <span class="event-history-icon">&gt;</span>
-                        Course Event History
-                        <span class="event-count" id="eventCount"></span>
-                    </summary>
-                    <div class="event-filters" id="eventFilters"></div>
-                    <div class="event-history-list" id="eventHistoryList"></div>
-                </details>
-            </div>
-        </div>
+        </section>
     </div>
-
+    <div class="overview-middle">
+        <div id="overview-watching"></div>
+        <div id="overview-activity"></div>
+    </div>
+    <div id="overview-departments"></div>
 {% endblock %}

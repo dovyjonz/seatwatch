@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="hsl(220 45% 16%)"/>
-      <stop offset="0.72" stop-color="hsl(234 45% 13%)"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#background)"/>
-  <rect x="1106" y="60" width="30" height="30" fill="#ff5722"/>
-  <text x="64" y="96" fill="hsl(48 100% 50%)" font-family="JetBrains Mono, Fira Code, SF Mono, monospace" font-size="22" letter-spacing="2">UNOFFICIAL COURSE DATA</text>
-  <text x="64" y="205" fill="hsl(0 0% 92%)" font-family="JetBrains Mono, Fira Code, SF Mono, monospace" font-size="68" font-weight="700">SeatWatch</text>
-  <text x="64" y="262" fill="hsl(0 0% 70%)" font-family="JetBrains Mono, Fira Code, SF Mono, monospace" font-size="27">Historical and frequently updated undergraduate course data</text>
-  <line x1="64" y1="355" x2="1136" y2="355" stroke="hsl(240 4% 37%)"/>
-  <polyline points="64,492 210,476 356,448 502,454 648,395 794,373 940,301 1136,274" fill="none" stroke="hsl(48 100% 50%)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title">
+  <title id="title">SeatWatch — Historical and frequently updated undergraduate course data</title>
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <rect x="1096" y="48" width="40" height="40" fill="#151515"/>
+  <text x="1116" y="77" fill="#ffffff" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-size="26" font-weight="700">S</text>
+  <text x="64" y="77" fill="#5f5f5f" font-family="Arial Narrow, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="1.3">UNOFFICIAL COURSE DATA</text>
+  <text x="64" y="180" fill="#151515" font-family="Georgia, serif" font-size="88">SeatWatch</text>
+  <text x="64" y="234" fill="#5f5f5f" font-family="Arial, sans-serif" font-size="27">Historical and frequently updated undergraduate course data</text>
+  <path d="M64 292H1136" stroke="#151515" stroke-width="2"/>
+  <path d="M64 418H1136M64 478H1136" stroke="#e6e6e3"/>
+  <path d="M190 330V538M348 330V538M506 330V538M664 330V538M822 330V538M980 330V538M1136 330V538" stroke="#c9c9c4"/>
+  <path d="M64 538H1136" stroke="#151515"/>
+  <path d="M64 380H664V350H1136" fill="none" stroke="#b43c1a" stroke-width="2"/>
+  <path d="M64 510H190V488H348V462H506V436H664V409H822V386H980V370H1136" fill="none" stroke="#151515" stroke-width="2.5"/>
 </svg>

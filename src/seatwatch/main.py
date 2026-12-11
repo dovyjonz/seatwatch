@@ -39,8 +39,12 @@ from .cli import (
     StatusCommand,
 )
 from .core import setup_logging
+from .forecast.build import add_commands as add_forecast_commands
+from .forecast.build import run_command as run_forecast_command
 from .observability import init_sentry
 from .operational import build_doctor_report, write_json
+from .priorities import add_commands as add_priorities_commands
+from .priorities import run_command as run_priorities_command
 
 logger = logging.getLogger(__name__)
 
@@ -261,6 +265,12 @@ Telegram Control:
         help="Keep the scratch directory (copy, download, report) for inspection",
     )
 
+    add_forecast_commands(
+        subparsers.add_parser(
+            "forecast", help="Build or backtest registration forecasts"
+        )
+    )
+
     # Database commands
     doctor_parser = subparsers.add_parser(
         "doctor",
@@ -288,6 +298,12 @@ Telegram Control:
     )
     analyze_parser.add_argument(
         "--csv", type=Path, metavar="PATH", help="Write CSV instead of a table"
+    )
+
+    add_priorities_commands(
+        subparsers.add_parser(
+            "priorities", help="Refresh, parse, or inspect priority lists"
+        )
     )
 
     # Database commands
@@ -517,6 +533,10 @@ async def async_main() -> int:
             return await handle_doctor_command(args)
         elif args.command == "analyze":
             return await handle_analyze_command(args)
+        elif args.command == "priorities":
+            return run_priorities_command(args)
+        elif args.command == "forecast":
+            return run_forecast_command(args)
         elif args.command == "db":
             return await handle_db_command(args)
         else:

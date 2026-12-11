@@ -64,6 +64,7 @@ inactive_user_days = 180
 # Spring 2027 undergraduate registration key dates.
 [semesters."Spring 2027"]
 registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=826"
+priorities_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=course_requirements&termid=826&academiclevel=1"
 deadlines = [
     ["2027-01-20T12:00:00", "Drop"],
     ["2027-01-22T17:30:00", "Close"],
@@ -88,6 +89,7 @@ deadlines = [
 # Fall 2026 undergraduate registration key dates.
 [semesters."Fall 2026"]
 registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=825"
+priorities_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=course_requirements&termid=825&academiclevel=1"
 deadlines = [
     ["2026-08-26T12:00:00", "Drop"],
     ["2026-08-28T17:30:00", "Close"],
