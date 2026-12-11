@@ -127,8 +127,9 @@ WINDOW w AS (PARTITION BY semester, section_id ORDER BY from_seq);
 
 -- One row per course for each snapshot where one of its sections changed, valid
 -- until to_seq. A course is full when every listed section of at least one type
--- is full. Seats are the smallest per-type sum, because a student needs one
--- section of each type. A course with no listed sections has listed = false.
+-- is full. A student needs one section of each type, so enrolled and capacity are
+-- those of the type with the fewest free seats (then the smallest). students is the
+-- largest per-type enrollment: comparable over time, whichever type is scarce. A course with no listed sections has listed = false.
 CREATE OR REPLACE VIEW course_state AS
 WITH point AS (
     SELECT DISTINCT semester, course_id, from_seq FROM section_state
@@ -137,6 +138,7 @@ by_type AS (
     SELECT p.semester, p.course_id, p.from_seq, i.section_type,
            sum(i.enrollment_count) AS enrolled,
            sum(i.capacity_count) AS capacity,
+           sum(greatest(i.capacity_count - i.enrollment_count, 0)) AS available,
            bool_and(i.is_full) AS type_full
     FROM point p
     LEFT JOIN section_state i
@@ -149,8 +151,9 @@ by_type AS (
 ),
 by_course AS (
     SELECT semester, course_id, from_seq,
-           min(enrolled) AS enrolled,
-           min(capacity) AS capacity,
+           arg_min(enrolled, (available, capacity)) AS enrolled,
+           arg_min(capacity, (available, capacity)) AS capacity,
+           max(enrolled) AS students,
            coalesce(bool_or(type_full), false) AS is_full,
            count(section_type) > 0 AS listed
     FROM by_type

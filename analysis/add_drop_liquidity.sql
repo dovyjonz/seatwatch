@@ -1,7 +1,7 @@
 -- Seats coming back: how often a full section was seen with a free seat inside the
 -- registration window, and for how long. A seat taken again between two snapshots
 -- is never seen; median_poll_gap_minutes is the (upper bound) blind spot before the
--- reopenings. median_open_minutes skips seats that were never taken again.
+-- reopenings. median_open_minutes skips seats not taken again before the window closed.
 -- window_phase is 'no_deadline' unless both Drop and Close are configured.
 WITH deadline AS (
     SELECT semester,
@@ -15,6 +15,8 @@ reopening AS (
            i.gap_seconds,
            (SELECT min(n.from_at)
             FROM section_state n
+            JOIN window_snapshot e
+              ON e.semester = n.semester AND e.sequence_no = n.from_seq
             WHERE n.semester = i.semester
               AND n.section_id = i.section_id
               AND n.from_seq > i.from_seq

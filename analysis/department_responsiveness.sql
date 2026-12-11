@@ -35,15 +35,16 @@ overcap AS (
     SELECT i.semester, i.course_id,
            max(i.enrollment_count - i.capacity_count) AS seats
     FROM section_state i
-    JOIN registration_window r ON r.semester = i.semester
+    JOIN window_snapshot w
+      ON w.semester = i.semester
+     AND w.sequence_no >= i.from_seq
+     AND (i.to_seq IS NULL OR w.sequence_no < i.to_seq)
     WHERE i.listed
-      AND (i.to_at IS NULL OR i.to_at > r.opens_at)
-      AND (r.closes_at IS NULL OR i.from_at <= r.closes_at)
     GROUP BY i.semester, i.course_id
 ),
 pre_gate AS (
     SELECT c.semester, c.course_id,
-           arg_max(CASE WHEN c.listed THEN c.enrolled ELSE 0 END, c.from_seq)
+           arg_max(CASE WHEN c.listed THEN c.students ELSE 0 END, c.from_seq)
                AS enrolled
     FROM course_state c
     JOIN registration_window r ON r.semester = c.semester
@@ -57,7 +58,7 @@ SELECT ca.semester,
        round(median(i.hours), 2) AS median_hours_to_intervention,
        coalesce(sum(i.seats), 0) AS total_seats_added,
        greatest(coalesce(max(o.seats), 0), 0) AS max_overcap_seats,
-       sum(p.enrolled) AS pre_gate_enrolled_seats
+       coalesce(sum(p.enrolled), 0) AS pre_gate_enrolled_seats
 FROM course_attr ca
 JOIN registration_window r ON r.semester = ca.semester
 LEFT JOIN course_full f

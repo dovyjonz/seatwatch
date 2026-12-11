@@ -169,6 +169,9 @@ uv run seatwatch rehearse --semester "Spring 2027"
     archive was not built.
   - **Slice 4.** `professor_demand` has a tenth column, `active_gate_label`, for the gate label its note
     asks for. `last_seen_at` is not written for unchanged files, so poll gaps are upper bounds.
+- 2026-12-11: cross-family review (Gemini 4 Neon) found nine defects, all fixed: overlapping retries
+  when the hot window ends mid-backoff, webhook request data in Sentry events, and window and seat
+  errors in the new queries.
 - 2026-12-11, left for the owner:
   - Copy `data/registrar_archive/requirements/` to R2.
   - Archive Spring 2027 requirements once more just before 22 Dec; the list grew from 430 to 435

@@ -70,7 +70,7 @@ pre_drop AS (
              - max(enrolled) FILTER (WHERE hours = 48) AS net_delta
     FROM (
         SELECT c.semester, c.course_id, o.hours,
-               arg_max(CASE WHEN c.listed THEN c.enrolled ELSE 0 END, c.from_seq)
+               arg_max(CASE WHEN c.listed THEN c.students ELSE 0 END, c.from_seq)
                    AS enrolled
         FROM registration_deadline d
         CROSS JOIN (VALUES (0), (48)) AS o(hours)

@@ -266,7 +266,7 @@ class TestRegistrationQueries:
     """
 
     @pytest.fixture
-    def run(self, tmp_path, make_settings, copy_attach):
+    def connection(self, tmp_path, make_settings, copy_attach):
         data = tmp_path / "terms"
         data.mkdir()
         # (enrolled, capacity, instructor) per section; None is not listed.
@@ -282,7 +282,9 @@ class TestRegistrationQueries:
                     {"1L": (8, 10, "Ann"), "1R": (6, 8, "Bo"), "2L": (0, 10, "Cy")},
                 ),
                 ("08-06 12:00", {"1L": (8, 10, "Dee"), "1R": (8, 8, "Bo")}),
-                ("08-27 12:00", {"1L": (8, 10, "Dee"), "1R": (7, 8, "Bo")}),
+                ("08-25 12:00", {"1L": (9, 10, "Dee"), "1R": (8, 8, "Bo")}),
+                ("08-27 12:00", {"1L": (9, 10, "Dee"), "1R": (7, 8, "Bo")}),
+                ("09-05 12:00", {"1L": (9, 10, "Dee"), "1R": (8, 8, "Bo")}),
             ],
             "Fall 2025": [
                 ("08-01 08:00", {"1S": (0, 2, "Eve")}),
@@ -304,8 +306,13 @@ class TestRegistrationQueries:
                 }
                 courses = {code: Course(code, code.split()[0], built, 0.5, "Title")}
                 if year == "2026":
-                    phil = {"1S": Section("1S", "S", 0, 3, 0.0, "Eve")}
+                    # Over capacity, but only before registration opens.
+                    taken = 4 if stamp < "08-05" else 0
+                    phil = {"1S": Section("1S", "S", taken, 3, taken / 3, "Eve")}
                     courses["PHIL 1"] = Course("PHIL 1", "PHIL", phil, 0.0, "Title")
+                else:
+                    chem = {"1S": Section("1S", "S", 0, 5, 0.0, "Flo")}
+                    courses["CHEM 1"] = Course("CHEM 1", "CHEM", chem, 0.0, "Title")
                 store.write_snapshot(
                     EnrollmentSnapshot(f"{year}-{stamp}:00", semester, 0.5, courses)
                 )
@@ -331,18 +338,29 @@ class TestRegistrationQueries:
         connection = analysis.open_analysis(
             analysis.configured_databases(settings), settings
         )
+        yield connection
+        connection.close()
 
+    @pytest.fixture
+    def run(self, connection):
         def query(name: str) -> list[tuple[Any, ...]]:
             columns, rows = analysis.run_query(connection, name)
             assert columns == EXPECTED_COLUMNS[name].split()
             return rows
 
-        yield query
-        connection.close()
+        return query
 
     def test_ten_queries_are_listed(self) -> None:
         assert len(analysis.available_queries()) == 10
         assert set(EXPECTED_COLUMNS) < set(analysis.available_queries())
+
+    def test_course_seats_come_from_one_section_type(self, connection) -> None:
+        # 09:10: lecture 4/10, recitation 5/5. Not the lecture's 4 over 5 places.
+        row = connection.execute(
+            "SELECT enrolled, capacity, students, is_full FROM course_state "
+            "WHERE course_code = 'CS 101' AND from_at = '2026-08-05 09:10:00'"
+        ).fetchone()
+        assert row == (5, 5, 5, True)
 
     def test_gate_of_death(self, run) -> None:
         assert [(*row[:3], str(row[3]), *row[4:]) for row in run("gate_of_death")] == [
@@ -360,9 +378,10 @@ class TestRegistrationQueries:
         rows = [(*row[:3], *row[4:]) for row in run("cohort_starvation")]
         # A course's seats are its scarcest type: at 11:00 the 5 recitation places.
         assert rows == [
+            ("Fall 2025", 1, "Y4+", "CHEM", 1, 0, 0.0, 5, 0, 0.0),
             ("Fall 2025", 1, "Y4+", "PHIL", 1, 0, 0.0, 2, 0, 0.0),
             ("Fall 2026", 1, "Y4+", "CS", 1, 0, 0.0, 5, 1, 20.0),
-            ("Fall 2026", 1, "Y4+", "PHIL", 1, 0, 0.0, 3, 0, 0.0),
+            ("Fall 2026", 1, "Y4+", "PHIL", 1, 1, 100.0, 3, 4, 133.3),
             ("Fall 2026", 1, "Y3", "CS", 1, 1, 100.0, 5, 6, 120.0),
             ("Fall 2026", 1, "Y3", "PHIL", 1, 0, 0.0, 3, 0, 0.0),
         ]
@@ -370,17 +389,19 @@ class TestRegistrationQueries:
     def test_department_responsiveness(self, run) -> None:
         # CS fills at 09:10 (recitations); at 11:10 it adds 3 places and a lecture.
         assert run("department_responsiveness") == [
+            ("Fall 2025", "CHEM", 0, 0, None, 0, 0, 0),
             ("Fall 2025", "PHIL", 1, 0, None, 0, 0, 0),
             ("Fall 2026", "CS", 1, 1, 2.0, 13, 1, 1),
-            ("Fall 2026", "PHIL", 0, 0, None, 0, 0, 0),
+            ("Fall 2026", "PHIL", 0, 0, None, 0, 0, 4),
         ]
 
     def test_add_drop_liquidity(self, run) -> None:
-        # 1R reopens at 09:20 (30 min) and 11:10 (1490 min), then after Drop for good.
+        # 1R reopens at 09:20 (30 min) and 11:10 (1490 min), then after Drop until Close.
         assert run("add_drop_liquidity") == [
             ("Fall 2025", "PHIL 1", "1S", "no_deadline", 1, 10.0, 30.0),
             ("Fall 2026", "CS 101", "1R", "pre_drop", 2, 760.0, 45.0),
-            ("Fall 2026", "CS 101", "1R", "drop_to_close", 1, None, 30240.0),
+            ("Fall 2026", "CS 101", "1R", "drop_to_close", 1, None, 2880.0),
+            ("Fall 2026", "PHIL 1", "1S", "pre_drop", 1, None, 1510.0),
         ]
 
     def test_professor_demand(self, run) -> None:
@@ -397,6 +418,7 @@ class TestRegistrationQueries:
         # Ghosts: lecture 2L and the empty 2026 PHIL section. The one pre-gate edit
         # is the recitation's capacity; enrollment alone does not count.
         assert run("course_cadence_and_anomalies") == [
-            ("CS 101", 1, "Fall 2026", "once", 1, 1, 0),
+            ("CHEM 1", 1, "Fall 2025", "once", 1, 0, None),
+            ("CS 101", 1, "Fall 2026", "once", 1, 1, 1),
             ("PHIL 1", 2, "Fall 2025, Fall 2026", "fall_only", 1, 0, 0),
         ]
