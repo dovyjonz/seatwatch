@@ -77,3 +77,4 @@ KPI type, tags, the shared table, `<details>`, `<dialog>`), so nothing looks bol
 
 - 2026-12-10 (cross-spec review): fixed typo (`published published`), reserved optional `priorities`/`tags`/`forecast`/`forecastLive` manifest keys so 09 and 32 avoid extra version bumps, and note that estimator ticket 10 fixes `rules.py:121-124` (`<n> year UG <SCHOOL> Undeclared` keeping `year`) in `round_cases.json` — keep `priority.mjs` aligned with `round_cases.json`.
 - 2026-12-10 (Claude review fix): unified on a single `MANIFEST_VERSION = 3` across 03/09/29/32 (no v4 bump).
+- 2026-12-11: when this ticket publishes `data/priorities/<slug>/latest.json`, add its digest to `compute_semester_hash` (`src/seatwatch/website/checksums.py`). Otherwise a changed list with no new snapshot is never published.
