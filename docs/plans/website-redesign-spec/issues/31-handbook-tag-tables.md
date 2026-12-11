@@ -1,6 +1,6 @@
 # 31: Handbook category tables: rule engine and entry years 2026 and 2025
 
-Status: ready-for-human
+Status: resolved
 Blocked by: 28 (`priorities/aliases.toml` canonical majors)
 Size: subtle
 Touches: new `src/seatwatch/handbooks/` (`2026.csv`, `2025.csv`, `plans/2026.csv`, `plans/2025.csv`, `shared.csv`, `equivalents.csv`, `programs.toml`, `loader.py`, `resolve.py`), `src/seatwatch/main.py` (a `handbooks` subcommand; hot), `tests/handbooks/`. No frontend.
@@ -125,6 +125,8 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
   above science courses as natural science electives; medicine stays under SOM; the Eurasian
   Business approved list stays empty; Open Box is one special course with no printed code, so
   its row stays empty; `SSH 111` is the only Sustainability course.
+- 2026-12-11 (sign-off): the owner accepted the 55 unflagged categories too. 2026 and 2025 are
+  signed off.
 - 2026-12-11 (corrections): Chemistry uses `CHEM 331L` and `CHEM 341` where p. 18 prints
   duplicate codes (p. 20 prints both correctly). Physics gains `PHYS 395`, which the p. 21
   table omits and the p. 23 schedule requires. `KFL 202` is already tagged for the BA
