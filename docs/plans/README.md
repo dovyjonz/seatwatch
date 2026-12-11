@@ -8,6 +8,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | [Spring 2027 poller fixes](spring-2027-immediate-spec.md) | 4 of 4 slices built, not deployed | Rehearse and deploy before the freeze; archive the Spring 2027 requirements again before 22 Dec (owner-run) |
 | [Website redesign](website-redesign-spec/spec.md), round 3 | Rounds 1–2 and tickets 22, 23, 24, 28 and 31 built, not deployed | 27, then 26 |
 | [Registration estimator](registration-estimator-spec/spec.md) | 01 and 02 built; 10 built but not merged | Land 10, then 03 |
+| [Stagger heavy work on the VM](stagger-runtime-work.md) | Spec written, not built | Slice 1, then 2, by Sun 13 Dec; slice 1 blocks estimator 09 |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then start the period (owner-run) |
 | [Roadmap ideas](future-roadmap-ideas.md) | Exploratory, after Spring 2027 | none |
 
@@ -49,7 +50,7 @@ Where this differs from the specs' own build orders, follow this one.
 | Step | Target | Website track | Estimator and data track |
 | --- | --- | --- | --- |
 | 1 | Fri 11 – Sat 12 Dec | R23, R22 | E10, R31 |
-| 2 | Sun 13 Dec | R24 | E03, R33 |
+| 2 | Sun 13 Dec | R24 | E03, R33, [staggering](stagger-runtime-work.md) |
 | 3 | Mon 14 Dec | R27, then R26 | E05, E09 |
 | 4 | Tue 15 Dec | R29 | Owner reviews R31 |
 | 5 | Wed 16 Dec | R30, then E06 and R32 | Owner reviews R33; evening: E07 step 1 (final forecast build) |
@@ -61,9 +62,10 @@ Critical path: R23 → R24 → R27 → R29 → R30 → E06 → R25 → cutover. 
 
 - E10 before E03: E03 requires the `thresholds` and `tiersDigest` fields that E10 adds to
   the forecast file.
+- Staggering slice 1 before E09: the scheduler's queue runs the live forecast, not a systemd timer.
 - R27 merges before R26: they edit the same files, and R29 waits only for R27.
 - E09 merges before R29 if it is ready, since both edit the manifest files. Don't hold R29
   for it.
 
 If days slip, drop in this order: R33, E09, R32, E06, R30, then R27's change filter. Keep
-R22, R23, R24, R26 and R29, and always run R25 on whatever landed.
+R22, R23, R24, R26, R29 and staggering slice 1, and always run R25 on whatever landed.

@@ -1007,8 +1007,9 @@ manifest-version bump. 26 and 27 both touch `eventText.mjs` and the smoke tests:
 **If days slip, drop in this order**: 33 (older handbook years; tags then cover Y1–Y2
 only), then 32 (tags; the tables stay for later), then
 30 (the panel works without verdicts), then 27's change filter. 22, 23, 28 and 29 are the
-core. 25 always runs, on whatever landed. Production ticket 13 also installs 28's timer and
-copies `data/priorities/` (owner).
+core. 25 always runs, on whatever landed. Production ticket 13 also copies
+`data/priorities/` (owner); the scheduler runs 28's refresh
+([staggering spec](../stagger-runtime-work.md)), not a timer.
 
 ### 14.5 Decisions (round 3)
 
@@ -1024,7 +1025,7 @@ copies `data/priorities/` (owner).
 | 29 | Theme | *Assumed* (handover 14), reverses Decision 4: System / Light / Dark switch; Mini App follows Telegram. |
 | 30 | First 5 min | *Assumed* from the owner's "useless kinda": removed, not replaced. |
 | 31 | Sparklines | *Assumed* (Q5): one point per slot everywhere, live point updates; no day-window sparklines. |
-| 32 | Where priorities refresh | **Owner, 2026-12-09**: on the VM, in its own oneshot unit (`MemoryMax=500M`), hourly; pdfplumber becomes a main dependency imported only there. Changes the estimator spec's "pdfplumber only in `forecast`" rule. |
+| 32 | Where priorities refresh | **Owner, 2026-12-09**: on the VM, in its own oneshot unit (`MemoryMax=500M`), hourly; pdfplumber becomes a main dependency imported only there. Changes the estimator spec's "pdfplumber only in `forecast`" rule. **Owner, 2026-12-11**: the scheduler runs it instead of its own unit ([staggering spec](../stagger-runtime-work.md)). |
 | 33 | One rule parser | *Assumed*. `seatwatch.priorities.rules` is the only parser of priority items; the estimator's 01 uses it for pools and features. |
 | 34 | Rounds from tiers | *Assumed*, as estimator Decision 6 and §3.1: **Owner, 2026-12-09** for the core: tier n = round n, and a student in no tier can't register the course (`Not open to you`). The 4th column folds into tier 3, since there is never a 4th round (**Owner, 2026-12-09**). *Assumed*: permission with no match = `Permission only`; a course missing from the PDF = `unknown`. Majors: aliases, then equal, then containment ≥ 6 characters. Year 5+ is its own profile choice; a `4 year` rule matches 4 and 5+, a `5 year (pending graduation)` rule only 5+; both use `Y4+` slots. Undeclared needs a school. School comes from the PDF's year forms, not the census. |
 | 35 | Forecast on the site | *Assumed*. Ticket 30 replaces estimator 04; the slot comes from 29 (profile, list, override), the verdict rules stay the estimator's. Owner asked for it to be prominent: the course page's first block. |

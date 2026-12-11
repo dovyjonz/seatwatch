@@ -31,19 +31,18 @@ Dec 12:00). Never during the freeze (19 Dec – 23 Jan).
    2027 publishes).
 5. Restart the bot (service state: ask). In Telegram, `/profile` then `/watches` on the
    owner's account.
-6. If ticket 09 is green: install the live re-forecast timer (systemd unit and timer
-   for `seatwatch forecast live --semester "Spring 2027"` a minute after each priority
-   time in `settings.toml`; service state: ask). Dry-run it once on the VM; it must
-   refuse because no slot has opened. It runs through the freeze as data, not code.
-   Without 09, skip this step.
+6. If ticket 09 is green: the scheduler runs the live re-forecast after each slot
+   ([staggering spec](../../stagger-runtime-work.md)); there is no timer to install.
+   Run `seatwatch forecast live --semester "Spring 2027"` once on the VM; it must
+   refuse because no slot has opened. Without 09, skip this step.
 
 If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest.
 
 ## Done when
 
 - Live site course page shows `At your slot` for a Spring 2027 course with a program
-  set; the bot shows a verdict line; `evidence/frozen.md` has the hash; with 09, the
-  timer is listed by `systemctl list-timers`.
+  set; the bot shows a verdict line; `evidence/frozen.md` has the hash; with 09,
+  step 6's check refused as expected.
 
 ## Comments
 

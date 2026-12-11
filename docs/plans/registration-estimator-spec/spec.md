@@ -49,7 +49,7 @@ and `RF` are deferred past Spring 2027). What's missing:
 | Mini App profile picker and verdicts | redesign ticket 10 builds the Mini App watches | 06 |
 | Final forecast on the VM, bot table, deploy | — | 07 |
 | Score the frozen forecasts on real Spring 2027 results | — | 08 |
-| Live re-forecast at each slot opening during registration (Decision 11) | research: round-2 update only, HGB | 09 |
+| Live re-forecast after each slot opening during registration (Decision 11) | research: round-2 update only, HGB | 09 |
 
 ## 2. Rules (agents run in parallel with the redesign)
 
@@ -437,16 +437,17 @@ Wording lives only in `read.py` and `forecast.mjs`.
 
 ### 3.6 Live re-forecast (ticket 09)
 
-During registration, at each slot opening, the forecast for every later slot is updated
+During registration, 30 minutes after each slot opening, the forecast for every later slot is updated
 from the live state. The research measured this once (live state when round 2 opens):
 round-2 AUC 0.95–0.98 and P3 0.85–0.93, against about 0.82 and 0.77–0.80 before
 registration. Part of that is trivial (full stays full), but it is what a P2 or P3
 student needs.
 
 - **Model.** For each pair (opened slot `s`, later slot `t`), a logistic regression on
-  the frozen forecast's logit `p_t` plus the research's live features at `s`'s opening
+  the frozen forecast's logit `p_t` plus the research's live features 30 minutes after `s` opens
   (`estimator2.py` `LIVE`: `l_fill`, `l_gain`, `l_cap_change`, `l_full`, `l_sib_full`,
-  `l_course_fill`), from the last snapshot **before** `s`'s time. Trained on the laptop
+  `l_course_fill`), from the state 30 minutes **after** `s`'s time
+  (ticket 09 item 1). Trained on the laptop
   by `forecast build` on the same training terms, one row per section and pair.
   Logistic because the VM must not run sklearn (§2): the coefficients go into the
   forecast JSON (`live: {"<s>": {"<t>": [b0, b1, …]}}`) and inference is plain Python.
@@ -457,15 +458,15 @@ student needs.
   only) computes the live `p` for every section and unopened slot from the semester's
   SQLite DB and writes `data/forecasts/<slug>.live.json` (`asOf` slot and snapshot time,
   `p` per section for the later slots). It also copies each version to
-  `data/forecasts/live/<slug>/<asOf>.json` with its sha256 for ticket 08. A systemd
-  timer runs it a minute after each slot opening, from `settings.toml`'s priority
-  times (ticket 07 installs it). It changes data, not code, so it runs during the
+  `data/forecasts/live/<slug>/<asOf>.json` with its sha256 for ticket 08. The
+  scheduler runs it 30 minutes after each slot opening, from its heavy-work queue
+  ([staggering spec](../stagger-runtime-work.md)). It changes data, not code, so it runs during the
   freeze. No model is retrained (Decision 10).
 - **Reading it.** `read.py` and `forecast.mjs` use the live `p` for a slot when a live
   file exists for the semester, else the frozen one. The site build publishes it as a
   second small content-addressed blob (`forecastLive`, inside `MANIFEST_VERSION = 3`).
   The bot reads the file. Verdicts, thresholds and "live state wins" (§3.4) are
-  unchanged; `Forecast from …` reads `Updated {asOf slot time}` when live. One new
+  unchanged; `Forecast from …` reads `Updated {asOf snapshot time}` when live. One new
   reason, first in order when present: `live` (`fill`, `sibFull`): `Now 85% full;
   2 of 3 sections full`.
 - Sections added after the build have no frozen `p`, so no live `p` either.
@@ -561,8 +562,8 @@ Dec 12:00), freeze Sat 19 Dec – Sat 23 Jan (owner, Decision 1: everything befo
 | E1b | 02 → 10 | Fri 11 Dec | Lean v8 model, bug fixes, empty-step damping, locked Decision 8 thresholds + `tiersDigest`, Spring 2027 rebuilt as v8 |
 | E2 | (02, redesign 04) → 03 → 05 | Mon 14 Dec | Forecast blob in the local site build (manifest v3); `seatwatch forecast show`; bot `/profile` and verdict lines, tested locally |
 | E3 | redesign 30 (needs 03 and redesign 29); (redesign 30, 05) → 06 | Wed 16 Dec, with redesign C | Verdicts on course and courses pages and in the Mini App; `make check` and `make test-browser` green |
-| E2b | (10, 03) → 09 | Tue 15 Dec | `forecast live` trained on out-of-fold damped v8 `p_t`; read side and blob use it |
-| Cutover | 07, inside redesign 13 | Thu 17 Dec | Data-only v8 rebuild on Wed 16 Dec (fallback: ticket 10 build); live + timer installed |
+| E2b | (10, 03, [staggering](../stagger-runtime-work.md) slice 1) → 09 | Tue 15 Dec | `forecast live` trained on out-of-fold damped v8 `p_t`; read side and blob use it |
+| Cutover | 07, inside redesign 13 | Thu 17 Dec | Data-only v8 rebuild on Wed 16 Dec (fallback: ticket 10 build); live |
 | Score | 08 | from Fri 25 Dec | `evidence/scoring.md` |
 
 E1 runs side by side with redesign milestone A: it touches only `src/seatwatch/forecast/`,
@@ -595,7 +596,7 @@ registration (August 2027). Nothing has to be rolled back.
 | 8 | Verdict thresholds | **Owner, 2026-12-09** ("you can change verdict thresholds if it will benefit the project"); values chosen by the lead from v7's backtest with the rule: full rate among `likely open` ≤ 10% and full rate among `likely full` ≥ 75%, in all three evaluations, pooled and per round group, then most definite verdicts. No single pair passes, so per round: **round 1: `likely open` below 0.25, no `likely full`** (best Spring precision 72%); **rounds 2–3: `likely open` below 0.20, `likely full` from 0.75**; `usually fills by` at 0.5. Constant `VERDICT_THRESHOLDS` in `forecast/verdicts.py`; `forecast backtest` prints the verdict table (ticket 02 Comments, round 4). Superseded text: *Assumed*. `p_full` < 0.25 likely open, < 0.6 risky, else likely full; `usually fills by` at 0.5. Picked from the calibration table (`estimator4.log`): below 0.3 about 1 in 5 fill, above 0.7 about 3 in 4 or more. That table is the backtest's own test data, so the thresholds were chosen on it; ticket 08 checks them on Spring 2027, with false reassurance (the full rate among `likely open`) as the main number. Moving them stays an owner decision. |
 | 9 | Live state vs forecast | *Assumed*. Live wins once your slot opened or the section is full now. A forecast is only about the future. |
 | 10 | Final forecast date | *Assumed*. Built Wed 16 Dec evening from the latest registrar data (sections added since 6 Dec included), shipped at cutover on 17 Dec, then frozen with the hashes of the JSON and its diagnostics CSV in `evidence/frozen.md`. The v1–v5 research files stay as they are. No rebuilds during the freeze. Sections added after the build show no verdict. |
-| 11 | Live re-forecast during registration | **Owner, 2026-12-07**: in scope for Spring 2027 ("you can move them back from freeze"). Logistic per slot pair, coefficients trained on the laptop, inference on the VM in plain Python, run by a timer at each slot opening (§3.6). It is data, not a code change, so it runs during the freeze. It is the first thing dropped if E2/E3 slip; the frozen forecast works without it. |
+| 11 | Live re-forecast during registration | **Owner, 2026-12-07**: in scope for Spring 2027 ("you can move them back from freeze"). Logistic per slot pair, coefficients trained on the laptop, inference on the VM in plain Python, run by the scheduler 30 minutes after each slot opening (§3.6; was a timer at the opening until 2026-12-11). It is data, not a code change, so it runs during the freeze. It is the first thing dropped if E2/E3 slip; the frozen forecast works without it. |
 | 12 | Redesign's "Your slots" | Superseded 2026-12-09 by the redesign's round 3: one profile (`seatwatch.profile`: year, school, major) set in the strip; the strip highlights your year's slots, and per-course slots come from the priority rules with overrides (redesign tickets 29, 30). |
 | 13 | Past terms not in settings | *Assumed*. Spring 2025's slots live in `forecast/past_slots.py`, used only by the forecast. Adding Spring 2025 to `settings.toml` would make the scheduler and site treat it as a configured semester. |
 | 14 | Training rows | **Owner, 2026-12-06** (v5). Train on the labels of every complete regular term that has an earlier regular term to draw history from: Fall 2025, Spring 2026 and Fall 2026 for Spring 2027. Spring 2025 is history only (nothing before it; the 2024 DBs are fixtures). Adding Fall 2025 lifted mean AUC .851 -> .860 (Fall 2026 test) and .852 -> .866 (Spring 2026 test), Brier lower in both (`evidence/research.md`, "More training terms"). The backtest tests on each of Spring 2026 and Fall 2026 with the other plus Fall 2025 as training. |

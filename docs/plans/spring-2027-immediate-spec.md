@@ -177,5 +177,6 @@ uv run seatwatch rehearse --semester "Spring 2027"
   - Archive Spring 2027 requirements once more just before 22 Dec; the list grew from 430 to 435
     courses between 9 and 11 Dec. Run `scripts/fetch_registrar_ca.sh` once, then
     `seatwatch priorities refresh --semester "Spring 2027"`: it keeps the PDF whenever the content
-    changed. The hourly VM timer does the same once deployed.
+    changed. The scheduler does the same hourly once
+    [staggering](stagger-runtime-work.md) slice 2 is deployed.
   - `seatwatch rehearse --semester "Spring 2027"` on the polling host, then the authorized deploy.
