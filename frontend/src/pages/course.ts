@@ -1,14 +1,16 @@
 import '../components/header';
 import '../ui/pages/course.css';
+import { renderChangeFilter } from '../components/changeFilter';
+import { filterChanges } from '../model/changeFilter.mjs';
 import { renderChips } from '../components/chips';
-import { renderHeatmap } from '../components/heatmap';
+import { renderHeatmap, type HeatmapTerm } from '../components/heatmap';
 import { renderKPIs } from '../components/kpi';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
-import { enhanceTable, tableName } from '../components/table';
+import { enhanceTable, keepSort, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
 import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
@@ -142,7 +144,7 @@ function appendChips(cell: HTMLElement, code: string, chips: ReturnType<typeof s
 
 function renderSections(
     root: HTMLElement, code: string, summary: Summary, state: SlotState, detail: Detail,
-    timestamps: string[], changeTimestamps: string[], changes: Change[], events: ReturnType<typeof courseEvents>,
+    timestamps: string[], changeTimestamps: string[], changes: Change[], visible: Change[], events: ReturnType<typeof courseEvents>,
 ) {
     const heading = root.querySelector('h2');
     const ended = state.termState === 'ended';
@@ -163,7 +165,7 @@ function renderSections(
     const gainHeader = slotGainHeader(state);
     const { eventIndex, eventContext } = events;
     const bySection = new Map<string, Change[]>();
-    for (const change of changes) {
+    for (const change of visible) {
         const group = bySection.get(change.section) ?? [];
         group.push({ ...change, t: eventIndex.get(change.t) });
         bySection.set(change.section, group);
@@ -311,61 +313,67 @@ function renderSections(
         row.setAttribute('role', 'row');
         for (const cell of row.querySelectorAll('td')) cell.setAttribute('role', 'cell');
     }
-    root.querySelector('.skeleton').replaceWith(enhanceTable(table));
+    const drawn = root.querySelector<HTMLTableElement>('.course-table');
+    if (drawn) keepSort(drawn, table);
+    root.querySelector('.skeleton, .table-wrap').replaceWith(enhanceTable(table));
 }
 
-function renderAllChanges(sections: HTMLElement, changes: Change[], context: ReturnType<typeof courseEvents>['eventContext']) {
+function renderAllChanges(sections: HTMLElement, context: ReturnType<typeof courseEvents>['eventContext']) {
     const details = element('details', '', 'course-changes');
     details.id = 'changes';
-    details.append(element('summary', 'All changes'));
-
+    const heading = element('summary', 'All changes');
     const targets = new Map<string, HTMLLIElement>();
-    const ordered = changes.toSorted((a, b) => b.t - a.t);
-    const groups = new Map<number, { label: string; entries: Change[] }>();
-    for (const change of ordered) {
-        const time = toInstant(context.timestamps[change.t]);
-        const slotIndex = openSlotAt(context.slots, time) ?? -1;
-        const slot = context.slots[slotIndex];
-        const label = slot ? `${slot.round} ${slot.group}` : 'Before P1';
-        const group = groups.get(slotIndex) ?? { label, entries: [] };
-        group.entries.push(change);
-        groups.set(slotIndex, group);
-    }
-    for (const { label, entries } of groups.values()) {
-        const list = element('ol', '', 'course-changes-list');
-        list.setAttribute('role', 'list');
-        list.setAttribute('aria-label', label);
-        for (const change of entries) {
-            const entry = allChangesEntry(change, context);
-            if (!entry) continue;
-            const row = element('li');
-            for (const section of [entry.section, change.related]) {
-                if (!section) continue;
-                const fragment = `#changes-${encodeURIComponent(section)}`;
-                if (targets.has(fragment)) continue;
-                // Paired changes can be reached from either section's row.
-                const anchor = row.id ? row.appendChild(element('span')) : row;
-                anchor.id = `changes-${section}`;
-                row.tabIndex = -1;
-                targets.set(fragment, row);
-            }
-            const description = element('span');
-            const was = entry.strike ? entry.text.indexOf(`, was ${entry.strike}`) : -1;
-            if (was < 0) description.textContent = entry.text;
-            else {
-                const end = was + ', was '.length;
-                description.append(entry.text.slice(0, end), element('s', entry.strike),
-                    entry.text.slice(end + entry.strike.length));
-            }
-            const time = element('time', entry.time, 'mute');
-            time.dateTime = context.timestamps[change.t];
-            row.append(element('span', entry.section, 'code'), description, time);
-            list.append(row);
+
+    function update(changes: Change[]) {
+        targets.clear();
+        const nodes: HTMLElement[] = [];
+        const ordered = changes.toSorted((a, b) => b.t - a.t);
+        const groups = new Map<number, { label: string; entries: Change[] }>();
+        for (const change of ordered) {
+            const time = toInstant(context.timestamps[change.t]);
+            const slotIndex = openSlotAt(context.slots, time) ?? -1;
+            const slot = context.slots[slotIndex];
+            const label = slot ? `${slot.round} ${slot.group}` : 'Before P1';
+            const group = groups.get(slotIndex) ?? { label, entries: [] };
+            group.entries.push(change);
+            groups.set(slotIndex, group);
         }
-        if (list.childElementCount) details.append(element('p', label, 'lab'), list);
+        for (const { label, entries } of groups.values()) {
+            const list = element('ol', '', 'course-changes-list');
+            list.setAttribute('role', 'list');
+            list.setAttribute('aria-label', label);
+            for (const change of entries) {
+                const entry = allChangesEntry(change, context);
+                if (!entry) continue;
+                const row = element('li');
+                for (const section of [entry.section, change.related]) {
+                    if (!section) continue;
+                    const fragment = `#changes-${encodeURIComponent(section)}`;
+                    if (targets.has(fragment)) continue;
+                    // Paired changes can be reached from either section's row.
+                    const anchor = row.id ? row.appendChild(element('span')) : row;
+                    anchor.id = `changes-${section}`;
+                    row.tabIndex = -1;
+                    targets.set(fragment, row);
+                }
+                const description = element('span');
+                const was = entry.strike ? entry.text.indexOf(`, was ${entry.strike}`) : -1;
+                if (was < 0) description.textContent = entry.text;
+                else {
+                    const end = was + ', was '.length;
+                    description.append(entry.text.slice(0, end), element('s', entry.strike),
+                        entry.text.slice(end + entry.strike.length));
+                }
+                const time = element('time', entry.time, 'mute');
+                time.dateTime = context.timestamps[change.t];
+                row.append(element('span', entry.section, 'code'), description, time);
+                list.append(row);
+            }
+            if (list.childElementCount) nodes.push(element('p', label, 'lab'), list);
+        }
+        if (!nodes.length) nodes.push(element('p', 'No section changes to show.', 'mute'));
+        details.replaceChildren(heading, ...nodes);
     }
-    if (details.childElementCount === 1) details.append(element('p', 'No section changes.', 'mute'));
-    sections.after(details);
 
     function reveal(fragment: string) {
         const row = targets.get(fragment);
@@ -384,8 +392,7 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
         if (link) reveal(link.hash);
     });
     window.addEventListener('popstate', revealFragment);
-    revealFragment();
-    return details;
+    return { details, update, revealFragment };
 }
 
 async function loadPreviousCourse(code: string, semester: string) {
@@ -408,7 +415,7 @@ async function loadPreviousCourse(code: string, semester: string) {
 
 function renderCourseGraph(
     root: HTMLElement, code: string, summary: Summary, course: Course, state: SlotState, detail: Detail,
-    timestamps: string[], changes: Change[], context: ReturnType<typeof courseEvents>['eventContext'],
+    timestamps: string[], changes: Change[], visible: Change[], context: ReturnType<typeof courseEvents>['eventContext'],
     previous: Awaited<ReturnType<typeof loadPreviousCourse>>['term'],
 ) {
     const schedule = graphSchedule(summary);
@@ -423,12 +430,14 @@ function renderCourseGraph(
         ...graphSchedule(previous.summary),
         ...buildCourseSeries(previous.detail, previous.payload.timestamps, previous.summary, previous.course),
     };
-    const markers = before ? [] : graphMarkers(changes, context).flatMap(({ t, label, colour, count }) => {
+    const markersFor = (changes: Change[]) => before ? [] : graphMarkers(changes, context).flatMap(({ t, label, colour, count }) => {
         const marker = { t, label, colour: markerColours[colour] };
         // The graph counts individual markers when nearby observations merge.
         const size = count > 1 && label === `${formatNumber(count)} changes` ? count : 1;
         return Array.from({ length: size }, () => marker);
     });
+    let markers = markersFor(visible);
+    let selectedType = current.defaultType;
     const removal = current.types.length ? undefined : changes.findLast(change => change.kind === 'removed');
     const now = Math.min(toInstant(summary.asOf), state.now,
         removal ? toInstant(context.timestamps[removal.t]) : Infinity);
@@ -450,9 +459,9 @@ function renderCourseGraph(
     types.append(...buttons);
     root.replaceChildren(heading, ...(buttons.length > 1 ? [types] : []), plot);
 
-    function draw(type: string) {
-        const { taken, capacity } = current.byType.get(type) ?? { taken: [], capacity: [] };
-        const previousType = prior?.byType.get(type);
+    function draw() {
+        const { taken, capacity } = current.byType.get(selectedType) ?? { taken: [], capacity: [] };
+        const previousType = prior?.byType.get(selectedType);
         const comparison = prior?.milestones.length && previousType?.taken.length
             && previousType.capacity.some(([, value]) => value > 0)
             && capacity.some(([time, value]) => time <= now && value !== null)
@@ -478,10 +487,15 @@ function renderCourseGraph(
         button.addEventListener('click', () => {
             if (button.getAttribute('aria-pressed') === 'true') return;
             for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-            draw(current.types[index]);
+            selectedType = current.types[index];
+            draw();
         });
     }
-    draw(current.defaultType);
+    draw();
+    return (visible: Change[]) => {
+        markers = markersFor(visible);
+        draw();
+    };
 }
 
 function renderProfessors(
@@ -532,26 +546,29 @@ function renderProfessors(
 
 function heatmapData(
     code: string, summary: Summary, state: SlotState, detail: Detail, timestamps: string[], changes: Change[],
-    events: ReturnType<typeof courseEvents>, prior: Awaited<ReturnType<typeof loadPreviousCourse>>,
-) {
-    const model = (detail: Detail, timestamps: string[], summary: Summary, changes: Change[], events: ReturnType<typeof courseEvents>) =>
-        buildHeatmapTerm({
+    events: ReturnType<typeof courseEvents>, prior: Awaited<ReturnType<typeof loadPreviousCourse>>, kinds: string[],
+): HeatmapTerm[] {
+    const model = (
+        detail: Detail, timestamps: string[], summary: Summary, changes: Change[], events: ReturnType<typeof courseEvents>,
+    ) => {
+        const indexed = changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) }));
+        return buildHeatmapTerm({
             detail, timestamps, asOf: summary.asOf, context: events.eventContext,
-            milestones: summary.milestones, columns: heatmapColumns(state.milestones),
-            changes: changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) })),
+            milestones: summary.milestones, changes: indexed, marked: filterChanges(indexed, kinds),
         });
+    };
     const current = {
-        name: summary.semester + (state.termState === 'ended' ? '' : ', so far'),
+        name: summary.semester, slots: heatmapColumns(summary.milestones),
         data: model(detail, timestamps, summary, changes, events),
     };
     if (!prior) return [current];
     const term = prior.term;
-    if (!term) return [{ name: prior.name, data: null }, current];
+    if (!term) return [{ name: prior.name, slots: [], data: null }, current];
     const earlier = getSlotState(term.summary, { isLatest: false, now: state.now });
     const context = courseEvents(code, term.summary, earlier, term.detail, term.payload.changeTimestamps);
     const previous = model(term.detail, term.payload.timestamps, term.summary,
         term.payload.changes.filter(change => change.course === code), context);
-    return [{ name: prior.name, data: previous }, current];
+    return [{ name: prior.name, slots: heatmapColumns(term.summary.milestones), data: previous }, current];
 }
 
 async function renderCourse() {
@@ -618,26 +635,45 @@ async function renderCourse() {
         document.getElementById('course-watch').append(renderPageWatchToggle(watchForTerm(summary), code));
         const events = courseEvents(code, summary, state, detail, payload.changeTimestamps);
         const band = renderCourseKPIs(summary, course, detail, state, changes);
-        heatmap = renderHeatmap(state, heatmapData(code, summary, state, detail,
-            payload.timestamps, changes, events, previous), strip.querySelector('select').value || null);
         const chronological = changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) }))
             .sort((a, b) => a.t - b.t);
-        renderSections(sections, code, summary, state, detail, payload.timestamps, payload.changeTimestamps, changes, events);
         band.id = kpis.id;
         kpis.replaceWith(band);
-        const history = renderAllChanges(sections, chronological, events.eventContext);
         const professors = previous?.term && renderProfessors(summary, detail, previous.term);
         if (professors) {
             const row = element('div', '', 'course-section-pair');
             sections.before(row);
             row.append(sections, professors);
         }
-        if (heatmap) history.after(heatmap.block);
+        const history = renderAllChanges(sections, events.eventContext);
+        const filter = renderChangeFilter(changes, update);
+        const terms = () => heatmapData(
+            code, summary, state, detail, payload.timestamps, changes, events, previous, filter.kinds,
+        );
+        const drawSections = () => renderSections(sections, code, summary, state, detail, payload.timestamps,
+            payload.changeTimestamps, changes, filterChanges(changes, filter.kinds), events);
+        let updateGraph: ReturnType<typeof renderCourseGraph>;
+        function update() {
+            const visible = filterChanges(chronological, filter.kinds);
+            drawSections();
+            history.update(visible);
+            heatmap?.update(terms());
+            updateGraph?.(visible);
+        }
+        drawSections();
+        history.update(filterChanges(chronological, filter.kinds));
+        (sections.closest('.course-section-pair') ?? sections).after(filter.group, history.details);
+        heatmap = renderHeatmap(state, terms(), strip.querySelector('select').value || null);
+        if (heatmap) history.details.after(heatmap.block);
+        history.revealFragment();
+
         const desktop = matchMedia('(width >= 600px)');
-        const showGraph = () => renderCourseGraph(graph, code, summary, course, state, detail,
-            payload.timestamps, chronological, events.eventContext, previous?.term);
+        const showGraph = () => {
+            updateGraph = renderCourseGraph(graph, code, summary, course, state, detail, payload.timestamps,
+                chronological, filterChanges(chronological, filter.kinds), events.eventContext, previous?.term);
+        };
         if (desktop.matches) showGraph();
-        else desktop.addEventListener('change', () => void showGraph(), { once: true });
+        else desktop.addEventListener('change', showGraph, { once: true });
     } catch {
         slotStrip.hidden = true;
         for (const node of [kpis, sections, graph]) node.hidden = true;

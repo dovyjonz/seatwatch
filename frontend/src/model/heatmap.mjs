@@ -22,6 +22,13 @@ export function defaultHeatmapColumn(state, selectedSlot) {
     return chosen >= 0 ? chosen : openSlotAt(columns, state.now) ?? 0;
 }
 
+export function otherTermSummary({ name, slots, data }, selected) {
+    if (!data) return `Not offered in ${name}`;
+    const answer = data.answers[slots.findIndex(slot => slotLabel(slot) === selected)];
+    if (!answer) return `${name}: no matching slot`;
+    return `${name}: ${answer.count ? `${answer.value} sections had seats at this slot` : answer.description}`;
+}
+
 function sampleSections(detail, timestamps) {
     return Object.entries(detail.s)
         .sort(([a, x], [b, y]) => compareSections(a, b, x.t, y.t))
@@ -68,19 +75,19 @@ function removalLines(removals, slots) {
     });
 }
 
-/** One term's section rows, aligned to the selected term's column labels. */
-export function buildHeatmapTerm({ detail, timestamps, asOf, changes, context, milestones, columns }) {
+/** One term's section rows by slot. `marked` holds the changes the reader chose to see. */
+export function buildHeatmapTerm({ detail, timestamps, asOf, changes, marked = changes, context, milestones }) {
     const times = timestamps.map(toInstant);
     const observed = toInstant(asOf);
     const { slots } = context;
-    const termColumns = heatmapColumns(milestones);
+    const columns = heatmapColumns(milestones);
     const byCell = new Map();
-    for (const change of changes) {
+    for (const change of marked) {
         const mark = markByKind[change.kind] ?? (change.kind === 'replaced'
             ? (change.value > 0 ? 'added' : 'cut') : undefined);
         const time = toInstant(context.timestamps[change.t]);
         if (!mark || time > observed) continue;
-        const index = openSlotAt(termColumns, time);
+        const index = openSlotAt(columns, time);
         if (index === null) continue;
         const key = `${change.section}:${index}`;
         const cell = byCell.get(key) ?? { marks: new Set(), events: [] };
@@ -89,26 +96,24 @@ export function buildHeatmapTerm({ detail, timestamps, asOf, changes, context, m
         cell.events.push(`${entry.section} ${entry.text}, ${entry.time}`);
         byCell.set(key, cell);
     }
-    const aligned = columns.map(column => termColumns.findIndex(slot => slotLabel(slot) === slotLabel(column)));
-    const starts = aligned.map(index => toInstant(termColumns[index]?.time));
+    const starts = columns.map(column => toInstant(column.time));
     const snapshots = starts.map(start => times.findLastIndex(time => time <= start));
     const rows = sampleSections(detail, timestamps).map(({ code, section, at }) => ({
         code, professor: section.in,
-        professorChips: sectionChips(changes.filter(change => change.section === code
+        professorChips: sectionChips(marked.filter(change => change.section === code
             && markByKind[change.kind] === 'professor'), context),
-        cells: aligned.map((index, column) => {
-            const point = starts[column] <= observed ? at(snapshots[column]) : undefined;
-            const marked = byCell.get(`${code}:${index}`);
+        cells: starts.map((start, index) => {
+            const point = start <= observed ? at(snapshots[index]) : undefined;
+            const cell = byCell.get(`${code}:${index}`);
             return {
                 left: point ? Math.max(0, point.c - point.e) : null,
                 capacity: point?.c ?? null,
-                marks: [...(marked?.marks ?? [])],
-                events: marked?.events ?? [],
+                marks: [...(cell?.marks ?? [])],
+                events: cell?.events ?? [],
             };
         }),
     }));
     const answers = starts.map((start, index) => {
-        if (aligned[index] < 0) return { value: '—', description: 'No matching slot', count: '' };
         if (!(start <= observed)) {
             const description = columns[index].kind === 'deadline' ? 'milestone not reached yet' : 'slot not open yet';
             return { value: '—', description, count: '' };

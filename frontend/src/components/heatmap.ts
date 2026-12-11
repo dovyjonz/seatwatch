@@ -1,22 +1,18 @@
 import { renderChips } from './chips';
 import { formatNumber } from '../model/format.mjs';
-import { buildHeatmapTerm, defaultHeatmapColumn, heatmapColumns } from '../model/heatmap.mjs';
-import { getSlotState, slotLabel as slotName } from '../model/slots.mjs';
-import { enhanceTable, tableName } from './table';
+import { buildHeatmapTerm, defaultHeatmapColumn, otherTermSummary } from '../model/heatmap.mjs';
+import { getSlotState, slotLabel } from '../model/slots.mjs';
+import { enhanceTable, keepSort, tableName } from './table';
 
 type Slot = ReturnType<typeof getSlotState>['milestones'][number];
-type Term = { name: string; data: ReturnType<typeof buildHeatmapTerm> | null };
+/** Terms run from the previous to the current one. A term without the course has no data. */
+export type HeatmapTerm = { name: string; slots: Slot[]; data: ReturnType<typeof buildHeatmapTerm> | null };
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
     const node = document.createElement(tag);
     node.textContent = text;
     node.className = className;
     return node;
-}
-
-function slotLabel(slot: Slot, node: HTMLElement) {
-    if (slot.kind === 'deadline') node.textContent = slot.label;
-    else node.append(`${slot.round} `, element('span', slot.group));
 }
 
 function legend(items: [string, string][], className = '') {
@@ -30,79 +26,139 @@ function legend(items: [string, string][], className = '') {
     return list;
 }
 
-export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Term[], selectedSlot: string | null) {
-    const slots = heatmapColumns(state.milestones);
+export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: HeatmapTerm[], selectedSlot: string | null) {
+    const { slots } = terms.at(-1);
     if (!slots.length) return;
-    const desktopTitle = 'Seats left when each slot opened';
-    const phoneTitle = 'Seats left at each slot';
     const placeholder = 'Hover a marked cell for the event.';
+    let termIndex = terms.length - 1;
+    let selected = slotLabel(slots[defaultHeatmapColumn(state, selectedSlot)]);
+    let table: HTMLTableElement;
+
     const block = element('section', '', 'course-heatmap');
     block.id = 'course-heatmap';
     block.setAttribute('aria-labelledby', 'heat-title');
     const heading = element('div', '', 'h2');
-    const title = element('h2');
+    const title = element('h2', 'Seats left at each slot');
     title.id = 'heat-title';
-    title.append(element('span', desktopTitle, 'heat-desktop'), element('span', phoneTitle, 'heat-phone'));
     heading.append(title);
 
+    const switcher = element('div', '', 'seg');
+    switcher.setAttribute('role', 'group');
+    switcher.setAttribute('aria-label', 'Heatmap term');
+    const buttons = terms.map(({ name }, index) => {
+        const button = element('button', name, 'btn');
+        button.type = 'button';
+        button.addEventListener('click', () => {
+            if (index === termIndex) return;
+            termIndex = index;
+            drawTable();
+        });
+        return button;
+    });
+    if (terms.length > 1) {
+        switcher.append(...buttons);
+        heading.append(switcher);
+    }
+
     const layout = element('div', '', 'heat-layout');
-    const table = element('table', '', 'heat');
-    table.id = 'heat-table';
-    const caption = table.createCaption();
-    caption.className = 'visually-hidden';
+    const main = element('div', '', 'heat-main');
+    const tableSpace = element('div');
+    const summary = element('p', '', 'heat-other-term mute');
+    main.append(tableSpace, summary);
     const panel = element('div', '', 'heat-panel');
     const answerPanel = element('aside', '', 'heat-answer-panel');
     answerPanel.setAttribute('aria-labelledby', 'heat-answer-title');
-    answerPanel.hidden = state.termState === 'ended';
-    if (answerPanel.hidden) panel.classList.add('heat-desktop');
     const answerHeading = element('h3', '', 'lab');
     answerHeading.id = 'heat-answer-title';
-    answerHeading.tabIndex = -1;
-    const answers = element('div', '', 'heat-answers');
-    const eventText = element('small', placeholder, 'mute heat-event');
+    const answerValue = element('b');
+    const answerText = element('small', '', 'mute');
+    answerPanel.append(answerHeading, answerValue, answerText);
+    const eventText = element('small', placeholder, 'mute heat-event heat-desktop');
     const markerItems: [string, string][] = [
         ['new professor', 'heat-professor-mark'], ['seats added', 'heat-added'], ['seats cut', 'heat-cut'],
     ];
-    answerPanel.append(answerHeading, answers);
     panel.append(answerPanel, legend([
         ['empty', 'heat-empty'], ['filling', 'heat-filling'], ['full', 'heat-full'],
     ], 'heat-desktop'), legend(markerItems, 'heat-desktop'), eventText);
-    eventText.classList.add('heat-desktop');
+    layout.append(main, panel, legend(markerItems, 'heat-phone'));
     block.append(heading, layout);
 
-    const head = table.createTHead();
-    const headers = head.insertRow();
-    for (const [label, className] of [['Sec', 'heat-section-code'], ['Professor', 'heat-professor-col heat-desktop']]) {
-        const cell = element('th', '', className);
-        cell.scope = 'col';
-        cell.dataset.type = label === 'Sec' ? 'number' : 'text';
-        if (label === 'Sec') cell.setAttribute('aria-sort', 'ascending');
-        cell.append(label);
-        headers.append(cell);
+    const desktop = matchMedia('(width >= 600px)');
+    function resize() {
+        const wrapper = tableSpace.querySelector<HTMLElement>('.table-wrap');
+        if (!wrapper) return;
+        wrapper.tabIndex = desktop.matches ? 0 : -1;
+        // The phone layout hides the Professor column.
+        const leadingCount = desktop.matches ? 2 : 1;
+        for (const cell of table.querySelectorAll<HTMLTableCellElement>('.heat-removals')) {
+            cell.colSpan = terms[termIndex].slots.length + leadingCount;
+        }
+        table.querySelector<HTMLTableCellElement>('.heat-count-label').colSpan = leadingCount;
     }
-    const slotHeaders = slots.map((slot, index) => {
-        const cell = element('th', '', 'heat-slot-header r');
-        cell.scope = 'col';
-        cell.dataset.column = String(index);
-        const text = element('span', '', 'heat-slot-label');
-        slotLabel(slot, text);
-        cell.append(text);
-        headers.append(cell);
-        return cell;
-    });
 
-    const cellsByColumn: HTMLElement[][] = slotHeaders.map(cell => [cell]);
-    const spanning: HTMLTableCellElement[] = [];
-    const countLabels: HTMLTableCellElement[] = [];
-    for (const { name, data } of terms) {
+    /** Highlight the selected column and show its answer. Missing columns fall back to the last one. */
+    function showSelected() {
+        const { slots, data } = terms[termIndex];
+        const match = slots.findIndex(slot => slotLabel(slot) === selected);
+        const index = match < 0 ? slots.length - 1 : match;
+        answerPanel.hidden = !data;
+        if (data) {
+            for (const cell of table.querySelectorAll<HTMLElement>('[data-column]')) {
+                const isSelected = cell.dataset.column === String(index);
+                const header = cell.classList.contains('heat-slot-header');
+                cell.classList.toggle('heat-selected', isSelected && (header || !cell.classList.contains('mute')));
+                if (header) cell.querySelector('button').setAttribute('aria-pressed', String(isSelected));
+            }
+            const answer = data.answers[index];
+            answerHeading.textContent = `At ${slotLabel(slots[index])}`;
+            answerValue.textContent = answer.value;
+            answerText.textContent = answer.description;
+        }
+        const other = terms.find((_, position) => position !== termIndex);
+        summary.hidden = !other;
+        if (other) summary.textContent = otherTermSummary(other, data ? slotLabel(slots[index]) : selected);
+    }
+
+    function drawTable(previousTable?: HTMLTableElement) {
+        const { name, slots, data } = terms[termIndex];
+        for (const [index, button] of buttons.entries()) button.setAttribute('aria-pressed', String(index === termIndex));
+        eventText.textContent = placeholder;
+        if (!data) {
+            tableSpace.replaceChildren(element('p', `Not offered in ${name}`, 'mute'));
+            showSelected();
+            return;
+        }
+
+        table = element('table', '', 'heat');
+        table.id = 'heat-table';
+        const caption = table.createCaption();
+        caption.className = 'visually-hidden';
+        caption.textContent = `Seats left at each slot, ${name}`;
+        const headers = table.createTHead().insertRow();
+        for (const [label, className] of [['Sec', 'heat-section-code'], ['Professor', 'heat-professor-col heat-desktop']]) {
+            const cell = element('th', label, className);
+            cell.scope = 'col';
+            cell.dataset.type = label === 'Sec' ? 'number' : 'text';
+            if (label === 'Sec') cell.setAttribute('aria-sort', 'ascending');
+            headers.append(cell);
+        }
+        for (const [index, slot] of slots.entries()) {
+            const cell = element('th', '', 'heat-slot-header r');
+            cell.scope = 'col';
+            cell.dataset.column = String(index);
+            const button = element('button', '', 'heat-slot-label');
+            button.type = 'button';
+            if (slot.kind === 'deadline') button.textContent = slot.label;
+            else button.append(`${slot.round} `, element('span', slot.group));
+            button.addEventListener('click', () => {
+                selected = slotLabel(slot);
+                showSelected();
+            });
+            cell.append(button);
+            headers.append(cell);
+        }
+
         const body = table.createTBody();
-        const term = element('th', data ? name : `Not offered in ${name}`, 'lab heat-term');
-        term.scope = 'rowgroup';
-        spanning.push(term);
-        const termRow = body.insertRow();
-        termRow.setAttribute('data-sort-fixed', '');
-        termRow.append(term);
-        if (!data) continue;
         for (const [order, { code, professor, professorChips, cells }] of data.rows.entries()) {
             const row = body.insertRow();
             const section = element('th', code, 'code');
@@ -118,19 +174,13 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
                 cell.className = 'heat-cell r';
                 cell.dataset.column = String(index);
                 const hasSeatsData = typeof left === 'number';
-                const notOffered = !hasSeatsData && Boolean(data.answers[index]?.count);
-                if (hasSeatsData) {
-                    cellsByColumn[index].push(cell);
-                    if (left === 0) cell.classList.add('heat-full');
-                    else {
-                        cell.classList.add('heat-available');
-                        cell.style.setProperty('--heat-fill', `${6 + 30 * (1 - left / capacity)}%`);
-                    }
-                }
-                if (notOffered) {
-                    cell.classList.add('mute');
-                    cell.setAttribute('aria-label', 'not offered yet');
-                }
+                const notOffered = !hasSeatsData && Boolean(data.answers[index].count);
+                if (hasSeatsData && left > 0) {
+                    cell.classList.add('heat-available');
+                    cell.style.setProperty('--heat-fill', `${6 + 30 * (1 - left / capacity)}%`);
+                } else if (hasSeatsData) cell.classList.add('heat-full');
+                else cell.classList.add('mute');
+                if (notOffered) cell.setAttribute('aria-label', 'not offered yet');
                 for (const mark of marks) cell.classList.add(`heat-${mark === 'professor' ? 'professor-mark' : mark}`);
                 const value = hasSeatsData ? formatNumber(left) : notOffered ? '—' : '';
                 if (!events.length) {
@@ -139,9 +189,8 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
                 }
                 const trigger = element('button', value, 'heat-event-trigger heat-desktop');
                 trigger.type = 'button';
-                const slot = slots[index];
                 const availability = hasSeatsData ? `, ${value} left` : notOffered ? ', not offered yet' : '';
-                trigger.setAttribute('aria-label', `${code}, ${slotName(slot)}, ${name}${availability}`);
+                trigger.setAttribute('aria-label', `${code}, ${slotLabel(slots[index])}, ${name}${availability}`);
                 const text = events.join('; ');
                 trigger.setAttribute('aria-description', text);
                 const show = () => { eventText.textContent = text; };
@@ -155,10 +204,9 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
             }
         }
         if (data.removals.length) {
-            const removedRow = body.insertRow();
-            removedRow.setAttribute('data-sort-fixed', '');
-            const removed = removedRow.insertCell();
-            spanning.push(removed);
+            const row = body.insertRow();
+            row.setAttribute('data-sort-fixed', '');
+            const removed = row.insertCell();
             removed.className = 'heat-removals fl';
             removed.textContent = data.removals.join('; ');
         }
@@ -166,40 +214,29 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
         count.setAttribute('data-sort-fixed', '');
         const label = element('th', 'With seats', 'lab heat-count-label');
         label.scope = 'row';
-        count.append(label);
-        countLabels.push(label);
-        for (const answer of data.answers) count.append(element('td', answer.count, 'heat-count r'));
+        count.append(label, ...data.answers.map(answer => element('td', answer.count, 'heat-count r')));
+
+        if (previousTable) keepSort(previousTable, table);
+        const wrapper = enhanceTable(table);
+        wrapper.classList.add('heat-table-wrap');
+        tableSpace.replaceChildren(wrapper);
+        resize();
+        showSelected();
     }
 
-    let highlighted: number | undefined;
-    function select(slot: string | null) {
-        if (state.termState === 'ended') return;
-        for (const cell of cellsByColumn[highlighted] ?? []) cell.classList.remove('heat-selected');
-        const index = defaultHeatmapColumn(state, slot);
-        highlighted = slot ? index : undefined;
-        for (const cell of cellsByColumn[highlighted] ?? []) cell.classList.add('heat-selected');
-        answerHeading.textContent = `At ${slotName(slots[index])}`;
-        answers.replaceChildren(...terms.map(({ name, data }) => {
-            const row = element('div', '', 'heat-answer');
-            const answer = data?.answers[index];
-            if (!answer) row.append(element('span', `Not offered in ${name}`, 'lab'));
-            else row.append(element('span', name, 'lab'), element('b', answer.value), element('small', answer.description, 'mute'));
-            return row;
-        }));
-    }
-    const wrapper = enhanceTable(table);
-    wrapper.classList.add('heat-table-wrap');
-    layout.append(wrapper, panel, legend(markerItems, 'heat-phone'));
-    select(selectedSlot);
-    const desktop = matchMedia('(width >= 600px)');
-    function resize() {
-        wrapper.tabIndex = desktop.matches ? 0 : -1;
-        caption.textContent = desktop.matches ? desktopTitle : phoneTitle;
-        const leadingCount = desktop.matches ? 2 : 1;
-        for (const cell of spanning) cell.colSpan = slots.length + leadingCount;
-        for (const cell of countLabels) cell.colSpan = leadingCount;
-    }
     desktop.addEventListener('change', resize);
-    resize();
-    return { block, selectSlot: select };
+    drawTable();
+    return {
+        block,
+        selectSlot(slot: string | null) {
+            const { slots } = terms.at(-1);
+            selected = slotLabel(slots[defaultHeatmapColumn(state, slot)]);
+            showSelected();
+        },
+        /** Redraw the marks for the same terms, keeping the term, column and sort. */
+        update(next: HeatmapTerm[]) {
+            terms = next;
+            drawTable(table);
+        },
+    };
 }

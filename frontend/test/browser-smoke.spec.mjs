@@ -150,7 +150,7 @@ test('Overview samples opened milestones for Watching and department trends', as
     await page.reload();
     await expect(page.locator('.slot-strip')).toHaveAttribute('data-term-state', 'ended');
     await expect(departmentTrend).toBeVisible();
-    await expect(departmentTrend.locator('line')).toHaveCount(0);
+    await expect(departmentTrend.locator('.graph-sparkline-tick')).toHaveCount(points);
 });
 
 test('Copy for bot falls back to click when invoker commands are unavailable', async ({ page }) => {
@@ -626,7 +626,7 @@ for (const [state, time] of Object.entries(clocks)) {
         const ended = state === 'ended';
         const heading = ended ? 'Sections at end of term' : 'Sections now';
         await expect(main.locator('.h2 h2')).toHaveText([
-            'Seats taken by slot', heading, 'Professors', /Seats left when each slot opened/,
+            'Seats taken by slot', heading, 'Professors', 'Seats left at each slot',
         ]);
         await expect(main.locator('.slot-strip')).toHaveAttribute('data-term-state', state);
         await expect(main.locator('.kf dt')).toHaveText(
@@ -655,16 +655,20 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(professorTable.getByRole('cell', { name: 'never' })).toBeVisible();
         const heatmap = main.locator('#course-heatmap');
         await expect(main.getByRole('combobox', { name: 'Your slot:' })).toBeVisible();
-        await expect(heatmap.locator('.heat-selected')).toHaveCount(0);
-        if (ended) await expect(heatmap.getByRole('complementary')).toHaveCount(0);
+        const column = { before: 'P1 Y4+', live: 'P3 ALL', ended: 'Close' }[state];
+        await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText(column);
+        await expect(heatmap.getByRole('complementary', { name: `At ${column}` })).toBeVisible();
         await expect(heatmap.locator('.heat-legend:visible li')).toHaveText([
             'empty', 'filling', 'full', 'new professor', 'seats added', 'seats cut',
         ]);
         await expect(heatmap.getByRole('columnheader')).toHaveText([
             'Sec', 'Professor', 'P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3 ALL', 'Drop', 'Close',
         ]);
-        await expect(heatmap.locator('.heat-term')).toHaveText(['Fall 2025', ended ? 'Fall 2026' : 'Fall 2026, so far']);
-        await expect(heatmap.getByRole('rowheader', { name: 'With seats' })).toHaveCount(2);
+        await expect(heatmap.getByRole('table', { name: 'Seats left at each slot, Fall 2026' })).toBeVisible();
+        await expect(heatmap.getByRole('rowheader', { name: 'With seats' })).toHaveCount(1);
+        await expect(heatmap.locator('.heat-other-term')).toHaveText(
+            ended ? 'Fall 2025: no matching slot' : /^Fall 2025: \d+ of \d+ sections had seats at this slot$/,
+        );
         const graph = main.getByRole('region', { name: 'Seats taken by slot' });
         await expect(graph.getByRole('img', { name: /^MATH 161:/ })).toBeVisible();
         await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
@@ -825,7 +829,7 @@ test('Course handles a missing comparison type or course detail', async ({ page 
     delete detail.courses['MATH 161'];
     body = updatePayload();
     await page.reload();
-    await expect(page.locator('.heat-term')).toHaveText(['Not offered in Fall 2025', 'Fall 2026, so far']);
+    await expect(page.locator('.heat-other-term')).toHaveText('Not offered in Fall 2025');
     await expect(graph.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await expect(page.locator('#course-professors')).toHaveCount(0);
 });
@@ -895,7 +899,8 @@ test('Course term, slot, Watch and sort controls preserve their selected state',
     await expect(past.locator('.graph-previous')).toHaveCount(0);
     await expect(past.locator('.graph-milestone-label')).toHaveText(fixtureSlotNames);
     await expect(page.locator('#course-professors')).toHaveCount(0);
-    await expect(page.locator('.heat-term')).toHaveText(['Fall 2025']);
+    await expect(page.getByRole('table', { name: 'Seats left at each slot, Fall 2025' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Heatmap term' })).toHaveCount(0);
     await expect(page.locator('.kf').filter({ hasText: 'Seats left' })).toContainText(/of \d+ at end/);
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Sections now' })).toBeVisible();
@@ -913,7 +918,7 @@ test('Your slot follows the shared control and clearing it restores the current 
     const answer = heatmap.getByRole('complementary');
     await expect(picker).toHaveValue('');
     await expect(answer.getByRole('heading')).toHaveText('At P1 Y3');
-    await expect(heatmap.locator('.heat-selected')).toHaveCount(0);
+    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P1 Y3');
 
     await picker.selectOption('P2 Y2');
     await expect(answer.getByRole('heading')).toHaveText('At P2 Y2');
@@ -925,14 +930,13 @@ test('Your slot follows the shared control and clearing it restores the current 
     await picker.selectOption('');
     await page.goto(courseRoute);
     await expect(answer.getByRole('heading')).toHaveText('At P1 Y3');
-    await expect(heatmap.locator('.heat-selected')).toHaveCount(0);
+    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P1 Y3');
 
     await picker.selectOption('P2 Y2');
     await page.clock.setFixedTime(new Date(clocks.ended));
     await page.reload();
     await expect(picker).toHaveValue('P2 Y2');
-    await expect(answer).toHaveCount(0);
-    await expect(heatmap.locator('.heat-selected')).toHaveCount(0);
+    await expect(answer.getByRole('heading')).toHaveText('At P2 Y2');
 });
 
 test('Course heatmap outlines populated cells and labels slots before a section was offered', async ({ page }) => {
@@ -1072,13 +1076,14 @@ test('Course handles absent terms and load errors', async ({ page }) => {
     await expect(page.getByRole('group', { name: 'Term', exact: true }).getByRole('button')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Sections at end of term' })).toBeVisible();
     await expect(page.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
-    await expect(page.locator('.heat-term')).toHaveText(['Spring 2026']);
+    await expect(page.getByRole('table', { name: 'Seats left at each slot, Spring 2026' })).toBeVisible();
+    await expect(page.locator('.heat-other-term')).toBeHidden();
     await expect(page.locator('#course-professors')).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/ant-233/');
     await expect(page.locator('.graph-legend > span')).toHaveText(['Taken', 'Capacity']);
     await expect(page.getByRole('group', { name: 'Section type' })).toHaveCount(0);
-    await expect(page.locator('.heat-term')).toHaveText(['Not offered in Fall 2025', 'Fall 2026, so far']);
+    await expect(page.locator('.heat-other-term')).toHaveText('Not offered in Fall 2025');
     await expect(page.locator('#course-professors')).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/ant-233/?term=fall-2025');
@@ -1535,4 +1540,86 @@ test.describe('Overview activity and departments', () => {
         await expect(changes.getByText('Thu 10:42: +1 more', { exact: true })).toBeVisible();
         await sortEachColumn(page, changes.getByRole('table'), 4);
     });
+});
+
+/** Give two courses one assigned professor and one capacity increase. */
+async function routeCourseChanges(page) {
+    const pointerPath = '/data/fall-2026/manifest.json';
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
+    for (const [department, course] of [['MATH', 'MATH 161'], ['ANT', 'ANT 233']]) {
+        const reference = pointer.currentManifest.departments[department];
+        const blobPath = new URL(reference.url, manifestUrl).pathname;
+        const detail = readSiteJson(blobPath.slice(1));
+        const t = detail.timestamps.length - 1;
+        const codes = Object.keys(detail.courses[course].sections);
+        detail.changes = [
+            { course, section: codes[0], t, kind: 'profAssigned', new: 'Test Instructor' },
+            { course, section: codes.at(-1), t, kind: 'capRaised', value: 5 },
+        ];
+        const body = JSON.stringify(detail);
+        reference.sha256 = createHash('sha256').update(body).digest('hex');
+        reference.bytes = Buffer.byteLength(body);
+        await page.route(`**${blobPath}`, route => route.fulfill({ body, contentType: 'application/json' }));
+    }
+    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+}
+
+test('Heatmap column and term picks stay local, and a filter change keeps them', async ({ page }) => {
+    await routeCourseChanges(page);
+    await page.goto(courseRoute);
+    const heatmap = page.locator('#course-heatmap');
+    const picked = heatmap.locator('.heat-slot-header.heat-selected');
+    const answer = heatmap.getByRole('complementary');
+    await expect(heatmap.locator('tbody')).toHaveCount(1);
+    for (const [index, name] of [[9, 'Drop'], [2, 'P1 Y2']]) {
+        const header = heatmap.locator('.heat-slot-header button').nth(index);
+        await header.focus();
+        await page.keyboard.press('Enter');
+        await expect(header).toBeFocused();
+        await expect(header).toHaveAttribute('aria-pressed', 'true');
+        await expect(picked).toHaveText(name);
+        await expect(answer.getByRole('heading')).toHaveText(`At ${name}`);
+    }
+    expect(await page.evaluate(() => localStorage.getItem('seatwatch.slot'))).toBeNull();
+
+    await heatmap.getByRole('button', { name: 'Sec', exact: true }).click();
+    const codes = heatmap.locator('th.code');
+    const descending = await codes.allTextContents();
+    const chip = page.getByRole('button', { name: 'Seats added 1' });
+    await expect(heatmap.locator('td.heat-added')).toHaveCount(1);
+    await chip.click();
+    await expect(chip).toBeFocused();
+    await expect(heatmap.locator('td.heat-added')).toHaveCount(0);
+    expect(await codes.allTextContents()).toEqual(descending);
+    await expect(heatmap.locator('th.heat-section-code')).toHaveAttribute('aria-sort', 'descending');
+    await expect(picked).toHaveText('P1 Y2');
+
+    const terms = heatmap.getByRole('group', { name: 'Heatmap term' }).getByRole('button');
+    await expect(terms).toHaveText(['Fall 2025', 'Fall 2026']);
+    await terms.first().click();
+    await expect(heatmap.getByRole('table', { name: 'Seats left at each slot, Fall 2025' })).toBeVisible();
+    await expect(heatmap.locator('tbody')).toHaveCount(1);
+    await expect(picked).toHaveText('P1 Y2');
+    await expect(heatmap.locator('.heat-other-term')).toHaveText(/^Fall 2026: /);
+});
+
+test('Assigned professors are hidden by default, and the change filter follows the reader', async ({ page }) => {
+    await routeCourseChanges(page);
+    await page.goto(courseRoute);
+    const sections = page.getByRole('table', { name: 'Sections now' });
+    const assigned = page.getByRole('button', { name: 'Professor assigned 1' });
+    await expect(sections.locator('.chg')).toHaveText([/^Cap \+5/]);
+    await expect(assigned).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#course-heatmap td.heat-professor-mark')).toHaveCount(0);
+    await assigned.click();
+    await expect(sections.locator('.chg')).toHaveText([/^Assigned/, /^Cap \+5/]);
+    await expect(page.locator('#course-heatmap td.heat-professor-mark')).toHaveCount(1);
+    await expect(page.locator('#changes li')).toHaveCount(2);
+
+    await page.goto('/courses/fall-2026/ant-233/');
+    await expect(page.locator('h1')).toContainText('ANT 233');
+    await expect(assigned).toHaveAttribute('aria-pressed', 'true');
+    await page.goto(overviewRoute);
+    await expect(page.getByText('since 08:00')).toHaveCount(0);
 });
