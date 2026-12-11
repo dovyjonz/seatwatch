@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from telegram.constants import ChatType, ParseMode
+from telegram.error import BadRequest
 
 from seatwatch.models import Course, Section
 from seatwatch.subscriptions.catalog import SubscriptionCatalog
@@ -441,3 +442,18 @@ async def test_ambiguous_start_link_is_refused(multi_interaction):
         "not in the latest snapshot"
         in update.effective_message.reply_text.await_args.args[0]
     )
+
+
+@pytest.mark.asyncio
+async def test_a_second_tap_on_the_same_button_is_not_an_error(interaction):
+    bot, _ = interaction
+    update = make_update(callback_data="subs:0")
+    update.callback_query.edit_message_text.side_effect = BadRequest(
+        "Message is not modified: specified new message content is the same"
+    )
+    await bot.callback(update, make_context())
+    update.callback_query.edit_message_text.assert_awaited_once()
+
+    update.callback_query.edit_message_text.side_effect = BadRequest("Chat not found")
+    with pytest.raises(BadRequest, match="Chat not found"):
+        await bot.callback(update, make_context())

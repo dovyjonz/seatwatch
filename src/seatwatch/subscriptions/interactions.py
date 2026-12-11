@@ -15,6 +15,7 @@ from telegram import (
     WebAppInfo,
 )
 from telegram.constants import ChatType, ParseMode
+from telegram.error import BadRequest
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -273,6 +274,16 @@ class SubscriptionInteractions:
         )
 
     async def callback(
+        self, update: Update, context: ContextTypes.DEFAULT_TYPE
+    ) -> None:
+        try:
+            await self._route_callback(update, context)
+        except BadRequest as error:
+            # A second tap on the same button: the message already shows the result.
+            if "message is not modified" not in error.message.lower():
+                raise
+
+    async def _route_callback(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
     ) -> None:
         query = update.callback_query
