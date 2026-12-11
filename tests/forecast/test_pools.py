@@ -72,9 +72,8 @@ def test_pools_use_shared_rules_and_exclude_priority_one_from_priority_two():
     prior = parse_rows([previous], known_majors=known_majors)
     rules = parse_rows([course, other], known_majors=known_majors)
     result = pools("Fall 2026", rules, current, previous=prior).set_index("key")
-    assert result.loc["CSCI 150"].to_dict() == {
+    assert result.loc["CSCI 150/ENG 101"].to_dict() == {
         "term": "Fall 2026",
-        "p1_pool": 58,
         "pool1": 58,
         "pool12": 88,
         "list_changed": 0,
@@ -89,7 +88,7 @@ def test_pools_use_shared_rules_and_exclude_priority_one_from_priority_two():
     }
     assert result.at["PPE 100", "pool1"] == 13
     assert result["list_changed"].isna().to_dict() == {
-        "CSCI 150": False,
+        "CSCI 150/ENG 101": False,
         "PPE 100": True,
     }
     previous[8] = "Undeclared SSH"
@@ -125,6 +124,36 @@ def test_pools_keep_undeclared_cohorts_in_their_census_schools():
     result = pools("Spring 2027", rules, current).iloc[0]
     assert (result["p1_y1"], result["p2_y1"]) == (11, 8)
     assert (result["pool1"], result["pool12"]) == (11, 38)
+
+
+def test_year_scoped_undeclared_rule_limits_the_eligible_pool():
+    pd = pytest.importorskip("pandas")
+    current = cohorts("Spring 2027", CENSUS)
+    current = pd.concat(
+        [
+            current,
+            pd.DataFrame(
+                [{"major": "Undeclared", "school": "SSH", "year": 2, "value": 9}]
+            ),
+        ],
+        ignore_index=True,
+    )
+    row = [
+        "1",
+        "HST 100",
+        "Course",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "1 year UG SSH Undeclared",
+        "",
+        "",
+        "",
+    ]
+    result = pools("Spring 2027", parse_rows([row]), current).iloc[0]
+    assert (result["p1_y1"], result["p1_y2"], result["pool1"]) == (11, 0, 11)
 
 
 def test_pools_ignore_pdf_school_associations_for_bare_majors_and_list_changed():

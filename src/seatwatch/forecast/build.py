@@ -17,7 +17,11 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from seatwatch.config import get_timezone
-from seatwatch.priorities.rules import normalize_major
+from seatwatch.priorities.rules import (
+    combined_course_rules,
+    normalize_major,
+    tiers_digest,
+)
 from seatwatch.website.config import semester_sort_key, semester_to_slug
 
 from .features import POOL_COLUMNS, features, review_candidates, with_grades
@@ -26,14 +30,21 @@ from .model import (
     HGB_SETTINGS,
     MODEL_VERSION,
     SEEDS,
+    bootstrap_improvements,
     calibration_diagnostics,
     copy_history,
+    fills_by_hits,
     predict_all,
     scores,
 )
 from .pools import cohorts, pools
 from .priorities import CourseRules, catalog_id_groups, parse_priorities
-from .verdicts import print_verdict_table
+from .verdicts import (
+    USUALLY_FILLS_BY,
+    VERDICT_THRESHOLDS,
+    percentage,
+    print_verdict_table,
+)
 
 if TYPE_CHECKING:
     from argparse import ArgumentParser, Namespace
@@ -48,6 +59,8 @@ if TYPE_CHECKING:
 
 DATA = Path("data")
 DEFAULT_PRIORITIES = DATA / "estimator" / "priorities"
+DEFAULT_V7_BASELINE = DATA / "estimator" / "v7-backtest.csv"
+UNLISTED_TIERS_DIGEST = tiers_digest(combined_course_rules({}, None))
 BACKTEST_TERMS = ("Fall 2025", "Spring 2026", "Fall 2026")
 BUILD_TERM = "Spring 2027"
 SPLITS = (
@@ -69,17 +82,22 @@ class Inputs:
     demands: dict[str, DataFrame]
     grades: Path
 
-    def frame(self, term: str, *, exclude_history: Collection[str] = ()) -> DataFrame:
+    def frame(
+        self,
+        term: str,
+        *,
+        exclude_history: Collection[str] = (),
+        training: bool = False,
+    ) -> DataFrame:
         sections = {
             name: frame
             for name, frame in self.sections.items()
             if name not in exclude_history
         }
-        return with_grades(
-            features(term, sections, self.documents, self.demands),
-            term,
-            self.grades,
-        )
+        frame = features(term, sections, self.documents, self.demands)
+        if not training:
+            frame = frame.loc[~frame.late_added]
+        return with_grades(frame, term, self.grades, exclude_history=exclude_history)
 
 
 def load_inputs(
@@ -124,17 +142,6 @@ def load_inputs(
     return Inputs(sections, documents, cells, demands, estimator / "grades.csv")
 
 
-# Decision 17 reference measured with these point-in-time inputs. See ticket 02.
-POINT_IN_TIME_V5 = {
-    "Fall 2026": (
-        (0.9848, 0.9667, 0.8958, 0.8372, 0.8337, 0.8368, 0.8419, 0.7783),
-        (0.0272, 0.0566, 0.1172, 0.1559, 0.1626, 0.1626, 0.1632, 0.1975),
-    ),
-    "Spring 2026": (
-        (0.9399, 0.9285, 0.8828, 0.8462, 0.8336, 0.8355, 0.8335, 0.8097),
-        (0.0422, 0.0777, 0.1219, 0.1579, 0.1655, 0.1642, 0.1666, 0.1793),
-    ),
-}
 BINS = (0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1)
 
 
@@ -216,20 +223,94 @@ def backtest_frames(
     # Reverse-direction training includes a later term. Rebuild its history
     # features without the outcome snapshots of the term being scored.
     train = pd.concat(
-        [inputs.frame(term, exclude_history=(target,)) for term in training],
+        [
+            inputs.frame(term, exclude_history=(target,), training=True)
+            for term in training
+        ],
         ignore_index=True,
     )
     return train, inputs.frame(target)
 
 
-def backtest(priorities_dir: Path) -> None:
+def reference_predictions(reference: DataFrame, split: str, test: DataFrame) -> ndarray:
+    np = import_module("numpy")
+
+    identity = ["course", "sec"]
+    baseline = reference.loc[reference.split.eq(split)].set_index(identity)
+    actual = test.set_index(identity)
+    if (
+        not baseline.index.is_unique
+        or not actual.index.is_unique
+        or len(actual) != len(baseline)
+        or not actual.index.isin(baseline.index).all()
+    ):
+        raise ValueError(
+            f"{split}: v7 baseline does not match the clean section population"
+        )
+    baseline = baseline.reindex(actual.index)
+    if not np.array_equal(
+        baseline[list(TARGETS)].to_numpy(),
+        actual[list(TARGETS)].to_numpy(),
+        equal_nan=True,
+    ):
+        raise ValueError(f"{split}: v7 baseline does not match the clean labels")
+    probabilities = baseline[[f"p_{slot}" for slot in SLOTS]].to_numpy(float)
+    if not np.all((probabilities >= 0) & (probabilities <= 1)):
+        raise ValueError(f"{split}: invalid v7 baseline probabilities")
+    return probabilities
+
+
+def print_reference_comparison(
+    test: DataFrame,
+    baseline: ndarray,
+    forecast: ndarray,
+    baseline_scores: tuple[ndarray, ndarray],
+    forecast_scores: tuple[ndarray, ndarray],
+) -> None:
+    (brier_low, brier_high), (auc_low, auc_high) = bootstrap_improvements(
+        test, baseline, forecast
+    )
+    old_auc, old_brier = baseline_scores
+    new_auc, new_brier = forecast_scores
+    print("Paired course bootstrap (2,000 draws, 5%–95%, positive favors v8)")
+    print(
+        f"Brier improvement {old_brier.mean() - new_brier.mean():+.4f} [{brier_low:+.4f}, {brier_high:+.4f}]"
+    )
+    print(
+        f"AUC improvement {new_auc.mean() - old_auc.mean():+.4f} [{auc_low:+.4f}, {auc_high:+.4f}]"
+    )
+    print(
+        f"Usually fills by at {USUALLY_FILLS_BY:g} | Predicted fills | Full at slot | Exact first full slot"
+    )
+    for name, probabilities in (
+        ("Grade-masked v7", baseline),
+        (MODEL_VERSION, forecast),
+    ):
+        total, full, exact = fills_by_hits(test, probabilities, USUALLY_FILLS_BY)
+        print(
+            f"{name} | {total} | {full}/{total} ({percentage(full, total)}) | {exact}/{total} ({percentage(exact, total)})"
+        )
+
+
+def backtest(priorities_dir: Path, baseline_path: Path | None = None) -> None:
+    pd = import_module("pandas")
+    if baseline_path is None and DEFAULT_V7_BASELINE.is_file():
+        baseline_path = DEFAULT_V7_BASELINE
+    reference = (
+        pd.read_csv(baseline_path, dtype={"sec": str}) if baseline_path else None
+    )
+    if reference is None:
+        print(
+            f"Paired v7 comparison requires {DEFAULT_V7_BASELINE} or --v7-baseline.",
+            flush=True,
+        )
     review_available = (
         database_path(BUILD_TERM).is_file()
         and (priorities_dir / f"{semester_to_slug(BUILD_TERM)}.pdf").is_file()
     )
     print(
         f"{MODEL_VERSION}: monotone smoothing, course-grouped per-slot logistic "
-        "calibration, then variance-weighted monotone smoothing",
+        "calibration, variance-weighted monotone smoothing, then empty-step damping",
         flush=True,
     )
     print(f"HGB {HGB_SETTINGS}, seeds {SEEDS}", flush=True)
@@ -242,17 +323,28 @@ def backtest(priorities_dir: Path) -> None:
     if review_available:
         print_review(inputs, BUILD_TERM)
     for training, target in (*SPLITS, CHRONOLOGICAL_SPLIT):
-        print(f"\n{' + '.join(training)} -> {target}", flush=True)
+        split = "+".join(training) + " -> " + target
+        print(f"\n{split}", flush=True)
         train, test = backtest_frames(inputs, training, target)
         rows = {"Copy history": scores(test, copy_history(train, test))}
-        if (
-            len(training) != 1
-            and priorities_dir.resolve() == DEFAULT_PRIORITIES.resolve()
-        ):
-            rows["v5 point-in-time (before history masking)"] = POINT_IN_TIME_V5[target]
+        baseline = (
+            reference_predictions(reference, split, test)
+            if reference is not None
+            else None
+        )
+        if baseline is not None:
+            rows["Grade-masked v7"] = scores(test, baseline)
         predictions = predict_all(train, test).final
         rows[MODEL_VERSION] = scores(test, predictions)
         print_scores(rows)
+        if baseline is not None:
+            print_reference_comparison(
+                test,
+                baseline,
+                predictions,
+                rows["Grade-masked v7"],
+                rows[MODEL_VERSION],
+            )
         print_diagnostics(test, predictions)
         print_verdict_table(test, predictions)
 
@@ -302,8 +394,6 @@ def _facts(row: Any) -> tuple[list[dict], str, float | None]:
         # The diagnostics distinguish same-season instructor matches from the
         # other-season course fallback. The model still uses o_h instructor data.
         history = "equivalent" if precedent else ("course" if prefix == "o_" else match)
-        if prefix == "o_":
-            break
         full_by = next(
             (
                 slot
@@ -346,7 +436,7 @@ def _facts(row: Any) -> tuple[list[dict], str, float | None]:
                 else None,
             }
         )
-    if row.p_R2 >= 0.5:
+    if row.p_n >= 2 and row.p_R2 >= 0.5:
         reasons.append(
             {"code": "popular", "prof": row.instructor, "share": round(row.p_R2, 2)}
         )
@@ -401,6 +491,7 @@ def write_forecast(
             "history",
             "cap_change",
             "list_changed",
+            "pre_damped",
         )
     )
     for index, (_, row) in enumerate(test.iterrows()):
@@ -408,7 +499,7 @@ def write_forecast(
         if not all(isfinite(value) for value in final):
             continue
         code = row.course
-        rule = documents.get(code) or documents.get(row.key)
+        rule = documents.get(row.priority_code)
         changed = bool(row.list_changed) if isfinite(row.list_changed) else False
         if code not in courses:
             counts = [
@@ -416,6 +507,7 @@ def write_forecast(
             ]
             courses[code] = {
                 "permission": rule.permission if rule else False,
+                "tiersDigest": rule.tiers_digest if rule else UNLISTED_TIERS_DIGEST,
                 "p1": counts[:4],
                 "p2": counts[4:],
                 "changed": changed,
@@ -438,6 +530,7 @@ def write_forecast(
                     history,
                     f"{cap_change:.8f}" if cap_change is not None else "",
                     int(changed),
+                    f"{predictions.pre_damped[index, column]:.8f}",
                 )
             )
     payload = {
@@ -445,6 +538,13 @@ def write_forecast(
         "semester": term,
         "builtAt": datetime.now(get_timezone()).isoformat(timespec="seconds"),
         "model": MODEL_VERSION,
+        "thresholds": {
+            **{
+                str(number): thresholds
+                for number, thresholds in VERDICT_THRESHOLDS.items()
+            },
+            "fillsBy": USUALLY_FILLS_BY,
+        },
         "slots": SLOTS,
         "programs": _programs(cells, documents),
         "courses": courses,
@@ -489,7 +589,7 @@ def build(term: str, priorities_dir: Path, *, replace: bool, data: Path = DATA) 
     require_new_output(paths, replace=replace)
     inputs = load_inputs([*prior, term], priorities_dir, data=data, current=term)
     print_review(inputs, term)
-    frames = [inputs.frame(earlier) for earlier in prior[1:]]
+    frames = [inputs.frame(earlier, training=True) for earlier in prior[1:]]
     complete = [frame for frame in frames if frame[list(TARGETS)].notna().all().all()]
     if not complete:
         raise ValueError(f"{term}: no complete training terms")
@@ -509,6 +609,11 @@ def build(term: str, priorities_dir: Path, *, replace: bool, data: Path = DATA) 
 def add_commands(parser: ArgumentParser) -> None:
     commands = parser.add_subparsers(dest="forecast_command", required=True)
     test_parser = commands.add_parser("backtest", help="Evaluate historical forecasts")
+    test_parser.add_argument(
+        "--v7-baseline",
+        type=Path,
+        help=f"Grade-masked v7 prediction CSV (default if present: {DEFAULT_V7_BASELINE})",
+    )
     build_parser = commands.add_parser(
         "build", help="Build the pre-registration forecast"
     )
@@ -528,7 +633,7 @@ def add_commands(parser: ArgumentParser) -> None:
 def run_command(args: Namespace) -> int:
     try:
         if args.forecast_command == "backtest":
-            backtest(args.priorities_dir)
+            backtest(args.priorities_dir, args.v7_baseline)
         else:
             build(args.semester, args.priorities_dir, replace=args.replace)
     except ModuleNotFoundError as error:

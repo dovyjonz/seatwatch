@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from importlib import import_module
 from math import nan
 from typing import TYPE_CHECKING, Any
 
+from seatwatch.priorities.rules import course_aliases, resolve_course_code
 from seatwatch.website.config import semester_sort_key
 
 from .equivalents import history_codes, section_type
-from .labels import HISTORY_LABELS, SLOTS, TARGETS
+from .labels import HISTORY_LABELS, OPENING, SLOTS, TARGETS, slot_times
 from .pools import first_tier
 
 if TYPE_CHECKING:
@@ -37,6 +40,14 @@ AHEAD_COLUMNS = [
     *(f"p1_y{year}" for year in range(4, 0, -1)),
     *(f"p2_y{year}" for year in range(4, 0, -1)),
 ]
+FILL_HISTORY = ("s_h_fill_", "s_c_fill_", "o_h_fill_", "s_proj_crs_")
+EB_LABELS = {
+    "R1Y3": "full_P1 Y3",
+    "R1Y2": "full_P1 Y2",
+    "R1Y1": "full_P1 Y1",
+    "R2Y4": "full_P2 Y4+",
+    "ALL": "full_P3",
+}
 
 
 def course_keys(courses: Collection[str]) -> dict[str, str]:
@@ -89,6 +100,21 @@ def history(target: DataFrame, past: DataFrame, prefix: str) -> DataFrame:
             )
         for label in TARGETS:
             record[f"history_{prefix}{label}"] = record[f"{prefix}h_{label}"]
+        if prefix != "s2_":
+            for slot in SLOTS:
+                fill = f"fill_{slot}"
+                record[f"{prefix}h_{fill}"] = (
+                    source[fill].mean() if source is not None else nan
+                )
+                if prefix == "s_":
+                    record[f"s_c_{fill}"] = (
+                        group[fill].mean() if group is not None else nan
+                    )
+                    record[f"s_proj_crs_{slot}"] = (
+                        (group[fill] * group.cap0).sum(min_count=1)
+                        if group is not None
+                        else nan
+                    )
         predecessor = history_codes(row.course, target_term, past_term)[1]
         record[f"history_{prefix}as"] = predecessor if source is not None else None
         record[f"history_{prefix}term"] = past_term
@@ -103,7 +129,7 @@ def review_candidates(
 ) -> list[str]:
     from collections import defaultdict
 
-    current = sections[target]
+    current = sections[target].loc[~sections[target].late_added]
     capacities = current.groupby("course").cap0.sum()
     comparisons = []
     types = defaultdict(set)
@@ -116,11 +142,14 @@ def review_candidates(
     past_sections = {
         term: dict(tuple(sections[term].groupby("key"))) for term in indices
     }
-    rules = {term: rules_by_key(doc) for term, doc in documents.items()}
+    aliases = {term: course_aliases(doc.keys()) for term, doc in documents.items()}
     for course_key, offered in current.groupby("course"):
         course = str(course_key)
         seats = int(capacities[course])
-        previous = rules[target].get(course.split("/")[0])
+        current_code = resolve_course_code(course, aliases[target])
+        previous = (
+            documents[target].get(current_code) if current_code is not None else None
+        )
         historical_types = set()
         for term, index in indices.items():
             codes, _ = history_codes(course, target, term)
@@ -134,7 +163,8 @@ def review_candidates(
                 comparisons.append(
                     f"{course} vs {term} {key}: seats {old_seats} -> {seats}"
                 )
-            older = rules[term].get(key)
+            old_code = priority_history_code(course, target, term, aliases[term])
+            older = documents[term].get(old_code) if old_code is not None else None
             if previous is not None and older is not None:
                 old_sig, new_sig = tier_kind(older), tier_kind(previous)
                 if old_sig != new_sig:
@@ -167,11 +197,11 @@ def tier_kind(rule: CourseRules) -> tuple[list[int], list[str]]:
     )
 
 
-def rules_by_key(rules: Mapping[str, CourseRules]) -> dict[str, CourseRules]:
-    by_key: dict[str, CourseRules] = {}
-    for code, rule in rules.items():
-        by_key.setdefault(code.split("/")[0].strip(), rule)
-    return by_key
+def priority_history_code(
+    course: str, target: str, previous: str, aliases: Mapping[str, str]
+) -> str | None:
+    codes, _ = history_codes(course, target, previous)
+    return resolve_course_code("/".join(codes), aliases) if codes else None
 
 
 def features(
@@ -217,21 +247,36 @@ def features(
                 [
                     "o_tier",
                     "history_o_as",
+                    "history_o_term",
                     *(f"o_h_{label}" for label in TARGETS),
+                    *(f"history_o_{label}" for label in TARGETS),
+                    *(f"o_h_fill_{slot}" for slot in SLOTS),
                     "o_c_full_P2 Y4+",
                     "o_c_full_P3",
                 ]
             ]
         )
 
-    by_type = frame.groupby(["key", "typ"])
-    frame["t_n"] = by_type.sec.transform("size")
-    frame["t_cap"] = by_type.cap0.transform("sum")
+    by_type = frame.loc[~frame.late_added].groupby(["key", "typ"])
+    type_capacity = by_type.cap0.sum()
+    frame = frame.join(type_capacity.rename("t_cap"), on=["key", "typ"])
+    frame = frame.join(by_type.size().rename("t_n"), on=["key", "typ"])
+    course_types = type_capacity.groupby(level="key").agg(
+        course_min_type_cap="min", course_n_types="size"
+    )
+    frame = frame.join(course_types, on="key")
+    frame["cap_share"] = frame.cap0 / frame.t_cap
+    frame["is_tiny_cap"] = frame.cap0.le(5).astype(float)
+    frame["cap_vs_limiting"] = frame.t_cap / frame.course_min_type_cap
     if same:
         frame["cap_ratio"] = frame.t_cap / frame.s_course_cap
         frame["sec_cap_ratio"] = frame.cap0 / frame.s_cap
+        for slot in SLOTS:
+            column = f"s_proj_crs_{slot}"
+            frame[column] = (frame[column] / frame.t_cap).clip(upper=1.5)
 
     past = pd.concat([normalized[term] for term in prior], ignore_index=True)
+    base_rates = past[list(EB_LABELS.values())].mean()
     past = past[past.prof != ""].copy()
     by_class = past.groupby(["term", "key", "typ"])
     for label in ("full_P1 Y1", "full_P2 Y4+", "full_P3"):
@@ -247,6 +292,17 @@ def features(
         p_courses=("key", "nunique"),
     )
     frame = frame.join(popularity, on="prof")
+    by_prof = past.groupby("prof")
+    for name, label in EB_LABELS.items():
+        prior_rate = base_rates[label]
+        totals = by_prof[label].sum()
+        counts = by_prof[label].count()
+        smoothed = (totals + 5 * prior_rate) / (counts + 5)
+        column = f"eb_p_{name}"
+        frame[column] = frame.prof.map(smoothed).fillna(prior_rate)
+        if name in ("R1Y1", "R2Y4", "ALL"):
+            mean = frame.loc[~frame.late_added].groupby("key")[column].mean()
+            frame[f"rel_cur_{column}"] = frame[column] - frame.key.map(mean)
     frame["p_new_course"] = True
     for term in prior:
         keys = history_keys(frame.course, target, term, sections[term].course.unique())
@@ -282,23 +338,32 @@ def features(
         ref.groupby("dept").agg(d_ALL=("full_P3", "mean")), on="history_dept"
     )
 
-    rules = rules_by_key(documents[target])
+    rules = documents[target]
+    aliases = course_aliases(rules.keys())
+    resolved = {
+        code: resolve_course_code(code, aliases) for code in frame.course.unique()
+    }
+    frame["priority_code"] = frame.course.map(resolved)
     for col in PRIORITY_FEATURES:
-        frame[col] = frame.key.map(
+        frame[col] = frame.priority_code.map(
             {key: getattr(rule, col) for key, rule in rules.items()}
         ).astype(float)
-    frame["in_prio"] = frame.key.isin(rules).astype(float)
+    frame["in_prio"] = frame.priority_code.notna().astype(float)
     frame["is_L"] = frame.typ.eq("L").astype(float)
     frame["season_fall"] = float(target.startswith("Fall "))
-    frame = frame.join(demands[target].drop(columns="term"), on="key")
-    frame["p1_pool_per_seat"] = frame.p1_pool / frame.t_cap
+    frame = frame.join(demands[target].drop(columns="term"), on="priority_code")
     frame["pool1_per_seat"] = frame.pool1 / frame.t_cap
     if same:
         previous = same[-1]
-        keys = history_keys(frame.course, target, previous, list(documents[previous]))
+        previous_rules = documents[previous]
+        previous_aliases = course_aliases(previous_rules.keys())
+        old_codes = {
+            code: priority_history_code(code, target, previous, previous_aliases)
+            for code in resolved
+        }
+        keys = frame.course.map(old_codes)
         previous_pools = demands[previous][["pool1", "pool12"]].add_prefix("prev_")
         frame = frame.join(previous_pools.reindex(keys).set_axis(frame.index))
-        previous_rules = rules_by_key(documents[previous])
         fingerprints = {key: first_tier(rule) for key, rule in rules.items()}
         old_fingerprints = {
             key: first_tier(rule) for key, rule in previous_rules.items()
@@ -307,7 +372,7 @@ def features(
             float(fingerprints[key] != old_fingerprints[old_key])
             if key in fingerprints and old_key in old_fingerprints
             else nan
-            for key, old_key in zip(frame.key, keys, strict=True)
+            for key, old_key in zip(frame.priority_code, keys, strict=True)
         ]
         frame["g_pool1"] = np.log((frame.pool1 + 10) / (frame.prev_pool1 + 10))
         frame["g_pool12"] = np.log((frame.pool12 + 10) / (frame.prev_pool12 + 10))
@@ -315,13 +380,14 @@ def features(
         frame["mismatch1"] = frame.g_pool1 - frame.g_cap
         frame["mismatch12"] = frame.g_pool12 - frame.g_cap
     for count, slot in enumerate(SLOTS, start=1):
+        frame[f"pool_step_{slot}"] = frame[AHEAD_COLUMNS[count - 1]]
         frame[f"pool_ahead_{slot}"] = (
-            frame[AHEAD_COLUMNS[:count]].sum(axis=1) / frame.t_cap
+            frame[AHEAD_COLUMNS[:count]].sum(axis=1, min_count=count) / frame.t_cap
         )
     return frame
 
 
-def model_columns(columns: list[str]) -> list[str]:
+def model_columns(columns: list[str], slot: str) -> list[str]:
     prefixes = (
         "s_",
         "s2_",
@@ -334,56 +400,70 @@ def model_columns(columns: list[str]) -> list[str]:
         "prev_pool",
         "mismatch",
         "list_changed",
+        "eb_p_",
+        "rel_cur_eb_p_",
     )
     extra = {
-        *PRIORITY_FEATURES,
+        *(set(PRIORITY_FEATURES) - {"n_prereq", "max_prereq_level"}),
         "cap_ratio",
         "sec_cap_ratio",
         "cap0",
         "t_n",
         "t_cap",
         "pre_cap_change",
-        "late_added",
-        "days_listed",
         "level",
-        "p1_pool",
-        "p1_pool_per_seat",
+        "cap_share",
+        "is_tiny_cap",
+        "course_min_type_cap",
+        "cap_vs_limiting",
+        "course_n_types",
         "in_prio",
         "is_L",
         "season_fall",
     }
-    return sorted(col for col in columns if col.startswith(prefixes) or col in extra)
+    slot_history = {f"{prefix}{slot}" for prefix in FILL_HISTORY}
+    return sorted(
+        col
+        for col in columns
+        if col in extra
+        or col in slot_history
+        or (col.startswith(prefixes) and not col.startswith(FILL_HISTORY))
+    )
 
 
-GRADE_PUBLICATION = {
-    "FA2023": "2024-02-10",
-    "SP2024": "2024-07-30",
-    "FA2024": "2025-02-10",
-    "SP2025": "2025-07-30",
-    "FA2025": "2026-02-10",
-    "SP2026": "2026-07-30",
-}
+def grade_publication(term: str) -> date | None:
+    match = re.fullmatch(r"(FA|SP)([0-9]{4})", term)
+    if match is None:
+        return None
+    season, year = match.groups()
+    return date(int(year) + 1, 2, 10) if season == "FA" else date(int(year), 7, 30)
 
 
-def with_grades(frame: DataFrame, term: str, grades_path: Path) -> DataFrame:
-    from datetime import date
+def with_grades(
+    frame: DataFrame,
+    term: str,
+    grades_path: Path,
+    *,
+    exclude_history: Collection[str] = (),
+) -> DataFrame:
 
     pd = import_module("pandas")
 
     from seatwatch.data.instructor_normalization import instructor_identity
 
-    from .labels import OPENING, slot_times
-
     def grade_identity(name: str) -> str:
         return "".join(sorted(name.replace(" ", "")))
 
     opening = slot_times(term)[OPENING].date()
-    available = [
-        term
-        for term, published in GRADE_PUBLICATION.items()
-        if date.fromisoformat(published) < opening
-    ]
+    excluded = {name[:2].upper() + name[-4:] for name in exclude_history}
     grades = pd.read_csv(grades_path)
+    available = [
+        code
+        for code in grades.term.dropna().unique()
+        if code not in excluded
+        and (published := grade_publication(code)) is not None
+        and published < opening
+    ]
     grades = grades[grades.term.isin(available)].copy()
     grades["pk"] = (
         grades.faculty.fillna("").map(instructor_identity).map(grade_identity)

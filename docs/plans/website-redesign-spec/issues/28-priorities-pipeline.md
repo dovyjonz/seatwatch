@@ -112,3 +112,8 @@ instead of writing its own (Decision 33).
 
 - 2026-12-09: resolved in d0bdd4b0 (built in the estimator run; review round 1 fixed comma majors from year forms and put the alias table and raw-item cases into round_cases.json).
 - 2026-12-10: estimator ticket 10 updates `"<n> year UG <SCHOOL> Undeclared"` (17 rules in 17 Spring 2027 courses) to keep `year` instead of dropping it, updating `round_cases.json:42-43` and regenerating `latest.json`.
+
+**2026-12-11 (estimator ticket 10).** An Undeclared rule with an explicit year
+now retains that year. Re-parsing the December 9 Spring 2027 PDF changed 17
+`1 year UG SSH Undeclared` rules in 17 courses. The bare `Undeclared <SCHOOL>`
+form still applies across years.

@@ -1,5 +1,7 @@
 """Pure rule normalization and matching shared with enrollment forecasts."""
 
+import hashlib
+import json
 import re
 import tomllib
 from collections.abc import Collection, Mapping
@@ -44,6 +46,54 @@ class Profile(TypedDict):
 class CourseRules(TypedDict):
     permission: bool
     tiers: list[list[Rule]]
+
+
+def course_aliases(codes: Collection[str]) -> dict[str, str]:
+    """Map joint and split codes to their original keys, preferring exact matches."""
+    aliases = {
+        "/".join(part.strip() for part in code.split("/")): code for code in codes
+    }
+    for code in codes:
+        aliases.setdefault(code.split("/", 1)[0].strip(), code)
+    for code in codes:
+        for part in code.split("/")[1:]:
+            aliases.setdefault(part.strip(), code)
+    return aliases
+
+
+def resolve_course_code(code: str, aliases: Mapping[str, str]) -> str | None:
+    parts = tuple(part.strip() for part in code.split("/"))
+    return next(
+        (aliases[key] for key in ("/".join(parts), *parts) if key in aliases), None
+    )
+
+
+def combined_course_rules[T: CourseRules](
+    courses: Mapping[str, T], code: str | None
+) -> CourseRules:
+    """Take the matched PDF row and merge any separately listed cross-list tiers."""
+    if code is None:
+        return {"tiers": [[], [], [], []], "permission": False}
+    course = courses[code]
+    supplemental = [
+        courses[alias]["tiers"]
+        for part in code.split("/")
+        if (alias := part.strip()) != code and alias in courses
+    ]
+    return {
+        "tiers": [
+            tier + [rule for tiers in supplemental for rule in tiers[index]]
+            for index, tier in enumerate(course["tiers"])
+        ],
+        "permission": course["permission"],
+    }
+
+
+def tiers_digest(rules: CourseRules) -> str:
+    payload = json.dumps(
+        rules, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()[:12]
 
 
 class RoundResult(TypedDict):
@@ -121,7 +171,6 @@ def normalize_rule(
         if major and _UNDECLARED.fullmatch(major):
             undeclared = True
             major = None
-            year = None
     elif (undeclared_form := _UNDECLARED.fullmatch(item)) and undeclared_form[1]:
         school = undeclared_form[1]
         undeclared = True
