@@ -1,0 +1,11 @@
+{
+  "format": "projections.renderer",
+  "version": 0,
+  "name": "registration-calendar",
+  "title": "Registration calendar",
+  "handles": [],
+  "comparisonModes": [
+    "diff",
+    "side-by-side"
+  ]
+}

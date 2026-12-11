@@ -1,0 +1,29 @@
+{
+  "id": "registration-calendar",
+  "title": "Registration calendar",
+  "extractor": {
+    "sources": [
+      ".github/projections/registration-calendar/extract.py"
+    ],
+    "access": "files",
+    "command": [
+      "python3",
+      ".github/projections/registration-calendar/extract.py"
+    ]
+  },
+  "renderer": {
+    "bundle": ".github/projections/registration-calendar/renderer/dist",
+    "sources": [
+      ".github/projections/registration-calendar/renderer/src",
+      ".github/projections/registration-calendar/renderer/package.json",
+      ".github/projections/registration-calendar/renderer/vite.config.ts"
+    ]
+  },
+  "execution": {
+    "determinism": "pure"
+  },
+  "relevance": [
+    "settings.toml",
+    "src/*/automation/scheduler.py"
+  ]
+}

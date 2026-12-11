@@ -1,0 +1,24 @@
+{
+  "id": "enrollment-store",
+  "title": "Enrollment store",
+  "extractor": {
+    "sources": [
+      ".github/projections/stores/extract.py"
+    ],
+    "access": "files",
+    "command": [
+      "python3",
+      ".github/projections/stores/extract.py"
+    ]
+  },
+  "inputs": {
+    "module": "data/checkpointed_state.py"
+  },
+  "execution": {
+    "determinism": "pure"
+  },
+  "relevance": [
+    "src/*/data/checkpointed_state.py"
+  ],
+  "renderer": "database"
+}

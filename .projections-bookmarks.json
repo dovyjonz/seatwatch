@@ -1,0 +1,20 @@
+{
+  "format": "projections.bookmarks",
+  "version": 0,
+  "bookmarks": [
+    {
+      "id": "spring-2027",
+      "title": "Spring 2027 registration dates (#103)",
+      "projectionId": "registration-calendar",
+      "before": "84fe8397",
+      "after": "de29e69a"
+    },
+    {
+      "id": "mini-app-routes",
+      "title": "Mini App routes replace the catalog buttons (#93)",
+      "projectionId": "bot-store-access",
+      "before": "196996ba",
+      "after": "d86c85cb"
+    }
+  ]
+}

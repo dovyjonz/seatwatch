@@ -1,0 +1,28 @@
+{
+  "id": "bot-store-access",
+  "title": "Bot store access",
+  "extractor": {
+    "sources": [
+      ".github/projections/bot-store-access/extract.py"
+    ],
+    "access": "files",
+    "command": [
+      "python3",
+      ".github/projections/bot-store-access/extract.py"
+    ]
+  },
+  "renderer": {
+    "bundle": ".github/projections/bot-store-access/renderer/dist",
+    "sources": [
+      ".github/projections/bot-store-access/renderer/src",
+      ".github/projections/bot-store-access/renderer/package.json",
+      ".github/projections/bot-store-access/renderer/vite.config.ts"
+    ]
+  },
+  "execution": {
+    "determinism": "pure"
+  },
+  "relevance": [
+    "src/*/subscriptions/*.py"
+  ]
+}
