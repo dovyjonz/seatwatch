@@ -18,6 +18,23 @@ syncing `main` to the VM before the cutover ships them. If the poller fixes must
 alone, cherry-pick them onto `ec40fee7` (the last `main` before the redesign, plus docs)
 and deploy that revision.
 
+## Before Spring 2027 registration (owner-run)
+
+1. Ship the poller fixes ([#116](https://github.com/dovyjonz/seatwatch/pull/116)) before
+   the freeze:
+   - Merge, then run `seatwatch rehearse --semester "Spring 2027"` on the VM.
+   - Deploy as in [operations](../operations.md#deploy). Deploying `main` also ships the
+     redesign. To ship only the fixes, cherry-pick them onto `ec40fee7` (untested) and
+     include 35111970, without which change-triggered reports never run.
+2. Preserve the registrar's requirements PDFs:
+   - Copy `data/registrar_archive/requirements/` from the laptop's main checkout to R2.
+   - Just before 22 Dec, archive Spring 2027 again, because the list is still changing.
+     In the main checkout run `scripts/fetch_registrar_ca.sh` once, then
+     `seatwatch priorities refresh --semester "Spring 2027"`. A changed list is saved in
+     `data/priorities/spring-2027/`; copy that PDF to R2 too.
+
+Remove this section when both are done.
+
 ## Dates
 
 - Thu 17 Dec: combined cutover (redesign 13 with estimator 07). Fallback Fri 18 Dec 12:00.
