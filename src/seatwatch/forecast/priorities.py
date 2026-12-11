@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from seatwatch.priorities.parse import parse_pdf
 from seatwatch.priorities.parse import parse_rows as parse_priority_rows
+from seatwatch.priorities.rules import combined_course_rules, tiers_digest
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -29,6 +30,7 @@ _CATALOG_REFERENCE = re.compile(
 @dataclass
 class CourseRules:
     tiers: tuple[list[Rule], list[Rule], list[Rule]]
+    tiers_digest: str
     prereq: str
     coreq: str
     antireq: str
@@ -47,29 +49,16 @@ class CourseRules:
 def _features(courses: Mapping[str, Course]) -> dict[str, CourseRules]:
     result = {}
     for code, course in courses.items():
-        first, second, third, fourth = course["tiers"]
+        combined = combined_course_rules(courses, code)
+        first, second, third, fourth = combined["tiers"]
         raw_tiers = course["rawTiers"]
         prereq_levels = _PREREQUISITE.findall(course["prereq"])
-        supplemental = [
-            courses[part.strip()]["tiers"]
-            for part in code.split("/")
-            if part.strip() != code and part.strip() in courses
-        ]
         # The v4 model feature counts printed fragments, including comma-bearing
         # names and permission text. Eligibility uses the shared parser's rules.
         p1_n = sum(bool(fragment.strip()) for fragment in raw_tiers[0].split(","))
         result[code] = CourseRules(
-            tiers=(
-                first + [rule for tiers in supplemental for rule in tiers[0]],
-                second + [rule for tiers in supplemental for rule in tiers[1]],
-                [*third, *fourth]
-                + [
-                    rule
-                    for tiers in supplemental
-                    for tier in tiers[2:]
-                    for rule in tier
-                ],
-            ),
+            tiers=(first, second, [*third, *fourth]),
+            tiers_digest=tiers_digest(combined),
             prereq=course["prereq"],
             coreq=course["coreq"],
             antireq=course["antireq"],
@@ -82,13 +71,13 @@ def _features(courses: Mapping[str, Course]) -> dict[str, CourseRules]:
             tiers_open=sum(map(bool, raw_tiers)),
             p4_open=bool(raw_tiers[3]),
             p1_n=p1_n,
-            p1_school_only=bool(first)
+            p1_school_only=bool(course["tiers"][0])
             and all(
                 rule["school"]
                 and not rule["major"]
                 and rule["year"] is None
                 and not rule["undeclared"]
-                for rule in first
+                for rule in course["tiers"][0]
             ),
         )
     return result

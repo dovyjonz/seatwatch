@@ -6,7 +6,7 @@ from importlib import import_module
 from math import nan
 from typing import TYPE_CHECKING, Any
 
-from seatwatch.priorities.rules import matches_rule
+from seatwatch.priorities.rules import course_aliases, matches_rule, resolve_course_code
 from seatwatch.website.config import semester_sort_key
 
 if TYPE_CHECKING:
@@ -85,33 +85,19 @@ def pools(
 ) -> DataFrame:
     """Sum eligible cells, with tier 2 exclusive of tier 1.
 
-    Pass the previous same-season rules for list_changed. Pool keys are first codes
-    for model joins, and p1_pool is the model feature drawn from pool1.
+    Pass the previous same-season rules for list_changed. Pool keys are PDF codes.
     """
     pd = import_module("pandas")
 
     rows = []
-    keys = set()
     cells = list(
         cohorts[["major", "school", "year", "value"]].itertuples(index=False, name=None)
     )
     history = previous or {}
-    history_by_code = {
-        code.split("/", 1)[0].strip(): course for code, course in history.items()
-    }
-    for code, course in history.items():
-        for part in code.split("/")[1:]:
-            history_by_code.setdefault(part.strip(), course)
+    aliases = course_aliases(history.keys())
 
     for code, course in rules.items():
-        parts = [part.strip() for part in code.split("/")]
-        key = parts[0]
-        if key in keys:
-            continue
-        keys.add(key)
-        earlier = next(
-            (history_by_code[part] for part in parts if part in history_by_code), None
-        )
+        old_code = resolve_course_code(code, aliases)
         totals = dict.fromkeys(_YEAR_COLUMNS, 0.0)
         first_two_tiers = [list(map(_pool_rule, tier)) for tier in course.tiers[:2]]
         for major, school, year, value in cells:
@@ -123,13 +109,12 @@ def pools(
         rows.append(
             {
                 "term": term,
-                "key": key,
+                "key": code,
                 "pool1": first_pool,
                 "pool12": sum(totals.values()),
-                "p1_pool": first_pool,
                 "list_changed": nan
-                if earlier is None
-                else float(first_tier(earlier) != first_tier(course)),
+                if old_code is None
+                else float(first_tier(history[old_code]) != first_tier(course)),
                 **totals,
             }
         )
@@ -140,7 +125,6 @@ def pools(
             "key",
             "pool1",
             "pool12",
-            "p1_pool",
             "list_changed",
             *_YEAR_COLUMNS,
         ],

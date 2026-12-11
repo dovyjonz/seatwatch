@@ -40,13 +40,18 @@ def test_match_census_cells():
     year_four = normalize_rule("4 year UG SCAI")
     year_five = normalize_rule("6 year UG SCAI (pending graduation)")
     undeclared = normalize_rule("Undeclared ssh")
+    first_year = normalize_rule("1 year UG SSH Undeclared")
     assert year_four is not None
     assert year_five is not None
     assert undeclared is not None
+    assert first_year is not None
     assert matches_rule(year_four, "Scai", "Mathematics", 6)
     assert matches_rule(year_five, "Scai", "Mathematics", 7)
     assert not matches_rule(year_five, "Scai", "Mathematics", 4)
     assert matches_rule(undeclared, "ssh", "Undeclared", 4)
+    assert matches_rule(first_year, "ssh", "Undeclared", 1)
+    assert not matches_rule(first_year, "ssh", "Undeclared", 2)
+    assert not matches_rule(first_year, "ssh", "History", 1)
 
 
 def test_spring_2027_extracted_rows():
