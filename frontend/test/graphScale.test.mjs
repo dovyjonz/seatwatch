@@ -241,7 +241,7 @@ test('scrub text uses Astana times, slot context, and actual previous-term value
         'Tue 09:00, before P1, 17,206 of 37,044 taken');
     assert.match(formatGraphReadout({ ...fixture, t: first + day }), /P1 Y2 → P3 ALL/u);
     const close = first + 14 * day;
-    assert.match(formatGraphReadout({ ...fixture, t: close, now: close }), /^09:00, P3 ALL \+17,280 min/u);
+    assert.match(formatGraphReadout({ ...fixture, t: close, now: close }), /^09:00, P3 ALL \+12 d,/u);
     assert.equal(valueAt([[1, 2], [5, 9]], 4), 2);
 });
 

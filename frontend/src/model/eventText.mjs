@@ -1,3 +1,5 @@
+import { formatDuration } from './format.mjs';
+
 const almaty = { timeZone: 'Asia/Almaty' };
 const day = new Intl.DateTimeFormat('en-US', { ...almaty, dateStyle: 'short' });
 const weekday = new Intl.DateTimeFormat('en-US', { ...almaty, weekday: 'short' });
@@ -43,7 +45,7 @@ export function eventTime(change, context) {
         if (!slot) return 'before P1';
         const minutes = Math.floor((time - Date.parse(slot.time)) / 60_000);
         const label = [slot.round, slot.group].filter(Boolean).join(' ');
-        return `in ${label}${minutes ? ` ${delta(minutes)} min` : ''}`;
+        return `in ${label}${minutes ? ` +${formatDuration(minutes)}` : ''}`;
     }
     const sameDay = day.format(time) === day.format(referenceTime(context));
     return sameDay ? clock.format(time) : `${weekday.format(time)} ${clock.format(time)}`;
@@ -321,7 +323,7 @@ export function allChangesEntry(change, context) {
     const observed = timestamp(change, context);
     const slot = slotAt(observed, context.slots ?? []);
     const minutes = slot ? Math.floor((observed - Date.parse(slot.time)) / 60_000) : Infinity;
-    const time = minutes < 60 ? `+${minutes} min` : `${historyDay.format(observed).replace(',', '')} ${clock.format(observed)}`;
+    const time = minutes < 60 ? `+${formatDuration(minutes)}` : `${historyDay.format(observed).replace(',', '')} ${clock.format(observed)}`;
     const { overview, overviewValue, overviewSuffix = '', history, strike } = description ?? {};
     const text = change.kind === 'filled' ? 'filled'
         : history ?? `${overview}${overviewValue ? ` ${overviewValue}` : ''}${overviewSuffix}`;

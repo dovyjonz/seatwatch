@@ -69,6 +69,16 @@ test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date(clocks.live));
 });
 
+async function recordThemeBeforeDOMContentLoaded(page) {
+    await page.addInitScript(() => {
+        document.addEventListener('readystatechange', () => {
+            if (document.readyState === 'interactive') {
+                window.earlyTheme = document.documentElement.dataset.theme ?? null;
+            }
+        });
+    });
+}
+
 test('Watching lists browser watches, copies an import, and removes a row on phone', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -183,6 +193,8 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
         'access-control-allow-headers': 'authorization, content-type',
     };
     await page.emulateMedia({ colorScheme: 'light' });
+    await recordThemeBeforeDOMContentLoaded(page);
+    await page.addInitScript(() => localStorage.setItem('seatwatch.theme', 'light'));
     await page.route('https://telegram.org/js/telegram-web-app.js', route => route.fulfill({
         contentType: 'application/javascript',
         body: `
@@ -218,6 +230,8 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
     });
 
     await page.goto(`${courseRoute}#tgWebAppData=${encodeURIComponent(initData)}`);
+    expect(await page.evaluate(() => window.earlyTheme)).toBeNull();
+    await expect(page.getByRole('group', { name: 'Theme' })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toBeVisible();
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(false);
 
@@ -236,6 +250,7 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
     expect(await page.evaluate(() => document.referrer)).toBe('');
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(true);
     await page.reload();
+    expect(await page.evaluate(() => window.earlyTheme)).toBe('dark');
     await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expectAlignedTitleRows(page);
@@ -415,8 +430,11 @@ test('Overview margins and controls reflow on desktop and phone', async ({ page 
     expect(sections.x).toBeGreaterThan(seats.x);
     const summary = page.locator('.site-term summary');
     const nav = page.getByRole('navigation', { name: 'Main' });
-    const bounds = await summary.boundingBox();
-    expect((await nav.boundingBox()).y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+    const theme = page.getByRole('group', { name: 'Theme' });
+    await expectCentred(page.locator('.site-header .brand'), summary);
+    await expectCentred(theme, nav);
+    const right = await theme.boundingBox();
+    expect(right.x + right.width).toBeLessThanOrEqual(390);
     expect((await nav.getByRole('link', { name: 'Overview' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
     await summary.focus();
     await page.keyboard.press('Enter');
@@ -429,12 +447,39 @@ test('Overview resolves theme overrides and an exact course search', async ({ pa
     await page.goto(overviewRoute);
     await expect(page.locator('html')).toHaveCSS('--paper', '#161615');
     await expect(page.locator('body')).toHaveCSS('color', 'rgb(235, 235, 232)');
-    await page.locator('html').evaluate(element => { element.dataset.theme = 'light'; });
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
     await expect(page.locator('body')).toHaveCSS('color', 'rgb(21, 21, 21)');
     const search = page.getByRole('searchbox', { name: 'Search courses' });
     await search.fill(' mAth   161 ');
     await search.press('Enter');
     await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\//);
+});
+
+test('The site applies a saved theme before DOMContentLoaded and follows System changes', async ({ page }) => {
+    await recordThemeBeforeDOMContentLoaded(page);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(overviewRoute);
+    const theme = page.getByRole('group', { name: 'Theme' });
+    const dark = theme.getByRole('button', { name: 'Dark' });
+    const system = theme.getByRole('button', { name: 'System' });
+    const root = page.locator('html');
+    const themeColors = page.locator('meta[name="theme-color"]');
+    await expect(system).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveCSS('--paper', /^#fff/);
+    await dark.click();
+    await expect(themeColors.first()).toHaveAttribute('media', 'not all');
+    await expect(themeColors.last()).toHaveAttribute('media', 'all');
+    await page.reload();
+    expect(await page.evaluate(() => window.earlyTheme)).toBe('dark');
+    await expect(dark).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveCSS('--paper', '#161615');
+    await system.click();
+    await expect(root).not.toHaveAttribute('data-theme');
+    await expect(themeColors.first()).toHaveAttribute('media', '(prefers-color-scheme: light)');
+    await expect(themeColors.last()).toHaveAttribute('media', '(prefers-color-scheme: dark)');
+    await expect(root).toHaveCSS('--paper', /^#fff/);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(root).toHaveCSS('--paper', '#161615');
 });
 
 test('Overview announces a load error and offers to reload', async ({ page }) => {
@@ -647,10 +692,9 @@ for (const [state, time] of Object.entries(clocks)) {
         expect(await main.locator('.course-section-pair > *').evaluateAll(nodes => nodes.map(node => node.id))).toEqual([
             'course-sections', 'course-professors',
         ]);
-        const professors = main.getByRole('region', { name: 'Professors' });
-        await expect(professors.locator('.h2 .lab')).toHaveText('Fall 2025: full by');
-        const professorTable = professors.getByRole('table', { name: 'Professors, Fall 2025: full by' });
-        await expect(professorTable.getByRole('columnheader')).toHaveText(['Name', 'Sections', 'Left', 'Full by']);
+        const professors = main.getByRole('region', { name: 'Professors', exact: true });
+        const professorTable = professors.getByRole('table', { name: 'Professors', exact: true });
+        await expect(professorTable.getByRole('columnheader')).toHaveText(['Name', 'Sections', 'Left', 'Full by in Fall 2025']);
         await expect(professorTable.getByRole('rowheader', { name: 'Test Instructor' })).toBeVisible();
         await expect(professorTable.getByRole('cell', { name: 'never' })).toBeVisible();
         const heatmap = main.locator('#course-heatmap');
@@ -795,6 +839,16 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
     await page.keyboard.press('Escape');
     await expect(readout).toBeHidden();
     await expect(scrubLine).toHaveCount(0);
+});
+
+test('Professors who did not teach the course in the prior term have a dash and an explanation', async ({ page }) => {
+    await page.goto('/courses/fall-2026/kaz-368/');
+    const table = page.getByRole('table', { name: /^Professors/ });
+    const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'New Instructor' }) });
+    await expect(row.getByRole('cell', { name: '—', exact: true }))
+        .toHaveAttribute('title', "Didn't teach it in Fall 2025");
+    await expect(table.locator('caption')).toContainText("— didn't teach it in Fall 2025");
+    await expect(table.getByRole('cell', { name: 'new', exact: true })).toHaveCount(0);
 });
 
 test('Course handles a missing comparison type or course detail', async ({ page }) => {
@@ -985,7 +1039,8 @@ test('Course tables share headers and keep professors on one line at 1440 px', a
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(courseRoute);
     const sections = page.getByRole('table', { name: 'Sections now' });
-    const professors = page.getByRole('table', { name: /^Professors,/ });
+    const professors = page.getByRole('table', { name: /^Professors/ });
+    expect(await professors.evaluate(table => table.scrollWidth - table.parentElement.clientWidth)).toBeLessThanOrEqual(0);
     const heatmap = page.locator('#heat-table');
     await sortEachColumn(page, sections, 7);
     await sortEachColumn(page, professors, 4);

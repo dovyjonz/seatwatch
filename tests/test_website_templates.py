@@ -1,8 +1,12 @@
+import base64
+import hashlib
 import json
+import re
 from unittest.mock import patch
 
 from seatwatch.config import get_settings
 from seatwatch.services.website_service import WebsiteService
+from seatwatch.website.config import content_security_policy
 from seatwatch.website.templates import (
     build_courses_page,
     build_not_found_page,
@@ -322,7 +326,7 @@ def test_mini_app_wiring_is_present_only_with_a_configured_api(tmp_path, monkeyp
     args = ({"cr": {}}, [], "Fall 2026")
 
     html = build_semester_page(*args, manifest_path=manifest(tmp_path))
-    assert 'name="miniapp-api"' not in html
+    assert '<meta name="miniapp-api"' not in html
     assert "telegram.org" not in html
 
     api = "https://bot.example.test/miniapp"
@@ -337,3 +341,18 @@ def test_mini_app_wiring_is_present_only_with_a_configured_api(tmp_path, monkeyp
         "connect-src &#39;self&#39; https://cloudflareinsights.com https://bot.example.test;"
         in html
     )
+
+
+def test_prepaint_theme_script_is_allowed_by_both_policies(tmp_path):
+    html = build_semester_page(
+        {"cr": {}}, [], "Fall 2026", manifest_path=manifest(tmp_path)
+    )
+    script = re.search(r"<script>([\s\S]*?)</script>", html)
+    assert script
+    assert "seatwatch.theme" in script.group(1)
+    assert script.end() < html.index('<link rel="stylesheet"')
+    digest = base64.b64encode(
+        hashlib.sha256(script.group(1).encode()).digest()
+    ).decode()
+    assert f"&#39;sha256-{digest}&#39;" in html
+    assert f"'sha256-{digest}'" in content_security_policy(header=True)

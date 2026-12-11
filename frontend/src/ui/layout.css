@@ -62,7 +62,6 @@
 
     .site-header nav {
         display: flex;
-        flex-wrap: wrap;
         gap: var(--s-1) var(--s-5);
         font: 500 0.9375rem/1.35 var(--font-condensed);
         font-size-adjust: inherit;
@@ -82,6 +81,7 @@
         cursor: pointer;
         align-content: center;
         min-block-size: var(--control-min);
+        white-space: nowrap;
     }
 
     .site-term ul {
@@ -102,10 +102,34 @@
         padding-inline: var(--s-3);
     }
 
-    .site-search {
-        flex: 0 1 18.75rem;
-        min-inline-size: 0;
+    :root:not([data-site-theme]) .site-theme { display: none; }
+
+    .site-header .site-theme {
+        flex-wrap: nowrap;
         margin-inline-start: auto;
+    }
+
+    .site-theme .btn {
+        padding-inline: var(--s-2);
+        border: 0;
+        border-block-end: 2px solid transparent;
+        background: transparent;
+        color: var(--ink);
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .site-header .site-theme .btn + .btn { margin-inline-start: 0; }
+
+    .site-header .site-theme .btn[aria-pressed="true"] {
+        border-block-end-color: currentColor;
+        background: transparent;
+        color: var(--ink);
+    }
+
+    .site-search {
+        flex: 1 1 10rem;
+        max-inline-size: 18.75rem;
     }
 
     .site-search input {
@@ -128,19 +152,21 @@
 
     @media (width < 600px) {
         .site-header {
-            column-gap: var(--s-4);
-            padding-block: var(--s-4) var(--s-3);
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0 var(--s-4);
+            padding-block: var(--s-3);
         }
 
-        .site-header nav {
-            flex: 1 0 100%;
-            column-gap: var(--s-6);
-        }
-
-        .site-term { margin-inline-start: auto; }
-        .site-search { flex: 1 0 100%; }
+        .site-header .site-theme { margin-inline-end: calc(-1 * var(--s-2)); }
+        .site-term { justify-self: end; }
+        .site-search { grid-column: 1 / -1; max-inline-size: none; margin-block-start: var(--s-2); }
         .site-search--course { display: none; }
         .site-search input { font-size: 1rem; }
+    }
+
+    @media (forced-colors: active) {
+        .site-header .site-theme .btn[aria-pressed="true"] { border-block-end-color: Highlight; }
     }
 
     @media (pointer: coarse) {
