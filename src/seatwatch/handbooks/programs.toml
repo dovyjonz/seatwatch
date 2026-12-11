@@ -1,0 +1,165 @@
+# Program schools follow each handbook. Majors use the priority-list names.
+
+[2025."Business Administration"]
+school = "GSB"
+major = "Business Administration (UG)"
+
+[2025."Economics"]
+school = "GSB"
+major = "Economics"
+
+[2025."Anthropology"]
+school = "SSH"
+major = "Anthropology"
+
+[2025."History"]
+school = "SSH"
+major = "History"
+
+[2025."Political Science and International Relations"]
+school = "SSH"
+major = "Political Science and International Relations"
+
+[2025."Sociology"]
+school = "SSH"
+major = "Sociology"
+
+[2025."World Languages, Literature and Culture"]
+school = "SSH"
+major = "World Languages, Literature and Culture"
+
+[2025."Chemistry"]
+school = "SSH"
+major = "Chemistry"
+
+[2025."Physics"]
+school = "SSH"
+major = "Physics"
+
+[2025."Civil and Environmental Engineering"]
+school = "SOE"
+major = "Civil and Environmental Engineering"
+
+[2025."Chemical and Materials Engineering"]
+school = "SOE"
+major = "Chemical and Materials Engineering"
+
+[2025."Electrical and Computer Engineering"]
+school = "SOE"
+major = "Electrical and Computer Engineering"
+
+[2025."Mechanical and Aerospace Engineering"]
+school = "SOE"
+major = "Mechanical and Aerospace Engineering"
+
+[2025."Geology"]
+school = "SOE"
+major = "Geology"
+
+[2025."Mining Engineering"]
+school = "SOE"
+major = "Mining Engineering"
+
+[2025."Petroleum Engineering"]
+school = "SOE"
+major = "Petroleum Engineering"
+
+[2025."Computer Science"]
+school = "SCAI"
+major = "Computer Science"
+
+[2025."Robotics Engineering"]
+school = "SCAI"
+major = "Robotics Engineering"
+
+[2025."Mathematics"]
+school = "SCAI"
+major = "Mathematics"
+
+[2025."Six-Year Undergraduate Medical Program"]
+school = "SOM"
+major = "Medical Program (Six-Year)"
+
+[2025."Biological Sciences"]
+school = "SOM"
+major = "Biological Sciences"
+
+[2026."Business Administration"]
+school = "GSB"
+major = "Business Administration (UG)"
+
+[2026."Eurasian Business"]
+school = "GSB"
+major = "Eurasian Business"
+
+[2026."Economics"]
+school = "GSB"
+major = "Economics"
+
+[2026."Political Science and International Relations"]
+school = "SSH"
+major = "Political Science and International Relations"
+
+[2026."Sociology"]
+school = "SSH"
+major = "Sociology"
+
+[2026."Humanities and Digital Technologies"]
+school = "SSH"
+major = "Humanities and Digital Technologies"
+
+[2026."Chemistry"]
+school = "SSH"
+major = "Chemistry"
+
+[2026."Physics"]
+school = "SSH"
+major = "Physics"
+
+[2026."Civil and Environmental Engineering"]
+school = "SOE"
+major = "Civil and Environmental Engineering"
+
+[2026."Chemical and Materials Engineering"]
+school = "SOE"
+major = "Chemical and Materials Engineering"
+
+[2026."Electrical and Computer Engineering"]
+school = "SOE"
+major = "Electrical and Computer Engineering"
+
+[2026."Mechanical and Aerospace Engineering"]
+school = "SOE"
+major = "Mechanical and Aerospace Engineering"
+
+[2026."Geology"]
+school = "SOE"
+major = "Geology"
+
+[2026."Mining Engineering"]
+school = "SOE"
+major = "Mining Engineering"
+
+[2026."Petroleum Engineering"]
+school = "SOE"
+major = "Petroleum Engineering"
+
+[2026."Computer Science"]
+school = "SCAI"
+major = "Computer Science"
+
+[2026."Robotics Engineering"]
+school = "SCAI"
+major = "Robotics Engineering"
+
+[2026."Mathematics"]
+school = "SCAI"
+major = "Mathematics"
+
+[2026."Six-Year Undergraduate Medical Program"]
+school = "SOM"
+major = "Medical Program (Six-Year)"
+
+[2026."Biological Sciences"]
+school = "SOM"
+major = "Biological Sciences"

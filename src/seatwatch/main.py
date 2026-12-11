@@ -41,6 +41,8 @@ from .cli import (
 from .core import setup_logging
 from .forecast.build import add_commands as add_forecast_commands
 from .forecast.build import run_command as run_forecast_command
+from .handbooks import add_commands as add_handbooks_commands
+from .handbooks import run_command as run_handbooks_command
 from .observability import init_sentry
 from .operational import build_doctor_report, write_json
 from .priorities import add_commands as add_priorities_commands
@@ -305,6 +307,9 @@ Telegram Control:
             "priorities", help="Refresh, parse, or inspect priority lists"
         )
     )
+    add_handbooks_commands(
+        subparsers.add_parser("handbooks", help="Review handbook category tables")
+    )
 
     # Database commands
     db_parser = subparsers.add_parser(
@@ -537,6 +542,8 @@ async def async_main() -> int:
             return run_priorities_command(args)
         elif args.command == "forecast":
             return run_forecast_command(args)
+        elif args.command == "handbooks":
+            return run_handbooks_command(args)
         elif args.command == "db":
             return await handle_db_command(args)
         else:

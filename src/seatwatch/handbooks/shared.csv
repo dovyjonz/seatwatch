@@ -1,0 +1,164 @@
+handbook_year,program,school,category,tag,kind,item,source_page
+2025,social-science,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC",95
+2025,social-science-non-ant,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:ANT",95
+2025,social-science-non-econ,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:ECON",95
+2025,social-science-non-soc,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:SOC",95
+2025,social-science-non-pls,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:PLS",95
+2025,humanities,,Hum elective,Hum elective,rule,"dept:HST,PHIL,REL,WLL !code:HST 100",95
+2025,humanities,,Hum elective,Hum elective,list,WCS 160,95
+2025,humanities,,Hum elective,Hum elective,list,ASC 201,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 230,95
+2025,humanities,,Hum elective,Hum elective,list,ASC 202,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 260/WLL 235,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 302,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 360/WLL 360,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 361,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 362,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 363,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 462,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 465,95
+2025,humanities,,Hum elective,Hum elective,list,ASC 300,95
+2025,humanities,,Hum elective,Hum elective,list,ASC 301,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 100,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 230,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 231,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 235,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 271/HST 271,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 272/HST 272,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 280/LING 280,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 375,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 411,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 451,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 454,95
+2025,humanities,,Hum elective,Hum elective,list,TUR 480/LING 480,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 300,95
+2025,humanities,,Hum elective,Hum elective,list,WCS 301,95
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,rule,dept:LING,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ANT 385/WLL 385,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ANT 275,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ANT 306,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 102,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 325,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 326,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 329,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 421,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 422,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 426,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,SOC 325,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 101,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 135,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 201,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 203,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 204,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 205,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 206,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ASC 200,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 220,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 250,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 270,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 304,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 305,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 390,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 391,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 392,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,TUR 180/LING 180,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,TUR 455,96
+2025,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,TUR 555,96
+2025,kazakh,,Kazakh,Kazakh,list,KAZ 150,97
+2025,kazakh,,Kazakh,Kazakh,list,KAZ 201,97
+2025,kazakh,,Kazakh,Kazakh,list,KAZ 202,97
+2025,kazakh,,Kazakh,Kazakh,list,KFL 101,97
+2025,kazakh,,Kazakh,Kazakh,list,KFL 102,97
+2025,kazakh,,Kazakh,Kazakh,list,KFL 201,97
+2025,kazakh,,Kazakh,Kazakh,rule,dept:KAZ level>=300 level<500,97
+2025,kazakh-ba,,Kazakh,Kazakh,list,KFL 202,97
+2026,social-science,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC",61
+2026,social-science-non-ant,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:ANT",61
+2026,social-science-non-econ,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:ECON",61
+2026,social-science-non-soc,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:SOC",61
+2026,social-science-non-pls,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:PLS",61
+2026,humanities,,Hum elective,Hum elective,rule,"dept:HST,PHIL,REL,WLL !code:HST 100",61
+2026,humanities,,Hum elective,Hum elective,list,WCS 160,61
+2026,humanities,,Hum elective,Hum elective,list,ASC 201,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 230,61
+2026,humanities,,Hum elective,Hum elective,list,ASC 202,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 260/WLL 235,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 302,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 360/WLL 360,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 361,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 362,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 363,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 462,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 465,61
+2026,humanities,,Hum elective,Hum elective,list,ASC 300,61
+2026,humanities,,Hum elective,Hum elective,list,ASC 301,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 100,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 230,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 231,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 235,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 271/HST 271,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 272/HST 272,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 280/LING 280,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 375,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 411,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 451,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 454,61
+2026,humanities,,Hum elective,Hum elective,list,TUR 480/LING 480,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 393,61
+2026,humanities,,Hum elective,Hum elective,list,WCS 394,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,rule,dept:LING,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ANT 385/WLL 385,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ANT 275,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ANT 306,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 102,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 325,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 326,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 329,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 421,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 422,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,PLS 426,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,SOC 325,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 101,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 135,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 201,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 203,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 204,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 205,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 206,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,ASC 200,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 220,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 250,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 270,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 304,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 305,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 390,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 391,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,WCS 392,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,TUR 180/LING 180,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,TUR 455,61
+2026,social-science-or-humanities,,SocSci or Hum elective,SocSci or Hum elective,list,TUR 555,61
+2026,kazakh,,Kazakh,Kazakh,list,KAZ 150,62
+2026,kazakh,,Kazakh,Kazakh,list,KAZ 201,62
+2026,kazakh,,Kazakh,Kazakh,list,KAZ 202,62
+2026,kazakh,,Kazakh,Kazakh,list,KFL 101,62
+2026,kazakh,,Kazakh,Kazakh,list,KFL 102,62
+2026,kazakh,,Kazakh,Kazakh,list,KFL 201,62
+2026,kazakh,,Kazakh,Kazakh,rule,dept:KAZ level>=300 level<500,62
+2026,kazakh-ba,,Kazakh,Kazakh,list,KFL 202,62
+2025,writing-core,,Writing core,Writing core,list,WCS 150,98
+2025,writing-core,,Writing core,Writing core,list,WCS 200,98
+2025,writing-core,,Writing core,Writing core,list,WCS 210,98
+2025,writing-core,,Writing core,Writing core,list,WCS 220,98
+2025,writing-core,,Writing core,Writing core,list,WCS 230,98
+2025,writing-core,,Writing core,Writing core,list,WCS 240,98
+2025,writing-core,,Writing core,Writing core,list,WCS 250,98
+2025,writing-core,,Writing core,Writing core,list,WCS 260,98
+2025,writing-core,,Writing core,Writing core,list,WCS 270,98
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 150,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 200,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 210,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 220,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 230,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 240,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 250,70
+2025,writing-core-cs,,Writing core,Writing core,list,WCS 260,70
