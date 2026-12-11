@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildHeatmapTerm, buildProfessorRows, defaultHeatmapColumn, heatmapColumns } from '../src/model/heatmap.mjs';
+import { buildHeatmapTerm, buildProfessorRows, defaultHeatmapColumn, otherTermSummary } from '../src/model/heatmap.mjs';
 import { getSlotState } from '../src/model/slots.mjs';
 
 const slots = ['Y4+', 'Y3', 'Y2', 'Y1', 'Y4+', 'Y3', 'Y2', 'Y1', 'ALL'].map((group, index) => ({
@@ -25,7 +25,7 @@ test('SysCourse-shaped terms give slot-start seats, counts, removal totals and e
                 : section('Test Instructor', run(0, 0), run(1, index < 5 ? 50 : 25), run(3, 50))])),
             ev: [{ et: 'section_added', sc: '17S', timestampIdx: 3 }],
         },
-        timestamps, asOf: timestamps.at(-1), milestones: slots, columns: slots,
+        timestamps, asOf: timestamps.at(-1), milestones: slots,
         context: { ...context, timestamps: [...timestamps, '2026-01-13T03:02:00Z'] },
         changes: [
             ...removed.map((code, index) => change(code, index % 2 ? 0 : 5, 'removed', { value: index === 2 ? -40 : -50 })),
@@ -54,14 +54,13 @@ test('SysCourse-shaped terms give slot-start seats, counts, removal totals and e
     const fallCodes = ['1L', '3L', '5L', '7L', '8L', '9L', '10L', '11L', '12L', '13L', '14L'];
     const fall = buildHeatmapTerm({
         detail: { s: Object.fromEntries(fallCodes.map(code => [code, section('Test Instructor', run(0, 40, 40))])), ev: [] },
-        timestamps, asOf: slots[3].time, milestones: fallSlots, columns: slots,
+        timestamps, asOf: slots[3].time, milestones: fallSlots,
         changes: ['2L', '4L', '6L', '15L'].map(code => change(code, 0, 'removed', { value: -40 })),
         context: { ...context, slots: fallSlots, termState: 'ended' },
     });
     assert.equal(fall.rows.length, 11);
     assert.deepEqual(fall.removals, ['Removed before P1: 2L, 4L, 6L, 15L (−160 seats)']);
-    assert.equal(fall.answers[1].description, 'No matching slot');
-    assert.equal(fall.answers[2].count, '0/11');
+    assert.deepEqual(fall.answers.map(answer => answer.count), ['0/11', '0/11', '0/11']);
 });
 
 test('removal groups include raw removal events and prefer classified losses for the same section', () => {
@@ -74,7 +73,7 @@ test('removal groups include raw removal events and prefer classified losses for
                 { et: 'section_removed', sc: '5S', timestampIdx: 1 },
             ],
         },
-        timestamps, asOf: timestamps.at(-1), milestones: slots, columns: slots,
+        timestamps, asOf: timestamps.at(-1), milestones: slots,
         context: { ...context, timestamps: ['2026-01-13T03:02:00Z', ...timestamps] },
         changes: [change('5S', 2, 'removed', { value: -40 })],
     });
@@ -100,7 +99,7 @@ test('Drop and Close columns use their last observed seats and count future Clos
     const milestones = [slot, drop, close];
     const timestamps = [slot.time, '2026-01-13T04:55:00Z', '2026-01-13T06:55:00Z', '2026-01-13T07:05:00Z'];
     const detail = { s: { '1S': section('Test Instructor', run(0, 0), run(1, 25), run(2, 50), run(3, 45)) }, ev: [] };
-    const data = { detail, timestamps, changes: [], context: { ...context, slots: [slot] }, milestones, columns: heatmapColumns(milestones) };
+    const data = { detail, timestamps, changes: [], context: { ...context, slots: [slot] }, milestones };
     const future = buildHeatmapTerm({ ...data, asOf: timestamps[2] });
     assert.deepEqual(future.rows[0].cells.map(cell => cell.left), [50, 25, null]);
     assert.deepEqual(future.answers.map(answer => answer.count), ['1/1', '1/1', '']);
@@ -133,4 +132,15 @@ test('Professors use prior assignments and require all active sections full at a
         ['C. New', 45, 'new'], ['A. Test', 40, 'P1 Y3'], ['B. Test', 40, 'never'],
     ]);
     assert.equal(rows[1].fullBy.className, 'fl');
+});
+
+test('other term summary matches the selected slot label', () => {
+    const slots = [{ kind: 'slot', round: 'P1', group: 'Y2' }, { kind: 'deadline', label: 'Drop' }];
+    const term = { name: 'Fall 2025', slots, data: { answers: [
+        { value: '3 of 3', count: '3/3' }, { value: '2 of 3', count: '2/3' },
+    ] } };
+    assert.equal(otherTermSummary(term, 'P1 Y2'), 'Fall 2025: 3 of 3 sections had seats at this slot');
+    assert.equal(otherTermSummary(term, 'Drop'), 'Fall 2025: 2 of 3 sections had seats at this slot');
+    assert.equal(otherTermSummary(term, 'Close'), 'Fall 2025: no matching slot');
+    assert.equal(otherTermSummary({ ...term, slots: [], data: null }, 'P1 Y2'), 'Not offered in Fall 2025');
 });

@@ -299,6 +299,15 @@
     .chg.up { background: var(--up-tint); color: var(--up); }
     .chg.dn { background: var(--down-tint); color: var(--down); }
     .chg.mu { background: var(--tint); color: var(--ink-2); }
+    .change-filter:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-1) var(--s-2);
+        margin-block: var(--s-3) var(--s-2);
+    }
+    .change-filter .chg { min-block-size: 24px; border: 0; background: var(--tint); color: var(--ink); cursor: pointer; }
+    .change-filter .chg[aria-pressed="false"] { background: transparent; color: var(--ink-2); text-decoration: line-through; }
     .was { font-size: 0.75rem; }
     .was s { text-decoration-thickness: 1px; }
 

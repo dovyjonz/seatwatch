@@ -1,4 +1,6 @@
 import '../components/header';
+import { renderChangeFilter } from '../components/changeFilter';
+import { filterChanges } from '../model/changeFilter.mjs';
 import { renderDepartments } from '../components/departments';
 import { renderKPIs } from '../components/kpi';
 import { startWatchPage } from '../components/miniapp';
@@ -37,22 +39,22 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
     activity.replaceChildren(renderSlotRecap(summary.slotRecap, state, beforeCopy));
     if (state.termState !== 'ended') {
         const before = state.termState === 'before';
-        const rows = before ? [] : overviewRows(summary.recentEvents, {
-            timestamps: summary.timestamps.map(time => new Date(toInstant(time)).toISOString()),
-            now: state.now,
-            termState: state.termState,
-            sectionTypeNames: summary.sectionTypeNames,
-        });
-        for (const group of rows) {
-            for (const row of group.rows) {
+        const filter = renderChangeFilter(summary.recentEvents, draw);
+        const holder = document.createElement('div');
+        function draw() {
+            const rows = before ? [] : overviewRows(filterChanges(summary.recentEvents, filter.kinds), {
+                timestamps: summary.timestamps.map(time => new Date(toInstant(time)).toISOString()),
+                now: state.now, termState: state.termState, sectionTypeNames: summary.sectionTypeNames,
+            });
+            for (const group of rows) for (const row of group.rows) {
                 row.text = row.text.replace(/^Type (\S+) → (\S+)$/, (_, from, to) =>
                     `Type ${shortSectionType(summary, from)} → ${shortSectionType(summary, to)}`);
             }
+            holder.replaceChildren(renderSectionChanges(dayWindow.heading, semester, rows, before ? beforeCopy : null));
         }
-        activity.append(renderSectionChanges(
-            dayWindow.heading, semester, rows,
-            before ? beforeCopy : null,
-        ));
+        if (!before) activity.append(filter.group);
+        activity.append(holder);
+        draw();
     }
     const departments = document.getElementById('overview-departments');
     departments.hidden = state.termState === 'before';
