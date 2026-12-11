@@ -359,8 +359,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 400,18
 2026,Chemistry,SSH,Required mathematics,Major req,list,MATH 162,18
 2026,Chemistry,SSH,Required mathematics,Major req,list,MATH 274,18
-2026,Chemistry,SSH,Physical Chemistry I laboratory (duplicate printed code),Major req,list,,18
-2026,Chemistry,SSH,Biochemistry I lecture (duplicate printed code),Major req,list,,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 331L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 341,18
 2026,Chemistry,SSH,Required support courses,Major req,list,PHYS 161,18
 2026,Chemistry,SSH,Required support courses,Major req,list,MATH 161,18
 2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 410,19
@@ -389,6 +389,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Physics,SSH,Required courses,Major req,list,PHYS 370,21
 2026,Physics,SSH,Required courses,Major req,list,PHYS 451,21
 2026,Physics,SSH,Required courses,Major req,list,PHYS 452,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 395,23
 2026,Physics,SSH,Required courses,Major req,list,PHYS 161,21
 2026,Physics,SSH,Required courses,Major req,list,MATH 162,21
 2026,Physics,SSH,Required courses,Major req,list,MATH 263,21

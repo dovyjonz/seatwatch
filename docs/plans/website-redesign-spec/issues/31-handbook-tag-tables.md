@@ -119,6 +119,17 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
 - The owner reviews and signs off at https://claude.ai/artifact/Aw2tAjYfXdJCLsGP6G5eCz (private);
   answers are in its `reviews` collection (`status` ok or fix, `choice`, `note`, `label`).
 
+- 2026-12-11 (owner review): every 2025 category is accepted, and every flagged 2026 category
+  is answered. Unanswered: 55 unflagged 2026 categories. Decisions: count both
+  `WCS 150/ASC 100` and `WCS 210/ASC 200` for the 2025 writing core; tag all 100-level and
+  above science courses as natural science electives; medicine stays under SOM; the Eurasian
+  Business approved list stays empty; Open Box is one special course with no printed code, so
+  its row stays empty; `SSH 111` is the only Sustainability course.
+- 2026-12-11 (corrections): Chemistry uses `CHEM 331L` and `CHEM 341` where p. 18 prints
+  duplicate codes (p. 20 prints both correctly). Physics gains `PHYS 395`, which the p. 21
+  table omits and the p. 23 schedule requires. `KFL 202` is already tagged for the BA
+  programs; p. 62 does not require it for the others.
+
 <details>
 <summary>2026 Spring 2027 review findings (656 program-row messages)</summary>
 

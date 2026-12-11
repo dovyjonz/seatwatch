@@ -142,6 +142,20 @@ def test_transcribed_categories_have_provenance(year):
     assert book.program_for_major("Unknown") is None
 
 
+def test_2026_corrected_requirements():
+    """Codes the handbook misprints or only lists in the recommended schedule."""
+    book = load_handbook(2026)
+    chemistry = {"CHEM 331", "CHEM 331L", "CHEM 341", "CHEM 341L"}
+    assert (
+        resolve_program(book, "Chemistry", chemistry).categories[
+            "Required chemistry", "Major req"
+        ]
+        == chemistry
+    )
+    physics = resolve_program(book, "Physics", {"PHYS 395"})
+    assert "Major req" in physics.tags["PHYS 395"]
+
+
 def test_2026_cs_and_core_spot_checks():
     book = load_handbook(2026)
     named = set(
