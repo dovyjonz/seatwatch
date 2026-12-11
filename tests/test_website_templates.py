@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-import re
 from unittest.mock import patch
 
 from seatwatch.config import get_settings
@@ -347,12 +346,9 @@ def test_prepaint_theme_script_is_allowed_by_both_policies(tmp_path):
     html = build_semester_page(
         {"cr": {}}, [], "Fall 2026", manifest_path=manifest(tmp_path)
     )
-    script = re.search(r"<script>([\s\S]*?)</script>", html)
-    assert script
-    assert "seatwatch.theme" in script.group(1)
-    assert script.end() < html.index('<link rel="stylesheet"')
-    digest = base64.b64encode(
-        hashlib.sha256(script.group(1).encode()).digest()
-    ).decode()
+    before_styles = html.partition('<link rel="stylesheet"')[0]
+    script = before_styles.partition("<script>")[2].partition("</script>")[0]
+    assert "seatwatch.theme" in script
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     assert f"&#39;sha256-{digest}&#39;" in html
     assert f"'sha256-{digest}'" in content_security_policy(header=True)
