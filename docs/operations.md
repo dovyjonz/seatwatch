@@ -130,9 +130,11 @@ bundle, system verification applies. The registrar file embeds a generation
 timestamp, so its bytes differ on every download; the scheduler instead compares a
 digest of the parsed rows with the previous poll's, and an unchanged poll skips the
 snapshot write, comparison, report, and publish. `data/downloads` keeps the newest 5
-files and `data/changes` the newest 200 reports. Each poll logs one line,
-`Poll <status> duration=… peak_rss=…`; each generation phase logs its duration and
-peak RSS, and each digest batch logs `Digest batch processed … peak_rss_mb=…`.
+files and `data/changes` the newest 200 reports. Each download attempt logs
+`Download <ok|failed> … status=… bytes=… duration_s=… error=…` (it is cut off after 35
+seconds in total) and each poll logs `Poll <status> duration=… peak_rss=…`; each
+generation phase logs its duration and peak RSS, and each digest batch logs
+`Digest batch processed … peak_rss_mb=…`.
 
 ### Priority lists
 

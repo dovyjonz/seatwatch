@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import time
 import uuid
 from datetime import datetime
 
@@ -15,7 +16,24 @@ DOWNLOAD_PREFIX = "school_schedule_by_term_"
 # Newest downloads to keep. More than one so a download still queued for
 # parsing is not pruned by the next burst-rate download.
 KEEP_DOWNLOADS = 5
+# Whole request. httpx's own timeout covers each phase, so a slow trickle of bytes
+# would never trip it.
+DOWNLOAD_DEADLINE_SECONDS = 35.0
 logger = logging.getLogger(__name__)
+
+
+def _failure_kind(error: Exception) -> str:
+    match error:
+        case TimeoutError() | httpx.TimeoutException():
+            return "Download timeout"
+        case httpx.NetworkError():
+            return "Connection error"
+        case httpx.HTTPStatusError():
+            return "HTTP error"
+        case httpx.RequestError():
+            return "Request error"
+        case _:
+            return "Unexpected download error"
 
 
 class DataDownloader:
@@ -99,31 +117,32 @@ class DataDownloader:
             f"{DOWNLOAD_PREFIX}{timestamp}_{unique_id}.xls",
         )
 
+        started = time.perf_counter()
+        result, status, size, error = "cancelled", None, 0, None
         try:
             verify = self._tls_verification()
-            async with httpx.AsyncClient(verify=verify) as client:
-                logger.info("Downloading registrar file semester=%s", self.semester)
+            async with (
+                asyncio.timeout(DOWNLOAD_DEADLINE_SECONDS),
+                httpx.AsyncClient(verify=verify) as client,
+            ):
                 response = await client.get(self.url, timeout=30.0)
-                response.raise_for_status()
+            status, size = response.status_code, len(response.content)
+            response.raise_for_status()
 
-                # Offload blocking I/O to a separate thread
-                await asyncio.to_thread(self._write_file, filename, response.content)
-
-                logger.info(
-                    "Downloaded registrar file semester=%s bytes=%d path=%s",
-                    self.semester,
-                    len(response.content),
-                    filename,
-                )
-                return filename
-
-        except httpx.TimeoutException as e:
-            raise FileProcessingError(f"Download timeout: {e}") from e
-        except httpx.NetworkError as e:
-            raise FileProcessingError(f"Connection error: {e}") from e
-        except httpx.HTTPStatusError as e:
-            raise FileProcessingError(f"HTTP error: {e}") from e
-        except httpx.RequestError as e:
-            raise FileProcessingError(f"Request error: {e}") from e
+            # Offload blocking I/O to a separate thread
+            await asyncio.to_thread(self._write_file, filename, response.content)
+            result = "ok"
+            return filename
         except Exception as e:
-            raise FileProcessingError(f"Unexpected download error: {e}") from e
+            result, error = "failed", type(e).__name__
+            raise FileProcessingError(f"{_failure_kind(e)}: {e}") from e
+        finally:
+            logger.info(
+                "Download %s semester=%s status=%s bytes=%d duration_s=%.2f error=%s",
+                result,
+                self.semester,
+                status,
+                size,
+                time.perf_counter() - started,
+                error,
+            )

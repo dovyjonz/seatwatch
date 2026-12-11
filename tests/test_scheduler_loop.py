@@ -120,7 +120,7 @@ class TestTwoPhaseSchedulerLoop:
         download = asyncio.create_task(asyncio.sleep(0, result="/tmp/new.xls"))
         await scheduler.pending_polls.put((download, datetime(2024, 1, 15, 10, 0)))
         consumer = asyncio.create_task(scheduler._process_pending_polls_loop())
-        poll = MagicMock(unchanged=unchanged, change_score=1.0)
+        poll = MagicMock(success=True, unchanged=unchanged, change_score=1.0)
         with (
             patch.object(scheduler, "_process_file", AsyncMock(return_value=poll)),
             patch.object(scheduler, "_check_and_trigger_updates", AsyncMock()) as check,

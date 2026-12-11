@@ -6,16 +6,23 @@ interval using the tables below.
 
 Quiet mode (default) polls every 5/15/30 minutes by score and backs off by 1.5x
 after each silent poll up to 2h by day and 4h by night. A score of 12 or more
-enters burst mode (60s at 12+, 10s at 25+, 120s/180s while cooling down), which
-ends after three polls under 5. Within 5 minutes before to 30 minutes after a
-milestone the interval is at most 5 minutes, and a poll is always aligned to the
-next window start or milestone.
+enters burst mode at once (60s at 12+, 10s at 25+, 120s/180s while cooling down),
+which ends after three polls under 5. Leaving burst, waking from silence, and the
+day/night change each restart from 5 minutes. Within 5 minutes before to 30 minutes
+after a milestone the interval is at most 5 minutes, and a poll is always aligned to
+the next window start or milestone.
+
+Intervals run from the start of the last poll and are re-evaluated as soon as a poll
+finishes. A poll that fails inside that milestone window says nothing about activity,
+so it leaves the cadence alone and is retried 20s, 30s, then every 60s after the
+failure, one poll at a time.
 """
 
 import asyncio
 import datetime as dt
 import json
 import logging
+import math
 import os
 import shutil
 import subprocess
@@ -52,6 +59,7 @@ NIGHT_CAP_SECONDS = 14400
 RESET_INTERVAL_SECONDS = 300
 HOT_WINDOW = (dt.timedelta(minutes=-5), dt.timedelta(minutes=30))
 HOT_CAP_SECONDS = 300
+HOT_RETRY_SECONDS = (20, 30, 60)  # after consecutive failures; the last one repeats
 COOLDOWN_SECONDS = 300.0
 BUILD_OOM_SCORE_ADJ = "500"  # the kernel kills a build before the poller
 
@@ -124,6 +132,10 @@ def _registrar_now(settings: Settings | None = None) -> dt.datetime:
     return now.replace(tzinfo=None)
 
 
+def _seconds_since(start: dt.datetime | None, now: dt.datetime) -> float:
+    return 0.0 if start is None else max(0.0, (now - start).total_seconds())
+
+
 @dataclass(frozen=True)
 class Schedule:
     """Registration milestones and deadlines in registrar-local wall time."""
@@ -153,12 +165,20 @@ class Schedule:
         ]
         return min(upcoming, default=None)
 
+    def cut_to_next_event(self, wait: float, now: dt.datetime) -> float:
+        """Shorten ``wait`` so a poll starts right after the next event.
+
+        Whole seconds, rounded up: starting a moment early would poll twice.
+        """
+        until_event = self.seconds_until_next_event(now)
+        return wait if until_event is None else min(wait, math.ceil(until_event))
+
 
 @dataclass
 class Decision:
     """Outcome of one cadence step."""
 
-    interval: int
+    interval: float
     reset: bool
 
 
@@ -178,11 +198,13 @@ class Cadence:
         schedule: Schedule,
         *,
         update: bool = True,
+        elapsed: float = 0.0,
     ) -> Decision:
         """Return the wait before the next poll.
 
         With ``update`` False the interval is re-evaluated without recording the
-        score (no new poll has completed since the last step).
+        score (no new poll has completed since the last step). ``elapsed`` is the
+        time since the last poll started; it counts toward the interval.
         """
         is_day = now.hour in DAY_HOURS
         prev_mode, prev_silent, prev_is_day = self.mode, self.silent_polls, self.is_day
@@ -204,7 +226,8 @@ class Cadence:
             interval = _tier(BURST_INTERVALS, score)
         interval = min(interval, DAY_CAP_SECONDS if is_day else NIGHT_CAP_SECONDS)
 
-        reset = (
+        entering_burst = mode == "burst" and prev_mode == "quiet"
+        reset = not entering_burst and (
             (score > 0.0 and prev_silent > 0)
             or (prev_is_day is not None and prev_is_day != is_day)
             or mode != prev_mode
@@ -214,14 +237,12 @@ class Cadence:
             silent = 0
         if schedule.in_hot_zone(now):
             interval = min(interval, HOT_CAP_SECONDS)
-        until_event = schedule.seconds_until_next_event(now)
-        if until_event is not None:
-            interval = min(interval, until_event)
+        wait = schedule.cut_to_next_event(max(0.0, interval - elapsed), now)
 
         if update:
             self.mode, self.consecutive_low, self.silent_polls = mode, low, silent
             self.is_day = is_day
-        return Decision(max(1, int(interval)), reset)
+        return Decision(wait, reset)
 
 
 class _Coalesced:
@@ -309,7 +330,10 @@ class TwoPhaseScheduler:
 
         self.cadence = Cadence()
         self._new_poll_processed = False
-        self._last_poll_time: dt.datetime | None = None
+        self._poll_finished = asyncio.Event()  # wakes the polling loop
+        self._last_poll_start: dt.datetime | None = None
+        self._last_failure: dt.datetime | None = None
+        self._hot_failures = 0  # consecutive failed polls inside a hot window
         self._last_change_score = 0.0
         self._deferred = False  # an update was held back by a cooldown
         self.last_report_sent_time: dt.datetime | None = None
@@ -339,6 +363,7 @@ class TwoPhaseScheduler:
 
         self.downloader = DataDownloader()
         self.pending_polls: asyncio.Queue = asyncio.Queue()
+        self._in_flight: set[asyncio.Task] = set()  # started, not yet processed
 
     @property
     def mode(self) -> str:
@@ -349,11 +374,15 @@ class TwoPhaseScheduler:
         last_change_score: float = 0,
         timestamp: dt.datetime | None = None,
         update_state: bool = True,
-    ) -> tuple[int, Decision]:
+    ) -> tuple[float, Decision]:
         """Return the wait before the next poll and log the decision."""
         now = timestamp if timestamp is not None else _registrar_now()
         decision = self.cadence.step(
-            last_change_score, now, Schedule.from_settings(), update=update_state
+            last_change_score,
+            now,
+            Schedule.from_settings(),
+            update=update_state,
+            elapsed=_seconds_since(self._last_poll_start, now),
         )
         self._log_decision(
             {
@@ -367,6 +396,49 @@ class TwoPhaseScheduler:
             }
         )
         return decision.interval, decision
+
+    def _next_wait(self) -> float | None:
+        """Seconds until the next poll, or None to wait for the one in flight."""
+        now = _registrar_now()
+        schedule = Schedule.from_settings()
+        if self._hot_failures and schedule.in_hot_zone(now):
+            if self._in_flight:
+                return None
+            delay = HOT_RETRY_SECONDS[
+                min(self._hot_failures, len(HOT_RETRY_SECONDS)) - 1
+            ]
+            wait = max(0.0, delay - _seconds_since(self._last_failure, now))
+            return schedule.cut_to_next_event(wait, now)
+        wait, _ = self.get_next_poll_interval(
+            self._last_change_score, now, update_state=self._new_poll_processed
+        )
+        self._new_poll_processed = False
+        return wait
+
+    def _record_poll(self, result: "PollResult | None") -> None:
+        """Record a finished poll (None: the download failed) and wake the loop."""
+        now = _registrar_now()
+        if result is not None and result.success:
+            self._hot_failures = 0
+            self._last_change_score = result.change_score
+            self._new_poll_processed = True
+        elif Schedule.from_settings().in_hot_zone(now):
+            self._hot_failures += 1
+            self._last_failure = now
+        else:
+            self._hot_failures = 0
+            self._last_change_score = 0.0
+            self._new_poll_processed = True
+        self._poll_finished.set()
+
+    async def _wait_for_poll(self, seconds: float | None) -> bool:
+        """Sleep for ``seconds``; return True early if a poll finishes first."""
+        try:
+            async with asyncio.timeout(seconds):
+                await self._poll_finished.wait()
+        except TimeoutError:
+            return False
+        return True
 
     def _log_decision(self, entry: dict) -> None:
         """Append one decision to the JSON-lines log."""
@@ -550,8 +622,13 @@ class TwoPhaseScheduler:
 
     async def _single_poll_and_process(self) -> float:
         """Download and process the latest file once; return its change score."""
-        file_path = await self.downloader.download()
-        return (await self._process_file(file_path)).change_score
+        self._last_poll_start = _registrar_now()
+        result = None
+        try:
+            result = await self._process_file(await self.downloader.download())
+        finally:
+            self._record_poll(result)
+        return result.change_score
 
     async def _process_file(self, file_path: str) -> "PollResult":
         try:
@@ -578,6 +655,7 @@ class TwoPhaseScheduler:
         while True:
             try:
                 download_task, poll_start_time = await self.pending_polls.get()
+                result = None
                 try:
                     file_path = await download_task
                     logger.info(
@@ -585,19 +663,16 @@ class TwoPhaseScheduler:
                         poll_start_time.strftime("%H:%M:%S"),
                     )
                     result = await self._process_file(file_path)
-                    self._last_poll_time = dt.datetime.now()
+                except Exception:
+                    logger.exception("Error processing pending poll")
+                self._in_flight.discard(download_task)
+                self._record_poll(result)
+                if result is not None:
                     if result.unchanged:
                         logger.info("No registrar changes; nothing stored")
                     if not result.unchanged or self._deferred:
                         await self._check_and_trigger_updates()
-                    self._last_change_score = result.change_score
-                    self._new_poll_processed = True
-                except Exception:
-                    logger.exception("Error processing pending poll")
-                    self._last_change_score = 0.0
-                    self._new_poll_processed = True
-                finally:
-                    self.pending_polls.task_done()
+                self.pending_polls.task_done()
             except asyncio.CancelledError:
                 break
             except Exception:
@@ -615,9 +690,6 @@ class TwoPhaseScheduler:
         if force_poll:
             start_time = time.time()
             change_score = await self._single_poll_and_process()
-            self._last_poll_time = dt.datetime.now()
-            self._last_change_score = change_score
-            self._new_poll_processed = True
             logger.info(
                 "Data fetched duration_s=%.1f change_score=%.2f mode=%s",
                 time.time() - start_time,
@@ -682,27 +754,33 @@ class TwoPhaseScheduler:
 
         logger.info("Performing initial sync")
         try:
-            self._last_change_score = await self._single_poll_and_process()
-            self._last_poll_time = dt.datetime.now()
-            self._new_poll_processed = True
+            await self._single_poll_and_process()
         except Exception:
             logger.exception("Initial sync failed")
-            self._last_change_score = 0.0
         await self._check_and_trigger_updates()
 
         processor_task = asyncio.create_task(self._process_pending_polls_loop())
         scheduled_report_task = asyncio.create_task(self._scheduled_report_loop())
         try:
             while True:
-                wait, _ = self.get_next_poll_interval(
-                    self._last_change_score, update_state=self._new_poll_processed
-                )
-                self._new_poll_processed = False
-                logger.info("Next poll in wait_s=%d mode=%s", wait, self.mode.upper())
-                await asyncio.sleep(wait)
+                self._poll_finished.clear()
+                wait = self._next_wait()
+                if wait is None:
+                    logger.info("Waiting for the retry in flight")
+                else:
+                    logger.info(
+                        "Next poll in wait_s=%d mode=%s failures=%d",
+                        wait,
+                        self.mode.upper(),
+                        self._hot_failures,
+                    )
+                if await self._wait_for_poll(wait):
+                    continue  # its result may change the wait
 
+                self._last_poll_start = _registrar_now()
                 download_task = asyncio.create_task(self.downloader.download())
-                await self.pending_polls.put((download_task, dt.datetime.now()))
+                self._in_flight.add(download_task)
+                await self.pending_polls.put((download_task, self._last_poll_start))
         except KeyboardInterrupt:
             logger.warning("Scheduler interrupted by user")
         finally:
