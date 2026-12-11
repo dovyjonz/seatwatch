@@ -98,6 +98,26 @@ export function enhanceTable(
     return wrapper;
 }
 
+/** Carry the sorted column and row order to a redrawn table with the same rows. Call before enhanceTable. */
+export function keepSort(from: HTMLTableElement, to: HTMLTableElement) {
+    const headers = to.tHead.querySelectorAll('th[data-type]');
+    for (const [index, header] of from.tHead.querySelectorAll('th[data-type]').entries()) {
+        const direction = header.getAttribute('aria-sort');
+        if (direction) headers[index].setAttribute('aria-sort', direction);
+        else headers[index].removeAttribute('aria-sort');
+    }
+    const sortable = (body: HTMLTableSectionElement) => (
+        Array.from(body.rows).filter(row => !row.hasAttribute('data-sort-fixed'))
+    );
+    for (const [index, body] of Array.from(from.tBodies).entries()) {
+        const order = new Map(sortable(body).map((row, position) => [row.cells[0].textContent, position]));
+        const rows = sortable(to.tBodies[index]);
+        const after = rows.at(-1)?.nextElementSibling ?? null;
+        rows.sort((a, b) => order.get(a.cells[0].textContent) - order.get(b.cells[0].textContent));
+        for (const row of rows) to.tBodies[index].insertBefore(row, after);
+    }
+}
+
 export function tableName(text: string, link?: HTMLAnchorElement) {
     const name = link ?? document.createElement('span');
     name.classList.add('table-ellipsis');

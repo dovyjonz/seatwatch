@@ -119,6 +119,7 @@
         stroke-width: 1.25;
         vector-effect: non-scaling-stroke;
     }
+    .graph-sparkline-tick { stroke: var(--rule); }
     .graph-sparkline-end { fill: var(--ink); }
     .graph-sparkline-full { fill: var(--down); }
 
