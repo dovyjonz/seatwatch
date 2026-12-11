@@ -74,12 +74,12 @@ and skills.
 
 On the VPS as `ubuntu`:
 
-- **Snapshot first** (decision 12): the owner checks in the OVH control panel whether the
-  plan includes a manual snapshot. If it does, take one before anything below and label it
-  `pre-slice-1`. If it does not, go on: data is off-host anyway (seatwatch in R2, the music
-  bot on the laptop). A snapshot is for recovering a broken host
-  only: restoring one also rolls the music bot's Postgres back to that moment. Delete
-  snapshots once the slice they guard is done, if OVH bills for keeping them.
+- **OVH Automated Backup first** (decision 12): the owner enables the free "Automated
+  Backup Standard" option in the OVH control panel (one daily whole-VPS backup, kept 24
+  hours) and sets its time to 05:30 `Asia/Almaty`, after the 04:00 music dump and the 04:30
+  apt run. Before starting slice 1, and again before slice 5, the control panel must show a
+  backup from the last 24 hours. It is for recovering a broken host only: restoring it also
+  rolls the music bot's Postgres back to that moment, and it does not cover extra disks.
 - **Unused services** (decision 15): `sudo systemctl disable --now multipathd
   multipathd.socket ModemManager udisks2 fwupd fwupd-refresh.timer rsyslog` (about 60 MB;
   single virtual disk, no modem, no firmware updates on a VM; journald is persistent and
@@ -246,7 +246,7 @@ the R13 fallback slot). If R13 itself moves to Fri 18 12:00, cut over Sat 19 Dec
 with owner approval: the code freeze covers code, and this step ships no new code. Nothing
 later than Sun 20 Dec; otherwise stay on GCP for the period.
 
-0. If the plan has snapshots (decision 12), take one labelled `pre-cutover`.
+0. The OVH control panel shows an automated backup from the last 24 hours (decision 12).
 1. VPS checkout fast-forwarded to the exact revision GCP runs; `uv sync`, `npm ci` if needed.
 2. GCP: stop and disable `seatwatch.service` (if active), `seatwatch-bot`,
    `seatwatch-tunnel`, then `seatwatch-litestream` last; also disable any leftover
@@ -309,7 +309,7 @@ enable and start the GCP units. GCP's replica paths were never written by the VP
 | 9 | Which app wins under pressure | The music bot. **Owner, 2026-12-12.** Music containers `oom_score_adj: -900`; seatwatch values unchanged, so the kernel kills build (+500), Litestream (+200), tunnel (0), seatwatch bot (-200), scheduler (-500), and the music bot last. `seatwatch.slice` `CPUWeight=50` against Docker's 100. Seatwatch's slice and build caps keep it from taking the music bot's memory in the first place. |
 | 10 | Observability on the shared host | One host-watch timer pinging a second Healthchecks.io check (disk, swap, OOM kills, failed seatwatch units, music container health); alerts reuse the existing Telegram integration. **Owner, 2026-12-12.** Metrics stacks, log shipping and dashboards are out of scope. |
 | 11 | Music bot off-host backup | Keep the existing laptop copy only; the host watch checks dump freshness. **Owner, 2026-12-12** (R2 copy judged too much work for now). |
-| 12 | Host snapshots | Manual OVH snapshot before slice 1 and before cutover, if the plan includes them; otherwise skip (off-host data copies cover data, not the host setup). **Owner, 2026-12-12** (plan coverage unknown). |
+| 12 | Host recovery point | OVH "Automated Backup Standard": free, daily at 05:30 Almaty, kept 24 hours ([OVH guide](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps)); a fresh one is checked before slices 1 and 5. No paid Premium (7 days) or manual snapshots. **Owner, 2026-12-12.** |
 | 13 | `/etc` history | etckeeper, local only. **Owner, 2026-12-12.** |
 | 14 | Docker disk use | BuildKit GC at 1 GB plus a weekly prune of images older than 7 days. **Owner, 2026-12-12.** |
 | 15 | Second Gemini pass (tools) | Taken: zswap, disabling unused services, needrestart exclusion, reboot-pending / dump-freshness / Litestream-error checks in the host watch, Docker `live-restore`, snapshot scope. Its case against restic held (pruning needs delete rights, so a compromised VPS could wipe backups); the R2 copy was then dropped altogether (decision 11). Rejected: dropping etckeeper (sshd, fail2ban, Docker, needrestart and the env files are hand-made and not in any repo; `/etc/.git` is root-only and on the same disk as `/etc/shadow` already). Later: a bot health endpoint and systemd sandboxing (see Out of scope) (*Assumed*). |
@@ -399,7 +399,7 @@ Slice 3b (after the freeze):
   repo work into additive 3a and post-freeze 3b.
 - 2026-12-12: owner: the music bot has priority over seatwatch (decision 9).
 - 2026-12-12: owner: add the host watch (decision 10); bigger observability work stays out.
-- 2026-12-12: owner: add OVH snapshots if the plan has them,
+- 2026-12-12: owner: add the OVH automated backup (free tier),
   etckeeper, and Docker cleanup (decisions 11–14).
 - 2026-12-12: second Gemini 4 Neon pass on tooling; outcome in decision 15. Checked on the
   host: the services it named use about 60 MB together, not 106 (fwupd 7 MB, snapd
