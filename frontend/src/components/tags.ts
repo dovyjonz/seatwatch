@@ -1,0 +1,12 @@
+import '../ui/components.css';
+import { seatStatus } from '../model/status.mjs';
+
+export function renderStatusTag(left: number, capacity: number, removed = false) {
+    const { text, className } = seatStatus(left, capacity, removed);
+    const tag = document.createElement('span');
+    tag.className = className ? `tag ${className}` : 'tag';
+    const label = document.createElement('span');
+    label.textContent = text;
+    tag.append(label);
+    return tag;
+}

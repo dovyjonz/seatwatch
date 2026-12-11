@@ -16,12 +16,17 @@ from .config import (
     WEB_ANALYTICS_TOKEN,
     content_security_policy,
     get_configured_semesters,
+    semester_sort_key,
     semester_to_slug,
 )
 
 logger = logging.getLogger(__name__)
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
+COURSE_ENTRY = "src/pages/course.ts"
+COURSES_ENTRY = "src/pages/courses.ts"
+OVERVIEW_ENTRY = "src/pages/overview.ts"
+HEADER_ENTRY = "src/components/header.ts"
 # Output is frontend/public. Assets are in frontend/public/assets.
 # We need to find manifest relative to this file.
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
@@ -48,47 +53,49 @@ def _format_astana_timestamp(value: str | None) -> str | None:
 
 
 def _get_asset_info(
-    entry: str = "src/main.js", manifest_path: Path | None = None
-) -> tuple[str | None, str | None]:
-    """
-    Get JS and CSS filenames from Vite manifest.
-
-    Returns:
-        Tuple of (js_filename, css_filename)
-    """
+    entry: str, manifest_path: Path | None = None
+) -> tuple[str | None, tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Resolve an entry's script, stylesheets, module preloads and font preloads."""
     manifest_path = manifest_path or MANIFEST_PATH
     if not manifest_path.exists():
         logger.warning("Vite manifest not found path=%s", manifest_path)
-        return None, None
+        return None, (), (), ()
 
     try:
         manifest = json.loads(manifest_path.read_text())
         info = manifest.get(entry)
         if not info:
-            return None, None
+            return None, (), (), ()
 
-        js_file = info.get("file")
-        css_files = info.get("css", [])
-        css_file = css_files[0] if css_files else None
+        seen = {entry}
+        styles: dict[str, None] = {}
+        modules: dict[str, None] = {}
+        fonts: dict[str, None] = {}
 
-        return js_file, css_file
+        def collect(chunk: dict[str, Any]) -> None:
+            for key in chunk.get("imports", []):
+                if key in seen:
+                    continue
+                seen.add(key)
+                imported = manifest[key]
+                modules[imported["file"]] = None
+                collect(imported)
+            for css in chunk.get("css", []):
+                styles[css] = None
+            for asset in chunk.get("assets", []):
+                if asset.endswith(".woff2") and asset.startswith(
+                    (
+                        "ibm-plex-sans-latin-400-normal-",
+                        "ibm-plex-sans-condensed-latin-600-normal-",
+                    )
+                ):
+                    fonts[asset] = None
+
+        collect(info)
+        return info.get("file"), tuple(styles), tuple(modules), tuple(fonts)
     except Exception:
         logger.exception("Error reading Vite manifest path=%s", manifest_path)
-        return None, None
-
-
-def _build_nav_html(current_semester: str, semesters: list[str] | None = None) -> str:
-    """Build semester navigation HTML."""
-    nav_items = []
-    for sem in semesters if semesters is not None else get_configured_semesters():
-        url = f"/semesters/{semester_to_slug(sem)}/"
-        active = (
-            ' class="semester-nav-link active" aria-current="page"'
-            if sem == current_semester
-            else ' class="semester-nav-link"'
-        )
-        nav_items.append(f'<a href="{url}"{active}>{sem}</a>')
-    return "\n            ".join(nav_items)
+        return None, (), (), ()
 
 
 @dataclass(frozen=True)
@@ -97,18 +104,25 @@ class PageShell:
 
     js_file: str | None
     css_file: str | None
-    nav_html: str
+    css_files: tuple[str, ...] = ()
+    modulepreloads: tuple[str, ...] = ()
+    font_preloads: tuple[str, ...] = ()
 
 
 def build_page_shell(
-    semester: str,
     *,
     manifest_path: Path | None = None,
-    semesters: list[str] | None = None,
+    entry: str,
 ) -> PageShell:
-    """Read the Vite manifest and render the navigation once for a semester."""
-    js_file, css_file = _get_asset_info(manifest_path=manifest_path)
-    return PageShell(js_file, css_file, _build_nav_html(semester, semesters))
+    """Resolve the Vite assets shared by pages using the same entry."""
+    js_file, styles, modules, fonts = _get_asset_info(entry, manifest_path)
+    return PageShell(
+        js_file,
+        next(iter(styles), None),
+        styles,
+        modules,
+        fonts,
+    )
 
 
 def build_semester_page(
@@ -129,26 +143,18 @@ def build_semester_page(
     Pass a ``shell`` from :func:`build_page_shell` when rendering many pages of
     one semester so the manifest is read once instead of once per page.
     """
-    if shell is None:
-        shell = build_page_shell(
-            semester, manifest_path=manifest_path, semesters=semesters
-        )
-    js_file, css_file, nav_html = shell.js_file, shell.css_file, shell.nav_html
-
-    # Format last updated text
-    last_report_time = data.get("lrt")
-    if last_report_time:
-        dt = datetime.fromisoformat(last_report_time)
-        last_updated = f"Last updated {dt.strftime('%Y-%m-%d %H:%M')}"
-    else:
-        last_updated = "Last updated N/A"
-
     # The deployed frontend starts from the stable semester manifest pointer.
-    manifest_filename = f"/data/{semester_to_slug(semester)}/manifest.json"
-
     sem_slug = semester_to_slug(semester)
+    manifest_filename = f"/data/{sem_slug}/manifest.json"
     canonical_url = f"{BASE_URL}/semesters/{sem_slug}/"
+    page_context: dict[str, Any]
     if course_state:
+        if shell is None:
+            shell = build_page_shell(
+                manifest_path=manifest_path,
+                entry=COURSE_ENTRY,
+            )
+        page_context = dict(js_file=shell.js_file, css_file=shell.css_file)
         course_slug = course_state["slug"]
         canonical_url = f"{BASE_URL}/courses/{sem_slug}/{course_slug}/"
         archived = bool(course_state.get("archived"))
@@ -167,7 +173,65 @@ def build_semester_page(
             f"{course_state['hash']}.png"
         )
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
+        published = semesters if semesters is not None else get_configured_semesters()
+        season, _ = semester.split()
+        previous = max(
+            (
+                label
+                for label in published
+                if label.startswith(f"{season} ")
+                and semester_sort_key(label) < semester_sort_key(semester)
+            ),
+            key=semester_sort_key,
+            default=None,
+        )
+        department = course_state.get("course", {}).get("department") or ""
+        page_context |= {
+            "design_page": "course",
+            "semester_slug": sem_slug,
+            "published_semesters": [
+                (semester_to_slug(label), label) for label in published
+            ],
+            "is_latest": not published or semester == published[0],
+            "previous_term": (semester_to_slug(previous), previous)
+            if previous
+            else None,
+            "course_title": course_title,
+            "department": department,
+            "course_removed": course_state.get("status") == "removed",
+            "css_files": shell.css_files,
+            "modulepreloads": shell.modulepreloads,
+            "font_preloads": shell.font_preloads,
+        }
     else:
+        published = semesters if semesters is not None else get_configured_semesters()
+        season, _, _ = semester.partition(" ")
+        previous = next(
+            (
+                candidate
+                for candidate in published
+                if candidate.startswith(f"{season} ") and candidate < semester
+            ),
+            None,
+        )
+        js, styles, modules, fonts = _get_asset_info(OVERVIEW_ENTRY, manifest_path)
+        page_context = dict(
+            design_page="overview",
+            semester_slug=sem_slug,
+            published_semesters=[
+                (semester_to_slug(label), label) for label in published
+            ],
+            is_latest=not published or semester == published[0],
+            previous_manifest_url=(
+                f"/data/{semester_to_slug(previous)}/manifest.json"
+                if previous
+                else None
+            ),
+            js_file=js,
+            css_files=styles,
+            modulepreloads=modules,
+            font_preloads=fonts,
+        )
         state = preview_state or {}
         title = f"{semester}: SeatWatch"
         if state.get("archived"):
@@ -194,16 +258,14 @@ def build_semester_page(
         image_alt = f"SeatWatch overview for {semester}"
 
     # Render template
-    template = env.get_template("semester.html.jinja")
+    template = env.get_template(
+        "course.html.jinja" if course_state else "semester.html.jinja"
+    )
     return template.render(
         page_title=title,
         page_description=description,
         semester=semester,
-        nav_html=nav_html,
-        last_updated=last_updated,
         manifest_filename=manifest_filename,
-        js_file=js_file,
-        css_file=css_file,
         asset_base_url="/assets/",
         web_analytics_token=WEB_ANALYTICS_TOKEN,
         csp=content_security_policy(header=False),
@@ -222,6 +284,58 @@ def build_semester_page(
         archived=bool(
             course_state.get("archived") if course_state else state.get("archived")
         ),
+        **page_context,
+    )
+
+
+def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
+    """Render the Static Assets 404 with links to the latest published semester."""
+    semester = semesters[0] if semesters else None
+    slug = semester_to_slug(semester) if semester else None
+    js, styles, modules, fonts = _get_asset_info(HEADER_ENTRY, manifest_path)
+    return env.get_template("404.html.jinja").render(
+        design_page="not-found",
+        page_title="Page not found | SeatWatch",
+        page_description="Page not found.",
+        semester=semester,
+        semester_slug=slug,
+        published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        manifest_filename=f"/data/{slug}/manifest.json" if slug else None,
+        csp=content_security_policy(header=False),
+        asset_base_url="/assets/",
+        js_file=js,
+        css_files=styles,
+        modulepreloads=modules,
+        font_preloads=fonts,
+    )
+
+
+def build_courses_page(
+    semester: str,
+    *,
+    semesters: list[str],
+    manifest_path: Path | None = None,
+) -> str:
+    """Render the Courses route with its own Vite entry and shared header."""
+    slug = semester_to_slug(semester)
+    js, styles, modules, fonts = _get_asset_info(COURSES_ENTRY, manifest_path)
+    return env.get_template("courses.html.jinja").render(
+        design_page="courses",
+        page_title=f"All courses: {semester} SeatWatch",
+        page_description=f"Browse courses and seat availability for {semester}.",
+        semester=semester,
+        semester_slug=slug,
+        published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        manifest_filename=f"/data/{slug}/manifest.json",
+        canonical_url=f"{BASE_URL}/semesters/{slug}/courses/",
+        js_file=js,
+        css_files=styles,
+        modulepreloads=modules,
+        font_preloads=fonts,
+        asset_base_url="/assets/",
+        web_analytics_token=WEB_ANALYTICS_TOKEN,
+        csp=content_security_policy(header=False),
+        miniapp_api_url=get_settings().website.miniapp_api_url,
     )
 
 

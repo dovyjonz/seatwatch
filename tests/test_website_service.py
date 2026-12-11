@@ -456,7 +456,7 @@ class TestGenerateSemesterPage:
             ),
             patch(
                 "seatwatch.website.templates._get_asset_info",
-                return_value=(None, None),
+                return_value=(None, (), (), ()),
             ),
             patch(
                 "seatwatch.services.website_service.compute_semester_hash",
@@ -487,9 +487,9 @@ class TestGenerateSemesterPage:
             .read_text()
         )
         assert manifest["dataModelVersion"] == 3
-        assert manifest["summary"]["schemaVersion"] == 1
+        assert manifest["summary"]["schemaVersion"] == 2
         assert summary["kind"] == "semester-summary"
-        assert manifest["departments"]["CS"]["schemaVersion"] == 1
+        assert manifest["departments"]["CS"]["schemaVersion"] == 3
         department = json.loads(
             (tmp_path / "data" / "blobs" / manifest["departments"]["CS"]["sha256"])
             .with_suffix(".json")
@@ -507,6 +507,13 @@ class TestSemesterChecksumIsTakenBeforeReadingData:
         )
         database.store_enrollment_snapshot(_snapshot("2024-01-15 10:00:00"))
         service = WebsiteService(output_dir=tmp_path / "public")
+        publication_semesters = ["Spring 2024"]
+        before = compute_semester_hash(
+            "Spring 2024",
+            publication_semesters=publication_semesters,
+            database=database,
+            milestones=[],
+        )
 
         def read_data_while_a_snapshot_arrives(*_args, **_kwargs):
             database.store_enrollment_snapshot(_snapshot("2024-01-15 10:30:00", 12))
@@ -523,12 +530,18 @@ class TestSemesterChecksumIsTakenBeforeReadingData:
             ),
         ):
             service.generate_semester_page(
-                "Spring 2024", database=database, publication_semesters=["Spring 2024"]
+                "Spring 2024",
+                database=database,
+                publication_semesters=publication_semesters,
             )
 
         recorded = load_checksums(service.checksums_file)["Spring 2024"]
+        assert recorded == before
         assert recorded != compute_semester_hash(
-            "Spring 2024", database=database, milestones=[]
+            "Spring 2024",
+            publication_semesters=publication_semesters,
+            database=database,
+            milestones=[],
         )
 
 
@@ -576,7 +589,7 @@ class TestUnchangedPagesAreNotRewritten:
             milestones=[],
             semesters=["Fall 2026"],
             minify_assets=False,
-            shell=PageShell("main.js", "main.css", ""),
+            shell=PageShell("main.js", "main.css"),
         )
 
     def test_identical_course_page_keeps_its_mtime(self, tmp_path):
@@ -612,7 +625,7 @@ class TestUnchangedPagesAreNotRewritten:
 
         with patch(
             "seatwatch.website.templates._get_asset_info",
-            return_value=("main.js", "main.css"),
+            return_value=("main.js", ("main.css",), (), ()),
         ) as asset_info:
             count = service._publish_course_routes(
                 semester="Fall 2026",
@@ -627,6 +640,9 @@ class TestUnchangedPagesAreNotRewritten:
 
         assert count == 25
         assert asset_info.call_count == 1
+        pages = list(tmp_path.rglob("index.html"))
+        assert pages
+        assert all("main.css" in page.read_text() for page in pages)
 
 
 class TestDeployDryRun:
@@ -654,35 +670,6 @@ class TestPatchAssetHashes:
         with patch.object(service, "website_assets_dir", tmp_path):
             result = service._patch_asset_hashes_in_html()
         assert result is False
-
-    def test_patches_html_files(self, tmp_path):
-        public = tmp_path / "public"
-        public.mkdir(parents=True)
-        assets = public / "assets" / ".vite"
-        assets.mkdir(parents=True)
-        (assets / "manifest.json").write_text(
-            json.dumps(
-                {"src/main.js": {"file": "main-abc.js", "css": ["main-style.css"]}}
-            )
-        )
-
-        html_file = public / "test.html"
-        html_file.write_text(
-            '<link rel="modulepreload" href="/assets/main-preload-old.js">'
-            '<script src="/assets/main-old.js"></script>'
-            '<link href="/assets/main-old.css">'
-        )
-
-        service = WebsiteService()
-        with patch.object(service, "website_assets_dir", tmp_path):
-            result = service._patch_asset_hashes_in_html()
-
-        assert result is True
-        assert "main-abc.js" in html_file.read_text()
-        assert "main-style.css" in html_file.read_text()
-        assert "main-old.js" not in html_file.read_text()
-        assert "main-preload-old.js" not in html_file.read_text()
-        assert html_file.read_text().count("main-abc.js") == 2
 
 
 class TestValidateAssetReferences:
@@ -851,7 +838,7 @@ def test_prunes_unreferenced_immutable_publication_files(tmp_path):
     (assets / ".vite" / "manifest.json").write_text(
         json.dumps(
             {
-                "src/main.js": {"file": "current.js"},
+                "src/pages/overview.ts": {"file": "current.js"},
             }
         )
     )
@@ -873,7 +860,10 @@ def test_prunes_unreferenced_immutable_publication_files(tmp_path):
 def _write_build(assets, name):
     (assets / ".vite").mkdir(parents=True, exist_ok=True)
     files = {
-        "src/main.js": {"file": f"main-{name}.js", "css": [f"main-{name}.css"]},
+        "src/pages/overview.ts": {
+            "file": f"main-{name}.js",
+            "css": [f"main-{name}.css"],
+        },
         "src/chart.js": {"file": f"chart-{name}.js"},
     }
     for entry in files.values():

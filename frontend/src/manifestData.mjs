@@ -1,8 +1,21 @@
-const MANIFEST_VERSION = 1;
+const MANIFEST_VERSION = 2;
 const DATA_MODEL_VERSION_V3 = 3;
-const SUMMARY_SCHEMA_VERSION = 1;
-const DEPARTMENT_SCHEMA_VERSION = 1;
+const SUMMARY_SCHEMA_VERSION = 2;
+const DEPARTMENT_SCHEMA_VERSION = 3;
+const COURSE_INDEX_SCHEMA_VERSION = 1;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
+const CHANGE_KINDS = new Set([
+    'reopened', 'filled', 'capRaised', 'capCut', 'reopenedByCap', 'capReverted',
+    'added', 'removed', 'moved', 'replaced', 'typeChanged',
+    'profAssigned', 'profReplaced', 'profNowTBA', 'coTeacher',
+]);
+// Wire order for summary.courses rows. Keep in sync with static_manifest.py.
+const SUMMARY_COURSE_FIELDS = [
+    'department', 'title', 'instructors', 'averageFill', 'isFilled',
+    'sectionCount', 'fullSectionCount', 'enrolled', 'capacity', 'left',
+    'limitingType', 'atSlotStart', 'fullBy', 'availability',
+];
 
 export class UnsupportedSchemaError extends Error {
     constructor(contract, version) {
@@ -94,12 +107,28 @@ function validateSnapshot(value, context) {
 }
 
 function validateMilestones(milestones, context) {
+    let slotCount = 0;
     for (const [index, milestoneValue] of requireArray(milestones, context).entries()) {
-        const milestone = requireRecord(milestoneValue, `${context}[${index}]`);
-        for (const [key, value] of Object.entries(milestone)) {
-            requireText(value, `${context}[${index}].${key}`);
+        const field = `${context}[${index}]`;
+        const milestone = requireRecord(milestoneValue, field);
+        for (const key of ['time', 'label']) {
+            requireText(milestone[key], `${field}.${key}`);
+        }
+        if (milestone.kind === 'slot') {
+            requireText(milestone.round, `${field}.round`);
+            requireText(milestone.group, `${field}.group`);
+            slotCount += 1;
+        } else if (milestone.kind !== 'deadline' || milestone.round !== null || milestone.group !== null) {
+            throw new Error(`${field} must be a slot or a deadline with null round and group`);
+        }
+        if (milestone.fullSectionsAt !== null) {
+            requireNonNegativeInteger(milestone.fullSectionsAt, `${field}.fullSectionsAt`);
+        }
+        if (milestone.totalsAt !== null) {
+            validateCounts(milestone.totalsAt, `${field}.totalsAt`, ['enrolled', 'capacity']);
         }
     }
+    return slotCount;
 }
 
 function validateBlobReference(
@@ -123,7 +152,7 @@ function validateBlobReference(
     return value;
 }
 
-export function validatePointer(pointer) {
+function validatePointer(pointer) {
     const value = requireRecord(pointer, 'manifest pointer');
     requireSupportedVersion(
         value.manifestVersion,
@@ -164,6 +193,7 @@ export function validateManifest(manifest) {
         'manifest.summary',
         SUMMARY_SCHEMA_VERSION,
     );
+    validateBlobReference(value.courseIndex, 'manifest.courseIndex', COURSE_INDEX_SCHEMA_VERSION);
 
     const departments = requireRecord(value.departments, 'manifest.departments');
     for (const [department, reference] of Object.entries(departments)) {
@@ -176,25 +206,98 @@ export function validateManifest(manifest) {
     return value;
 }
 
-function validateSummaryCourse(code, courseValue, context) {
-    const course = requireRecord(courseValue, context);
-    if (course.code !== code) {
-        throw new Error(`${context}.code does not match its course key`);
+function validateCounts(value, context, fields) {
+    const record = requireRecord(value, context);
+    for (const field of fields) {
+        requireNonNegativeInteger(record[field], `${context}.${field}`);
     }
+}
+
+function validateDepartmentTotals(value, context, slotCount) {
+    const department = requireRecord(value, context);
+    validateCounts(department, context, SEAT_COUNT_FIELDS);
+    for (const field of ['atDayStart', 'atSlotStart']) {
+        if (department[field] !== null) requireNonNegativeInteger(department[field], `${context}.${field}`);
+    }
+    const spark = requireArray(department.spark, `${context}.spark`);
+    if ((spark.length !== 24 && spark.length !== slotCount)
+        || !spark.every(point => Number.isInteger(point) && point >= 0)) {
+        throw new Error(`${context}.spark must contain 24 non-negative integers or one per slot`);
+    }
+}
+
+function validateSummaryAggregates(summary, slotCount) {
+    for (const field of ['asOf', 'termEnd']) {
+        if (summary[field] !== null) requireText(summary[field], `summary.${field}`);
+    }
+    if (summary.openSlotIndex !== null && !isValidTimestampIndex(summary.openSlotIndex, slotCount)) {
+        throw new Error('summary.openSlotIndex is outside the slot list');
+    }
+    for (const name of Object.values(requireRecord(summary.sectionTypeNames, 'summary.sectionTypeNames'))) {
+        requireText(name, 'summary.sectionTypeNames value');
+    }
+    validateCounts(summary.totals, 'summary.totals', [...SEAT_COUNT_FIELDS, 'courses', 'coursesWithSeats']);
+    const day = requireRecord(summary.dayWindow, 'summary.dayWindow');
+    for (const field of ['start', 'end']) {
+        if (day[field] !== null) requireText(day[field], `summary.dayWindow.${field}`);
+    }
+    const history = requireRecord(summary.semesterHistory, 'summary.semesterHistory');
+    const timestamps = requireArray(history.timestamps, 'summary.semesterHistory.timestamps');
+    for (const time of timestamps) requireText(time, 'summary.semesterHistory timestamp');
+    for (const run of requireArray(history.runs, 'summary.semesterHistory.runs')) {
+        if (!Array.isArray(run) || run.length !== 3
+            || !isValidTimestampIndex(run[0], timestamps.length)
+            || !run.every(value => Number.isInteger(value) && value >= 0)) {
+            throw new Error('summary.semesterHistory.runs must contain [timestamp index, enrolled, capacity]');
+        }
+    }
+    for (const [index, value] of requireArray(summary.slotRecap, 'summary.slotRecap').entries()) {
+        const context = `summary.slotRecap[${index}]`;
+        const recap = requireRecord(value, context);
+        if (!isValidTimestampIndex(recap.slotIndex, slotCount)) {
+            throw new Error(`${context}.slotIndex is outside the slot list`);
+        }
+        requireNonNegativeInteger(recap.filled, `${context}.filled`);
+        if (!Number.isInteger(recap.takenRest) || (recap.takenFirst5m !== null && !Number.isInteger(recap.takenFirst5m))) {
+            throw new Error(`${context} must have an integer takenRest and a null or integer takenFirst5m`);
+        }
+    }
+    for (const [code, value] of Object.entries(requireRecord(summary.departments, 'summary.departments'))) {
+        validateDepartmentTotals(value, `summary.departments.${code}`, slotCount);
+    }
+}
+
+function decodeSummaryCourse(code, value, slotCount) {
+    const context = `summary.courses.${code}`;
+    const row = requireArray(value, context);
+    if (row.length !== SUMMARY_COURSE_FIELDS.length) {
+        throw new Error(`${context} must contain ${SUMMARY_COURSE_FIELDS.length} fields`);
+    }
+    const course = Object.fromEntries(SUMMARY_COURSE_FIELDS.map((field, index) => [field, row[index]]));
     requireString(course.department, `${context}.department`);
     requireText(course.title, `${context}.title`);
-    if (course.instructors !== undefined) {
-        for (const name of requireArray(course.instructors, `${context}.instructors`)) {
-            requireText(name, `${context}.instructors[]`);
-        }
+    for (const name of requireArray(course.instructors, `${context}.instructors`)) {
+        requireText(name, `${context}.instructors[]`);
     }
     requireFiniteNumber(course.averageFill, `${context}.averageFill`);
     if (typeof course.isFilled !== 'boolean') {
         throw new Error(`${context}.isFilled must be a boolean`);
     }
-    for (const field of ['sectionCount', 'fullSectionCount']) {
-        requireNonNegativeInteger(course[field], `${context}.${field}`);
+    validateCounts(course, context, ['sectionCount', 'fullSectionCount', 'enrolled', 'capacity', 'left']);
+    if (course.atSlotStart !== null) requireNonNegativeInteger(course.atSlotStart, `${context}.atSlotStart`);
+    if (course.limitingType !== null) requireText(course.limitingType, `${context}.limitingType`);
+    if (course.fullBy !== -1 && !isValidTimestampIndex(course.fullBy, slotCount)) {
+        throw new Error(`${context}.fullBy must be -1 or an index into the slot list`);
     }
+    if (course.availability !== null) {
+        const availability = requireRecord(course.availability, `${context}.availability`);
+        if (availability.status !== 'full' && availability.status !== 'required-type-full') {
+            throw new Error(`${context}.availability.status must describe a full course`);
+        }
+        requireText(availability.compact, `${context}.availability.compact`);
+        requireText(availability.sentence, `${context}.availability.sentence`);
+    }
+    return { code, ...course };
 }
 
 function validateV3Summary(summary, semester) {
@@ -214,14 +317,21 @@ function validateV3Summary(summary, semester) {
     }
     requireNonNegativeInteger(summary.snapshotCount, 'summary.snapshotCount');
     validateSnapshot(summary.currentSnapshot, 'summary.currentSnapshot');
-    validateMilestones(summary.milestones, 'summary.milestones');
+    const slotCount = validateMilestones(summary.milestones, 'summary.milestones');
+    validateSummaryAggregates(summary, slotCount);
+    const recent = requireArray(summary.recentEvents, 'summary.recentEvents');
+    if (recent.length > 150) throw new Error('summary.recentEvents exceeds the event limit');
+    const timestamps = requireArray(summary.timestamps, 'summary.timestamps');
+    for (const time of timestamps) requireText(time, 'summary.timestamps entry');
+    validateChanges(recent, timestamps.length, 'summary.recentEvents');
+    validateCounts(summary.reopenSummary, 'summary.reopenSummary', ['seats', 'sections']);
 
-    const courses = requireRecord(summary.courses, 'summary.courses');
-    for (const [code, course] of Object.entries(courses)) {
+    const courseRows = Object.entries(requireRecord(summary.courses, 'summary.courses'));
+    const courses = Object.fromEntries(courseRows.map(([code, row]) => {
         requireString(code, 'summary course code');
-        validateSummaryCourse(code, course, `summary.courses.${code}`);
-    }
-    return summary;
+        return [code, decodeSummaryCourse(code, row, slotCount)];
+    }));
+    return { ...summary, courses };
 }
 
 function validateTimestampIndex(value, timestampCount, context) {
@@ -233,6 +343,92 @@ function validateTimestampIndex(value, timestampCount, context) {
 
 function isValidTimestampIndex(value, timestampCount) {
     return Number.isInteger(value) && value >= 0 && value < timestampCount;
+}
+
+function validateChanges(value, timestampCount, context) {
+    for (const [index, entry] of requireArray(value, context).entries()) {
+        const field = `${context}[${index}]`;
+        const change = requireRecord(entry, field);
+        requireString(change.course, `${field}.course`);
+        requireString(change.section, `${field}.section`);
+        if (!CHANGE_KINDS.has(change.kind)) throw new Error(`${field}.kind is unsupported`);
+        if (!isValidTimestampIndex(change.t, timestampCount)) {
+            throw new Error(`${field}.t is outside the timestamp table`);
+        }
+        for (const key of ['value', 'over']) {
+            if (Object.hasOwn(change, key) && !Number.isInteger(change[key])) {
+                throw new Error(`${field}.${key} must be an integer`);
+            }
+        }
+        if (Object.hasOwn(change, 'related')) requireText(change.related, `${field}.related`);
+        for (const key of ['old', 'new']) {
+            if (Object.hasOwn(change, key) && typeof change[key] !== 'string' && !Number.isInteger(change[key])) {
+                throw new Error(`${field}.${key} must be a string or integer`);
+            }
+        }
+    }
+}
+
+function decodeCourseIndex(payload, manifest) {
+    const index = requireRecord(payload, 'course index');
+    requireSupportedVersion(index.schemaVersion, COURSE_INDEX_SCHEMA_VERSION, 'course index');
+    if (index.semester !== manifest.semester || index.generatedAt !== manifest.generatedAt) {
+        throw new Error('course index does not match the manifest');
+    }
+    const timestamps = requireArray(index.timestamps, 'course index.timestamps');
+    for (const timestamp of timestamps) {
+        if (Number.isNaN(Date.parse(requireString(timestamp, 'course index timestamp')))) {
+            throw new Error('course index timestamp must be a date');
+        }
+    }
+    const courses = Object.fromEntries(
+        Object.entries(requireRecord(index.courses, 'course index.courses')).map(([code, row]) => {
+            const field = `course index.courses.${code}`;
+            if (!code || requireArray(row, field).length !== 5) {
+                throw new Error(`${field} must be a five-field course row`);
+            }
+            const [sections, spark, capDeltas, chips, level] = row;
+            for (const section of requireArray(sections, `${field}.sections`)) {
+                if (requireArray(section, `${field} section`).length !== 4) {
+                    throw new Error(`${field} contains an invalid section row`);
+                }
+                const [sectionCode, type, enrolled, capacity] = section;
+                requireString(sectionCode, `${field} section code`);
+                requireText(type, `${field} section type`);
+                requireNonNegativeInteger(enrolled, `${field} section enrollment`);
+                requireNonNegativeInteger(capacity, `${field} section capacity`);
+            }
+            for (const point of requireArray(spark, `${field}.spark`)) {
+                requireNonNegativeInteger(point, `${field}.spark point`);
+            }
+            if (requireArray(capDeltas, `${field}.capDeltas`).some(delta => !Number.isInteger(delta) || delta === 0)) {
+                throw new Error(`${field}.capDeltas must contain nonzero integers`);
+            }
+            validateChanges(chips, timestamps.length, `${field}.chips`);
+            if (chips.length > 3 || chips.some(chip => chip.course !== code)) {
+                throw new Error(`${field}.chips must contain at most three events for ${code}`);
+            }
+            requireNonNegativeInteger(level, `${field}.level`);
+            if (level % 100 !== 0) throw new Error(`${field}.level must be a multiple of 100`);
+            return [code, { sections, spark, capDeltas, chips, level }];
+        }),
+    );
+    return { ...index, courses };
+}
+
+// Wire rows are [timestampIdx, fill] or [timestampIdx, enrollment, capacity, fill?].
+function decodeHistoryRows(value, context, section) {
+    return requireArray(value, context).map((row, index) => {
+        if (!Array.isArray(row) || (section ? row.length !== 3 && row.length !== 4 : row.length !== 2)) {
+            throw new Error(`${context}[${index}] has an invalid history row length`);
+        }
+        const [timestampIdx, enrollment, capacity, fill] = row;
+        if (!section) return { timestampIdx, fill: enrollment };
+        if (row.length === 3 && capacity === 0) {
+            throw new Error(`${context}[${index}] requires explicit fill when capacity is zero`);
+        }
+        return { timestampIdx, enrollment, capacity, fill: row.length === 3 ? enrollment / capacity : fill };
+    });
 }
 
 // Contexts are only built when a point is invalid: valid points take the
@@ -338,11 +534,34 @@ function validateV3Department(payload, semester, department) {
     for (const [index, timestamp] of timestamps.entries()) {
         requireText(timestamp, `department.timestamps[${index}]`);
     }
-    const courses = requireRecord(payload.courses, 'department.courses');
-    for (const [code, course] of Object.entries(courses)) {
-        validateV3DepartmentCourse(code, course, department, timestamps.length);
+    const extra = requireArray(payload.extraChangeTimestamps, 'department.extraChangeTimestamps');
+    const existing = new Set(timestamps);
+    for (const [index, timestamp] of extra.entries()) {
+        requireText(timestamp, `department.extraChangeTimestamps[${index}]`);
+        if (existing.has(timestamp) || (index && timestamp <= extra[index - 1])) {
+            throw new Error('department.extraChangeTimestamps must be sorted and distinct');
+        }
     }
-    return payload;
+    const changeTimestamps = timestamps.concat(extra);
+    validateChanges(payload.changes, changeTimestamps.length, 'department.changes');
+    const courses = Object.entries(requireRecord(payload.courses, 'department.courses'));
+    return {
+        ...payload,
+        changeTimestamps,
+        courses: Object.fromEntries(courses.map(([code, value]) => {
+            const context = `department ${department}.courses.${code}`;
+            const course = requireRecord(value, context);
+            const sectionContext = `${context}.sectionHistory`;
+            const expanded = {
+                ...course,
+                averageHistory: decodeHistoryRows(course.averageHistory, `${context}.averageHistory`, false),
+                sectionHistory: Object.fromEntries(Object.entries(requireRecord(course.sectionHistory, sectionContext))
+                    .map(([section, rows]) => [section, decodeHistoryRows(rows, `${sectionContext}.${section}`, true)])),
+            };
+            validateV3DepartmentCourse(code, expanded, department, timestamps.length);
+            return [code, expanded];
+        })),
+    };
 }
 
 async function fetchJson(url, { fetchImpl, signal, cache } = {}) {
@@ -395,49 +614,7 @@ async function fetchVerifiedJson(url, reference, options) {
     }
 }
 
-function adaptV3Summary(payload, semester) {
-    const summary = validateV3Summary(payload, semester);
-    const courses = Object.fromEntries(
-        Object.entries(summary.courses).map(([code, course]) => [
-            code,
-            {
-                code,
-                d: course.department,
-                ti: course.title,
-                instructors: course.instructors ?? [],
-                af: course.averageFill,
-                if: course.isFilled,
-                s: {},
-                sectionCount: course.sectionCount,
-                fullSectionCount: course.fullSectionCount,
-                ...(course.availability ? { availability: course.availability } : {}),
-            },
-        ]),
-    );
-    return {
-        data: {
-            sem: summary.semester,
-            lrt: summary.lastReportTime,
-            sn: [],
-            snapshotCount: summary.snapshotCount,
-            cr: courses,
-        },
-        milestones: summary.milestones,
-        semester: summary.semester,
-    };
-}
-
-function adaptV3HistoryPoint(point, section) {
-    return {
-        i: point.timestampIdx,
-        f: point.fill,
-        ...(section ? { e: point.enrollment, c: point.capacity } : {}),
-    };
-}
-
-function adaptV3Department(payload, semester, department) {
-    const value = validateV3Department(payload, semester, department);
-    const snapshots = value.timestamps.map(timestamp => ({ ts: timestamp }));
+function adaptDepartmentCourses(value) {
     return {
         ...value,
         courses: Object.fromEntries(
@@ -446,15 +623,13 @@ function adaptV3Department(payload, semester, department) {
                     Object.entries(course.sections).map(([sectionCode, section]) => [
                         sectionCode,
                         {
-                            sid: section.sectionId,
                             t: section.type,
                             in: section.instructor,
                             ce: section.currentEnrollment,
                             cc: section.currentCapacity,
-                            cf: section.currentFill,
-                            h: (course.sectionHistory[sectionCode] || []).map(point => (
-                                adaptV3HistoryPoint(point, true)
-                            )),
+                            h: (course.sectionHistory[sectionCode] || []).map(point => ({
+                                i: point.timestampIdx, f: point.fill, e: point.enrollment, c: point.capacity,
+                            })),
                         },
                     ]),
                 );
@@ -464,52 +639,17 @@ function adaptV3Department(payload, semester, department) {
                     sc: event.sectionCode,
                     ov: event.oldValue,
                     nv: event.newValue,
-                    st: Object.hasOwn(event, 'timestampIdx')
-                        ? value.timestamps[event.timestampIdx]
-                        : undefined,
                 }));
                 return [
                     code,
                     {
-                        code,
-                        d: course.department,
-                        ti: course.title,
-                        af: course.averageFill,
-                        if: course.isFilled,
                         s: sections,
-                        ah: course.averageHistory.map(point => (
-                            adaptV3HistoryPoint(point, false)
-                        )),
                         ev: events,
-                        sn: snapshots,
-                        ...(course.availability ? { availability: course.availability } : {}),
                     },
                 ];
             }),
         ),
     };
-}
-
-export function adaptPreviewCourseState(state) {
-    const value = requireRecord(state, 'course preview state');
-    if (value.kind !== 'course') throw new Error('preview state kind is unsupported');
-    const timestamps = requireArray(value.timestamps, 'preview state timestamps');
-    const course = requireRecord(value.course, 'preview state course');
-    const department = requireString(course.department, 'preview course department');
-    // adaptV3Department validates the wrapped course.
-    const payload = adaptV3Department(
-        {
-            schemaVersion: DEPARTMENT_SCHEMA_VERSION,
-            kind: 'department-detail',
-            semester: value.semester,
-            department,
-            timestamps,
-            courses: { [course.code]: course },
-        },
-        value.semester,
-        department,
-    );
-    return payload.courses[course.code];
 }
 
 /**
@@ -537,8 +677,8 @@ async function loadManifestVersion(reference, pointerUrl, options, inlined = nul
         manifest.summary,
         options,
     );
-    const payload = adaptV3Summary(rawPayload, manifest.semester);
-    return { manifest, manifestUrl, payload };
+    const summary = validateV3Summary(requireRecord(rawPayload, 'summary'), manifest.semester);
+    return { manifest, manifestUrl, summary };
 }
 
 /**
@@ -577,6 +717,22 @@ export async function loadSemesterManifest(
 }
 
 /**
+ * @param {any} manifest Validated by loadSemesterManifest.
+ * @param {string} manifestUrl
+ * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal, cryptoImpl?: Crypto }} [options]
+ */
+export async function loadCourseIndex(
+    manifest,
+    manifestUrl,
+    { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {},
+) {
+    const reference = manifest.courseIndex;
+    const url = new URL(reference.url, manifestUrl).href;
+    const payload = await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl });
+    return decodeCourseIndex(payload, manifest);
+}
+
+/**
  * Load one department payload, sharing in-flight and completed requests through
  * `cache`. `manifest` must come from `loadSemesterManifest`, which has already
  * validated it. A failed or aborted request is evicted so a later call refetches,
@@ -610,7 +766,7 @@ export async function loadDepartmentPayload(
                     signal,
                     cryptoImpl,
                 });
-                return adaptV3Department(rawPayload, manifest.semester, department);
+                return adaptDepartmentCourses(validateV3Department(rawPayload, manifest.semester, department));
             });
             const started = request;
             cache.set(department, started);

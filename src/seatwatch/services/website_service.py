@@ -12,6 +12,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 
 from ..config import get_settings
@@ -42,7 +43,14 @@ from ..website.static_manifest import (
     write_if_changed,
 )
 from ..website.templates import (
+    COURSE_ENTRY,
+    COURSES_ENTRY,
+    HEADER_ENTRY,
+    OVERVIEW_ENTRY,
     PageShell,
+    _get_asset_info,
+    build_courses_page,
+    build_not_found_page,
     build_page_shell,
     build_redirect_index,
     build_semester_page,
@@ -175,7 +183,11 @@ class WebsiteService:
         # the build runs then differs from this checksum, so the next run
         # regenerates instead of recording the stale pages as published.
         checksum = compute_semester_hash(
-            semester, database=database, milestones=milestones, archived=archived
+            semester,
+            publication_semesters=semesters,
+            database=database,
+            milestones=milestones,
+            archived=archived,
         )
 
         with self._phase(f"{semester}: read data"):
@@ -211,6 +223,8 @@ class WebsiteService:
                 current_snapshot=summary_payload["currentSnapshot"],
                 summary=summary_payload,
                 departments=departments,
+                data=data,
+                archived=archived,
             )
 
         semester_preview = build_semester_preview_state(
@@ -221,12 +235,6 @@ class WebsiteService:
         )
         publish_preview_state(self.output_dir, semester_preview)
 
-        # The Vite manifest and navigation are shared by every page of the semester.
-        shell = build_page_shell(
-            semester,
-            manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
-            semesters=semesters,
-        )
         html = build_semester_page(
             data,
             milestones,
@@ -235,13 +243,13 @@ class WebsiteService:
             manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
             semesters=semesters,
             preview_state=semester_preview,
-            shell=shell,
         )
         output_path = (
             self.output_dir / "semesters" / semester_to_slug(semester) / "index.html"
         )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         self._write_page(output_path, html)
+        self._write_courses_page(semester, semesters)
         with self._phase(f"{semester}: course routes"):
             course_count = self._publish_course_routes(
                 semester=semester,
@@ -254,7 +262,6 @@ class WebsiteService:
                     "observedAt"
                 ),
                 minify_assets=minify_assets,
-                shell=shell,
             )
 
         update_checksum(semester, checksum, self.checksums_file)
@@ -270,6 +277,21 @@ class WebsiteService:
         )
 
         return output_path, file_size_kb
+
+    def _write_courses_page(self, semester: str, semesters: list[str]) -> None:
+        path = (
+            self.output_dir
+            / "semesters"
+            / semester_to_slug(semester)
+            / "courses"
+            / "index.html"
+        )
+        html = build_courses_page(
+            semester,
+            semesters=semesters,
+            manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
+        )
+        self._write_page(path, html)
 
     def _published_course_state(self, page: Path) -> dict | None:
         """Read the exact preview state referenced by an existing course route."""
@@ -358,7 +380,8 @@ class WebsiteService:
                 or previous.get("semester") != semester
             ):
                 continue
-            if previous.get("archived"):
+            if previous.get("status") == "removed":
+                states[page.parent.name] = previous
                 continue
             states[page.parent.name] = build_course_preview_state(
                 semester=semester,
@@ -371,9 +394,8 @@ class WebsiteService:
 
         if shell is None:
             shell = build_page_shell(
-                semester,
                 manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
-                semesters=semesters,
+                entry=COURSE_ENTRY,
             )
         # Previews are content-addressed: an unchanged course hashes to the file
         # already on disk, which is verified rather than rewritten, and its page
@@ -392,66 +414,57 @@ class WebsiteService:
         return len(states)
 
     def _patch_asset_hashes_in_html(self) -> bool:
-        """Update JS/CSS asset references in all deployed HTML files after a Vite build.
-
-        Vite produces content-hashed filenames (e.g. ``main-BTBUBuTQ.js``) that
-        change on every rebuild.  Rather than regenerating every HTML page from
-        scratch (which requires DB queries for each semester), this method reads
-        the new manifest and performs a targeted in-place regex substitution on
-        the already-deployed HTML files, updating the script, module-preload,
-        and stylesheet references to versioned assets. Checksums are left intact
-        so incremental logic still skips semesters with no new data.
-
-        Returns:
-            True if the patch was applied successfully, False otherwise.
-        """
-        import json
-        import re
-
+        """Refresh the Vite asset references in each generated page shell."""
         manifest_path = self.output_dir / "assets" / ".vite" / "manifest.json"
-        if not manifest_path.exists():
-            logger.warning(
-                "manifest.json not found path=%s; cannot patch asset hashes",
-                manifest_path,
+        entries = {
+            "overview": OVERVIEW_ENTRY,
+            "courses": COURSES_ENTRY,
+            "course": COURSE_ENTRY,
+            "not-found": HEADER_ENTRY,
+        }
+        assets = {}
+        for page, entry in entries.items():
+            js, styles, modules, fonts = _get_asset_info(entry, manifest_path)
+            if not js:
+                logger.warning("Missing Vite entry %s in %s", entry, manifest_path)
+                return False
+            links = (
+                [
+                    f'    <link rel="preload" href="/assets/{escape(font)}" as="font" type="font/woff2" crossorigin>\n'
+                    for font in fonts
+                ]
+                + [
+                    f'    <link rel="stylesheet" href="/assets/{escape(css)}">\n'
+                    for css in styles
+                ]
+                + [
+                    f'    <link rel="modulepreload" href="/assets/{escape(module)}">\n'
+                    for module in (js, *modules)
+                ]
             )
-            return False
+            assets[page] = (escape(js), "".join(links))
 
-        try:
-            manifest = json.loads(manifest_path.read_text())
-        except Exception as e:
-            logger.warning("Failed to read manifest.json path=%s: %s", manifest_path, e)
-            return False
-
-        entry = manifest.get("src/main.js", {})
-        new_js = entry.get("file")  # e.g. "main-BTBUBuTQ.js"
-        css_files = entry.get("css", [])
-        new_css = css_files[0] if css_files else None  # e.g. "main-CKing-67.css"
-
-        if not new_js:
-            logger.warning("No JS entry in manifest; skipping asset hash patch")
-            return False
-
-        output_dir = self.output_dir
         patched = 0
-        for html_file in output_dir.rglob("*.html"):
-            text = html_file.read_text(encoding="utf-8")
-            original = text
-
-            # Replace executable and module-preload JS references.
-            text = re.sub(
-                r'((?:src|href)="/assets/)main-[^"]+\.js(")',
-                rf"\g<1>{new_js}\2",
-                text,
+        for html_file in self.output_dir.rglob("*.html"):
+            original = html_file.read_text(encoding="utf-8")
+            page = re.search(
+                r'<main id="main-content" class="page page--([^"]+)"', original
             )
-
-            # Replace any existing hashed CSS reference (assets/main-*.css)
-            if new_css:
-                text = re.sub(
-                    r'(href="/assets/)main-[^"]+\.css(")',
-                    rf"\g<1>{new_css}\2",
-                    text,
-                )
-
+            if page is None or page[1] not in assets:
+                continue
+            js, links = assets[page[1]]
+            text = re.sub(
+                r'(?:    <link rel="(?:preload|stylesheet|modulepreload)" href="/assets/[^"]+"[^>]*>\n)+',
+                lambda _, links=links: links,
+                original,
+                count=1,
+            )
+            text = re.sub(
+                r'(<script type="module" src="/assets/)[^"]+',
+                lambda match, js=js: match[1] + js,
+                text,
+                count=1,
+            )
             if text != original:
                 self._write_page(html_file, text)
                 patched += 1
@@ -700,6 +713,7 @@ class WebsiteService:
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 references = [
                     manifest.get("summary"),
+                    manifest.get("courseIndex"),
                     *manifest.get("departments", {}).values(),
                 ]
                 for item in references:
@@ -782,7 +796,7 @@ class WebsiteService:
         """Validate that the public output directory contains only allowed files.
 
         Returns a list of error messages for disallowed artifacts.
-        Allowed: HTML, JSON under data/, assets/, _headers, robots.txt,
+        Allowed: index.html routes, root 404.html, JSON under data/, assets/, _headers, robots.txt,
         courses/, and .checksums.json.
         """
         errors = []
@@ -812,7 +826,11 @@ class WebsiteService:
                 or item.suffix.lower() in private_suffixes
             ):
                 errors.append(f"Private artifact: {item.relative_to(self.output_dir)}")
-            if item.suffix == ".html" and name != "index.html":
+            if (
+                item.suffix == ".html"
+                and name != "index.html"
+                and item != self.output_dir / "404.html"
+            ):
                 errors.append(
                     f"Obsolete HTML route: {item.relative_to(self.output_dir)}"
                 )
@@ -936,6 +954,14 @@ class WebsiteService:
             preview_output = self.output_dir / "previews"
             preview_output.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root_preview, preview_output / "root.png")
+            manifest_path = self.output_dir / "assets" / ".vite" / "manifest.json"
+            self._write_page(
+                self.output_dir / "404.html",
+                build_not_found_page(
+                    publishable_semesters,
+                    manifest_path=manifest_path,
+                ),
+            )
 
             if semester_key:
                 # Generate only the specified semester
@@ -960,6 +986,27 @@ class WebsiteService:
                     checksums_file=self.checksums_file,
                     semesters=publishable_semesters,
                 )
+                # Overview pages have multiple Vite chunk references. Republish their
+                # HTML when those assets change, even for terms with unchanged data.
+                js, styles, modules, _ = _get_asset_info(OVERVIEW_ENTRY, manifest_path)
+                if js and not force:
+                    expected_assets = {
+                        f"/assets/{file}" for file in (js, *styles, *modules)
+                    }
+                    for semester in publishable_semesters:
+                        if semester in semesters_to_update:
+                            continue
+                        page = (
+                            self.output_dir
+                            / "semesters"
+                            / semester_to_slug(semester)
+                            / "index.html"
+                        )
+                        if (
+                            not page.is_file()
+                            or set(self._scan_html(page).asset_urls) != expected_assets
+                        ):
+                            semesters_to_update.append(semester)
 
                 if not semesters_to_update:
                     logger.info("All pages up to date")
@@ -979,6 +1026,11 @@ class WebsiteService:
                         len(semesters_to_update),
                         total_size,
                     )
+
+                # Refresh independent Courses shells when only assets or term links changed.
+                for semester in publishable_semesters:
+                    if semester not in semesters_to_update:
+                        self._write_courses_page(semester, publishable_semesters)
 
                 # Always regenerate index.html (redirect page)
                 index_html = build_redirect_index(publishable_semesters[0])

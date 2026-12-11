@@ -44,6 +44,17 @@ class TestInstructorIdentity:
                 "Mun, Ellina, Elkamhawy, Ahmed",
                 "Ellina Mun, Ahmed Elkamhawy",
             ),
+            ("Rodriguez Guzman, Rayner", "Rayner Rodriguez Guzman"),
+            ("Campbell-Thomson, Olga", "Olga Campbell-Thomson"),
+            ("Castro Castilla, Alejandro Javier", "Alejandro Javier Castro Castilla"),
+            (
+                "Good, Michael<br> Rodriguez Guzman, Rayner",
+                "Michael Good, Rayner Rodriguez Guzman",
+            ),
+            (
+                "Stitt, Nancy, Cruz, Jonas, Balay-Odao, Ejercito",
+                "Nancy Stitt, Jonas Cruz, Ejercito Balay-Odao",
+            ),
         ],
     )
     def test_ignores_registrar_name_formatting(self, first, formatted):
@@ -60,10 +71,11 @@ class TestInstructorIdentity:
             "Ian Albert Petrikin Jr"
         )
 
-    def test_preserves_multi_instructor_boundaries(self):
-        assert instructor_identity("John Smith, Jane Doe") != instructor_identity(
-            "John Doe, Jane Smith"
+    def test_detects_added_or_replaced_instructor(self):
+        assert instructor_identity("John Smith") != instructor_identity(
+            "John Smith, Jane Doe"
         )
+        assert instructor_identity("Smith, John") != instructor_identity("Doe, Jane")
 
     def test_preserves_genuine_name_changes(self):
         assert instructor_identity("Ada Lovelace") != instructor_identity(

@@ -143,9 +143,9 @@ def test_course_state_carries_existing_milestones_into_the_content_hash():
         milestones=[
             {
                 "time": "2026-05-12T10:00:00+05:00",
-                "label": "Y4+",
+                "label": "_Cap+",
                 "color": "#FF1744",
-                "priority": "1",
+                "priority": "4",
             }
         ],
         published_at="2026-05-13T10:00:00+05:00",
@@ -158,7 +158,9 @@ def test_course_state_carries_existing_milestones_into_the_content_hash():
         published_at="2026-05-13T10:00:00+05:00",
     )
 
-    assert first["milestones"][0]["label"] == "Y4+"
+    assert first["milestones"] == [
+        {"time": "2026-05-12T10:00:00+05:00", "label": "Cap+", "priority": "4"}
+    ]
     assert first["hash"] != second["hash"]
 
 

@@ -1,14 +1,14 @@
 ---
 status: proposed
-updated: 2026-11-05
+updated: 2026-12-11
 scope: production rollout, runtime optimization, optional VM shrink
 ---
 
 # SeatWatch restructure
 
 Stages 1 through 8 are in the code and running in production at `seatwatch.fyi`. What
-is left is below: production steps, the runtime work, and the optional Stage 9. This
-is the only plan: no ADRs or separate specs. Delete steps as they are done, and the file when all are. It is a
+is left is below: production steps, the runtime work, and the optional Stage 9.
+Delete steps as they are done, and the file when all are. It is a
 personal project: fewer files, no evidence docs, tests only for behavior users
 notice, docs describe the current system, and every production mutation (VM sync,
 Worker deploy, database change, service state) needs explicit authorization.
@@ -23,16 +23,15 @@ Each step is a production mutation and needs explicit authorization.
   `~/backups/pre-seatwatch-20261104`.
 - Finalized databases still carry an unused `storage_control` table; drop it or leave
   it.
-- Add the next semester to `settings.toml` (`registrar_url` with its `termid`,
-  milestones, deadlines). Fall 2026 is the newest configured semester and all 46
-  milestones are past, so a scheduler started today polls the wrong term and stays out
-  of every hot window.
-- Roll out the runtime work: sync the code (`make deploy-vm REV=<rev>`), re-run
-  `scripts/setup_vps.sh` and install the regenerated units (memory caps,
-  `.venv/bin/seatwatch`, `XDG_RUNTIME_DIR`, `MALLOC_ARENA_MAX`), confirm lingering and
-  that `systemd-run --user --scope -p MemoryMax=64M true` succeeds as the runtime
-  user, apply `scripts/tune_vm.sh` (dry run first), restart the bot, and add
-  `HEALTHCHECKS_API_KEY` and `HEALTHCHECKS_CHECK_UUID` to `.env`.
+- Finish rolling out the runtime work. The SeatWatch rename cutover (2026-11-27) synced
+  the code, installed regenerated units, ran `scripts/tune_vm.sh --apply --skip zram` and
+  restarted the bot. Not recorded as done, so check the VM first: sync everything merged
+  since (`make deploy-vm REV=<rev>`; #102, #103, and #110 with its Litestream restart),
+  confirm that `systemd-run --user --scope -p MemoryMax=64M true` succeeds as the runtime
+  user, and add `HEALTHCHECKS_API_KEY` and `HEALTHCHECKS_CHECK_UUID` to `.env`.
+- Left from the rename: check that the bot answers `/start` with text naming SeatWatch.
+  Optional, owner only: Telegram bot display name and description, channel title, GCP
+  project display name, Healthchecks.io check name.
 - Start the next registration period as in operations ("Period start and stop"):
   `seatwatch rehearse`, then `seatwatch poll` and `seatwatch baseline` so the first start
   does not post months of changes, then start the scheduler and confirm the first

@@ -7,8 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.static_manifest import (
+    _canonical_bytes,
     _compact_timestamped_points,
+    _validate_department_v3,
     build_frontend_payloads_v3,
     publish_semester,
 )
@@ -83,6 +86,7 @@ def _publish(
         current_snapshot=summary["currentSnapshot"],
         summary=summary,
         departments=departments,
+        data=data,
         hook=hook,
     )
 
@@ -201,12 +205,27 @@ def _v3_data(*, csci_enrollment: int = 5) -> dict:
 def _build_v3(
     data: dict,
     *,
-    milestones: list[dict[str, str]] | None = None,
+    milestones: list[dict[str, str | None]] | None = None,
 ) -> tuple[dict, dict[str, dict]]:
     if milestones is None:
         milestones = [
-            {"time": "2026-06-03T00:00:00+00:00", "label": "Close"},
-            {"time": "2026-06-01T00:00:00+00:00", "label": "Open"},
+            {
+                "time": "2026-06-03T00:00:00+00:00",
+                "label": "Close",
+                "color": "#78909C",
+                "kind": "deadline",
+                "round": None,
+                "group": None,
+            },
+            {
+                "time": "2026-06-01T00:00:00+00:00",
+                "label": "Y4+",
+                "color": "#FF1744",
+                "priority": "1",
+                "kind": "slot",
+                "round": "P1",
+                "group": "Y4+",
+            },
         ]
     return build_frontend_payloads_v3(
         data=data,
@@ -224,20 +243,75 @@ def _publish_v3(root: Path, data: dict, *, hook=None):
         current_snapshot=summary["currentSnapshot"],
         summary=summary,
         departments=departments,
+        data=data,
         hook=hook,
     )
 
 
-def _canonical_json(value: object) -> bytes:
-    return (
-        json.dumps(
-            value,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
+def test_v2_published_summary_size_is_bounded(tmp_path, build_summary_fixture):
+    summary = build_summary_fixture()
+    publication = publish_semester(
+        tmp_path / "site",
+        semester_slug="spring-2027",
+        semester="Spring 2027",
+        current_snapshot=summary["currentSnapshot"],
+        summary=summary,
+        departments={},
+        data={},
+    )
+    reference = json.loads(publication.manifest_path.read_text())["summary"]
+    path = publication.manifest_path.parent / reference["url"]
+    assert path.stat().st_size == reference["bytes"]
+    assert reference["bytes"] <= (
+        2500
+        + 200 * len(summary["courses"])
+        + 230 * len(summary["departments"])
+        + 50 * len(summary["semesterHistory"]["runs"])
+        + 200 * len(summary["recentEvents"])
+        + 28 * len(summary["timestamps"])
+    )
+    assert json.loads(path.read_bytes())["courses"]["PHIL 101"] == [
+        "PHIL",
+        "Philosophy",
+        [],
+        0.3,
+        False,
+        1,
+        0,
+        3,
+        10,
+        7,
+        "Seminar",
+        2,
+        -1,
+        None,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"schemaVersion": 1}, "unsupported schemaVersion"),
+        ({"totals": {}}, "summary.totals.enrolled"),
+        ({"courses": {"CSCI 101": {}}}, "summary.courses.CSCI 101.department"),
+        (
+            {"milestones": [{"time": "2026-06-01", "label": "Y1", "color": "#fff"}]},
+            "milestones.*kind",
+        ),
+    ],
+)
+def test_publication_rejects_invalid_summary_v2(tmp_path, change, message):
+    summary, departments = _build_v3(_v3_data())
+    with pytest.raises((TypeError, ValueError), match=message):
+        publish_semester(
+            tmp_path,
+            semester_slug="summer-2026",
+            semester="Summer 2026",
+            current_snapshot=summary["currentSnapshot"],
+            summary={**summary, **change},
+            departments=departments,
+            data={},
         )
-        + "\n"
-    ).encode("utf-8")
 
 
 def test_v3_builder_emits_small_summary_and_local_department_histories() -> None:
@@ -257,10 +331,15 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
     assert summary["courses"]["CSCI 101"]["title"] == "Computer Science"
     assert summary["courses"]["CSCI 101"]["instructors"] == ["A. Instructor"]
 
-    assert summary["schemaVersion"] == 1
+    assert summary["schemaVersion"] == 2
     assert summary["kind"] == "semester-summary"
     assert summary["snapshotCount"] == 3
     assert summary["currentSnapshot"]["id"] == 3
+    assert [
+        (milestone["kind"], milestone["round"], milestone["group"])
+        for milestone in summary["milestones"]
+    ] == [("slot", "P1", "Y4+"), ("deadline", None, None)]
+    assert all("color" not in milestone for milestone in summary["milestones"])
     assert set(summary) == {
         "schemaVersion",
         "kind",
@@ -270,6 +349,18 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         "currentSnapshot",
         "milestones",
         "courses",
+        "asOf",
+        "openSlotIndex",
+        "termEnd",
+        "sectionTypeNames",
+        "totals",
+        "semesterHistory",
+        "slotRecap",
+        "dayWindow",
+        "departments",
+        "timestamps",
+        "recentEvents",
+        "reopenSummary",
     }
     assert all(
         not {"history", "averageHistory", "sectionHistory", "events", "sn"}
@@ -300,6 +391,61 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         for point in points
     )
     assert departments["CSCI"]["courses"]["CSCI 101"]["events"][0]["timestampIdx"] == 1
+
+
+def test_department_v3_wire_history_round_trips_without_reindexing_raw_events(tmp_path):
+    data = _v3_data()
+    raw_course = data["courses"]["CSCI 101"]
+    history = raw_course["sections"]["1L"]["history"]
+    history[1]["fill"] = 0.1234567890123456
+    data["changeEvents"] = {
+        "CSCI 101": [
+            {
+                "eventType": "instructor_changed",
+                "snapshotTimestamp": "2026-06-01T09:00:00+05:00",
+                "sectionCode": "1L",
+                "oldValue": "TBA",
+                "newValue": "Dana Lee",
+            },
+            *raw_course["events"],
+        ]
+    }
+    published = _publish_v3(tmp_path, data)
+    manifest = json.loads(published.manifest_path.read_bytes())
+    ref = manifest["departments"]["CSCI"]
+    wire = json.loads((published.manifest_path.parent / ref["url"]).read_bytes())
+    course = wire["courses"]["CSCI 101"]
+    assert course["averageHistory"] == [[0, 0.5], [2, 0.5]]
+    assert course["sectionHistory"]["1L"] == [
+        [0, 5, 10],
+        [1, 5, 10, 0.1234567890123456],
+        [2, 5, 10],
+    ]
+    _, expanded = _build_v3(data)
+    assert expanded["CSCI"]["courses"]["CSCI 101"]["sectionHistory"]["1L"] == [
+        {
+            "timestampIdx": time,
+            "enrollment": enrolled,
+            "capacity": capacity,
+            "fill": explicit[0] if explicit else enrolled / capacity,
+        }
+        for time, enrolled, capacity, *explicit in course["sectionHistory"]["1L"]
+    ]
+    assert _canonical_bytes(course["events"]) == (
+        b'[{"eventType":"capacity_changed","newValue":"10","oldValue":"8",'
+        b'"sectionCode":"1L","timestampIdx":2}]\n'
+    )
+    assert wire["extraChangeTimestamps"] == ["2026-06-01T09:00:00+05:00"]
+    assert [change["kind"] for change in wire["changes"]] == [
+        "profAssigned",
+        "capRaised",
+    ]
+    assert wire["changes"][0]["t"] == len(wire["timestamps"])
+    with pytest.raises(ValueError, match="unsupported schemaVersion"):
+        _validate_department_v3({**wire, "schemaVersion": 2}, "Summer 2026", "CSCI")
+    course["sectionHistory"]["1L"][0] = [0, 5, 0]
+    with pytest.raises(ValueError, match="requires explicit fill"):
+        _validate_department_v3(wire, "Summer 2026", "CSCI")
 
 
 @pytest.mark.parametrize(
@@ -334,8 +480,8 @@ def test_v3_publication_keeps_unchanged_department_hashes_stable(
 
     assert first_manifest["dataModelVersion"] == 3
     assert first_manifest["generatedAt"] == "2026-06-03T00:00:00+00:00"
-    assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 1
-    assert first_manifest["summary"]["schemaVersion"] == 1
+    assert first_manifest["departments"]["CSCI"]["schemaVersion"] == 3
+    assert first_manifest["summary"]["schemaVersion"] == 2
     assert (
         first_manifest["departments"]["CSCI"]["sha256"]
         != second_manifest["departments"]["CSCI"]["sha256"]
@@ -382,6 +528,32 @@ def test_pointer_inlines_current_manifest_and_keeps_rollback_reference(
     assert pointer["previous"] == f"manifests/{first.build_id}.json"
     assert pointer["currentManifest"] == json.loads(second.manifest_path.read_text())
     assert len(second.pointer_path.read_bytes()) < 10_000
+
+
+def test_publication_replaces_v1_pointer_without_a_v1_rollback_reference(tmp_path):
+    first = _publish(tmp_path)
+    pointer = json.loads(first.pointer_path.read_bytes())
+    pointer["manifestVersion"] = 1
+    pointer["currentManifest"]["manifestVersion"] = 1
+    pointer["currentManifest"].pop("courseIndex")
+    first.pointer_path.write_text(json.dumps(pointer))
+
+    second = _publish(tmp_path, enrollment=11)
+    pointer = json.loads(second.pointer_path.read_bytes())
+    assert (
+        pointer["manifestVersion"] == pointer["currentManifest"]["manifestVersion"] == 2
+    )
+    assert pointer["previous"] is None
+
+
+def test_pruning_keeps_current_and_previous_course_indexes(tmp_path):
+    blobs = []
+    for enrollment in (10, 11, 12):
+        result = _publish(tmp_path, enrollment=enrollment)
+        manifest = json.loads(result.manifest_path.read_bytes())
+        blobs.append(result.manifest_path.parent / manifest["courseIndex"]["url"])
+    WebsiteService(output_dir=tmp_path)._prune_unreferenced_publication_files()
+    assert [blob.is_file() for blob in blobs] == [False, True, True]
 
 
 def test_legacy_pointer_without_inline_manifest_is_upgraded_in_place(

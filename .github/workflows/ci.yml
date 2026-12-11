@@ -27,7 +27,7 @@ jobs:
         run: uv python install
 
       - name: Install dependencies
-        run: uv sync --locked --group dev
+        run: uv sync --locked --group dev --group forecast
 
       - name: Check formatting
         run: uv run ruff format --check
@@ -115,7 +115,7 @@ jobs:
 
       - name: Install Python dependencies
         if: steps.changes.outputs.run == 'true'
-        run: uv sync --locked --group dev
+        run: uv sync --locked --group dev --group forecast
 
       - name: Set up Node.js
         if: steps.changes.outputs.run == 'true'
