@@ -147,6 +147,23 @@ def test_failures_in_the_window_retry_politely_one_at_a_time(
     assert peak == 1
 
 
+def test_retries_stay_single_when_the_window_ends_during_burst(make_settings):
+    failing_from = 25 * MINUTE
+
+    def attempts(began):
+        if began < 0:
+            return 2, 0.0
+        if began < failing_from:
+            return 4, 30.0
+        return 35, FileProcessingError("hung")
+
+    starts, _ = simulate(make_settings, attempts, stop=40 * MINUTE)
+
+    late = [began for began in starts if began >= 30 * MINUTE]
+    assert late
+    assert all(b - a >= 35 for a, b in itertools.pairwise(late))
+
+
 def test_recovery_after_a_failed_gate_poll_enters_burst(make_settings):
     def attempts(began):
         if began < 0:

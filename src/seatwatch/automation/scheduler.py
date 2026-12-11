@@ -401,9 +401,9 @@ class TwoPhaseScheduler:
         """Seconds until the next poll, or None to wait for the one in flight."""
         now = _registrar_now()
         schedule = Schedule.from_settings()
+        if self._hot_failures and self._in_flight:
+            return None  # also when the window ends while a retry is running
         if self._hot_failures and schedule.in_hot_zone(now):
-            if self._in_flight:
-                return None
             delay = HOT_RETRY_SECONDS[
                 min(self._hot_failures, len(HOT_RETRY_SECONDS)) - 1
             ]
@@ -667,7 +667,7 @@ class TwoPhaseScheduler:
                     logger.exception("Error processing pending poll")
                 self._in_flight.discard(download_task)
                 self._record_poll(result)
-                if result is not None:
+                if result is not None and result.success:
                     if result.unchanged:
                         logger.info("No registrar changes; nothing stored")
                     if not result.unchanged or self._deferred:
