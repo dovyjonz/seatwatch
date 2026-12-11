@@ -24,4 +24,29 @@ and deploy that revision.
 - Sat 19 Dec – Sat 23 Jan: code freeze.
 - Tue 22 Dec 09:00: Spring 2027 registration opens.
 
-Drop orders if days slip: redesign spec §14.4 and estimator spec §6.
+## Build order: redesign and estimator
+
+Set 2026-12-11 for the 15 unfinished tickets. R = redesign ticket, E = estimator ticket.
+Where this differs from the specs' own build orders, follow this one.
+
+| Step | Target | Website track | Estimator and data track |
+| --- | --- | --- | --- |
+| 1 | Fri 11 – Sat 12 Dec | R23, R22 | E10, R31 |
+| 2 | Sun 13 Dec | R24 | E03, R33 |
+| 3 | Mon 14 Dec | R27, then R26 | E05, E09 |
+| 4 | Tue 15 Dec | R29 | Owner reviews R31 |
+| 5 | Wed 16 Dec | R30, then E06 and R32 | Owner reviews R33; evening: E07 step 1 (final forecast build) |
+| 6 | Thu 17 Dec | R25 | |
+| 7 | Thu 17 Dec, fallback Fri 18 Dec 12:00 | R13 with E07 (owner authorizes each step) | |
+| 8 | From Fri 25 Dec | | E08 |
+
+Critical path: R23 → R24 → R27 → R29 → R30 → E06 → R25 → cutover. Start R23 and E10 first.
+
+- E10 before E03: E03 requires the `thresholds` and `tiersDigest` fields that E10 adds to
+  the forecast file.
+- R27 merges before R26: they edit the same files, and R29 waits only for R27.
+- E09 merges before R29 if it is ready, since both edit the manifest files. Don't hold R29
+  for it.
+
+If days slip, drop in this order: R33, E09, R32, E06, R30, then R27's change filter. Keep
+R22, R23, R24, R26 and R29, and always run R25 on whatever landed.
