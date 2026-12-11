@@ -16,6 +16,7 @@ from typing import Any
 
 from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
+from ..forecast.read import FORECAST_SCHEMA_VERSION, validate_forecast
 from .aggregates import _recap_milestones, _section_at, build_summary_aggregates
 from .course_index import build_course_index
 from .data import _parse_registrar_timestamp
@@ -30,7 +31,8 @@ from .events import (
 
 PublicationHook = Callable[[str, str], None]
 
-MANIFEST_VERSION = 2
+MANIFEST_VERSION = 3
+OPTIONAL_BLOB_KEYS = ("forecast", "forecastLive", "priorities", "tags")
 DATA_MODEL_VERSION_V3 = 3
 SUMMARY_SCHEMA_VERSION = 3
 DEPARTMENT_SCHEMA_VERSION = 4
@@ -1290,6 +1292,7 @@ def publish_semester(
     summary: dict[str, Any],
     departments: dict[str, dict[str, Any]],
     data: dict[str, Any],
+    forecast: dict[str, Any] | None = None,
     generated_at: str | None = None,
     hook: PublicationHook | None = None,
 ) -> PublicationResult:
@@ -1355,6 +1358,11 @@ def publish_semester(
     department_hashes = {
         name: _sha256(payload) for name, payload in department_payloads.items()
     }
+    forecast_payload = (
+        _canonical_bytes(validate_forecast(forecast, semester))
+        if forecast is not None
+        else None
+    )
     identity = {
         "manifestVersion": MANIFEST_VERSION,
         "dataModelVersion": DATA_MODEL_VERSION_V3,
@@ -1366,6 +1374,8 @@ def publish_semester(
         "courseIndex": course_index_hash,
         "departments": department_hashes,
     }
+    if forecast_payload is not None:
+        identity["forecast"] = _sha256(forecast_payload)
     build_id = _sha256(_canonical_bytes(identity))[:24]
     current_ref = f"manifests/{build_id}.json"
 
@@ -1398,6 +1408,13 @@ def publish_semester(
             for name in department_payloads
         },
     }
+    if forecast_payload is not None:
+        manifest["forecast"] = {
+            "schemaVersion": FORECAST_SCHEMA_VERSION,
+            "url": f"../../blobs/{identity['forecast']}.json",
+            "sha256": identity["forecast"],
+            "bytes": len(forecast_payload),
+        }
     prior_pointer = _read_json(pointer_path) if pointer_path.exists() else None
     if prior_pointer and prior_pointer.get("manifestVersion") != MANIFEST_VERSION:
         prior_pointer = None
@@ -1422,6 +1439,10 @@ def publish_semester(
     blobs_written += int(
         _write_once(blobs_root / f"{course_index_hash}.json", course_index_payload)
     )
+    if forecast_payload is not None:
+        blobs_written += int(
+            _write_once(blobs_root / f"{identity['forecast']}.json", forecast_payload)
+        )
     for name, payload in department_payloads.items():
         blobs_written += int(
             _write_once(blobs_root / f"{department_hashes[name]}.json", payload)

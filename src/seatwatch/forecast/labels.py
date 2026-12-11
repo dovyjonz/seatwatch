@@ -14,6 +14,7 @@ from seatwatch.data.instructor_normalization import (
 )
 from seatwatch.registration import get_priority_milestones
 
+from . import OPENING, SLOTS
 from .past_slots import SPRING_2025_SLOTS
 from .timeline import merge_xls, timeline
 
@@ -22,8 +23,6 @@ if TYPE_CHECKING:
 
     DataFrame = Any
 
-OPENING = "P1 Y4+"
-SLOTS = ("P1 Y3", "P1 Y2", "P1 Y1", "P2 Y4+", "P2 Y3", "P2 Y2", "P2 Y1", "P3")
 TARGETS = tuple(f"full_{slot}" for slot in SLOTS)
 HISTORY_LABELS = (*TARGETS, "cap_grew", "reopened")
 

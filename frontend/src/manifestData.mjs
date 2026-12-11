@@ -1,7 +1,9 @@
+import { FORECAST_SCHEMA_VERSION, validateForecast } from './model/forecast.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
 
-const MANIFEST_VERSION = 2;
+const MANIFEST_VERSION = 3;
 const DATA_MODEL_VERSION_V3 = 3;
+const OPTIONAL_BLOB_KEYS = ['forecast', 'forecastLive', 'priorities', 'tags'];
 const SUMMARY_SCHEMA_VERSION = 3;
 const DEPARTMENT_SCHEMA_VERSION = 4;
 const COURSE_INDEX_SCHEMA_VERSION = 2;
@@ -203,6 +205,14 @@ export function validateManifest(manifest) {
         SUMMARY_SCHEMA_VERSION,
     );
     validateBlobReference(value.courseIndex, 'manifest.courseIndex', COURSE_INDEX_SCHEMA_VERSION);
+    for (const key of OPTIONAL_BLOB_KEYS) {
+        if (!Object.hasOwn(value, key)) continue;
+        const context = `manifest.${key}`;
+        const reference = requireRecord(value[key], context);
+        const version = requireNonNegativeInteger(reference.schemaVersion, `${context}.schemaVersion`);
+        if (version === 0) throw new Error(`${context}.schemaVersion must be positive`);
+        validateBlobReference(reference, context, key === 'forecast' ? FORECAST_SCHEMA_VERSION : version);
+    }
 
     const departments = requireRecord(value.departments, 'manifest.departments');
     for (const [department, reference] of Object.entries(departments)) {
@@ -754,6 +764,23 @@ export async function loadCourseIndex(
     const url = new URL(reference.url, manifestUrl).href;
     const payload = await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl });
     return decodeCourseIndex(payload, manifest, openedMilestoneCount(summary));
+}
+
+/**
+ * @param {any} manifest Validated by loadSemesterManifest.
+ * @param {string} manifestUrl
+ * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal, cryptoImpl?: Crypto }} [options]
+ */
+export async function loadForecast(
+    manifest,
+    manifestUrl,
+    { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {},
+) {
+    const reference = manifest.forecast;
+    if (!reference) return null;
+    const url = new URL(reference.url, manifestUrl).href;
+    const payload = await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl });
+    return validateForecast(payload, manifest.semester);
 }
 
 /**
