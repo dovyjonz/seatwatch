@@ -529,18 +529,22 @@ def test_pointer_inlines_current_manifest_and_keeps_rollback_reference(
     assert len(second.pointer_path.read_bytes()) < 10_000
 
 
-def test_publication_replaces_v1_pointer_without_a_v1_rollback_reference(tmp_path):
+@pytest.mark.parametrize("version", [1, 2])
+def test_publication_replaces_old_pointer_without_a_rollback_reference(
+    tmp_path, version
+):
     first = _publish(tmp_path)
     pointer = json.loads(first.pointer_path.read_bytes())
-    pointer["manifestVersion"] = 1
-    pointer["currentManifest"]["manifestVersion"] = 1
-    pointer["currentManifest"].pop("courseIndex")
+    pointer["manifestVersion"] = version
+    pointer["currentManifest"]["manifestVersion"] = version
+    if version == 1:
+        pointer["currentManifest"].pop("courseIndex")
     first.pointer_path.write_text(json.dumps(pointer))
 
     second = _publish(tmp_path, enrollment=11)
     pointer = json.loads(second.pointer_path.read_bytes())
     assert (
-        pointer["manifestVersion"] == pointer["currentManifest"]["manifestVersion"] == 2
+        pointer["manifestVersion"] == pointer["currentManifest"]["manifestVersion"] == 3
     )
     assert pointer["previous"] is None
 

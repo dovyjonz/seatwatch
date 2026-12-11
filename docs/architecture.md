@@ -44,6 +44,13 @@ frontend/               Vite multi-page website source
   registration priorities. SeatWatch stores parsed rules and requisite text in
   `data/priorities/<semester-slug>/latest.json`. The first matching priority tier
   determines a student's round, with the fourth tier sharing round three.
+- **Your round**. The first registration round whose priority rules match your
+  school, major and year. The registrar's schedule determines your slot within it.
+- **Forecast**. Offline-trained estimates of when each section will fill, stored
+  in `data/forecasts/<semester-slug>.json` and published as an optional site blob.
+- **Verdict**. A forecast label using the section's estimated fill risk at your
+  slot or the course's eligibility rules. Once your slot opens or a section
+  fills, live enrollment takes precedence.
 - **Bot store**: the separate SQLite database for users, subscriptions, batches,
   and delivery state. It never copies enrollment state.
 - **Watch deep link**: `t.me/<bot>?start=watch_<semester>_<course>`, placed on each
@@ -196,11 +203,12 @@ back to fetching it. Manifests
 reference canonical JSON blobs addressed by SHA-256, `data/blobs/<sha256>.json`;
 manifests and blobs are cached for a year as `immutable`.
 
-The immutable manifest uses `manifestVersion: 2` and `dataModelVersion: 3`.
+The immutable manifest uses `manifestVersion: 3` and `dataModelVersion: 3`.
 It holds `buildId`, `semester`, `generatedAt`, `currentSnapshot` (id,
 `observedAt`, `overallFill`), and references for `summary`, `courseIndex`, and
 each department under `departments`. Each reference carries `schemaVersion`,
 `url`, `sha256`, and `bytes`.
+Optional references are `forecast`, `forecastLive`, `priorities`, and `tags`.
 
 - **Summary v2** contains semester identity, `lastReportTime`, `snapshotCount`,
   `currentSnapshot`, `asOf`, `openSlotIndex`, `termEnd`, and `sectionTypeNames`.

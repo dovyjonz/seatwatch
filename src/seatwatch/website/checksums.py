@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from seatwatch.config import get_settings
 from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.forecast.read import forecast_path, priority_directory
 
 from . import static_manifest
 from .config import (
@@ -16,6 +18,21 @@ from .config import (
 )
 
 CHECKSUMS_FILE = OUTPUT_DIR / ".checksums.json"
+
+
+def _forecast_hash(semester: str) -> str:
+    root = Path(get_settings().directories.data_storage)
+    slug = semester_to_slug(semester)
+    try:
+        forecast = forecast_path(root, slug).read_bytes()
+    except FileNotFoundError:
+        return ""
+    digest = hashlib.sha256(forecast).hexdigest()
+    try:
+        priorities = (priority_directory(root, slug) / "latest.json").read_bytes()
+    except FileNotFoundError:
+        return digest
+    return f"{digest}:{hashlib.sha256(priorities).hexdigest()}"
 
 
 def compute_semester_hash(
@@ -57,7 +74,8 @@ def compute_semester_hash(
         f"{static_manifest.SUMMARY_SCHEMA_VERSION}:"
         f"{static_manifest.DEPARTMENT_SCHEMA_VERSION}:"
         f"{static_manifest.MANIFEST_VERSION}:"
-        f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}"
+        f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}:"
+        f"{_forecast_hash(semester)}"
     )
     return hashlib.md5(hash_input.encode()).hexdigest()[:12]
 

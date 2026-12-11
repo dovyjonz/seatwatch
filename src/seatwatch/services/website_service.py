@@ -17,6 +17,7 @@ from pathlib import Path
 
 from ..config import get_settings
 from ..data.database_manager import DatabaseManager
+from ..forecast.read import read_publication_forecast
 from ..website.catalog import build_publication_catalog
 from ..website.checksums import (
     compute_semester_hash,
@@ -38,6 +39,7 @@ from ..website.preview import (
     publish_preview_state,
 )
 from ..website.static_manifest import (
+    OPTIONAL_BLOB_KEYS,
     build_frontend_payloads_v3,
     publish_semester,
     write_if_changed,
@@ -211,6 +213,10 @@ class WebsiteService:
         # Publish the v3 read model consumed by the generated frontend. The
         # stable pointer is the only mutable JSON URL embedded in the HTML.
         with self._phase(f"{semester}: publish data"):
+            slug = semester_to_slug(semester)
+            forecast = read_publication_forecast(
+                Path(get_settings().directories.data_storage), slug, semester
+            )
             summary_payload, departments = build_frontend_payloads_v3(
                 data=data,
                 milestones=milestones,
@@ -218,12 +224,13 @@ class WebsiteService:
             )
             publish_semester(
                 self.output_dir,
-                semester_slug=semester_to_slug(semester),
+                semester_slug=slug,
                 semester=semester,
                 current_snapshot=summary_payload["currentSnapshot"],
                 summary=summary_payload,
                 departments=departments,
                 data=data,
+                forecast=forecast,
             )
 
         semester_preview = build_semester_preview_state(
@@ -713,6 +720,7 @@ class WebsiteService:
                 references = [
                     manifest.get("summary"),
                     manifest.get("courseIndex"),
+                    *(manifest.get(key) for key in OPTIONAL_BLOB_KEYS),
                     *manifest.get("departments", {}).values(),
                 ]
                 for item in references:
