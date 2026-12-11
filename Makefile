@@ -31,6 +31,7 @@ help:
 		'  clean           Remove reproducible website output artifacts'
 
 bootstrap:
+	@scripts/link_progress.sh
 	$(UV) sync --locked --group dev --group forecast
 	$(NPM) ci --prefix frontend
 	$(NPM) ci --prefix workers/site

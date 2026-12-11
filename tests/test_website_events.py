@@ -5,7 +5,7 @@ import pytest
 from seatwatch.website.data import _SectionRun, _SectionRunState
 from seatwatch.website.events import (
     classify_course_events,
-    net_seat_changes,
+    net_fills,
     summarise_events,
 )
 
@@ -41,7 +41,6 @@ def _classify(states, events, times=TIMES):
         COURSE,
         [(times[index], event) for index, event in events],
         _runs(states),
-        times,
         {time: index for index, time in enumerate(times)},
         {},
     )
@@ -50,18 +49,6 @@ def _classify(states, events, times=TIMES):
 @pytest.mark.parametrize(
     ("before", "after", "events", "expected"),
     [
-        (
-            {SECTION: (12, 10)},
-            {SECTION: (7, 10)},
-            [],
-            {"section": SECTION, "kind": "reopened", "value": 3},
-        ),
-        (
-            {SECTION: (10, 10)},
-            {SECTION: (9, 10)},
-            [],
-            {"section": SECTION, "kind": "reopened", "value": 1},
-        ),
         (
             {SECTION: (3, 10)},
             {SECTION: (3, 15)},
@@ -74,7 +61,7 @@ def _classify(states, events, times=TIMES):
             [_capacity(10, 15)],
             {
                 "section": SECTION,
-                "kind": "reopenedByCap",
+                "kind": "capRaised",
                 "value": 5,
                 "old": 10,
                 "new": 15,
@@ -175,47 +162,20 @@ def test_section_pairing_prefers_type_then_section_number():
     ]
 
 
-def test_readding_a_section_does_not_count_as_reopening():
-    assert _classify([{SECTION: (10, 10)}, {}, {SECTION: (7, 10)}], []) == []
-
-
-def test_net_seat_churn_is_scoped_to_each_slot():
-    states = [{SECTION: (enrolled, 10)} for enrolled in (10, 8, 9, 10, 5, 8)]
-    times = [f"2026-06-01T08:0{minute}:00+05:00" for minute in range(len(states))]
-    slots = [-1, 0, 0, 1, 1, 1]
-    assert net_seat_changes(COURSE, _runs(states), times, slots, [0, 2]) == [
-        (
-            times[2],
-            {
-                "course": COURSE,
-                "section": SECTION,
-                "kind": "reopened",
-                "value": 1,
-                "slotIndex": 0,
-                "firstAt": times[1],
-            },
-        ),
-        (
-            times[5],
-            {
-                "course": COURSE,
-                "section": SECTION,
-                "kind": "reopened",
-                "value": 2,
-                "slotIndex": 1,
-                "firstAt": times[4],
-            },
-        ),
-    ]
+@pytest.mark.parametrize("enrollments", [(2, 4, 3), (10, 9, 8)])
+def test_enrollment_declines_emit_no_classified_events(enrollments):
+    states = [{SECTION: (enrolled, 10)} for enrolled in enrollments]
+    assert _classify(states, []) == []
+    assert net_fills(COURSE, _runs(states), TIMES, [0, 0, 0], [0]) == []
 
 
 @pytest.mark.parametrize(
     ("enrollments", "start", "expected"),
     [
-        ((9, 10, 9, 10), 0, [(3, "filled", None)]),
+        ((9, 10, 9, 10), 0, [(3, "filled")]),
         ((9, 10, 9, 10), 1, []),
         ((10, 9, 10, 9, 10), 0, []),
-        ((10, 9, 10, 9, 8), 0, [(4, "reopened", 2)]),
+        ((10, 9, 10, 9, 8), 0, []),
     ],
 )
 def test_slot_fill_churn_uses_the_start_and_end_state(enrollments, start, expected):
@@ -223,10 +183,8 @@ def test_slot_fill_churn_uses_the_start_and_end_state(enrollments, start, expect
     times = [f"2026-06-01T08:0{minute}:00+05:00" for minute in range(len(states))]
     slots = [-1, *([0] * (len(states) - 1))]
     assert [
-        (times.index(time), change["kind"], change.get("value"))
-        for time, change in net_seat_changes(
-            COURSE, _runs(states), times, slots, [start]
-        )
+        (times.index(time), change["kind"])
+        for time, change in net_fills(COURSE, _runs(states), times, slots, [start])
     ] == expected
 
 
@@ -293,41 +251,29 @@ def test_capacity_changes_across_local_midnight_do_not_revert():
     ]
 
 
-def test_recent_events_use_the_day_window_and_cap_without_losing_reopen_totals():
+def test_recent_events_use_the_day_window_and_cap():
     start = datetime.fromisoformat(TIMES[0])
     end = start + timedelta(minutes=152)
-    outside = (start - timedelta(minutes=1)).isoformat()
     changes = [
         (
             (start + timedelta(minutes=index)).isoformat(),
-            {
-                "course": COURSE,
-                "section": SECTION,
-                "kind": "capRaised",
-                "value": index,
-            },
+            {"course": COURSE, "section": SECTION, "kind": "capRaised", "value": index},
         )
-        for index in range(1, 151)
+        for index in range(-1, 154)
     ]
-    reopen = {"course": COURSE, "section": SECTION, "kind": "reopened"}
-    changes.extend(
-        [
-            (TIMES[0], {**reopen, "value": 3}),
-            (TIMES[1], {**reopen, "value": 2}),
-            (end.isoformat(), {**reopen, "value": 1, "section": "2L"}),
-            (outside, {**reopen, "value": 4}),
-            ((end + timedelta(minutes=1)).isoformat(), {**reopen, "value": 5}),
-        ]
-    )
     result = summarise_events(changes, {"start": TIMES[0], "end": end.isoformat()})
     recent = result["recentEvents"]
-    assert len(recent) == 150
-    assert [event["t"] for event in recent] == sorted(
-        (event["t"] for event in recent), reverse=True
-    )
-    assert [change["value"] for change in recent[:2]] == [150, 149]
-    assert all(change["kind"] != "reopened" or change["value"] > 1 for change in recent)
-    assert result["reopenSummary"] == {"seats": 6, "sections": 2}
+    assert [event["value"] for event in recent] == list(range(152, 2, -1))
     assert [result["timestamps"][event["t"]] for event in recent] == [
-        (start + timedelta(minutes=index)).isoformat() for index in range(150, 0, -1)
+        (start + timedelta(minutes=index)).isoformat() for index in range(152, 2, -1)
     ]
+
+
+def test_recent_events_include_the_start_boundary():
+    start = datetime.fromisoformat(TIMES[0])
+    change = {"course": COURSE, "section": SECTION, "kind": "capRaised", "value": 5}
+    result = summarise_events(
+        [((start - timedelta(minutes=1)).isoformat(), change), (TIMES[0], change)],
+        {"start": TIMES[0], "end": TIMES[1]},
+    )
+    assert result == {"timestamps": [TIMES[0]], "recentEvents": [{"t": 0, **change}]}

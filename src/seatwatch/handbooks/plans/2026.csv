@@ -1,0 +1,487 @@
+handbook_year,program,study_year,term,course,source_page
+2026,Biological Sciences,1,Fall,ASC 100,51
+2026,Biological Sciences,1,Fall,ASC 200,51
+2026,Biological Sciences,1,Fall,BIOL 105,51
+2026,Biological Sciences,1,Fall,CHEM 101,51
+2026,Biological Sciences,1,Fall,MATH 161,51
+2026,Biological Sciences,1,Spring,BIOL 110,51
+2026,Biological Sciences,1,Spring,CHEM 101,51
+2026,Biological Sciences,1,Spring,CHEM 102,51
+2026,Biological Sciences,1,Spring,PHYS 161,51
+2026,Biological Sciences,2,Fall,BIOL 120,51
+2026,Biological Sciences,2,Fall,CHEM 211,51
+2026,Biological Sciences,2,Fall,HST 100,51
+2026,Biological Sciences,2,Fall,MATH 310,51
+2026,Biological Sciences,2,Spring,BIOL 230,51
+2026,Biological Sciences,2,Spring,BIOL 341,51
+2026,Biological Sciences,2,Spring,CHEM 212,51
+2026,Biological Sciences,2,Spring,CHEM 212L,51
+2026,Biological Sciences,2,Spring,CHEM 341,51
+2026,Biological Sciences,2,Spring,MATH 162,51
+2026,Biological Sciences,2,Spring,PHYS 162,51
+2026,Biological Sciences,3,Fall,BIOL 305,51
+2026,Biological Sciences,3,Fall,BIOL 355,51
+2026,Biological Sciences,3,Fall,BIOL 370,51
+2026,Biological Sciences,3,Spring,BIOL 301,51
+2026,Biological Sciences,3,Spring,BIOL 321,51
+2026,Biological Sciences,6,Fall,BIOL 120,50
+2026,Biological Sciences,6,Fall,BIOL 230,50
+2026,Biological Sciences,6,Fall,BIOL 301,50
+2026,Biological Sciences,6,Fall,BIOL 305,50
+2026,Biological Sciences,6,Fall,BIOL 355,50
+2026,Biological Sciences,6,Fall,BIOL 425,50
+2026,Biological Sciences,6,Fall,BIOL 430,50
+2026,Biological Sciences,6,Fall,BIOL 444,50
+2026,Biological Sciences,6,Fall,BIOL 445,50
+2026,Biological Sciences,6,Fall,BIOL 450,50
+2026,Biological Sciences,6,Fall,BIOL 450L,50
+2026,Biological Sciences,6,Fall,BIOL 455,50
+2026,Biological Sciences,6,Fall,BIOL 456,50
+2026,Biological Sciences,6,Fall,BIOL 468,50
+2026,Biological Sciences,6,Fall,BIOL 470,50
+2026,Biological Sciences,6,Fall,BIOL 471,50
+2026,Biological Sciences,6,Fall,BIOL 490,50
+2026,Biological Sciences,6,Fall,BIOL 491,50
+2026,Biological Sciences,6,Spring,BIOL 355,50
+2026,Biological Sciences,6,Spring,BIOL 490,50
+2026,Biological Sciences,6,Spring,BIOL 491,50
+2026,Business Administration,1,Fall,ASC 100,10
+2026,Business Administration,1,Fall,BUS 101,10
+2026,Business Administration,1,Fall,ECON 101,10
+2026,Business Administration,1,Fall,PHIL 210,10
+2026,Business Administration,1,Spring,ACCT 201,10
+2026,Business Administration,1,Spring,FIN 201,10
+2026,Business Administration,2,Fall,ECON 211,10
+2026,Business Administration,2,Spring,ECON 201,10
+2026,Business Administration,2,Spring,MATH 162,10
+2026,Chemical and Materials Engineering,1,Fall,ASC 100,27
+2026,Chemical and Materials Engineering,1,Fall,ENG 100,27
+2026,Chemical and Materials Engineering,1,Fall,ENG 101,27
+2026,Chemical and Materials Engineering,1,Fall,MATH 161,27
+2026,Chemical and Materials Engineering,1,Fall,PHYS 161,27
+2026,Chemical and Materials Engineering,1,Spring,ENG 103,27
+2026,Chemical and Materials Engineering,1,Spring,HST 100,27
+2026,Chemical and Materials Engineering,1,Spring,MATH 162,27
+2026,Chemical and Materials Engineering,1,Spring,PHYS 162,27
+2026,Chemical and Materials Engineering,2,Fall,ASC 200,27
+2026,Chemical and Materials Engineering,2,Fall,CHME 200,27
+2026,Chemical and Materials Engineering,2,Fall,CHME 201,27
+2026,Chemical and Materials Engineering,2,Fall,CHME 222,27
+2026,Chemical and Materials Engineering,2,Spring,CHME 202,27
+2026,Chemical and Materials Engineering,2,Spring,CHME 203,27
+2026,Chemical and Materials Engineering,2,Spring,ENG 202,27
+2026,Chemical and Materials Engineering,3,Fall,CHME 300,27
+2026,Chemical and Materials Engineering,3,Fall,CHME 301,27
+2026,Chemical and Materials Engineering,3,Fall,CHME 302,27
+2026,Chemical and Materials Engineering,3,Spring,CHME 303,27
+2026,Chemical and Materials Engineering,3,Spring,CHME 304,27
+2026,Chemical and Materials Engineering,3,Spring,CHME 305,27
+2026,Chemical and Materials Engineering,4,Fall,CHME 401,27
+2026,Chemical and Materials Engineering,4,Fall,ENG 400,27
+2026,Chemical and Materials Engineering,4,Spring,CHME 402,27
+2026,Chemical and Materials Engineering,4,Spring,CHME 403,27
+2026,Chemical and Materials Engineering,4,Spring,ENG 400,27
+2026,Chemistry,1,Fall,ASC 100,18
+2026,Chemistry,1,Fall,ASC 200,18
+2026,Chemistry,1,Fall,CHEM 101,18
+2026,Chemistry,1,Fall,CHEM 101L,18
+2026,Chemistry,1,Fall,HST 100,18
+2026,Chemistry,1,Fall,MATH 161,18
+2026,Chemistry,1,Spring,ASC 200,18
+2026,Chemistry,1,Spring,CHEM 102,18
+2026,Chemistry,1,Spring,MATH 162,18
+2026,Chemistry,2,Fall,CHEM 211,18
+2026,Chemistry,2,Fall,CHEM 211L,18
+2026,Chemistry,2,Fall,CHEM 220,18
+2026,Chemistry,2,Fall,PHYS 161,18
+2026,Chemistry,2,Spring,CHEM 212,18
+2026,Chemistry,2,Spring,CHEM 250,18
+2026,Chemistry,2,Spring,MATH 274,18
+2026,Chemistry,3,Fall,CHEM 331,18
+2026,Chemistry,3,Fall,CHEM 341,18
+2026,Chemistry,3,Fall,CHEM 341L,18
+2026,Chemistry,3,Fall,CHEM 380,18
+2026,Chemistry,3,Spring,CHEM 320,18
+2026,Chemistry,3,Spring,CHEM 320L,18
+2026,Chemistry,3,Spring,CHEM 332,18
+2026,Chemistry,3,Spring,CHEM 332L,18
+2026,Chemistry,3,Spring,CHEM 350,18
+2026,Chemistry,3,Spring,CHEM 350L,18
+2026,Chemistry,4,Fall,CHEM 400,18
+2026,Chemistry,4,Fall,CHEM 488,18
+2026,Chemistry,4,Spring,CHEM 489,18
+2026,Civil and Environmental Engineering,1,Fall,ASC 100,25
+2026,Civil and Environmental Engineering,1,Fall,ASC 200,25
+2026,Civil and Environmental Engineering,1,Fall,ENG 100,25
+2026,Civil and Environmental Engineering,1,Fall,HST 100,25
+2026,Civil and Environmental Engineering,1,Fall,MATH 161,25
+2026,Civil and Environmental Engineering,1,Fall,PHYS 161,25
+2026,Civil and Environmental Engineering,1,Spring,ENG 102,25
+2026,Civil and Environmental Engineering,1,Spring,MATH 162,25
+2026,Civil and Environmental Engineering,1,Spring,PHYS 162,25
+2026,Civil and Environmental Engineering,2,Fall,CEE 200,25
+2026,Civil and Environmental Engineering,2,Fall,CEE 201,25
+2026,Civil and Environmental Engineering,2,Fall,CEE 204,25
+2026,Civil and Environmental Engineering,2,Fall,ENG 200,25
+2026,Civil and Environmental Engineering,2,Spring,ASC 200,25
+2026,Civil and Environmental Engineering,2,Spring,CEE 202,25
+2026,Civil and Environmental Engineering,2,Spring,CEE 203,25
+2026,Civil and Environmental Engineering,2,Spring,ENG 201,25
+2026,Civil and Environmental Engineering,3,Fall,CEE 300,25
+2026,Civil and Environmental Engineering,3,Fall,CEE 302,25
+2026,Civil and Environmental Engineering,3,Fall,CEE 304,25
+2026,Civil and Environmental Engineering,3,Fall,CEE 306,25
+2026,Civil and Environmental Engineering,3,Spring,CEE 301,25
+2026,Civil and Environmental Engineering,3,Spring,CEE 303,25
+2026,Civil and Environmental Engineering,3,Spring,CEE 305,25
+2026,Civil and Environmental Engineering,4,Fall,ENG 400,25
+2026,Civil and Environmental Engineering,4,Spring,CEE 400,25
+2026,Civil and Environmental Engineering,4,Spring,ENG 400,25
+2026,Computer Science,1,Fall,ASC 100,40
+2026,Computer Science,1,Fall,ASC 200,40
+2026,Computer Science,1,Fall,CSCI 151,40
+2026,Computer Science,1,Fall,HST 100,40
+2026,Computer Science,1,Fall,MATH 161,40
+2026,Computer Science,1,Fall,PHYS 161,40
+2026,Computer Science,1,Spring,CSCI 152,40
+2026,Computer Science,1,Spring,MATH 162,40
+2026,Computer Science,1,Spring,PHYS 162,40
+2026,Computer Science,1,Spring,SCAI 101,40
+2026,Computer Science,2,Fall,ASC 100,40
+2026,Computer Science,2,Fall,ASC 200,40
+2026,Computer Science,2,Fall,CSCI 231,40
+2026,Computer Science,2,Fall,CSCI 235,40
+2026,Computer Science,2,Fall,HST 100,40
+2026,Computer Science,2,Fall,MATH 251,40
+2026,Computer Science,2,Fall,MATH 273,40
+2026,Computer Science,2,Fall,MATH 321,40
+2026,Computer Science,2,Spring,CSCI 270,40
+2026,Computer Science,2,Spring,CSCI 272,40
+2026,Computer Science,2,Spring,MATH 321,40
+2026,Computer Science,2,Spring,ROBT 206,40
+2026,Computer Science,3,Fall,CSCI 341,40
+2026,Computer Science,3,Fall,CSCI 361,40
+2026,Computer Science,3,Fall,CSCI 390,40
+2026,Computer Science,3,Spring,CSCI 307,40
+2026,Computer Science,3,Spring,CSCI 332,40
+2026,Computer Science,3,Spring,CSCI 333,40
+2026,Computer Science,4,Fall,CSCI 408,40
+2026,Computer Science,4,Spring,CSCI 409,40
+2026,Economics,1,Fall,ASC 100,12
+2026,Economics,1,Fall,ASC 200,12
+2026,Economics,1,Fall,ECON 101,12
+2026,Economics,1,Fall,ECON 102,12
+2026,Economics,1,Fall,ECON 201,12
+2026,Economics,1,Fall,ECON 202,12
+2026,Economics,1,Fall,ECON 301,12
+2026,Economics,1,Fall,HST 100,12
+2026,Economics,1,Spring,ASC 100,12
+2026,Economics,1,Spring,ASC 200,12
+2026,Economics,1,Spring,ECON 101,12
+2026,Economics,1,Spring,ECON 102,12
+2026,Economics,1,Spring,HST 100,12
+2026,Economics,1,Spring,MATH 161,12
+2026,Electrical and Computer Engineering,1,Fall,ASC 100,29
+2026,Electrical and Computer Engineering,1,Fall,ENG 100,29
+2026,Electrical and Computer Engineering,1,Fall,ENG 101,29
+2026,Electrical and Computer Engineering,1,Fall,MATH 161,29
+2026,Electrical and Computer Engineering,1,Fall,PHYS 161,29
+2026,Electrical and Computer Engineering,1,Spring,ASC 200,29
+2026,Electrical and Computer Engineering,1,Spring,ENG 103,29
+2026,Electrical and Computer Engineering,1,Spring,MATH 162,29
+2026,Electrical and Computer Engineering,1,Spring,PHYS 162,29
+2026,Electrical and Computer Engineering,2,Fall,ELCE 200,29
+2026,Electrical and Computer Engineering,2,Fall,ELCE 203,29
+2026,Electrical and Computer Engineering,2,Fall,ELCE 203L,29
+2026,Electrical and Computer Engineering,2,Fall,ENG 200,29
+2026,Electrical and Computer Engineering,2,Spring,ELCE 201,29
+2026,Electrical and Computer Engineering,2,Spring,ELCE 201L,29
+2026,Electrical and Computer Engineering,2,Spring,ELCE 202,29
+2026,Electrical and Computer Engineering,2,Spring,ENG 201,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 204,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 301,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 301L,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 304,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 306,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 307,29
+2026,Electrical and Computer Engineering,3,Fall,ELCE 399,30
+2026,Electrical and Computer Engineering,3,Spring,ELCE 300,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 300L,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 302,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 303,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 305,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 308,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 311,29
+2026,Electrical and Computer Engineering,3,Spring,ELCE 350,29
+2026,Electrical and Computer Engineering,4,Fall,ENG 400,29
+2026,Electrical and Computer Engineering,4,Fall,HST 100,29
+2026,Electrical and Computer Engineering,4,Spring,ENG 400,29
+2026,Eurasian Business,1,Fall,ASC 100,11
+2026,Eurasian Business,1,Fall,BUS 101,11
+2026,Eurasian Business,1,Fall,ECON 101,11
+2026,Eurasian Business,1,Fall,HST 100,11
+2026,Eurasian Business,1,Fall,MATH 161,11
+2026,Eurasian Business,1,Spring,ACCT 201,11
+2026,Eurasian Business,1,Spring,CSCI 115,11
+2026,Eurasian Business,1,Spring,ECON 102,11
+2026,Eurasian Business,1,Spring,PHIL 210,11
+2026,Geology,1,Fall,ASC 100,33
+2026,Geology,1,Fall,CHEM 101,33
+2026,Geology,1,Fall,CHEM 101L,33
+2026,Geology,1,Fall,MATH 161,33
+2026,Geology,1,Fall,PHYS 161,33
+2026,Geology,1,Spring,GEOL 101,33
+2026,Geology,1,Spring,HST 100,33
+2026,Geology,1,Spring,MATH 162,33
+2026,Geology,1,Spring,PHYS 162,33
+2026,Geology,2,Fall,GEOL 201,33
+2026,Geology,2,Fall,GEOL 202,33
+2026,Geology,2,Fall,GEOL 207,33
+2026,Geology,2,Fall,PHIL 210,33
+2026,Geology,2,Spring,ENG 101,33
+2026,Geology,2,Spring,GEOL 204,33
+2026,Geology,2,Spring,GEOL 205,33
+2026,Geology,2,Spring,GEOL 206,33
+2026,Geology,2,Spring,GEOL 301,33
+2026,Geology,3,Fall,GEOL 203,33
+2026,Geology,3,Fall,GEOL 302,33
+2026,Geology,3,Fall,GEOL 303,33
+2026,Geology,3,Fall,GEOL 305,33
+2026,Geology,3,Spring,GEOL 304,33
+2026,Geology,3,Spring,GEOL 306,33
+2026,Geology,3,Spring,GEOL 307,33
+2026,Geology,3,Spring,GEOL 309,33
+2026,Geology,4,Fall,GEOL 310,33
+2026,Geology,4,Fall,GEOL 401,33
+2026,Geology,4,Fall,GEOL 402,33
+2026,Geology,4,Fall,GEOL 404,33
+2026,Geology,4,Spring,GEOL 403,33
+2026,Geology,4,Spring,GEOL 405,33
+2026,Mathematics,1,Fall,ASC 100,44
+2026,Mathematics,1,Fall,MATH 161,44
+2026,Mathematics,1,Spring,ASC 200,44
+2026,Mathematics,1,Spring,MATH 162,44
+2026,Mathematics,2,Fall,MATH 251,44
+2026,Mathematics,2,Fall,MATH 263,44
+2026,Mathematics,2,Spring,MATH 274,44
+2026,Mathematics,2,Spring,MATH 321,44
+2026,Mathematics,4,Fall,MATH 477,44
+2026,Mechanical and Aerospace Engineering,1,Fall,ASC 100,31
+2026,Mechanical and Aerospace Engineering,1,Fall,ASC 200,31
+2026,Mechanical and Aerospace Engineering,1,Fall,ENG 100,31
+2026,Mechanical and Aerospace Engineering,1,Fall,MATH 161,31
+2026,Mechanical and Aerospace Engineering,1,Fall,PHYS 161,31
+2026,Mechanical and Aerospace Engineering,1,Spring,ASC 200,31
+2026,Mechanical and Aerospace Engineering,1,Spring,ENG 102,31
+2026,Mechanical and Aerospace Engineering,1,Spring,MATH 162,31
+2026,Mechanical and Aerospace Engineering,1,Spring,PHYS 162,31
+2026,Mechanical and Aerospace Engineering,2,Fall,CEE 200,31
+2026,Mechanical and Aerospace Engineering,2,Fall,ENG 200,31
+2026,Mechanical and Aerospace Engineering,2,Fall,MAE 201,31
+2026,Mechanical and Aerospace Engineering,2,Fall,MAE 202,31
+2026,Mechanical and Aerospace Engineering,2,Spring,ENG 201,31
+2026,Mechanical and Aerospace Engineering,2,Spring,ENG 202,31
+2026,Mechanical and Aerospace Engineering,2,Spring,MAE 205,31
+2026,Mechanical and Aerospace Engineering,2,Spring,MAE 206,31
+2026,Mechanical and Aerospace Engineering,3,Fall,MAE 300,31
+2026,Mechanical and Aerospace Engineering,3,Fall,MAE 301,31
+2026,Mechanical and Aerospace Engineering,3,Fall,MAE 303,31
+2026,Mechanical and Aerospace Engineering,3,Fall,MAE 307,31
+2026,Mechanical and Aerospace Engineering,3,Spring,MAE 302,31
+2026,Mechanical and Aerospace Engineering,3,Spring,MAE 305,31
+2026,Mechanical and Aerospace Engineering,3,Spring,MAE 306,31
+2026,Mechanical and Aerospace Engineering,3,Spring,MAE 454,31
+2026,Mechanical and Aerospace Engineering,4,Fall,ENG 400,31
+2026,Mechanical and Aerospace Engineering,4,Fall,MAE 400,31
+2026,Mechanical and Aerospace Engineering,4,Fall,MAE 401,31
+2026,Mining Engineering,1,Fall,ASC 100,35
+2026,Mining Engineering,1,Fall,CHEM 101,35
+2026,Mining Engineering,1,Fall,CHEM 101L,35
+2026,Mining Engineering,1,Fall,MATH 161,35
+2026,Mining Engineering,1,Fall,PHYS 161,35
+2026,Mining Engineering,1,Spring,GEOL 101,35
+2026,Mining Engineering,1,Spring,HST 100,35
+2026,Mining Engineering,1,Spring,MATH 162,35
+2026,Mining Engineering,1,Spring,PHYS 162,35
+2026,Mining Engineering,2,Fall,PETE 201,35
+2026,Mining Engineering,2,Fall,ROBT 201,35
+2026,Mining Engineering,2,Fall,SMG 210,35
+2026,Mining Engineering,2,Spring,ASC 200,35
+2026,Mining Engineering,2,Spring,ENG 101,35
+2026,Mining Engineering,2,Spring,MINE 201,35
+2026,Mining Engineering,3,Fall,GEOL 201,35
+2026,Mining Engineering,3,Fall,GEOL 305,35
+2026,Mining Engineering,3,Fall,MINE 301,35
+2026,Mining Engineering,3,Fall,MINE 302,35
+2026,Mining Engineering,3,Spring,MINE 303,35
+2026,Mining Engineering,3,Spring,MINE 304,35
+2026,Mining Engineering,3,Spring,MINE 306,35
+2026,Mining Engineering,3,Spring,MINE 307,35
+2026,Mining Engineering,3,Spring,MINE 310,35
+2026,Mining Engineering,4,Fall,MINE 401,35
+2026,Mining Engineering,4,Fall,MINE 402,35
+2026,Mining Engineering,4,Fall,MINE 405,35
+2026,Mining Engineering,4,Fall,MINE 489,35
+2026,Mining Engineering,4,Spring,MINE 404,35
+2026,Mining Engineering,4,Spring,MINE 490,35
+2026,Petroleum Engineering,1,Fall,ASC 100,37
+2026,Petroleum Engineering,1,Fall,CHEM 101,37
+2026,Petroleum Engineering,1,Fall,CHEM 101L,37
+2026,Petroleum Engineering,1,Fall,MATH 161,37
+2026,Petroleum Engineering,1,Fall,PHYS 161,37
+2026,Petroleum Engineering,1,Spring,GEOL 101,37
+2026,Petroleum Engineering,1,Spring,HST 100,37
+2026,Petroleum Engineering,1,Spring,MATH 162,37
+2026,Petroleum Engineering,1,Spring,PHYS 162,37
+2026,Petroleum Engineering,2,Fall,CEE 200,37
+2026,Petroleum Engineering,2,Fall,ENG 200,37
+2026,Petroleum Engineering,2,Fall,PETE 201,37
+2026,Petroleum Engineering,2,Fall,SMG 210,37
+2026,Petroleum Engineering,2,Spring,PETE 202,37
+2026,Petroleum Engineering,2,Spring,PETE 204,37
+2026,Petroleum Engineering,3,Fall,MATH 310,37
+2026,Petroleum Engineering,3,Fall,PETE 301,37
+2026,Petroleum Engineering,3,Fall,PETE 302,37
+2026,Petroleum Engineering,3,Fall,PETE 303,37
+2026,Petroleum Engineering,3,Fall,PETE 304,37
+2026,Petroleum Engineering,3,Spring,PETE 305,37
+2026,Petroleum Engineering,3,Spring,PETE 306,37
+2026,Petroleum Engineering,3,Spring,PETE 307,37
+2026,Petroleum Engineering,3,Spring,PETE 311,37
+2026,Petroleum Engineering,4,Fall,GEOL 401,37
+2026,Petroleum Engineering,4,Fall,PETE 400,37
+2026,Petroleum Engineering,4,Fall,PETE 405,37
+2026,Petroleum Engineering,4,Spring,ETE 407,37
+2026,Petroleum Engineering,4,Spring,PETE 404,37
+2026,Physics,1,Fall,ASC 100,21
+2026,Physics,1,Fall,HST 100,21
+2026,Physics,1,Fall,MATH 161,21
+2026,Physics,1,Fall,PHYS 161,21
+2026,Physics,1,Spring,ASC 200,21
+2026,Physics,1,Spring,MATH 162,21
+2026,Physics,1,Spring,MATH 273,21
+2026,Physics,1,Spring,PHYS 162,21
+2026,Physics,2,Fall,MATH 263,21
+2026,Physics,2,Fall,MATH 274,21
+2026,Physics,2,Fall,PHYS 221,21
+2026,Physics,2,Fall,PHYS 261,21
+2026,Physics,2,Spring,ASC 200,21
+2026,Physics,2,Spring,PHYS 222,21
+2026,Physics,2,Spring,PHYS 270,21
+2026,Physics,2,Spring,PHYS 280,21
+2026,Physics,3,Fall,PHYS 315,21
+2026,Physics,3,Fall,PHYS 361,21
+2026,Physics,3,Spring,PHYS 362,21
+2026,Physics,3,Spring,PHYS 370,21
+2026,Physics,3,Spring,PHYS 451,21
+2026,Physics,4,Fall,PHYS 452,21
+2026,Physics,4,Fall,PHYS 499,21
+2026,Physics,4,Spring,PHYS 499,21
+2026,Political Science and International Relations,1,Fall,ASC 100,15
+2026,Political Science and International Relations,1,Fall,ASC 200,15
+2026,Political Science and International Relations,1,Fall,HST 100,15
+2026,Political Science and International Relations,1,Fall,PLS 140,15
+2026,Political Science and International Relations,1,Fall,PLS 150,15
+2026,Political Science and International Relations,1,Fall,PLS 210,15
+2026,Political Science and International Relations,1,Fall,PLS 211,15
+2026,Political Science and International Relations,1,Fall,PLS 495,15
+2026,Political Science and International Relations,1,Spring,ASC 200,15
+2026,Political Science and International Relations,1,Spring,HST 100,15
+2026,Political Science and International Relations,1,Spring,PLS 140,15
+2026,Robotics Engineering,1,Fall,ASC 100,42
+2026,Robotics Engineering,1,Fall,CSCI 151,42
+2026,Robotics Engineering,1,Fall,MATH 161,42
+2026,Robotics Engineering,1,Fall,PHYS 161,42
+2026,Robotics Engineering,1,Spring,CSCI 152,42
+2026,Robotics Engineering,1,Spring,MATH 162,42
+2026,Robotics Engineering,1,Spring,PHYS 162,42
+2026,Robotics Engineering,2,Fall,ASC 100,42
+2026,Robotics Engineering,2,Fall,MATH 273,42
+2026,Robotics Engineering,2,Fall,ROBT 201,42
+2026,Robotics Engineering,2,Fall,ROBT 203,42
+2026,Robotics Engineering,2,Fall,ROBT 205,42
+2026,Robotics Engineering,2,Spring,ASC 200,42
+2026,Robotics Engineering,2,Spring,MATH 274,42
+2026,Robotics Engineering,2,Spring,ROBT 202,42
+2026,Robotics Engineering,2,Spring,ROBT 204,42
+2026,Robotics Engineering,2,Spring,ROBT 206,42
+2026,Robotics Engineering,3,Fall,HST 100,42
+2026,Robotics Engineering,3,Fall,ROBT 301,42
+2026,Robotics Engineering,3,Fall,ROBT 303,42
+2026,Robotics Engineering,3,Spring,ROBT 304,42
+2026,Robotics Engineering,3,Spring,ROBT 312,42
+2026,Robotics Engineering,4,Fall,ROBT 402,42
+2026,Robotics Engineering,4,Fall,ROBT 403,42
+2026,Robotics Engineering,4,Fall,ROBT 491,42
+2026,Robotics Engineering,4,Spring,ROBT 492,42
+2026,Six-Year Undergraduate Medical Program,1,Fall,ASC 100,47
+2026,Six-Year Undergraduate Medical Program,1,Fall,CHEM 101,47
+2026,Six-Year Undergraduate Medical Program,1,Fall,HST 100,47
+2026,Six-Year Undergraduate Medical Program,1,Fall,NUSM 101,47
+2026,Six-Year Undergraduate Medical Program,1,Fall,NUSM 102,47
+2026,Six-Year Undergraduate Medical Program,1,Spring,CHEM 102,47
+2026,Six-Year Undergraduate Medical Program,1,Spring,NUSM 103,47
+2026,Six-Year Undergraduate Medical Program,2,Fall,ASC 200,47
+2026,Six-Year Undergraduate Medical Program,2,Fall,CHEM 211,47
+2026,Six-Year Undergraduate Medical Program,2,Spring,NUSM 301,47
+2026,Six-Year Undergraduate Medical Program,2,Spring,NUSM 303,47
+2026,Six-Year Undergraduate Medical Program,2,Spring,NUSM 304,47
+2026,Six-Year Undergraduate Medical Program,2,Spring,NUSM 305,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MBSB 611,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MBSB 612,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MBSB 614,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MBSB 617,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MPCB 601,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MPCB 602,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MPPS 631,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MPPS 633,47
+2026,Six-Year Undergraduate Medical Program,3,Fall,MSRB 621,47
+2026,Six-Year Undergraduate Medical Program,3,Spring,MBSB 613,47
+2026,Six-Year Undergraduate Medical Program,3,Spring,MBSB 616,47
+2026,Six-Year Undergraduate Medical Program,3,Spring,MPCB 603,47
+2026,Six-Year Undergraduate Medical Program,3,Spring,MPCB 605,47
+2026,Six-Year Undergraduate Medical Program,3,Spring,MPPS 632,47
+2026,Six-Year Undergraduate Medical Program,3,Spring,MSRB 622,47
+2026,Six-Year Undergraduate Medical Program,4,Fall,MOSP 641,48
+2026,Six-Year Undergraduate Medical Program,4,Fall,MOSP 642,48
+2026,Six-Year Undergraduate Medical Program,4,Fall,MOSP 743,48
+2026,Six-Year Undergraduate Medical Program,4,Fall,MOSP 744,48
+2026,Six-Year Undergraduate Medical Program,4,Fall,MOSP 745,48
+2026,Six-Year Undergraduate Medical Program,4,Fall,MPCB 701,48
+2026,Six-Year Undergraduate Medical Program,4,Fall,MPPS 733,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MOSP 731,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MOSP 732,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MOSP 733,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MOSP 734,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MOSP 735,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MOSP 736,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MPCB 703,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MPCB 704,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MSCP 720,48
+2026,Six-Year Undergraduate Medical Program,4,Spring,MSRB 712,48
+2026,Six-Year Undergraduate Medical Program,5,Fall,MMED 820,48
+2026,Six-Year Undergraduate Medical Program,5,Fall,MOBG 830,48
+2026,Six-Year Undergraduate Medical Program,5,Fall,MPCL 800,48
+2026,Six-Year Undergraduate Medical Program,5,Fall,MPED 832,48
+2026,Six-Year Undergraduate Medical Program,5,Spring,MANS 811,48
+2026,Six-Year Undergraduate Medical Program,5,Spring,MPSY 850,48
+2026,Six-Year Undergraduate Medical Program,5,Spring,MSCP 720,48
+2026,Six-Year Undergraduate Medical Program,5,Spring,MSRG 810,48
+2026,Six-Year Undergraduate Medical Program,6,Fall,MCPC 933,48
+2026,Six-Year Undergraduate Medical Program,6,Fall,MFAM 860,48
+2026,Six-Year Undergraduate Medical Program,6,Fall,MICE 932,48
+2026,Six-Year Undergraduate Medical Program,6,Fall,MSCP 720,48
+2026,Six-Year Undergraduate Medical Program,6,Spring,MAC 960,48
+2026,Six-Year Undergraduate Medical Program,6,Spring,MAC 961,48
+2026,Six-Year Undergraduate Medical Program,6,Spring,MAC 962,48
+2026,Six-Year Undergraduate Medical Program,6,Spring,MAC 963,48
+2026,Six-Year Undergraduate Medical Program,6,Spring,MILS 401,48
+2026,Sociology,1,Fall,ASC 200,14
+2026,Sociology,1,Fall,HST 100,14
+2026,Sociology,1,Fall,SOC 101,14
+2026,Sociology,1,Fall,SOC 201,14
+2026,Sociology,1,Fall,SOC 203,14
+2026,Sociology,1,Fall,SOC 214,14
+2026,Sociology,1,Fall,SOC 301,14
+2026,Sociology,1,Spring,ASC 200,14
+2026,Sociology,1,Spring,HST 100,14

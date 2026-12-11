@@ -335,8 +335,8 @@ def test_archived_summary_folds_removed_sections_and_uses_true_as_of(tmp_path):
         "runs": [[0, 23, 25], [1, 25, 25], [2, 10, 10]],
     }
     assert summary["slotRecap"] == [
-        {"slotIndex": 0, "takenFirst5m": 4, "takenRest": -15, "filled": 2},
-        {"slotIndex": 1, "takenFirst5m": None, "takenRest": -2, "filled": 0},
+        {"slotIndex": 0, "taken": -11, "filled": 2},
+        {"slotIndex": 1, "taken": -2, "filled": 0},
     ]
     assert summary["dayWindow"]["start"] == "2024-03-20T08:00:00+05:00"
     assert summary["departments"]["CS"]["atDayStart"] == 7

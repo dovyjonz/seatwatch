@@ -1,0 +1,976 @@
+handbook_year,program,school,category,tag,kind,item,source_page
+2026,Business Administration,GSB,Kazakhstan history,Kazakhstan history,list,HST 100,9
+2026,Business Administration,GSB,Kazakh,Kazakh,shared,kazakh,9
+2026,Business Administration,GSB,Ethics,Ethics,list,PHIL 210,9
+2026,Business Administration,GSB,Ethics,Ethics,list,PHIL 211,9
+2026,Business Administration,GSB,Ethics,Ethics,list,PHIL 212,9
+2026,Business Administration,GSB,ASC 200,ASC 200,list,ASC 200,9
+2026,Business Administration,GSB,English for Academic Purposes,English for Academic Purposes,list,ASC 100,9
+2026,Business Administration,GSB,AI literacy,AI literacy,list,SCAI 101,9
+2026,Business Administration,GSB,Sustainability,Sustainability,list,SSH 111,9
+2026,Business Administration,GSB,Open Box,Open Box,list,,9
+2026,Business Administration,GSB,Business,Business,list,BUS 101,9
+2026,Eurasian Business,GSB,Kazakhstan history,Kazakhstan history,list,HST 100,11
+2026,Eurasian Business,GSB,Kazakh,Kazakh,shared,kazakh,11
+2026,Eurasian Business,GSB,Kazakh or Russian language,Russian,rule,dept:RFL,11
+2026,Eurasian Business,GSB,Ethics,Ethics,list,PHIL 210,11
+2026,Eurasian Business,GSB,ASC 200,ASC 200,list,ASC 200,11
+2026,Eurasian Business,GSB,English for Academic Purposes,English for Academic Purposes,list,ASC 100,11
+2026,Eurasian Business,GSB,Business,Business,list,BUS 101,11
+2026,Economics,GSB,Kazakhstan history,Kazakhstan history,list,HST 100,12
+2026,Economics,GSB,Kazakh,Kazakh,shared,kazakh,12
+2026,Economics,GSB,Kazakh,Kazakh,shared,kazakh-ba,12
+2026,Economics,GSB,Ethics,Ethics,list,PHIL 210,12
+2026,Economics,GSB,Ethics,Ethics,list,PHIL 211,12
+2026,Economics,GSB,Ethics,Ethics,list,PHIL 212,12
+2026,Economics,GSB,ASC 200,ASC 200,list,ASC 200,12
+2026,Economics,GSB,English for Academic Purposes,English for Academic Purposes,list,ASC 100,12
+2026,Economics,GSB,AI literacy,AI literacy,list,SCAI 101,12
+2026,Economics,GSB,Sustainability,Sustainability,list,SSH 111,12
+2026,Economics,GSB,Open Box,Open Box,list,,12
+2026,Economics,GSB,Business,Business,list,BUS 101,12
+2026,Political Science and International Relations,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,15
+2026,Political Science and International Relations,SSH,Kazakh,Kazakh,shared,kazakh,15
+2026,Political Science and International Relations,SSH,Kazakh,Kazakh,shared,kazakh-ba,15
+2026,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 210,15
+2026,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 211,15
+2026,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 212,15
+2026,Political Science and International Relations,SSH,ASC 200,ASC 200,list,ASC 200,15
+2026,Political Science and International Relations,SSH,English for Academic Purposes,English for Academic Purposes,list,ASC 100,15
+2026,Political Science and International Relations,SSH,AI literacy,AI literacy,list,SCAI 101,15
+2026,Political Science and International Relations,SSH,Sustainability,Sustainability,list,SSH 111,15
+2026,Political Science and International Relations,SSH,Open Box,Open Box,list,,15
+2026,Political Science and International Relations,SSH,Business,Business,list,BUS 101,15
+2026,Political Science and International Relations,SSH,SocSci elective,SocSci elective,shared,social-science-non-pls,15
+2026,Political Science and International Relations,SSH,SocSci elective,SocSci elective,shared,social-science-or-humanities,15
+2026,Political Science and International Relations,SSH,Hum elective,Hum elective,shared,humanities,15
+2026,Political Science and International Relations,SSH,Hum elective,Hum elective,shared,social-science-or-humanities,15
+2026,Sociology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,14
+2026,Sociology,SSH,Kazakh,Kazakh,shared,kazakh,14
+2026,Sociology,SSH,Kazakh,Kazakh,shared,kazakh-ba,14
+2026,Sociology,SSH,Ethics,Ethics,list,PHIL 210,14
+2026,Sociology,SSH,Ethics,Ethics,list,PHIL 211,14
+2026,Sociology,SSH,Ethics,Ethics,list,PHIL 212,14
+2026,Sociology,SSH,ASC 200,ASC 200,list,ASC 200,14
+2026,Sociology,SSH,English for Academic Purposes,English for Academic Purposes,list,ASC 100,14
+2026,Sociology,SSH,AI literacy,AI literacy,list,SCAI 101,14
+2026,Sociology,SSH,Sustainability,Sustainability,list,SSH 111,14
+2026,Sociology,SSH,Open Box,Open Box,list,,14
+2026,Sociology,SSH,Business,Business,list,BUS 101,14
+2026,Sociology,SSH,SocSci elective,SocSci elective,shared,social-science-non-soc,14
+2026,Sociology,SSH,SocSci elective,SocSci elective,shared,social-science-or-humanities,14
+2026,Sociology,SSH,Hum elective,Hum elective,shared,humanities,14
+2026,Sociology,SSH,Hum elective,Hum elective,shared,social-science-or-humanities,14
+2026,Humanities and Digital Technologies,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,16
+2026,Humanities and Digital Technologies,SSH,Kazakh,Kazakh,shared,kazakh,16
+2026,Humanities and Digital Technologies,SSH,Ethics,Ethics,list,PHIL 210,16
+2026,Humanities and Digital Technologies,SSH,Ethics,Ethics,list,PHIL 211,16
+2026,Humanities and Digital Technologies,SSH,Ethics,Ethics,list,PHIL 212,16
+2026,Humanities and Digital Technologies,SSH,ASC 200,ASC 200,list,ASC 200,16
+2026,Humanities and Digital Technologies,SSH,English for Academic Purposes,English for Academic Purposes,list,ASC 100,16
+2026,Humanities and Digital Technologies,SSH,AI literacy,AI literacy,list,SCAI 101,16
+2026,Humanities and Digital Technologies,SSH,Sustainability,Sustainability,list,SSH 111,16
+2026,Humanities and Digital Technologies,SSH,Open Box,Open Box,list,,16
+2026,Humanities and Digital Technologies,SSH,Business,Business,list,BUS 101,16
+2026,Chemistry,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,18
+2026,Chemistry,SSH,Kazakh,Kazakh,shared,kazakh,18
+2026,Chemistry,SSH,Ethics,Ethics,list,PHIL 210,18
+2026,Chemistry,SSH,Ethics,Ethics,list,PHIL 211,18
+2026,Chemistry,SSH,Ethics,Ethics,list,PHIL 212,18
+2026,Chemistry,SSH,ASC 200,ASC 200,list,ASC 200,18
+2026,Chemistry,SSH,English for Academic Purposes,English for Academic Purposes,list,ASC 100,18
+2026,Chemistry,SSH,AI literacy,AI literacy,list,SCAI 101,18
+2026,Chemistry,SSH,Sustainability,Sustainability,list,SSH 111,18
+2026,Chemistry,SSH,Open Box,Open Box,list,,18
+2026,Chemistry,SSH,Business,Business,list,BUS 101,18
+2026,Physics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,21
+2026,Physics,SSH,Kazakh,Kazakh,shared,kazakh,21
+2026,Physics,SSH,Ethics,Ethics,list,PHIL 210,21
+2026,Physics,SSH,Ethics,Ethics,list,PHIL 211,21
+2026,Physics,SSH,Ethics,Ethics,list,PHIL 212,21
+2026,Physics,SSH,ASC 200,ASC 200,list,ASC 200,21
+2026,Physics,SSH,English for Academic Purposes,English for Academic Purposes,list,ASC 100,21
+2026,Physics,SSH,AI literacy,AI literacy,list,SCAI 101,21
+2026,Physics,SSH,Sustainability,Sustainability,list,SSH 111,21
+2026,Physics,SSH,Open Box,Open Box,list,,21
+2026,Physics,SSH,Business,Business,list,BUS 101,21
+2026,Civil and Environmental Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,25
+2026,Civil and Environmental Engineering,SOE,Kazakh,Kazakh,shared,kazakh,25
+2026,Civil and Environmental Engineering,SOE,Ethics,Ethics,list,PHIL 210,25
+2026,Civil and Environmental Engineering,SOE,Ethics,Ethics,list,PHIL 211,25
+2026,Civil and Environmental Engineering,SOE,Ethics,Ethics,list,PHIL 212,25
+2026,Civil and Environmental Engineering,SOE,ASC 200,ASC 200,list,ASC 200,25
+2026,Civil and Environmental Engineering,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,25
+2026,Civil and Environmental Engineering,SOE,AI literacy,AI literacy,list,SCAI 101,25
+2026,Civil and Environmental Engineering,SOE,Sustainability,Sustainability,list,SSH 111,25
+2026,Civil and Environmental Engineering,SOE,Open Box,Open Box,list,,25
+2026,Civil and Environmental Engineering,SOE,Business,Business,list,BUS 101,25
+2026,Chemical and Materials Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,27
+2026,Chemical and Materials Engineering,SOE,Kazakh,Kazakh,shared,kazakh,27
+2026,Chemical and Materials Engineering,SOE,Ethics,Ethics,list,PHIL 210,27
+2026,Chemical and Materials Engineering,SOE,Ethics,Ethics,list,PHIL 211,27
+2026,Chemical and Materials Engineering,SOE,Ethics,Ethics,list,PHIL 212,27
+2026,Chemical and Materials Engineering,SOE,ASC 200,ASC 200,list,ASC 200,27
+2026,Chemical and Materials Engineering,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,27
+2026,Chemical and Materials Engineering,SOE,AI literacy,AI literacy,list,SCAI 101,27
+2026,Chemical and Materials Engineering,SOE,Sustainability,Sustainability,list,SSH 111,27
+2026,Chemical and Materials Engineering,SOE,Open Box,Open Box,list,,27
+2026,Chemical and Materials Engineering,SOE,Business,Business,list,BUS 101,27
+2026,Electrical and Computer Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,29
+2026,Electrical and Computer Engineering,SOE,Kazakh,Kazakh,shared,kazakh,29
+2026,Electrical and Computer Engineering,SOE,Ethics,Ethics,list,PHIL 210,29
+2026,Electrical and Computer Engineering,SOE,Ethics,Ethics,list,PHIL 211,29
+2026,Electrical and Computer Engineering,SOE,Ethics,Ethics,list,PHIL 212,29
+2026,Electrical and Computer Engineering,SOE,ASC 200,ASC 200,list,ASC 200,29
+2026,Electrical and Computer Engineering,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,29
+2026,Electrical and Computer Engineering,SOE,AI literacy,AI literacy,list,SCAI 101,29
+2026,Electrical and Computer Engineering,SOE,Sustainability,Sustainability,list,SSH 111,29
+2026,Electrical and Computer Engineering,SOE,Open Box,Open Box,list,,29
+2026,Electrical and Computer Engineering,SOE,Business,Business,list,BUS 101,29
+2026,Mechanical and Aerospace Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,31
+2026,Mechanical and Aerospace Engineering,SOE,Kazakh,Kazakh,shared,kazakh,31
+2026,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,list,PHIL 210,31
+2026,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,list,PHIL 211,31
+2026,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,list,PHIL 212,31
+2026,Mechanical and Aerospace Engineering,SOE,ASC 200,ASC 200,list,ASC 200,31
+2026,Mechanical and Aerospace Engineering,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,31
+2026,Mechanical and Aerospace Engineering,SOE,AI literacy,AI literacy,list,SCAI 101,31
+2026,Mechanical and Aerospace Engineering,SOE,Sustainability,Sustainability,list,SSH 111,31
+2026,Mechanical and Aerospace Engineering,SOE,Open Box,Open Box,list,,31
+2026,Mechanical and Aerospace Engineering,SOE,Business,Business,list,BUS 101,31
+2026,Geology,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,33
+2026,Geology,SOE,Kazakh,Kazakh,shared,kazakh,33
+2026,Geology,SOE,Ethics,Ethics,list,PHIL 210,33
+2026,Geology,SOE,ASC 200,ASC 200,list,ASC 200,33
+2026,Geology,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,33
+2026,Geology,SOE,AI literacy,AI literacy,list,SCAI 101,33
+2026,Geology,SOE,Sustainability,Sustainability,list,SSH 111,33
+2026,Geology,SOE,Open Box,Open Box,list,,33
+2026,Geology,SOE,Business,Business,list,BUS 101,33
+2026,Mining Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,35
+2026,Mining Engineering,SOE,Kazakh,Kazakh,shared,kazakh,35
+2026,Mining Engineering,SOE,Ethics,Ethics,list,PHIL 210,35
+2026,Mining Engineering,SOE,Ethics,Ethics,list,PHIL 211,35
+2026,Mining Engineering,SOE,Ethics,Ethics,list,PHIL 212,35
+2026,Mining Engineering,SOE,ASC 200,ASC 200,list,ASC 200,35
+2026,Mining Engineering,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,35
+2026,Mining Engineering,SOE,AI literacy,AI literacy,list,SCAI 101,35
+2026,Mining Engineering,SOE,Sustainability,Sustainability,list,SSH 111,35
+2026,Mining Engineering,SOE,Open Box,Open Box,list,,35
+2026,Mining Engineering,SOE,Business,Business,list,BUS 101,35
+2026,Petroleum Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,37
+2026,Petroleum Engineering,SOE,Kazakh,Kazakh,shared,kazakh,37
+2026,Petroleum Engineering,SOE,Ethics,Ethics,list,PHIL 210,37
+2026,Petroleum Engineering,SOE,Ethics,Ethics,list,PHIL 211,37
+2026,Petroleum Engineering,SOE,Ethics,Ethics,list,PHIL 212,37
+2026,Petroleum Engineering,SOE,ASC 200,ASC 200,list,ASC 200,37
+2026,Petroleum Engineering,SOE,English for Academic Purposes,English for Academic Purposes,list,ASC 100,37
+2026,Petroleum Engineering,SOE,AI literacy,AI literacy,list,SCAI 101,37
+2026,Petroleum Engineering,SOE,Sustainability,Sustainability,list,SSH 111,37
+2026,Petroleum Engineering,SOE,Open Box,Open Box,list,,37
+2026,Petroleum Engineering,SOE,Business,Business,list,BUS 101,37
+2026,Computer Science,SCAI,Kazakhstan history,Kazakhstan history,list,HST 100,40
+2026,Computer Science,SCAI,Kazakh,Kazakh,shared,kazakh,40
+2026,Computer Science,SCAI,Ethics,Ethics,list,PHIL 210,40
+2026,Computer Science,SCAI,Ethics,Ethics,list,PHIL 211,40
+2026,Computer Science,SCAI,Ethics,Ethics,list,PHIL 212,40
+2026,Computer Science,SCAI,ASC 200,ASC 200,list,ASC 200,40
+2026,Computer Science,SCAI,English for Academic Purposes,English for Academic Purposes,list,ASC 100,40
+2026,Computer Science,SCAI,AI literacy,AI literacy,list,SCAI 101,40
+2026,Computer Science,SCAI,Sustainability,Sustainability,list,SSH 111,40
+2026,Computer Science,SCAI,Open Box,Open Box,list,,40
+2026,Computer Science,SCAI,Business,Business,list,BUS 101,40
+2026,Robotics Engineering,SCAI,Kazakhstan history,Kazakhstan history,list,HST 100,42
+2026,Robotics Engineering,SCAI,Kazakh,Kazakh,shared,kazakh,42
+2026,Robotics Engineering,SCAI,Ethics,Ethics,list,PHIL 210,42
+2026,Robotics Engineering,SCAI,Ethics,Ethics,list,PHIL 211,42
+2026,Robotics Engineering,SCAI,Ethics,Ethics,list,PHIL 212,42
+2026,Robotics Engineering,SCAI,ASC 200,ASC 200,list,ASC 200,42
+2026,Robotics Engineering,SCAI,English for Academic Purposes,English for Academic Purposes,list,ASC 100,42
+2026,Robotics Engineering,SCAI,AI literacy,AI literacy,list,SCAI 101,42
+2026,Robotics Engineering,SCAI,Sustainability,Sustainability,list,SSH 111,42
+2026,Robotics Engineering,SCAI,Open Box,Open Box,list,,42
+2026,Robotics Engineering,SCAI,Business,Business,list,BUS 101,42
+2026,Mathematics,SCAI,Kazakhstan history,Kazakhstan history,list,HST 100,44
+2026,Mathematics,SCAI,Kazakh,Kazakh,shared,kazakh,44
+2026,Mathematics,SCAI,Ethics,Ethics,list,PHIL 210,44
+2026,Mathematics,SCAI,Ethics,Ethics,list,PHIL 211,44
+2026,Mathematics,SCAI,Ethics,Ethics,list,PHIL 212,44
+2026,Mathematics,SCAI,ASC 200,ASC 200,list,ASC 200,44
+2026,Mathematics,SCAI,English for Academic Purposes,English for Academic Purposes,list,ASC 100,44
+2026,Mathematics,SCAI,AI literacy,AI literacy,list,SCAI 101,44
+2026,Mathematics,SCAI,Sustainability,Sustainability,list,SSH 111,44
+2026,Mathematics,SCAI,Open Box,Open Box,list,,44
+2026,Mathematics,SCAI,Business,Business,list,BUS 101,44
+2026,Six-Year Undergraduate Medical Program,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,47
+2026,Six-Year Undergraduate Medical Program,SOM,Kazakh,Kazakh,shared,kazakh,47
+2026,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,list,PHIL 210,47
+2026,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,list,PHIL 211,47
+2026,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,list,PHIL 212,47
+2026,Six-Year Undergraduate Medical Program,SOM,ASC 200,ASC 200,list,ASC 200,47
+2026,Six-Year Undergraduate Medical Program,SOM,English for Academic Purposes,English for Academic Purposes,list,ASC 100,47
+2026,Six-Year Undergraduate Medical Program,SOM,AI literacy,AI literacy,list,SCAI 101,47
+2026,Six-Year Undergraduate Medical Program,SOM,Sustainability,Sustainability,list,SSH 111,47
+2026,Six-Year Undergraduate Medical Program,SOM,Open Box,Open Box,list,,47
+2026,Six-Year Undergraduate Medical Program,SOM,Business,Business,list,BUS 101,47
+2026,Biological Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,49
+2026,Biological Sciences,SOM,Kazakh,Kazakh,shared,kazakh,49
+2026,Biological Sciences,SOM,Bioethics,Ethics,list,BIOL 321,51
+2026,Biological Sciences,SOM,ASC 200,ASC 200,list,ASC 200,49
+2026,Biological Sciences,SOM,English for Academic Purposes,English for Academic Purposes,list,ASC 100,49
+2026,Biological Sciences,SOM,AI literacy,AI literacy,list,SCAI 101,49
+2026,Biological Sciences,SOM,Sustainability,Sustainability,list,SSH 111,49
+2026,Biological Sciences,SOM,Open Box,Open Box,list,,49
+2026,Biological Sciences,SOM,Business,Business,list,BUS 101,49
+2026,Business Administration,GSB,Foundational business,Major req,list,ECON 102,9
+2026,Business Administration,GSB,Foundational business,Major req,list,BUS 420,9
+2026,Business Administration,GSB,Foundational business,Major req,list,FIN 201,9
+2026,Business Administration,GSB,Foundational business,Major req,list,ACCT 201,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 201,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 203,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 209,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 210,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 230,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 240,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 260,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 399,9
+2026,Business Administration,GSB,Compulsory business,Major req,list,BBA 208,9
+2026,Business Administration,GSB,Capstone,Major req,list,BBA 499,9
+2026,Business Administration,GSB,BBA: Entrepreneurship,BBA: Entrepreneurship,list,BBA 331,9
+2026,Business Administration,GSB,BBA: Entrepreneurship,BBA: Entrepreneurship,list,BBA 333,9
+2026,Business Administration,GSB,BBA: Entrepreneurship,BBA: Entrepreneurship,list,BBA 335,9
+2026,Business Administration,GSB,BBA: Entrepreneurship,BBA: Entrepreneurship,list,BBA 431,9
+2026,Business Administration,GSB,BBA: Entrepreneurship,BBA: Entrepreneurship,list,BBA 433,9
+2026,Business Administration,GSB,BBA: Finance,BBA: Finance,list,BBA 341,9
+2026,Business Administration,GSB,BBA: Finance,BBA: Finance,list,BBA 343,9
+2026,Business Administration,GSB,BBA: Finance,BBA: Finance,list,BBA 345,9
+2026,Business Administration,GSB,BBA: Finance,BBA: Finance,list,BBA 441,9
+2026,Business Administration,GSB,BBA: International Business,BBA: International Business,list,BBA 351,9
+2026,Business Administration,GSB,BBA: International Business,BBA: International Business,list,BBA 451,9
+2026,Business Administration,GSB,BBA: International Business,BBA: International Business,list,BBA 453,9
+2026,Business Administration,GSB,Math and economics,Major req,list,ECON 101,10
+2026,Business Administration,GSB,Math core,Math core,list,MATH 109,10
+2026,Business Administration,GSB,Math core,Math core,list,MATH 161,10
+2026,Eurasian Business,GSB,Required courses,Major req,list,ECON 101,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,ECON 102,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,ACCT 201,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,FIN 201,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,BBA 201,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,BBA 202,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,BBA 203,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,BBA 210,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,BBA 240,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,MATH 161,11
+2026,Eurasian Business,GSB,Required courses,Major req,list,CSCI 115,11
+2026,Eurasian Business,GSB,Approved business elective list,Business elective,list,,11
+2026,Economics,GSB,Elementary economics,Major req,list,ECON 101,12
+2026,Economics,GSB,Elementary economics,Major req,list,ECON 102,12
+2026,Economics,GSB,Elementary economics,Major req,list,ECON 211,12
+2026,Economics,GSB,Intermediate economics,Major req,list,ECON 201,12
+2026,Economics,GSB,Intermediate economics,Major req,list,ECON 202,12
+2026,Economics,GSB,Intermediate economics,Major req,list,ECON 301,12
+2026,Economics,GSB,General economics electives,Economics elective,rule,dept:ECON level>=300 level<400 !required,12
+2026,Economics,GSB,Advanced economics electives,Economics elective,rule,dept:ECON level>=400 level<500,12
+2026,Economics,GSB,Math core,Math core,list,MATH 161,12
+2026,Sociology,SSH,Elementary course,Major req,list,SOC 101,14
+2026,Sociology,SSH,Methods courses,Major req,list,SOC 201,14
+2026,Sociology,SSH,Methods courses,Major req,list,SOC 203,14
+2026,Sociology,SSH,Methods courses,Major req,list,SOC 214,14
+2026,Sociology,SSH,Theory course,Major req,list,SOC 301,14
+2026,Sociology,SSH,Capstone option,Major req,list,SOC 498,14
+2026,Sociology,SSH,Capstone option,Major req,list,SOC 499,14
+2026,Sociology,SSH,Any sociology elective,Sociology elective,rule,dept:SOC !required,14
+2026,Sociology,SSH,Intermediate and advanced,Sociology elective,rule,dept:SOC level>=200 level<500 !required,14
+2026,Sociology,SSH,Advanced,Sociology elective,rule,dept:SOC level>=300 level<500 !required,14
+2026,Sociology,SSH,Capstone elective option,Sociology elective,rule,dept:SOC level>=400 !required,14
+2026,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 120,15
+2026,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 140,15
+2026,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 150,15
+2026,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 210,15
+2026,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 211,15
+2026,Political Science and International Relations,SSH,PSIR elective,PSIR elective,rule,dept:PLS level>=200 level<500 !required !code:PLS 495,15
+2026,Political Science and International Relations,SSH,Math core,Math core,rule,dept:MATH,15
+2026,Political Science and International Relations,SSH,Computing core,Computing core,rule,dept:CSCI,15
+2026,Political Science and International Relations,SSH,Advanced PSIR elective,PSIR elective,rule,dept:PLS level>=400 level<500 !required !code:PLS 495,15
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,WLL 121,16
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,WLL 110,16
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,HST 110,16
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,HST 121,16
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,HST 122,16
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,PHIL 101,16
+2026,Humanities and Digital Technologies,SSH,Major core,Major req,list,LING 131,16
+2026,Humanities and Digital Technologies,SSH,Research methods,Major req,list,LING 273,16
+2026,Humanities and Digital Technologies,SSH,Research methods,Major req,list,LING 261,16
+2026,Humanities and Digital Technologies,SSH,Research methods,Major req,list,HST 274,16
+2026,Humanities and Digital Technologies,SSH,Research methods,Major req,list,PHIL 240,16
+2026,Humanities and Digital Technologies,SSH,Research methods,Major req,list,PHIL 213,16
+2026,Humanities and Digital Technologies,SSH,Capstone,Major req,list,HUM 498,16
+2026,Humanities and Digital Technologies,SSH,Capstone,Major req,list,HUM 499,16
+2026,Humanities and Digital Technologies,SSH,Historical and religious traditions,Historical and religious traditions,list,HST 205,16
+2026,Humanities and Digital Technologies,SSH,Historical and religious traditions,Historical and religious traditions,list,HST 245,16
+2026,Humanities and Digital Technologies,SSH,Historical and religious traditions,Historical and religious traditions,list,HST 336,16
+2026,Humanities and Digital Technologies,SSH,Historical and religious traditions,Historical and religious traditions,list,HST 424,16
+2026,Humanities and Digital Technologies,SSH,Historical and religious traditions,Historical and religious traditions,list,HST 210,16
+2026,Humanities and Digital Technologies,SSH,Historical and religious traditions,Historical and religious traditions,list,PHIL 207,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,WLL 301,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,WLL 201,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,WLL 211,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,WLL 241,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,WLL 440,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,PHIL 330,16
+2026,Humanities and Digital Technologies,SSH,Literary traditions and cultural theory,Literary traditions and cultural theory,list,WLL 300,16
+2026,Humanities and Digital Technologies,SSH,Technology and digital cultures,Technology and digital cultures,list,PHIL 360,16
+2026,Humanities and Digital Technologies,SSH,Technology and digital cultures,Technology and digital cultures,list,PHIL 380,16
+2026,Humanities and Digital Technologies,SSH,Technology and digital cultures,Technology and digital cultures,list,LING 231,16
+2026,Humanities and Digital Technologies,SSH,Technology and digital cultures,Technology and digital cultures,list,WLL 237,16
+2026,Humanities and Digital Technologies,SSH,Technology and digital cultures,Technology and digital cultures,list,HST 223,16
+2026,Humanities and Digital Technologies,SSH,Technology and digital cultures,Technology and digital cultures,list,WLL 457,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 431,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 270,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 271,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 277,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 278,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 346,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,PHIL 320,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,WLL 209,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,LING 378,16
+2026,Humanities and Digital Technologies,SSH,Language and cognition,Language and cognition,list,PHIL 363,16
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 101,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 101L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 102,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 211,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 211L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 212,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 212L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 220,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 220L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 250,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 320,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 320L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 331,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 332,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 332L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 341L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 350,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 350L,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 380,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 488,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 489,18
+2026,Chemistry,SSH,Required chemistry,Major req,list,CHEM 400,18
+2026,Chemistry,SSH,Required mathematics,Major req,list,MATH 162,18
+2026,Chemistry,SSH,Required mathematics,Major req,list,MATH 274,18
+2026,Chemistry,SSH,Physical Chemistry I laboratory (duplicate printed code),Major req,list,,18
+2026,Chemistry,SSH,Biochemistry I lecture (duplicate printed code),Major req,list,,18
+2026,Chemistry,SSH,Required support courses,Major req,list,PHYS 161,18
+2026,Chemistry,SSH,Required support courses,Major req,list,MATH 161,18
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 410,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 411,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 431,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 432,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 433,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 442,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 451,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 471,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 490,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 493,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 494,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 440,19
+2026,Chemistry,SSH,Major elective,Major elective,list,CHEM 189C,19
+2026,Chemistry,SSH,Tech elective,Tech elective,rule,"dept:BIOL,ECON,MATH,PHYS,CEE,CHME,ELCE,ENG,MAE,GEOL,MINE,PETE,SMG !required",18
+2026,Physics,SSH,Required courses,Major req,list,PHYS 162,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 221,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 222,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 261,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 270,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 280,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 315,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 361,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 362,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 370,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 451,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 452,21
+2026,Physics,SSH,Required courses,Major req,list,PHYS 161,21
+2026,Physics,SSH,Required courses,Major req,list,MATH 162,21
+2026,Physics,SSH,Required courses,Major req,list,MATH 263,21
+2026,Physics,SSH,Required courses,Major req,list,MATH 273,21
+2026,Physics,SSH,Required courses,Major req,list,MATH 274,21
+2026,Physics,SSH,Required courses,Major req,list,MATH 161,21
+2026,Physics,SSH,Computing core,Computing core,list,CSCI 115,21
+2026,Physics,SSH,Computing core,Computing core,list,CSCI 151,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 399,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 465,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 470,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 473,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 474,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 491,21
+2026,Physics,SSH,Research elective,Research elective,list,PHYS 499,21
+2026,Physics,SSH,400-level physics electives,Major elective,rule,dept:PHYS level>=400 level<500 !required,21
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 201,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 202,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 291,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 299,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 399,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 411,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 433,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 453,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 463,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 465,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 470,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 473,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 474,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 476,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 483,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 491,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 495,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 498,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 499,22
+2026,Physics,SSH,Major elective,Major elective,list,PHYS 443,22
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 162,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 251,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 263,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 274,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 302,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 321,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 322,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 351,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 161,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 273,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 350,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 361,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 407,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 411,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 440,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 441,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 446,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 449,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 477,44
+2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 499,44
+2026,Mathematics,SCAI,Upper-level mathematics electives,Major elective,rule,dept:MATH level>=300 level<500 !required,44
+2026,Mathematics,SCAI,Tech elective,Tech elective,rule,"dept:BIOL,CHEM,ECON,PHYS,CSCI,ROBT,CEE,CHME,ELCE,ENG,MAE,GEOL,MINE,PETE,SMG !required",44
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 101,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 102,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 101L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 211,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 211L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 212,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,CHEM 212L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,PHYS 162,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,MATH 162,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,MATH 310,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 105,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 110,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 110L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 120,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 120L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 230,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 301,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 305,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 305L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 370,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 310,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 341/CHEM 341,49
+2026,Biological Sciences,SOM,Major elective,Major elective,rule,dept:BIOL level>=300 level<500 !required !code:BIOL 399 !code:BIOL 392,49
+2026,Biological Sciences,SOM,Research elective,Research elective,list,BIOL 456,49
+2026,Biological Sciences,SOM,Research elective,Research elective,list,BIOL 492,49
+2026,Biological Sciences,SOM,Research elective,Research elective,list,BIOL 490,49
+2026,Biological Sciences,SOM,Research elective,Research elective,list,BIOL 491,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 301L,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 355,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,PHYS 161,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,MATH 161,49
+2026,Biological Sciences,SOM,Tech elective,Tech elective,rule,level>=100 !dept:BIOL !required,49
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 341L/CHEM 341L,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 320,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 331,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 331L,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 333,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 340,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 352,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 363,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 378,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 380,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 385,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 418,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 425,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 430,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 440,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 444,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 445,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 450,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 450L,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 455,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 456,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 460,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 468,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 470,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 471L,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 480,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 481,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 488,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 490,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 491,50
+2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 492,50
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,MATH 161,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,MATH 162,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,PHYS 161,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,PHYS 162,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,ENG 100,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,ENG 102,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,ENG 200,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,ENG 201,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,ENG 202,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,ENG 400,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 200,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 201,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 202,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 203,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 204,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 300,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 301,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 302,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 303,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 304,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 305,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 306,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 400,25
+2026,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 401,25
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,MATH 161,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,MATH 162,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,PHYS 161,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,PHYS 162,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 100,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 101,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 103,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 200,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 201,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 202,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,ENG 400,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 200,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 201,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 202,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 203,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 222,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 300,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 301,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 302,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 303,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 304,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 305,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 400,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 401,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 402,27
+2026,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 403,27
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,MATH 161,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,MATH 162,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,PHYS 161,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,PHYS 162,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ENG 100,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ENG 101,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ENG 103,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ENG 200,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ENG 201,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ENG 400,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 200,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 201,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 201L,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 202,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 202L,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 203,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 203L,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 300,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 300L,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 301,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 301L,29
+2026,Electrical and Computer Engineering,SOE,Required courses,Major req,list,ELCE 311,29
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MATH 161,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MATH 162,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,PHYS 161,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,PHYS 162,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 100,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 102,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 200,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 201,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 202,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 400,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,CEE 200,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 201,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 202,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 205,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 206,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 300,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 301,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 302,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 303,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 305,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 306,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 307,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 400,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 401,31
+2026,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 454,31
+2026,Geology,SOE,Required courses,Major req,list,MATH 161,33
+2026,Geology,SOE,Required courses,Major req,list,MATH 162,33
+2026,Geology,SOE,Required courses,Major req,list,PHYS 161,33
+2026,Geology,SOE,Required courses,Major req,list,PHYS 162,33
+2026,Geology,SOE,Required courses,Major req,list,CHEM 101,33
+2026,Geology,SOE,Required courses,Major req,list,CHEM 101L,33
+2026,Geology,SOE,Required courses,Major req,list,ENG 101,33
+2026,Geology,SOE,Required courses,Major req,list,SMG 100,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 101,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 201,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 202,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 203,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 204,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 205,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 206,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 207,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 301,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 302,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 303,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 304,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 305,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 306,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 307,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 309,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 310,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 401,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 402,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 403,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 404,33
+2026,Geology,SOE,Required courses,Major req,list,GEOL 405,33
+2026,Mining Engineering,SOE,Required courses,Major req,list,MATH 161,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MATH 162,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,PHYS 161,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,PHYS 162,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,CHEM 101,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,CHEM 101L,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,ENG 101,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,ENG 200,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,GEOL 101,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,GEOL 201,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,SMG 100,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,SMG 210,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,ROBT 201,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MATH 310,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,PETE 201,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 201,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,GEOL 305,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 404,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 301,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 302,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 303,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 304,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 306,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 307,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 310,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 401,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 402,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 405,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 489,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 490,35
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,MATH 161,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,MATH 162,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PHYS 161,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PHYS 162,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,CHEM 101,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,CHEM 101L,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,ENG 101,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,ENG 200,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,GEOL 101,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,GEOL 401,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 100,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 210,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,ROBT 201,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,MATH 310,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,CEE 200,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 201,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 202,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 203,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 204,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 301,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 302,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 303,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 304,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 305,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 306,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 307,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 311,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 400,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 404,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 405,37
+2026,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 407,37
+2026,Electrical and Computer Engineering,SOE,Discrete mathematics,Major req,list,ELCE 205/MATH 251,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 204,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 304,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 306,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 307,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 303,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 308,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 302,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 305,29
+2026,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 350,29
+2026,Electrical and Computer Engineering,SOE,Specialization laboratory option,Major req,list,ELCE 352,29
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 450,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 451,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 452,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 453,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 454,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 352,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 466,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 467,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 468,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 350,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 351,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 455,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 456,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 465,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 457,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 458,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 459,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 460,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 461,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 462,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 463,26
+2026,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 464,26
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 351,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 352,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 353,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 354,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 421,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 450,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 451,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 453,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 454,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 455,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 456,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 457,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 458,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 459,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 460,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 461,28
+2026,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 452,28
+2026,Geology,SOE,Tech elective,Tech elective,list,GEOL 407,34
+2026,Geology,SOE,Tech elective,Tech elective,list,GEOL 410,34
+2026,Geology,SOE,Tech elective,Tech elective,list,GEOL 411,34
+2026,Geology,SOE,Tech elective,Tech elective,list,GEOL 408,34
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 406,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 407,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 408,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 411,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 412,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 413,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,MINE 402,36
+2026,Mining Engineering,SOE,Tech elective,Tech elective,list,SMG 400,36
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Devices and circuits,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,ELCE 302,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,ELCE 302L,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,ELCE 303,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,ELCE 308,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,ELCE 305,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,,30
+2026,Electrical and Computer Engineering,SOE,Optional internship,Tech elective,list,ELCE 399,30
+2026,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Design and analysis,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Design and analysis,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Design and analysis,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,MAE 457,32
+2026,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,System dynamics and control,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,System dynamics and control,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Aerospace engineering,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Aerospace engineering,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Aerospace engineering,Tech elective,list,MAE 451,32
+2026,Mechanical and Aerospace Engineering,SOE,Aerospace engineering,Tech elective,list,,32
+2026,Mechanical and Aerospace Engineering,SOE,Design and analysis,Tech elective,list,MAE 353,32
+2026,Mechanical and Aerospace Engineering,SOE,System dynamics and control,Tech elective,list,MAE 466,32
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,SMG 400,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Petroleum Engineering,SOE,Petroleum engineering electives,Tech elective,list,,38
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 151,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 152,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 231,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 235,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 270,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 272,40
+2026,Computer Science,SCAI,Required courses,Major req,list,MATH 161,40
+2026,Computer Science,SCAI,Required courses,Major req,list,MATH 162,40
+2026,Computer Science,SCAI,Required courses,Major req,list,MATH 251,40
+2026,Computer Science,SCAI,Required courses,Major req,list,MATH 273,40
+2026,Computer Science,SCAI,Required courses,Major req,list,MATH 321,40
+2026,Computer Science,SCAI,Required courses,Major req,list,PHYS 161,40
+2026,Computer Science,SCAI,Required courses,Major req,list,PHYS 162,40
+2026,Computer Science,SCAI,Required courses,Major req,list,ROBT 206,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 307,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 332,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 333,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 341,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 361,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 390,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 408,40
+2026,Computer Science,SCAI,Required courses,Major req,list,CSCI 409,40
+2026,Computer Science,SCAI,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,MATH 322,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,MATH 351,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,MATH 407,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,MATH 417,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,PHYS 270,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 205,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 305,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 310,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 407,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 414,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 202,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 203,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 307,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 308,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 461,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 462,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,ELCE 465,41
+2026,Computer Science,SCAI,Tech elective,Tech elective,list,PHYS 421,41
+2026,Computer Science,SCAI,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",41
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,MATH 161,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,MATH 162,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,MATH 273,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,MATH 274,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,PHYS 161,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,PHYS 162,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,CSCI 151,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,CSCI 152,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 201,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 202,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 203,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 204,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 205,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 206,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,MATH 321,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 301,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 303,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 304,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 312,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 402,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 403,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 491,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 492,42
+2026,Robotics Engineering,SCAI,Tech elective,Tech elective,list,ROBT 305,43
+2026,Robotics Engineering,SCAI,Tech elective,Tech elective,list,ROBT 307,43
+2026,Robotics Engineering,SCAI,Tech elective,Tech elective,list,ROBT 308,43
+2026,Robotics Engineering,SCAI,Tech elective,Tech elective,list,ROBT 310,43
+2026,Robotics Engineering,SCAI,Tech elective,Tech elective,list,ROBT 407,43
+2026,Robotics Engineering,SCAI,Tech elective,Tech elective,list,ROBT 414,43
+2026,Robotics Engineering,SCAI,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",43
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 101,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 102,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 103,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 301,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 303,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 304,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 305,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 306,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,CHEM 101,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,CHEM 101L,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,CHEM 102,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,CHEM 211,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 601,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 602,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 603,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 605,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPPS 631,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPPS 632,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPPS 633,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 611,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 612,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 613,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 614,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 615,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 616,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 617,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 622,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 621,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 641,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 642,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 731,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 732,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 733,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 734,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 735,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 736,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 743,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 744,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 745,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 701,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 703,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 704,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPPS 733,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 712,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSCP 720,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOBG 830,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCL 800,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPED 832,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MANS 811,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPSY 850,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MMED 820,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRG 810,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 960,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 961,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 962,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 963,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MICE 932,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MFAM 860,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MCPC 933,48
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MILS 401,48

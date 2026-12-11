@@ -46,7 +46,6 @@
 
     @media (min-width: 1024px) {
         :root {
-            --section-gap: var(--s-7);
             --gutter: var(--s-7);
         }
     }

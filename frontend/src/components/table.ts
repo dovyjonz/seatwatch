@@ -13,11 +13,11 @@ function identify(element: HTMLElement, prefix: string) {
     return element.id;
 }
 
-/**
- * Wrap a `.t` table (which must have a `<caption>`) in a keyboard-scrollable
- * region named by that caption, so wide tables scroll inside the page.
- */
-export function wrapTable(table: HTMLTableElement) {
+// Tables have a caption and mark sortable headers with data-type="text" or "number".
+// Formatted numbers and timestamps use raw numeric data-value on their cells.
+export function enhanceTable(
+    table: HTMLTableElement, onSort?: (header: HTMLTableCellElement, direction: string) => void,
+) {
     const wrapper = document.createElement('div');
     wrapper.className = 'table-wrap';
     wrapper.tabIndex = 0;
@@ -26,23 +26,18 @@ export function wrapTable(table: HTMLTableElement) {
     table.classList.add('t');
     table.replaceWith(wrapper);
     wrapper.append(table);
-    return wrapper;
-}
 
-// Mark sortable column headers with data-type="text" or "number" before enhancing.
-// Formatted numbers and timestamps use raw numeric data-value on their cells.
-export function enableTableSort(
-    table: HTMLTableElement, onSort?: (header: HTMLTableCellElement, direction: string) => void,
-) {
     const headers = table.tHead.querySelectorAll<HTMLTableCellElement>('th[data-type]');
     const tableId = identify(table, 'seatwatch-table');
+    // Keep the data column association when a responsive header moves to another row.
+    const columnByHeader = new Map(Array.from(headers, header => [header, header.cellIndex]));
 
     function sortBy(button: HTMLButtonElement) {
         const header = button.closest('th');
         const current = header.getAttribute('aria-sort');
         const direction = current === 'ascending' ? 'descending' : current === 'descending' ? 'ascending'
             : header.dataset.sortDirection ?? 'ascending';
-        for (const other of headers) other.setAttribute('aria-sort', 'none');
+        for (const other of headers) other.removeAttribute('aria-sort');
         header.setAttribute('aria-sort', direction);
         if (onSort) {
             onSort(header, direction);
@@ -53,7 +48,7 @@ export function enableTableSort(
         let count = 0;
         for (const body of table.tBodies) {
             const rows = Array.from(body.rows).filter(row => !row.hasAttribute('data-sort-fixed')).map(row => {
-                const cell = row.cells[header.cellIndex];
+                const cell = row.cells[columnByHeader.get(header)];
                 const value = cell?.dataset.value ?? cell?.textContent.trim() ?? '';
                 return { row, value };
             });
@@ -82,7 +77,6 @@ export function enableTableSort(
         }
     });
     for (const header of headers) {
-        if (!header.hasAttribute('aria-sort')) header.setAttribute('aria-sort', 'none');
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'thb';
@@ -101,4 +95,13 @@ export function enableTableSort(
             button.addEventListener('click', () => sortBy(button));
         }
     }
+    return wrapper;
+}
+
+export function tableName(text: string, link?: HTMLAnchorElement) {
+    const name = link ?? document.createElement('span');
+    name.classList.add('table-ellipsis');
+    name.textContent = text || '—';
+    if (text) name.title = text;
+    return name;
 }

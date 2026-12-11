@@ -1,6 +1,6 @@
 # 23: Read model round 3: Drop and Close columns, no "reopened", no "first 5 min", per-slot sparklines
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Size: subtle
 Touches: `src/seatwatch/website/` (aggregates.py, events.py, course_index.py, static_manifest.py), `frontend/src/manifestData.mjs`, readers in `frontend/src/model/` and `components/` that consume removed fields, `tests/`, `frontend/test/`. Hot: `static_manifest.py`, `manifestData.mjs`, `browser-smoke.spec.mjs`. Reserved: `SUMMARY_SCHEMA_VERSION = 3`, `COURSE_INDEX_SCHEMA_VERSION = 2`, `DEPARTMENT_SCHEMA_VERSION = 4`.
@@ -58,3 +58,9 @@ gives the data rationale for item 1.
 - With local data: `make site-generate && make site-sizes` all OK.
 
 ## Comments
+
+- 2026-12-11. Pytest covered past Drop and Close, past Drop with future Close, and a term without deadlines. It checked the whole-window recap, zero spark points before P1, a point per opened milestone, no enrollment-decline events, a full section's `capRaised`, and durable `filled` events.
+- 2026-12-11. The requested `rg` scan returned zero matches. `node --test frontend/test/*.test.mjs` passed 156 tests. `make check` passed with 705 Python tests, eight local-data skips, and passing frontend lint, types, tests, and build.
+- 2026-12-11. `make test-browser` passed all 46 Chromium tests with loopback access. The smoke tests cover the Drop row, a pending Close column, milestone points, and the revised event and recap text.
+- 2026-12-11. `make site-generate && make site-sizes` passed on six semesters from local copies. The largest summary, department, and course index measured 126.4 KB, 127.5 KB, and 55.6 KB respectively.
+- 2026-12-11. Applied Modern Web Guidance's `sortable-table` guide through the shared numeric sort and click fallback. The recap uses the shared inactive `aria-sort` convention for consistency across tables. Recap baselines clamp to the first observation when the opening snapshot is missing. Heatmap answers default to the current milestone when no slot is selected.

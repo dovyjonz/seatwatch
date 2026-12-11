@@ -1,11 +1,11 @@
 import '../components/header';
-import { renderDeptTiles } from '../components/deptTiles';
+import { renderDepartments } from '../components/departments';
 import { renderKPIs } from '../components/kpi';
 import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
 import { renderSlotRecap } from '../components/slotRecap';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
-import { renderStepGraph } from '../components/stepGraph';
+import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
 import { overviewRows } from '../model/eventText.mjs';
@@ -50,18 +50,15 @@ function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSl
             }
         }
         activity.append(renderSectionChanges(
-            dayWindow.heading, semester, rows, summary.reopenSummary,
-            dayWindow.today ? 'today' : `on ${formatActivityDate(summary.asOf)}`,
+            dayWindow.heading, semester, rows,
             before ? beforeCopy : null,
         ));
     }
     const departments = document.getElementById('overview-departments');
     departments.hidden = state.termState === 'before';
     if (departments.hidden) return;
-    departments.replaceChildren(renderDeptTiles(
-        summary.departments, `/semesters/${encodeURIComponent(semester)}/courses/`,
-        state.termState === 'live',
-        state.termState === 'live' ? { dayWindow, slotStarts: state.slots.map(slot => toInstant(slot.time)) } : undefined,
+    departments.replaceChildren(renderDepartments(
+        summary, state, `/semesters/${encodeURIComponent(semester)}/courses/`,
     ));
 }
 
@@ -114,6 +111,9 @@ async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: Ret
     const { milestones, termEnd, taken, capacity } = graphData(summary);
     const previousUrl = document.body.dataset.previousManifestUrl;
     const previous = previousUrl && state.termState !== 'before' ? await loadPreviousSummary(previousUrl) : undefined;
+    fillGraphLegend(el.previousElementSibling.querySelector('.lab'), {
+        taken: state.termState !== 'before', prevName: previous?.semester,
+    });
     el.replaceChildren();
     renderStepGraph(el, {
         milestones,

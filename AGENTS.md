@@ -65,6 +65,10 @@ only when using `write-spec` / `implement-spec`).
 - Plans live only in `docs/plans/`, listed in its `README.md`. The `Status` line in a
   spec or ticket is the record of progress; update it in the pull request that does the
   work. `PROGRESS.md` is scratch for one `implement-spec` run.
+- There is one `PROGRESS.md`, in the main checkout; `make bootstrap` links it into each
+  worktree. Never make a separate copy. It names the run's branch and worktree: continue
+  there, or fast-forward your branch to that one first. Keep run files it refers to in the
+  main checkout's `.scratch/`, by absolute path. Archive it to `.scratch/` when a new run starts.
 - Merge new or changed plans on their own, before building from them.
 - Before ending a thread, run `make work-status` and tell the owner about anything
   uncommitted, unpushed or unmerged.

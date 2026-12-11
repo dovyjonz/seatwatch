@@ -18,7 +18,7 @@ def _chip_priority(change: dict[str, Any]) -> int:
         return 0
     if kind.startswith("prof") or kind == "coTeacher":
         return 1
-    return 3 if kind == "reopened" else 2
+    return 2
 
 
 def _taken_percent(sections: dict[str, Any]) -> int:
@@ -52,7 +52,6 @@ def build_course_index(
     snapshot_timestamps: list[str],
     generated_at: str,
     schema_version: int,
-    archived: bool,
 ) -> dict[str, Any]:
     """Emit rows in sections, spark, capDeltas, chips, level order."""
     parse = _parse_registrar_timestamp
@@ -60,15 +59,16 @@ def build_course_index(
     window = summary["dayWindow"]
     day_start = parse(window["start"]) if window["start"] else None
     term_end = parse(summary["termEnd"]) if summary["termEnd"] else None
-    slots = [
-        parse(item["time"]) for item in summary["milestones"] if item["kind"] == "slot"
-    ]
+    milestones = summary["milestones"]
+    slots = [parse(item["time"]) for item in milestones if item["kind"] == "slot"]
     open_index = summary["openSlotIndex"]
     open_start = slots[open_index] if open_index is not None else None
 
-    samples = _spark_times(slots, term_end, day_start, as_of, archived)
+    samples = _spark_times(
+        [parse(item["time"]) for item in milestones], term_end, as_of
+    )
     dates = [parse(timestamp) for timestamp in snapshot_timestamps]
-    indices = [bisect_right(dates, time) - 1 for time in samples or ()]
+    indices = [bisect_right(dates, time) - 1 for time in samples]
     day_first = bisect_left(dates, day_start) if day_start is not None else len(dates)
 
     courses = {}
@@ -94,10 +94,8 @@ def build_course_index(
                 _taken_percent(
                     sections if time == as_of else _historical_sections(runs, index)
                 )
-                for time, index in zip(samples or (), indices, strict=True)
+                for time, index in zip(samples, indices, strict=True)
             ]
-            if samples is None:
-                spark = [0] * 24
             deltas = sorted(
                 (run.first, section, run.state.capacity - previous.state.capacity)
                 for section, history in runs.items()
@@ -116,11 +114,7 @@ def build_course_index(
                 chip_times.setdefault(timestamp, len(chip_times))
                 chips.append(
                     {
-                        **{
-                            k: v
-                            for k, v in change.items()
-                            if k not in ("firstT", "slotIndex")
-                        },
+                        **change,
                         "t": chip_times[timestamp],
                     }
                 )

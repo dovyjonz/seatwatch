@@ -5,14 +5,14 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
-import { enableTableSort, wrapTable } from '../components/table';
+import { enhanceTable, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import {
     COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, courseSortDirection, filterCourses, pageCourses,
     parseCoursesState, serializeCoursesState, switchCoursesTerm,
 } from '../model/coursesFilter.mjs';
-import { compareSemesters, formatDelta, formatNumber, formatTime } from '../model/format.mjs';
+import { compareSemesters, formatDelta, formatNumber } from '../model/format.mjs';
 import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { fullByLabel, getSlotState, slotGainHeader, slotGroupLabel, toInstant, yearInGroup } from '../model/slots.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
@@ -35,13 +35,11 @@ type Course = {
     capDeltas: number[];
 };
 type SeatTotals = { enrolled: number; capacity: number; sections: number; fullSections: number };
-type Summary = Omit<Parameters<typeof renderSlotStrip>[0], 'slotRecap'> & {
+type Summary = Parameters<typeof renderSlotStrip>[0] & {
     courses: Record<string, Omit<Course, 'level' | 'sections' | 'spark' | 'capDeltas'>>;
     departments: Record<string, SeatTotals>;
     totals: SeatTotals & { courses: number; coursesWithSeats: number };
-    slotRecap: { slotIndex: number; takenFirst5m: number | null; filled: number }[];
     sectionTypeNames: Record<string, string>;
-    dayWindow: { start: string | null; end: string | null };
 };
 
 const number = formatNumber;
@@ -84,11 +82,9 @@ function renderCourseKPIs(summary: Summary, { slots, termState, buildOpenSlotInd
         },
     ];
     if (slot) {
-        const recap = summary.slotRecap.find(item => item.slotIndex === buildOpenSlotIndex);
         const taken = slot.totalsAt ? formatDelta(totals.enrolled - slot.totalsAt.enrolled) : '';
         items.push({
             label: `Taken in ${group} slot`, value: taken || '—', tone: 'up',
-            caption: `${recap?.takenFirst5m == null ? '—' : number(recap.takenFirst5m)} in the first 5 min`,
         });
     } else if (ended) {
         const y1 = slots.findIndex(slot => slot.round === 'P1' && yearInGroup('Y1', slot.group));
@@ -127,7 +123,7 @@ function startCourses() {
     const seats = document.querySelector<HTMLInputElement>('#courses-seats');
     const count = document.querySelector<HTMLHeadingElement>('#courses-count');
     const table = document.querySelector<HTMLTableElement>('#courses-table');
-    const wrapper = wrapTable(table);
+    table.classList.add('t--reflow');
     const tbody = table.tBodies[0];
     const empty = document.querySelector<HTMLElement>('#courses-empty');
     const more = document.querySelector<HTMLButtonElement>('#courses-more');
@@ -140,7 +136,6 @@ function startCourses() {
     let watch: ReturnType<typeof watchForTerm>;
     let unsubscribeWatch: () => void;
     let gainHeader: ReturnType<typeof slotGainHeader>;
-    let sparkOptions: Omit<Parameters<typeof renderSparkline>[1], 'values'>;
     let selectedTerm = routeTerm;
     let shown = COURSE_PAGE_SIZE;
     let request: AbortController;
@@ -162,13 +157,12 @@ function startCourses() {
     const gainColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="gain"]');
     const watchColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="watch"]');
     watchColumn.textContent = 'Watch';
-    enableTableSort(table, (header, direction) => {
+    const wrapper = enhanceTable(table, (header, direction) => {
         const column = header.dataset.sort;
         const normal = courseSortDirection(column, slotState.termState);
         state.sort = direction === normal ? column : `-${column}`;
         renderResults(column === 'gain' ? gainHeader.label : header.querySelector('.sort-label').textContent.trim());
     });
-    const sparkHeading = table.querySelector<HTMLElement>('#courses-spark-label .sort-label');
 
     const levelButtons = COURSE_LEVELS.map(level => {
         const control = button(level === 0 ? 'Any' : level === 500 ? '500+' : String(level));
@@ -183,7 +177,7 @@ function startCourses() {
         const percent = totals.capacity ? Math.round(100 * totals.enrolled / totals.capacity) : 0;
         pick.dataset.department = d;
         pick.replaceChildren(
-            text('span', label, 'courses-code'),
+            text('span', label, 'table-code'),
             text('span', `${number(percent)}%`, 'small'),
             renderSeatBar(totals.enrolled, totals.capacity, 'nav'),
         );
@@ -199,12 +193,12 @@ function startCourses() {
         row.setAttribute('role', 'row');
         row.dataset.course = course.code;
 
-        const identity = text('th', '', 'courses-identity');
+        const identity = text('th', '', 'table-identity');
         identity.scope = 'row';
         identity.setAttribute('role', 'rowheader');
-        const link = text('a', course.code, 'courses-code');
+        const link = text('a', course.code, 'table-code');
         link.href = `/courses/${selectedTerm}/${encodeURIComponent(courseToSlug(course.code))}/`;
-        const title = text('span', course.title, 'courses-course-title mute');
+        const title = text('span', course.title, 'courses-course-title table-ellipsis mute');
         title.title = course.title;
         identity.append(link, title);
 
@@ -216,8 +210,8 @@ function startCourses() {
         }
 
         const sections = course.sections.map(([code, type, enrolled, capacity]) => ({ code, type, enrolled, capacity }));
-        const spark = cell('courses-wide');
-        renderSparkline(spark, { ...sparkOptions, values: course.spark });
+        const spark = cell('table-wide');
+        renderSparkline(spark, { values: course.spark });
         if (course.spark.length) {
             const graphic = spark.firstElementChild;
             graphic.removeAttribute('aria-hidden');
@@ -225,7 +219,7 @@ function startCourses() {
             graphic.setAttribute('aria-label', `Percent taken: ${course.spark.join('%, ')}%`);
         }
 
-        const left = cell('r courses-left', text('span', number(course.left), 'big'));
+        const left = cell('r courses-left table-row-second', text('span', number(course.left), 'big'));
         const limit = limitingTypeLabel(summary, course);
         if (limit) left.append(text('span', limit, 'lim'));
         if (course.capDeltas.length) {
@@ -234,7 +228,7 @@ function startCourses() {
                 `lim courses-cap-delta ${net < 0 ? 'fl' : net > 0 ? 'up' : 'mute'}`));
         }
 
-        const gain = cell('r courses-gain');
+        const gain = cell('r table-row-second-secondary');
         if (slotState.termState === 'ended') {
             const { text: label, className } = fullByLabel(slotState.slots, course.fullBy);
             gain.append(text('span', label, className));
@@ -244,8 +238,7 @@ function startCourses() {
         }
         gain.hidden = !gainHeader;
 
-        const professors = cell('courses-wide courses-professors', course.instructors.join(', '));
-        professors.title = professors.textContent;
+        const professors = cell('table-wide courses-professors', tableName(course.instructors.join(', ')));
         row.append(
             identity,
             cell('courses-sections', renderSeatStrip(sections, summary)),
@@ -253,7 +246,7 @@ function startCourses() {
             professors,
             left,
             gain,
-            cell('r courses-status', renderStatusTag(course.left, course.capacity)),
+            cell('r table-row-third', renderStatusTag(course.left, course.capacity)),
             cell('r courses-watch', renderPageWatchToggle(watch, course.code, abort.signal)),
         );
         const entry = { row, abort };
@@ -272,7 +265,7 @@ function startCourses() {
         cell.setAttribute('role', 'rowheader');
         cell.colSpan = gainHeader ? 8 : 7;
         cell.append(
-            text('span', department, 'courses-code'),
+            text('span', department, 'table-code'),
             text('span', `${number(percent)}% taken, ${number(fullSections)}/${number(sections)} sections full`, 'small mute'),
         );
         row.append(cell);
@@ -292,7 +285,8 @@ function startCourses() {
         for (const header of sortHeaders) {
             const column = header.dataset.sort;
             header.dataset.sortDirection = courseSortDirection(column, slotState.termState);
-            header.setAttribute('aria-sort', column === activeSort ? direction : 'none');
+            if (column === activeSort) header.setAttribute('aria-sort', direction);
+            else header.removeAttribute('aria-sort');
         }
 
         const filtered = filterCourses(courses, state, slotState.termState, watch.has);
@@ -391,7 +385,7 @@ function startCourses() {
 
         try {
             const loaded = await loadSemesterManifest(pointerUrl, { signal });
-            const index = await loadCourseIndex(loaded.manifest, loaded.manifestUrl, { signal });
+            const index = await loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal });
             if (signal.aborted) return;
 
             for (const { abort } of visibleRows.values()) abort.abort();
@@ -409,20 +403,10 @@ function startCourses() {
             gainColumn.querySelector('.sort-label').textContent = gainHeader?.sortLabel ?? '';
             gainColumn.setAttribute('aria-label', gainHeader?.label ?? '');
             // Slot scope and the action's start time are both visible in the live view.
-            gainColumn.querySelector('.courses-slot-label')?.remove();
+            gainColumn.querySelector('.table-slot-label')?.remove();
             if (gainHeader && gainHeader.label !== gainHeader.sortLabel) {
-                gainColumn.querySelector('button').prepend(text('span', gainHeader.label, 'courses-slot-label'));
+                gainColumn.querySelector('button').prepend(text('span', gainHeader.label, 'table-slot-label'));
             }
-
-            const { start, end } = summary.dayWindow;
-            const bySlot = !isLatest || (summary.termEnd && toInstant(summary.asOf) >= toInstant(summary.termEnd));
-            sparkOptions = {
-                termState: bySlot ? 'ended' : 'live',
-                dayWindow: start && end ? { start: toInstant(start), end: toInstant(end) } : undefined,
-                slotStarts: slotState.slots.map(slot => toInstant(slot.time)),
-            };
-            sparkHeading.textContent = bySlot ? 'Taken by slot' : start && end
-                ? `${formatTime(start)}–${formatTime(end)}` : 'Taken';
 
             const atEnd = slotState.termState === 'ended';
             asOf.textContent = `${summary.semester}${atEnd ? ', end of registration'

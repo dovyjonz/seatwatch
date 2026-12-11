@@ -1,6 +1,6 @@
 import '../ui/components.css';
 import { formatNumber } from '../model/format.mjs';
-import { sectionTypeName, shortSectionType } from '../model/sectionTypes.mjs';
+import { compareSections, sectionTypeName, shortSectionType } from '../model/sectionTypes.mjs';
 
 type Section = {
     code: string;
@@ -28,7 +28,7 @@ export function renderSeatStrip(
     const groups = document.createElement('span');
     groups.className = `grps grps--${variant}`;
     const byType = new Map<string, Section[]>();
-    for (const section of sections) {
+    for (const section of sections.toSorted((a, b) => compareSections(a.code, b.code, a.type, b.type))) {
         const type = sectionTypeName(summary, section.type);
         const group = byType.get(type);
         if (group) group.push(section);
@@ -59,7 +59,7 @@ export function renderSeatStrip(
     return groups;
 }
 
-export function renderSeatBar(enrolled: number, capacity: number, variant: 'table' | 'phone' | 'nav' = 'table') {
+export function renderSeatBar(enrolled: number, capacity: number, variant: 'table' | 'nav' = 'table') {
     const bar = document.createElement('span');
     bar.className = `bar bar--${variant}`;
     bar.setAttribute('role', 'img');

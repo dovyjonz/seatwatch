@@ -1,0 +1,220 @@
+import pytest
+
+from seatwatch.forecast.equivalents import EQUIVALENTS
+from seatwatch.handbooks.loader import (
+    TABLES,
+    Handbook,
+    Program,
+    Row,
+    entry_year,
+    load_handbook,
+    load_study_plans,
+)
+from seatwatch.handbooks.resolve import resolve_program
+
+PROGRAM = "Example"
+COURSES = (
+    "CSCI 151",
+    "CSCI 200",
+    "CSCI 301/ROBT 301",
+    "ROBT 302/CSCI 302",
+    "PHYS 161",
+    "CHEM 221",
+    "BIOL 350",
+    "GEOL 099",
+    "GEOL 201",
+    "HST 100",
+    "HST 205",
+    "PHIL 211",
+)
+
+
+def _handbook(*rows, shared=None, equivalents=None):
+    return Handbook(
+        {PROGRAM: Program("SSH", PROGRAM)},
+        rows,
+        shared or {},
+        equivalents or {},
+    )
+
+
+def _row(kind, item, tag="Elective", program=PROGRAM):
+    return Row(2026, program, "SSH", tag, tag, kind, item, 1)
+
+
+@pytest.mark.parametrize(
+    ("rule", "expected"),
+    [
+        (
+            "dept:PHYS,CHEM,BIOL,GEOL level>=100",
+            {"PHYS 161", "CHEM 221", "BIOL 350", "GEOL 201"},
+        ),
+        (
+            "dept:CSCI level>=200 !required",
+            {"CSCI 200", "ROBT 302/CSCI 302"},
+        ),
+        ("dept:HST !code:HST 100", {"HST 205"}),
+        ("dept:CSCI level>=200 level<300", {"CSCI 200"}),
+        (
+            "!code:HST 100 !code:CSCI 301",
+            set(COURSES) - {"HST 100", "CSCI 301/ROBT 301"},
+        ),
+        ("dept:ROBT !dept:CSCI", set()),
+        ("dept:CHEM level>=300", set()),
+        ("dept:CSCI level>=300 !code:ROBT 302", {"CSCI 301/ROBT 301"}),
+    ],
+)
+def test_resolves_rules_against_each_course_alias(rule, expected):
+    handbook = _handbook(
+        _row("list", "ROBT 301", "Major req"),
+        _row("list", "CSCI 200", "Major req", "Other program"),
+        _row("rule", rule),
+    )
+
+    result = resolve_program(handbook, PROGRAM, COURSES)
+
+    assert result.categories["Elective", "Elective"] == expected
+    assert bool(result.unmatched) == (not expected)
+
+
+def test_invalid_rule_fails_instead_of_matching_everything():
+    handbook = _handbook(_row("rule", "dept:CSCI semester=Spring"))
+
+    with pytest.raises(ValueError, match="Invalid handbook rule token"):
+        resolve_program(handbook, PROGRAM, COURSES)
+
+
+def test_shared_aliases_and_unmatched_source_rows():
+    empty = _row("list", "")
+    absent = _row("list", "WLL 100")
+    shared = _row("list", "WCS 300", program="writing")
+    handbook = _handbook(
+        _row("shared", "writing"),
+        _row("list", "BIOL 341/CHEM 341"),
+        empty,
+        absent,
+        shared={"writing": (shared,)},
+        equivalents={"WCS 300": "ASC 300"},
+    )
+
+    result = resolve_program(handbook, PROGRAM, ["ASC300", "CHEM 341/BIOL 341"])
+
+    assert result.tags == {
+        "ASC300": {"Elective"},
+        "CHEM 341/BIOL 341": {"Elective"},
+    }
+    assert result.unmatched == [empty, absent]
+    assert resolve_program(handbook, PROGRAM, ["WCS 300"]).tags == {
+        "WCS 300": {"Elective"},
+    }
+
+
+@pytest.mark.parametrize("term", ["Fall 2026", "Spring 2027", "Summer 2027"])
+def test_academic_year_starts_in_fall(term):
+    assert [entry_year(term, year) for year in range(1, 7)] == [
+        2026,
+        2025,
+        2024,
+        2023,
+        2022,
+        2021,
+    ]
+    assert entry_year("Summer 2026", 1) == 2025
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+def test_transcribed_categories_have_provenance(year):
+    book = load_handbook(year)
+    assert {row.program for row in book.rows} == set(book.programs)
+    for row in book.rows:
+        assert row.school == book.programs[row.program].school
+        assert row.handbook_year == year
+        assert row.source_page > 0
+        if row.kind == "shared":
+            assert book.shared[row.item]
+    assert all(row.source_page > 0 for rows in book.shared.values() for row in rows)
+    assert book.program_for_major("Business Administration (UG)") == (
+        "Business Administration"
+    )
+    assert book.program_for_major("Medical Program (Six-Year)") == (
+        "Six-Year Undergraduate Medical Program"
+    )
+    assert book.program_for_major("Unknown") is None
+
+
+def test_2026_cs_and_core_spot_checks():
+    book = load_handbook(2026)
+    named = set(
+        """MATH 322;MATH 351;MATH 407;MATH 417;PHYS 270;PHYS 421;ROBT 205;ROBT 305;
+        ROBT 310;ROBT 407;ROBT 414;ELCE 202;ELCE 203;ELCE 307;ELCE 308;ELCE 461;
+        ELCE 462;ELCE 465""".replace("\n", "").split(";")
+    )
+    named = {code.strip() for code in named}
+    resolved = resolve_program(
+        book, "Computer Science", named | {"CSCI 231", "CSCI 350", "SCAI 101"}
+    )
+    assert resolved.categories["Tech elective", "Tech elective"] == named | {"CSCI 350"}
+    assert resolved.tags["SCAI 101"] == {"AI literacy"}
+    assert resolved.tags["CSCI 231"] == {"Major req"}
+
+
+def test_2025_writing_core():
+    book = load_handbook(2025)
+
+    result = resolve_program(
+        book, "Business Administration", ["WCS 220", "ASC 201", "SCAI 101"]
+    )
+
+    assert result.categories["Writing core", "Writing core"] == {"WCS 220", "ASC 201"}
+    assert "SCAI 101" not in result.tags
+
+
+@pytest.mark.skipif(
+    not (TABLES / "2021.csv").is_file(), reason="Ticket 33 data pending"
+)
+def test_2021_named_cs_technical_electives():
+    book = load_handbook(2021)
+    named = {"MATH 351", "MATH 407", "MATH 417", "PHYS 270", "ROBT 310", "ROBT 407"}
+
+    assert {
+        row.item
+        for row in book.rows
+        if row.program == "Computer Science"
+        and row.kind == "list"
+        and row.tag == "Tech elective"
+    } == named
+
+
+def test_writing_equivalents_agree_with_forecast():
+    book = load_handbook(2025)
+
+    assert book.equivalents == {
+        old: new
+        for new, _, _, _, old in EQUIVALENTS
+        if old in {"WCS 300", "WCS 301", "WCS 200", "WCS 240"}
+    }
+
+
+def test_study_plans_load_when_present(tmp_path):
+    book = load_handbook(2026)
+    plans = load_study_plans(2026)
+
+    assert plans
+    assert all(
+        row.program in book.programs
+        and row.handbook_year == 2026
+        and 1 <= row.study_year <= 6
+        and row.term in {"Fall", "Spring"}
+        and row.course
+        and row.source_page > 0
+        for row in plans
+    )
+    assert any(
+        row.program == "Computer Science"
+        and row.study_year == 1
+        and row.term == "Fall"
+        and row.course == "CSCI 151"
+        and row.source_page == 40
+        for row in plans
+    )
+    assert load_study_plans(2025, tmp_path) == ()

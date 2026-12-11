@@ -7,19 +7,19 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
-import { renderStepGraph } from '../components/stepGraph';
-import { enableTableSort, wrapTable } from '../components/table';
+import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
+import { enhanceTable, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
 import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
 import { buildCourseSeries } from '../model/courseSeries.mjs';
 import { allChangesEntry, eventTime, graphMarkers, sectionChips } from '../model/eventText.mjs';
 import { graphSchedule } from '../model/graphScale.mjs';
-import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
-import { buildHeatmapTerm, buildProfessorRows, removedSections } from '../model/heatmap.mjs';
-import { limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
+import { formatDelta, formatNumber } from '../model/format.mjs';
+import { buildHeatmapTerm, buildProfessorRows, heatmapColumns, removedSections } from '../model/heatmap.mjs';
+import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
-    fullByLabel, getDayWindow, getSlots, getSlotState, openSlotAt,
+    fullByLabel, getSlots, getSlotState, openSlotAt,
     slotGainHeader, slotGroupLabel, toInstant,
 } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
@@ -36,9 +36,8 @@ type Section = {
     h: { i: number; e: number; c: number; f: number }[];
 };
 type Detail = { s: Record<string, Section>; ev: { et: string; sc: string; nv?: string; timestampIdx?: number }[] };
-type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string; slotIndex?: number | null };
+type Change = { t: number; course: string; section: string; kind: string; value?: number; related?: string };
 
-const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const markerColours = {
     'var(--ink)': 'ink', 'var(--ink-2)': 'ink-3', 'var(--up)': 'up', 'var(--down)': 'down',
 } as const;
@@ -94,7 +93,7 @@ function renderCourseKPIs(
             { label: 'Full by', value: element('span', full.text, `display ${full.className}`), caption: 'every section' },
             {
                 label: 'Changes', value: changes.length,
-                caption: `${count(['removed'])} removed, ${count(['reopened', 'reopenedByCap'])} reopened, ${count(['profAssigned', 'profReplaced'])} new professor`,
+                caption: `${count(['removed'])} removed, ${count(['profAssigned', 'profReplaced'])} new professor`,
             },
         );
     } else {
@@ -149,8 +148,6 @@ function renderSections(
     const ended = state.termState === 'ended';
     if (ended) heading.replaceChildren('Sections at end', element('span', ' of term', 'course-heading-end'));
     else heading.textContent = 'Sections now';
-    const day = getDayWindow(summary, state.now);
-    const { start: dayStart, end: dayEnd } = day;
     const times = timestamps.map(toInstant);
     const starts = state.slots.map(slot => toInstant(slot.time));
     const asOf = toInstant(summary.asOf);
@@ -158,8 +155,9 @@ function renderSections(
     const snapshotAt = (time: number) => times.findLastIndex(observed => observed <= time);
     const ends = [...starts.slice(1), summary.termEnd ? toInstant(summary.termEnd) : asOf];
     const slotEndIndices = ends.slice(0, open + 1).map(snapshotAt);
-    const sampleIndices = ended ? slotEndIndices : Array.from({ length: 24 }, (_, index) => (
-        snapshotAt(dayStart + (dayEnd - dayStart) * index / 23)
+    const milestoneStarts = state.milestones.map(milestone => toInstant(milestone.time));
+    const sampleIndices = milestoneStarts.filter(start => start <= asOf).map((_, index) => (
+        snapshotAt(Math.min(milestoneStarts[index + 1] ?? toInstant(summary.termEnd ?? summary.asOf), asOf))
     ));
     const slotStartIndex = snapshotAt(starts[open]);
     const gainHeader = slotGainHeader(state);
@@ -170,7 +168,7 @@ function renderSections(
         group.push({ ...change, t: eventIndex.get(change.t) });
         bySection.set(change.section, group);
     }
-    const table = element('table', '', 'course-table');
+    const table = element('table', '', 't--reflow course-table');
     // Preserve table semantics when the narrow layout changes the display types.
     table.setAttribute('role', 'table');
     const caption = table.createCaption();
@@ -185,29 +183,28 @@ function renderSections(
         header.append(cell);
         return cell;
     };
-    const sectionHeader = addHeader('Sec', '', 'text', 'Section');
-    const professorHeader = addHeader('Professor');
-    addHeader('Taken', '', 'number');
-    addHeader(ended ? 'Taken by slot' : `${day.label}–${formatTime(day.end)}`, '', 'number');
-    const leftHeader = addHeader('Left', 'r', 'number', 'Seats left');
-    leftHeader.setAttribute('aria-sort', 'descending');
-    leftHeader.dataset.sortDirection = 'descending';
-    if (gainHeader) addHeader(gainHeader.label, 'r', 'number');
+    const sectionHeader = addHeader('Sec', '', 'number', 'Section');
+    sectionHeader.setAttribute('aria-sort', 'ascending');
+    addHeader('Professor');
+    addHeader('Taken', 'r', 'number');
+    addHeader('Taken by slot', 'table-wide', 'number');
+    addHeader('Left', 'r', 'number', 'Seats left').dataset.sortDirection = 'descending';
+    if (gainHeader) addHeader(gainHeader.label, 'r table-wide', 'number');
     addHeader('Status', 'r');
 
     const live = table.createTBody();
     const removed = table.createTBody();
     for (const body of [live, removed]) body.setAttribute('role', 'rowgroup');
     const ordered = Object.entries(detail.s).sort(([codeA, a], [codeB, b]) => (
-        (b.cc - b.ce) - (a.cc - a.ce) || collator.compare(codeA, codeB)
+        compareSections(codeA, codeB, a.t, b.t)
     ));
     const removals = removedSections(detail, timestamps, changes, changeTimestamps);
 
-    function addSectionCode(row: HTMLTableRowElement, code: string, gone = false) {
+    function addSectionCode(row: HTMLTableRowElement, code: string, order: number, gone = false) {
         const cell = element('th', gone ? '' : code, 'course-section-code');
         cell.scope = 'row';
         cell.setAttribute('role', 'rowheader');
-        cell.dataset.value = code;
+        cell.dataset.value = String(order);
         if (gone) cell.append(element('s', code));
         row.append(cell);
     }
@@ -216,16 +213,16 @@ function renderSections(
         appendChips(cell, code, chips);
     }
 
-    for (const [code, section] of ordered) {
+    for (const [order, [code, section]] of ordered.entries()) {
         const row = live.insertRow();
-        addSectionCode(row, code);
+        addSectionCode(row, code, order);
         const professor = row.insertCell();
-        professor.className = 'course-professor';
+        professor.className = 'course-professor table-professor';
         professor.dataset.value = section.in;
-        professor.append(element('span', section.in || '—', 'course-professor-name'));
+        professor.append(tableName(section.in));
         addChips(professor, code, bySection.get(code) ?? []);
         const taken = row.insertCell();
-        taken.className = 'course-taken';
+        taken.className = 'r course-taken';
         taken.dataset.value = section.cc ? String(section.ce / section.cc) : '';
         taken.append(renderSeatBar(section.ce, section.cc),
             element('span', `${formatNumber(section.ce)}/${formatNumber(section.cc)}`, 'small mute'));
@@ -238,12 +235,7 @@ function renderSections(
         spark.className = 'course-spark';
         const values = sampleIndices.map(index => 100 * (pointAt(index)?.f ?? 0));
         spark.dataset.value = String(values.at(-1) ?? '');
-        renderSparkline(spark, {
-            values,
-            termState: ended ? 'ended' : 'live',
-            dayWindow: { start: dayStart, end: dayEnd },
-            slotStarts: starts,
-        });
+        renderSparkline(spark, { values });
 
         const left = section.cc - section.ce;
         const leftCell = row.insertCell();
@@ -278,14 +270,15 @@ function renderSections(
         status.append(renderStatusTag(left, section.cc));
     }
 
-    for (const [sectionCode, removal] of [...removals].sort(([a], [b]) => collator.compare(a, b))) {
+    const orderedRemovals = [...removals].sort(([a], [b]) => compareSections(a, b));
+    for (const [order, [sectionCode, removal]] of orderedRemovals.entries()) {
         const row = removed.insertRow();
         row.className = 'course-removed';
-        addSectionCode(row, sectionCode, true);
+        addSectionCode(row, sectionCode, order, true);
         const professor = row.insertCell();
-        professor.className = 'course-professor';
+        professor.className = 'course-professor table-professor';
         const name = detail.ev.findLast(event => event.sc === sectionCode && event.et === 'instructor_changed')?.nv;
-        professor.append(element('span', name || '—', 'course-professor-name'));
+        professor.append(tableName(name ?? ''));
         professor.dataset.value = name ?? '';
         const note = row.insertCell();
         note.className = 'course-removal-note';
@@ -318,25 +311,7 @@ function renderSections(
         row.setAttribute('role', 'row');
         for (const cell of row.querySelectorAll('td')) cell.setAttribute('role', 'cell');
     }
-    root.querySelector('.skeleton').replaceWith(wrapTable(table));
-    enableTableSort(table);
-    const sort = segment('Sort sections');
-    sort.classList.add('course-sort');
-    const controls = [leftHeader, sectionHeader, professorHeader].map(column => {
-        const button = segmentButton(column.dataset.sortLabel, column === leftHeader);
-        button.addEventListener('click', () => column.querySelector('button').click());
-        sort.append(button);
-        return { column, button };
-    });
-    const syncSort = () => {
-        for (const { column, button } of controls) {
-            button.setAttribute('aria-pressed', String(column.getAttribute('aria-sort') !== 'none'));
-        }
-    };
-    table.addEventListener('command', syncSort);
-    table.addEventListener('click', syncSort);
-    root.querySelector('.h2').append(sort);
-
+    root.querySelector('.skeleton').replaceWith(enhanceTable(table));
 }
 
 function renderAllChanges(sections: HTMLElement, changes: Change[], context: ReturnType<typeof courseEvents>['eventContext']) {
@@ -349,7 +324,7 @@ function renderAllChanges(sections: HTMLElement, changes: Change[], context: Ret
     const groups = new Map<number, { label: string; entries: Change[] }>();
     for (const change of ordered) {
         const time = toInstant(context.timestamps[change.t]);
-        const slotIndex = (change.slotIndex === undefined ? openSlotAt(context.slots, time) : change.slotIndex) ?? -1;
+        const slotIndex = openSlotAt(context.slots, time) ?? -1;
         const slot = context.slots[slotIndex];
         const label = slot ? `${slot.round} ${slot.group}` : 'Before P1';
         const group = groups.get(slotIndex) ?? { label, entries: [] };
@@ -461,7 +436,7 @@ function renderCourseGraph(
     const title = element('h2', 'Seats taken by slot');
     title.id = 'course-graph-title';
     const heading = element('div', '', 'h2');
-    const legend = element('span', '', 'lab course-graph-legend');
+    const legend = element('span', '', 'lab graph-legend');
     const plot = element('div');
     heading.append(title, legend);
     root.removeAttribute('aria-hidden');
@@ -484,10 +459,7 @@ function renderCourseGraph(
             ? { milestones: prior.milestones, termEnd: prior.termEnd, ...previousType }
             : undefined;
         const prevName = comparison ? prior.name : undefined;
-        legend.replaceChildren();
-        if (!before) legend.append(element('span', 'Taken', 'course-legend-taken'));
-        legend.append(element('span', 'Capacity', 'course-legend-capacity'));
-        if (prevName) legend.append(element('span', prevName, 'course-legend-previous'));
+        fillGraphLegend(legend, { taken: !before, prevName });
         renderStepGraph(plot, {
             ...schedule,
             now,
@@ -544,7 +516,7 @@ function renderProfessors(
         professor.scope = 'row';
         const link = element('a', name);
         link.href = `${coursesUrl}?q=${encodeURIComponent(name)}`;
-        professor.append(link);
+        professor.append(tableName(name, link));
         row.append(professor);
         const sectionCell = row.insertCell();
         sectionCell.dataset.value = String(sections.length);
@@ -554,8 +526,7 @@ function renderProfessors(
         row.cells[3].dataset.value = String(fullByIndex ?? '');
     }
     block.append(heading, table);
-    wrapTable(table);
-    enableTableSort(table);
+    enhanceTable(table);
     return block;
 }
 
@@ -565,7 +536,8 @@ function heatmapData(
 ) {
     const model = (detail: Detail, timestamps: string[], summary: Summary, changes: Change[], events: ReturnType<typeof courseEvents>) =>
         buildHeatmapTerm({
-            detail, timestamps, asOf: summary.asOf, context: events.eventContext, columns: state.slots,
+            detail, timestamps, asOf: summary.asOf, context: events.eventContext,
+            milestones: summary.milestones, columns: heatmapColumns(state.milestones),
             changes: changes.map(change => ({ ...change, t: events.eventIndex.get(change.t) })),
         });
     const current = {

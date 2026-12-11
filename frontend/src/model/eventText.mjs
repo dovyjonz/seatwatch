@@ -13,8 +13,7 @@ const signed = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero' });
 const rank = {
     removed: 0, moved: 0, replaced: 0, typeChanged: 0,
     profAssigned: 1, profReplaced: 1, profNowTBA: 1, coTeacher: 1,
-    capRaised: 2, capCut: 2, reopenedByCap: 2, capReverted: 2, added: 2,
-    reopened: 3,
+    capRaised: 2, capCut: 2, capReverted: 2, added: 2,
 };
 
 const graphColours = {
@@ -82,22 +81,6 @@ function typeSuffix(section) {
     return section.replace(/^\d+/, '');
 }
 
-function describeReopen(change, context, count, at) {
-    if (!change.repeats) {
-        return {
-            colour: 'up', chip: `Reopened ${count}${at}`, watch: `reopened ${count}`,
-            marker: change.value > 1 ? count : '', overview: 'Reopened', overviewValue: count,
-        };
-    }
-    const times = `×${number.format(change.repeats)}`;
-    const today = day.format(timestamp(change, context)) === day.format(referenceTime(context));
-    const when = context.termState !== 'ended' && today ? ' today' : at;
-    return {
-        colour: 'up', chip: `Reopened ${times}, ${count}${when}`,
-        watch: `reopened ${times}`, overview: 'Reopened', overviewValue: count, overviewSuffix: ' total',
-    };
-}
-
 function describeCut(over, count, at) {
     const excess = over ? `over by ${number.format(over)}` : '';
     const suffix = excess ? `, ${excess}` : '';
@@ -125,17 +108,10 @@ function describe(change, context, time = '') {
     const count = delta(value);
     const at = time ? ` ${time}` : '';
     switch (kind) {
-        case 'reopened':
-            return describeReopen(change, context, count, at);
         case 'capRaised':
             return {
                 colour: 'up', chip: `Cap ${count}${at}`, watch: `cap ${count}`,
                 marker: count, overview: 'Raised', overviewValue: count,
-            };
-        case 'reopenedByCap':
-            return {
-                colour: 'up', chip: `Reopened by cap ${count}`, watch: `reopened by cap ${count}`,
-                marker: count, overview: 'Raised (was full)', overviewValue: count,
             };
         case 'capCut':
             return describeCut(over, count, at);
@@ -216,24 +192,6 @@ function classified(changes) {
     return changes.filter(change => Object.hasOwn(rank, change.kind));
 }
 
-function reopenGroups(changes, context) {
-    return Object.groupBy(changes.filter(change => change.kind === 'reopened'), change => (
-        JSON.stringify([change.course, change.section, day.format(timestamp(change, context))])
-    ));
-}
-
-function groupReopens(changes, context) {
-    const reopens = Object.values(reopenGroups(changes, context)).map(group => {
-        const latest = group.toSorted(newestFirst)[0];
-        if (group.length === 1) return latest;
-        return {
-            ...latest, repeats: group.length,
-            value: group.reduce((sum, change) => sum + change.value, 0),
-        };
-    });
-    return [...changes.filter(change => change.kind !== 'reopened'), ...reopens];
-}
-
 function moreText(count) {
     return `${delta(count)} more`;
 }
@@ -257,7 +215,7 @@ function batchDelta(changes) {
  * All returned text is plain text. `strike` identifies the former name to render in <s>.
  */
 export function sectionChips(changes, context) {
-    const ordered = groupReopens(activeChanges(classified(changes), context), context).toSorted(chipOrder);
+    const ordered = activeChanges(classified(changes), context).toSorted(chipOrder);
     const timesShown = new Set();
     const chips = ordered.slice(0, 2).map(change => {
         const time = timesShown.has(change.t) ? '' : eventTime(change, context);
@@ -272,7 +230,7 @@ export function sectionChips(changes, context) {
 /** Watch notes for one course. The first note names the section. */
 export function watchRow(changes, context) {
     if (context.termState === 'ended') return [];
-    const visible = groupReopens(activeChanges(classified(changes), context), context)
+    const visible = activeChanges(classified(changes), context)
         .filter(change => change.kind !== 'capReverted').toSorted(chipOrder);
     if (capBatch(visible)) {
         return [{ text: `${number.format(visible.length)} sections cap ${batchDelta(visible)}`, className: 'up' }];
@@ -304,8 +262,6 @@ export function mergeGraphMarkers(markers) {
 /** Markers in chronological order. Geometry and lane placement belong to the graph. */
 export function graphMarkers(changes, context) {
     const visible = classified(changes).toSorted((a, b) => newestFirst(b, a));
-    const unlabelled = new Set(Object.values(reopenGroups(visible, context))
-        .filter(group => group.length > 1).flat());
     return [...Map.groupBy(visible, change => change.t).values()].flatMap(group => {
         const t = timestamp(group[0], context);
         if (capBatch(group)) {
@@ -316,7 +272,7 @@ export function graphMarkers(changes, context) {
             if (description.marker === undefined) return [];
             return [{
                 t, colour: graphColours[description.changeColour ?? description.colour],
-                label: unlabelled.has(change) ? '' : description.marker,
+                label: description.marker,
             }];
         });
         const marker = mergeGraphMarkers(markers);
@@ -330,8 +286,7 @@ export function graphMarkers(changes, context) {
  * Append `suffix` unchanged as plain text.
  */
 export function overviewRows(changes, context) {
-    const visible = groupReopens(classified(changes), context)
-        .filter(change => change.kind !== 'reopened' || change.value > 1).toSorted(newestFirst);
+    const visible = classified(changes).toSorted(newestFirst);
     return [...Map.groupBy(visible, change => change.t).values()].map(group => {
         const rows = [...Map.groupBy(group, change => change.course).values()].flatMap(courseChanges => {
             if (capBatch(courseChanges)) {
@@ -368,11 +323,8 @@ export function allChangesEntry(change, context) {
     const minutes = slot ? Math.floor((observed - Date.parse(slot.time)) / 60_000) : Infinity;
     const time = minutes < 60 ? `+${minutes} min` : `${historyDay.format(observed).replace(',', '')} ${clock.format(observed)}`;
     const { overview, overviewValue, overviewSuffix = '', history, strike } = description ?? {};
-    let text = history ?? `${overview}${overviewValue ? ` ${overviewValue}` : ''}${overviewSuffix}`;
-    if (change.kind === 'filled') text = 'filled';
-    if (change.kind === 'reopened') {
-        text = `reopened ${number.format(change.value)} ${change.value === 1 ? 'seat' : 'seats'}`;
-    }
+    const text = change.kind === 'filled' ? 'filled'
+        : history ?? `${overview}${overviewValue ? ` ${overviewValue}` : ''}${overviewSuffix}`;
     return {
         section: change.section, time, text,
         ...(strike ? { strike } : {}),

@@ -16,7 +16,7 @@ from typing import Any
 
 from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
-from .aggregates import _section_at, build_summary_aggregates
+from .aggregates import _recap_milestones, _section_at, build_summary_aggregates
 from .course_index import build_course_index
 from .data import _parse_registrar_timestamp
 from .events import (
@@ -24,7 +24,7 @@ from .events import (
     RECENT_EVENT_LIMIT,
     TimedChange,
     classify_course_events,
-    net_seat_changes,
+    net_fills,
     summarise_events,
 )
 
@@ -32,23 +32,43 @@ PublicationHook = Callable[[str, str], None]
 
 MANIFEST_VERSION = 2
 DATA_MODEL_VERSION_V3 = 3
-SUMMARY_SCHEMA_VERSION = 2
-DEPARTMENT_SCHEMA_VERSION = 3
-COURSE_INDEX_SCHEMA_VERSION = 1
+SUMMARY_SCHEMA_VERSION = 3
+DEPARTMENT_SCHEMA_VERSION = 4
+COURSE_INDEX_SCHEMA_VERSION = 2
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
-_SUMMARY_FORBIDDEN_KEYS = {
-    "data",
-    "sn",
-    "snapshots",
-    "averageHistory",
-    "history",
-    "sectionHistory",
-    "events",
-    "ah",
-    "h",
-    "ev",
+_SUMMARY_FIELDS = {
+    "schemaVersion",
+    "kind",
+    "semester",
+    "lastReportTime",
+    "snapshotCount",
+    "currentSnapshot",
+    "milestones",
+    "courses",
+    "asOf",
+    "openSlotIndex",
+    "termEnd",
+    "sectionTypeNames",
+    "totals",
+    "semesterHistory",
+    "slotRecap",
+    "dayWindow",
+    "departments",
+    "timestamps",
+    "recentEvents",
+}
+_CHANGE_FIELDS = {
+    "t",
+    "course",
+    "section",
+    "kind",
+    "value",
+    "over",
+    "related",
+    "old",
+    "new",
 }
 # Wire order for summary.courses rows. Keep in sync with manifestData.mjs.
 _SUMMARY_COURSE_FIELDS = (
@@ -639,6 +659,26 @@ def _require_fields(
             raise ValueError(f"{context}.{field} must be at least {minimum}")
 
 
+def _opened_milestone_count(summary: dict[str, Any]) -> int:
+    if summary["asOf"] is None:
+        return 0
+    observed = _parse_registrar_timestamp(summary["asOf"])
+    return sum(
+        _parse_registrar_timestamp(item["time"]) <= observed
+        for item in summary["milestones"]
+    )
+
+
+def _validate_spark(value: Any, expected_count: int, context: str) -> None:
+    spark = _list(value, context)
+    if len(spark) != expected_count or any(
+        type(point) is not int or point < 0 for point in spark
+    ):
+        raise ValueError(
+            f"{context} must contain one non-negative integer per opened milestone"
+        )
+
+
 def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> None:
     _require_fields(summary, "summary", str, "asOf", "termEnd", nullable=True)
     _require_fields(summary, "summary", int, "openSlotIndex", nullable=True, minimum=0)
@@ -683,14 +723,17 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
                 "summary.semesterHistory.runs must contain [timestamp index, enrolled, capacity]"
             )
 
+    recap_count = len(_recap_milestones(summary["milestones"]))
     for index, recap in enumerate(_list(summary.get("slotRecap"), "summary.slotRecap")):
         field = f"summary.slotRecap[{index}]"
         _require_fields(recap, field, int, "slotIndex", "filled", minimum=0)
-        if recap["slotIndex"] >= slot_count:
-            raise ValueError(f"{field}.slotIndex is outside the slot list")
-        _require_fields(recap, field, int, "takenRest")
-        _require_fields(recap, field, int, "takenFirst5m", nullable=True)
+        if recap["slotIndex"] >= recap_count:
+            raise ValueError(f"{field}.slotIndex is outside the recap milestone list")
+        _require_fields(recap, field, int, "taken")
+        if len(recap) != 3:
+            raise ValueError(f"{field} must contain slotIndex, taken and filled")
 
+    spark_count = _opened_milestone_count(summary)
     for code, department in _mapping(
         summary.get("departments"), "summary.departments"
     ).items():
@@ -705,13 +748,7 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
             nullable=True,
             minimum=0,
         )
-        spark = _list(department.get("spark"), f"{field}.spark")
-        if len(spark) not in (24, slot_count) or any(
-            type(point) is not int or point < 0 for point in spark
-        ):
-            raise ValueError(
-                f"{field}.spark must contain 24 non-negative integers or one per slot"
-            )
+        _validate_spark(department.get("spark"), spark_count, f"{field}.spark")
 
 
 def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
@@ -723,11 +760,9 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
         raise ValueError("semester summary has an unsupported kind")
     if summary.get("semester") != semester:
         raise ValueError("semester summary identity does not match the manifest")
-    forbidden = _SUMMARY_FORBIDDEN_KEYS.intersection(summary)
-    if forbidden:
+    if unexpected := summary.keys() - _SUMMARY_FIELDS:
         raise ValueError(
-            "semester summary contains lazy or global fields: "
-            + ", ".join(sorted(forbidden))
+            "semester summary has unsupported fields: " + ", ".join(sorted(unexpected))
         )
     last_report_time = summary.get("lastReportTime")
     if last_report_time is not None:
@@ -778,14 +813,6 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
     if any(not isinstance(time, str) for time in timestamps):
         raise TypeError("summary.timestamps must contain strings")
     _validate_changes(recent, len(timestamps), "summary.recentEvents")
-    _require_fields(
-        summary.get("reopenSummary"),
-        "summary.reopenSummary",
-        int,
-        "seats",
-        "sections",
-        minimum=0,
-    )
     courses = _mapping(summary.get("courses"), "summary.courses")
     for code, value in courses.items():
         field = f"summary.courses.{code}"
@@ -841,6 +868,8 @@ def _validate_changes(value: Any, timestamp_count: int, context: str) -> None:
     for index, event in enumerate(_list(value, context)):
         field = f"{context}[{index}]"
         change = _mapping(event, field)
+        if change.keys() - _CHANGE_FIELDS:
+            raise ValueError(f"{field} has unsupported fields")
         _require_fields(change, field, str, "course", "section", "kind")
         if (
             not change["course"]
@@ -858,9 +887,6 @@ def _validate_changes(value: Any, timestamp_count: int, context: str) -> None:
         for key in ("old", "new"):
             if key in change and type(change[key]) not in (str, int):
                 raise TypeError(f"{field}.{key} must be a string or integer")
-        if "firstT" in change:
-            _validate_index(change["firstT"], timestamp_count, f"{field}.firstT")
-            _require_fields(change, field, int, "slotIndex", nullable=True, minimum=0)
 
 
 def _validate_history_row(
@@ -1102,9 +1128,15 @@ def build_frontend_payloads_v3(
         if milestone["kind"] == "slot"
     ]
     dates = [_parse_registrar_timestamp(time) for time in snapshot_timestamps]
-    slot_starts = [
-        bisect_right(dates, slot) - 1 if dates and slot <= dates[-1] else -1
-        for slot in slots
+
+    def observed_index(time):
+        return bisect_right(dates, time) - 1 if dates and time <= dates[-1] else -1
+
+    slot_starts = [observed_index(slot) for slot in slots]
+    heatmap_starts = [
+        observed_index(_parse_registrar_timestamp(milestone["time"]))
+        for milestone in summary_milestones
+        if milestone["kind"] == "slot" or milestone["label"] in {"Drop", "Close"}
     ]
     snapshot_slots = [bisect_right(slots, time) - 1 for time in dates]
     section_runs = data.get("sectionRuns", {})
@@ -1115,7 +1147,6 @@ def build_frontend_payloads_v3(
         snapshot_timestamps=snapshot_timestamps,
         as_of_text=latest_snapshot["observedAt"] if latest_snapshot else None,
         section_runs=section_runs,
-        archived=data.get("archived", False),
     )
 
     snapshot_indices = {time: index for index, time in enumerate(snapshot_timestamps)}
@@ -1138,17 +1169,11 @@ def build_frontend_payloads_v3(
             code,
             events,
             runs,
-            snapshot_timestamps,
             snapshot_indices,
             course["sections"] if course is not None else {},
         )
-        changes = [entry for entry in classified if entry[1]["kind"] != "reopened"]
-        changes.extend(
-            net_seat_changes(
-                code, runs, snapshot_timestamps, snapshot_slots, slot_starts
-            )
-        )
-        if changes or classified:
+        fills = net_fills(code, runs, snapshot_timestamps, snapshot_slots, slot_starts)
+        if classified or fills:
             department = (
                 course["department"]
                 if course is not None
@@ -1156,7 +1181,7 @@ def build_frontend_payloads_v3(
                     (history[-1] for history in runs.values()), key=lambda run: run.last
                 ).state.department
             )
-            changes_by_department[department].extend(changes)
+            changes_by_department[department].extend(classified + fills)
             overview_changes.extend(classified)
 
         if course is not None:
@@ -1166,7 +1191,7 @@ def build_frontend_payloads_v3(
                     max(0, observed.capacity - observed.enrollment)
                     if (observed := _section_at(history, index)) is not None
                     else None
-                    for index in slot_starts
+                    for index in heatmap_starts
                 ]
 
     for department_payload in departments.values():
@@ -1181,28 +1206,18 @@ def build_frontend_payloads_v3(
         }
         changes = changes_by_department.get(department_payload["department"], [])
         # Keep the original indexes for raw events and legacy history points.
-        extra = sorted(
-            {
-                at
-                for time, change in changes
-                for at in (time, change.get("firstAt", time))
-            }
-            - timestamp_indices.keys()
-        )
+        extra = sorted({time for time, _ in changes} - timestamp_indices.keys())
         change_indices = {
             **timestamp_indices,
             **{time: index for index, time in enumerate(extra, start=len(timestamps))},
         }
         department_payload["extraChangeTimestamps"] = extra
-        indexed = []
-        for time, change in sorted(
-            changes, key=lambda item: _parse_registrar_timestamp(item[0])
-        ):
-            row = {"t": change_indices[time], **change}
-            if "firstAt" in row:
-                row["firstT"] = change_indices[row.pop("firstAt")]
-            indexed.append(row)
-        department_payload["changes"] = indexed
+        department_payload["changes"] = [
+            {"t": change_indices[time], **change}
+            for time, change in sorted(
+                changes, key=lambda item: _parse_registrar_timestamp(item[0])
+            )
+        ]
 
     summary = {
         "schemaVersion": SUMMARY_SCHEMA_VERSION,
@@ -1221,7 +1236,7 @@ def build_frontend_payloads_v3(
 
 
 def _validate_course_index(
-    payload: dict[str, Any], semester: str, generated_at: str
+    payload: dict[str, Any], semester: str, generated_at: str, spark_count: int
 ) -> None:
     if type(payload.get("schemaVersion")) is not int or (
         payload["schemaVersion"] != COURSE_INDEX_SCHEMA_VERSION
@@ -1251,11 +1266,7 @@ def _validate_course_index(
                 or any(type(count) is not int or count < 0 for count in section[2:])
             ):
                 raise ValueError(f"{context}.sections contains an invalid section row")
-        if any(
-            type(point) is not int or point < 0
-            for point in _list(spark, f"{context}.spark")
-        ):
-            raise ValueError(f"{context}.spark must contain non-negative integers")
+        _validate_spark(spark, spark_count, f"{context}.spark")
         if any(
             type(delta) is not int or not delta
             for delta in _list(deltas, f"{context}.capDeltas")
@@ -1279,7 +1290,6 @@ def publish_semester(
     summary: dict[str, Any],
     departments: dict[str, dict[str, Any]],
     data: dict[str, Any],
-    archived: bool = False,
     generated_at: str | None = None,
     hook: PublicationHook | None = None,
 ) -> PublicationResult:
@@ -1330,9 +1340,10 @@ def publish_semester(
         snapshot_timestamps=_source_snapshot_timestamps(data),
         generated_at=effective_generated_at,
         schema_version=COURSE_INDEX_SCHEMA_VERSION,
-        archived=archived,
     )
-    _validate_course_index(course_index, semester, effective_generated_at)
+    _validate_course_index(
+        course_index, semester, effective_generated_at, _opened_milestone_count(summary)
+    )
     course_index_payload = _canonical_bytes(course_index)
     course_index_hash = _sha256(course_index_payload)
     summary_payload = _canonical_bytes(wire_summary)

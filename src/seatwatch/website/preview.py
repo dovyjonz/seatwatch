@@ -257,7 +257,7 @@ def _assemble_course_state(
         "milestones": [
             {
                 "time": item["time"],
-                "label": item["label"].lstrip("_"),
+                "label": item["label"],
                 **({"priority": item["priority"]} if "priority" in item else {}),
             }
             for item in milestones

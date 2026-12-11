@@ -1,14 +1,11 @@
 import type { overviewRows } from '../model/eventText.mjs';
-import { formatNumber } from '../model/format.mjs';
 import { courseToSlug } from '../urlSlugs.mjs';
-import { enableTableSort, wrapTable } from './table';
+import { enhanceTable } from './table';
 
 export function renderSectionChanges(
     heading: string,
     semesterSlug: string,
     rows: ReturnType<typeof overviewRows>,
-    reopenSummary: { seats: number; sections: number },
-    day: string,
     beforeCopy: string | null,
 ) {
     const section = document.createElement('section');
@@ -42,6 +39,7 @@ export function renderSectionChanges(
                 course.href = `/courses/${encodeURIComponent(semesterSlug)}/${encodeURIComponent(courseToSlug(change.course))}/`;
                 course.textContent = change.course;
                 const courseCell = row.insertCell();
+                courseCell.className = 'overview-change-course';
                 courseCell.append(course);
                 if (change.section) {
                     const code = document.createElement('span');
@@ -69,19 +67,15 @@ export function renderSectionChanges(
                 batches.append(`${group.time}: ${group.more}`);
             }
         }
-        enableTableSort(table);
-        section.append(wrapTable(table));
+        section.append(enhanceTable(table));
         if (batches.hasChildNodes()) section.append(batches);
     }
 
-    const note = document.createElement('p');
-    note.className = 'overview-activity-note mute';
-    const { seats, sections } = reopenSummary;
-    const seatLabel = seats === 1 ? 'seat' : 'seats';
-    const sectionLabel = sections === 1 ? 'section' : 'sections';
-    note.textContent = beforeCopy ?? (
-        `${formatNumber(seats)} ${seatLabel} reopened in ${formatNumber(sections)} full ${sectionLabel} ${day}`
-    );
-    section.append(note);
+    if (!rows.length) {
+        const note = document.createElement('p');
+        note.className = 'overview-activity-note mute';
+        note.textContent = beforeCopy ?? 'No section changes recorded.';
+        section.append(note);
+    }
     return section;
 }
