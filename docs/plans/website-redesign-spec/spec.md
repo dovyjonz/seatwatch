@@ -1,7 +1,8 @@
 # Website redesign: spec
 
 Status: in progress. Rounds 1–2 resolved (01–12, 14–20); 21 merged into 23. Round 3 (§14):
-ticket 28 resolved (`d0bdd4b0`, 2026-12-09); tickets 22–27 and 29–33 ready-for-agent; 30 also
+ticket 28 resolved (`d0bdd4b0`, 2026-12-09); tickets 22, 23 and 24
+resolved and 31 ready for the owner's review (2026-12-11); 25–27, 29, 30, 32 and 33 ready-for-agent; 30 also
 waits for estimator ticket 03 (01 and 02 resolved); 31 and 33 end with the owner's review of the
 handbook tables (tags + study plans). Ticket 13, the production cutover, is ready-for-human: it
 needs the owner's explicit authorization for each production action.
