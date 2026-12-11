@@ -39,6 +39,7 @@ from .model import (
 )
 from .pools import cohorts, pools
 from .priorities import CourseRules, catalog_id_groups, parse_priorities
+from .read import forecast_path
 from .verdicts import (
     USUALLY_FILLS_BY,
     VERDICT_THRESHOLDS,
@@ -452,9 +453,8 @@ def _facts(row: Any) -> tuple[list[dict], str, float | None]:
 
 
 def forecast_paths(data: Path, term: str) -> tuple[Path, Path]:
-    slug = semester_to_slug(term)
-    directory = data / "forecasts"
-    return directory / f"{slug}.json", directory / f"{slug}.diagnostics.csv"
+    path = forecast_path(data, semester_to_slug(term))
+    return path, path.with_suffix(".diagnostics.csv")
 
 
 def require_new_output(paths: tuple[Path, Path], *, replace: bool) -> None:
@@ -621,6 +621,14 @@ def add_commands(parser: ArgumentParser) -> None:
     build_parser.add_argument(
         "--replace", action="store_true", help="Replace existing forecast files"
     )
+    show_parser = commands.add_parser(
+        "show", help="Show section forecasts for a student"
+    )
+    show_parser.add_argument("--semester", required=True)
+    show_parser.add_argument("--year", type=int, choices=range(1, 7), required=True)
+    show_parser.add_argument("--school")
+    show_parser.add_argument("--major")
+    show_parser.add_argument("--course")
     for subparser in (test_parser, build_parser):
         subparser.add_argument(
             "--priorities-dir",
@@ -634,6 +642,10 @@ def run_command(args: Namespace) -> int:
     try:
         if args.forecast_command == "backtest":
             backtest(args.priorities_dir, args.v7_baseline)
+        elif args.forecast_command == "show":
+            from .show import show
+
+            show(args)
         else:
             build(args.semester, args.priorities_dir, replace=args.replace)
     except ModuleNotFoundError as error:

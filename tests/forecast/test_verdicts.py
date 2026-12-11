@@ -1,8 +1,24 @@
 """Backtest verdicts use the probabilities and thresholds available to readers."""
 
+import json
+from argparse import Namespace
+from datetime import datetime
+from hashlib import sha256
+from pathlib import Path
+
 import pytest
 
+from seatwatch.config import get_settings
+from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.forecast.build import run_command
 from seatwatch.forecast.labels import SLOTS, TARGETS
+from seatwatch.forecast.read import (
+    fills_by,
+    fills_by_text,
+    load_forecast,
+    reasons,
+    verdict,
+)
 from seatwatch.forecast.verdicts import (
     VerdictCounts,
     print_verdict_table,
@@ -10,6 +26,16 @@ from seatwatch.forecast.verdicts import (
     verdict_groups,
     verdict_observations,
 )
+from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.priorities.rules import (
+    CourseRules,
+    Rule,
+    combined_course_rules,
+    course_round,
+    tiers_digest,
+)
+from seatwatch.services.website_service import WebsiteService
+from seatwatch.website.checksums import get_semesters_needing_update
 
 
 def test_verdict_boundaries_and_pooled_counts(capsys):
@@ -52,3 +78,247 @@ def test_verdict_boundaries_and_pooled_counts(capsys):
         "All slots pooled | 33.3% [2/2/2] | 50.0% [3/3/2] "
         "| 16.7% [1/1/1] | 100.0% | 100.0%"
     ) in output
+
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
+VECTORS = json.loads((FIXTURES / "forecast/verdict_cases.json").read_text())
+PRIORITY_VECTORS = json.loads((FIXTURES / "priorities/round_cases.json").read_text())[
+    "roundCases"
+]
+SEMESTER = "Spring 2027"
+
+
+def _slot_result(case):
+    slot = case["slot"]
+    if slot is None and "status" not in case:
+        return None
+    return {
+        "status": case.get("status", "round"),
+        "round": int(slot[1]) if slot else None,
+        "slot": slot,
+    }
+
+
+@pytest.mark.parametrize("case", VECTORS["verdicts"], ids=lambda case: case["name"])
+def test_shared_verdict(case):
+    slot_result = _slot_result(case)
+    if "priorityCase" in case:
+        inputs = PRIORITY_VECTORS[case["priorityCase"]]["input"]
+        assert slot_result == course_round(
+            inputs["courses"][inputs["courseCode"]],
+            inputs["profile"],
+            all_rounds=inputs["allRounds"],
+        )
+    course = (
+        None
+        if case.get("missingCourse")
+        else {
+            "sections": {}
+            if case.get("missingSection")
+            else {"1L": {"p": case["probabilities"]}}
+        }
+    )
+    assert (
+        verdict(
+            slot_result,
+            course,
+            "1L",
+            datetime.fromisoformat(VECTORS["now"]),
+            case.get("liveFull", False),
+            thresholds=VECTORS["thresholds"],
+            opens_at=datetime.fromisoformat(case["opensAt"])
+            if "opensAt" in case
+            else None,
+        )
+        == case["expected"]
+    )
+
+
+@pytest.mark.parametrize("case", VECTORS["fillsBy"])
+def test_shared_fills_by(case):
+    full_by = fills_by({"p": case["probabilities"]}, VECTORS["thresholds"])
+    assert full_by == case["fullBy"]
+    assert fills_by_text(full_by, case["slot"]) == case["expected"]
+
+
+@pytest.mark.parametrize("case", VECTORS["reasons"], ids=lambda case: case["name"])
+def test_shared_reasons(case):
+    course = {
+        "sections": {"1L": {"reasons": case["facts"]}},
+        "p1": case.get("p1", [0] * 4),
+        "p2": case.get("p2", [0] * 4),
+        "changed": case.get("changed", False),
+        "tiersChanged": case.get("tiersChanged", False),
+    }
+    assert (
+        reasons(
+            _slot_result(case),
+            course,
+            "1L",
+            case.get("limit", 3),
+            semester=SEMESTER,
+            capacity=case.get("capacity"),
+        )
+        == case["expected"]
+    )
+
+
+@pytest.mark.parametrize("thresholds", VECTORS["invalidThresholds"])
+def test_rejects_invalid_thresholds(tmp_path, thresholds):
+    data = {
+        "schemaVersion": 1,
+        "semester": SEMESTER,
+        "builtAt": VECTORS["now"],
+        "model": "v8",
+        "slots": VECTORS["slots"],
+        "programs": {},
+        "courses": {},
+    }
+    if thresholds is not None:
+        data["thresholds"] = thresholds
+    path = tmp_path / "forecast.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="thresholds"):
+        load_forecast(path, SEMESTER)
+
+
+@pytest.fixture
+def forecast_inputs(tmp_path, monkeypatch):
+    root = tmp_path / "inputs"
+    monkeypatch.setattr(get_settings().directories, "data_storage", str(root))
+    code = "CSCI 151/ROBT 151"
+    rule: Rule = {
+        "school": "SCAI",
+        "major": "Computer Science",
+        "year": None,
+        "undeclared": False,
+    }
+    courses: dict[str, CourseRules] = {
+        code: {"tiers": [[], [rule], [], []], "permission": False},
+        "ROBT 151": {"tiers": [[rule], [], [], []], "permission": False},
+    }
+    priorities = root / "priorities/spring-2027/latest.json"
+    priorities.parent.mkdir(parents=True)
+    priorities.write_text(json.dumps({"courses": courses}))
+
+    def course_prediction(rules):
+        return {
+            "permission": False,
+            "changed": False,
+            "p1": [0, 0, 10, 0],
+            "p2": [0, 0, 0, 0],
+            "tiersDigest": tiers_digest(rules),
+            "sections": {
+                "1L": {"p": [0.1, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 1], "reasons": []},
+                "2L": {"p": [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], "reasons": []},
+            },
+        }
+
+    forecast = root / "forecasts/spring-2027.json"
+    forecast.parent.mkdir()
+    forecast.write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "semester": SEMESTER,
+                "builtAt": VECTORS["now"],
+                "model": "v8",
+                "slots": VECTORS["slots"],
+                "thresholds": VECTORS["thresholds"],
+                "programs": {},
+                "courses": {
+                    code: course_prediction(combined_course_rules(courses, code)),
+                    "CSCI 999": course_prediction(combined_course_rules(courses, None)),
+                },
+            }
+        )
+    )
+    database = DatabaseManager.create_for_semester(SEMESTER, str(root))
+    live = Section("1L", "Lecture", 1, 20, 0.05, "Kim")
+    courses_snapshot = {code: Course(code, "CSCI", {"1L": live})}
+    database.store_enrollment_snapshot(
+        EnrollmentSnapshot("2026-12-20 09:00:00", SEMESTER, 0.05, courses_snapshot)
+    )
+    return forecast, priorities, code, database
+
+
+def test_cli_uses_current_priorities_and_sorts_by_risk(forecast_inputs, capsys):
+    _, priorities, code, _ = forecast_inputs
+    args = Namespace(
+        forecast_command="show",
+        semester=SEMESTER,
+        year=3,
+        school="SCAI",
+        major="Computer Science",
+        course="ROBT 151",
+    )
+    assert run_command(args) == 0
+    _, higher_risk, lower_risk = capsys.readouterr().out.splitlines()
+    assert higher_risk.startswith(code)
+    assert "2L" in higher_risk
+    assert "P1 Y3" in higher_risk
+    assert all(text in lower_risk for text in ("1L", "Kim", "20", "P1 Y3"))
+    assert "usually fills by P1 Y1" in lower_risk
+    priorities.unlink()
+    assert run_command(args) == 0
+    result = capsys.readouterr().out
+    assert "unknown" in result
+    assert "usually fills by P1 Y1" in result
+
+
+def test_site_publishes_optional_forecast_and_refreshes_for_priority_edits(
+    forecast_inputs, tmp_path
+):
+    forecast, priorities, code, database = forecast_inputs
+    saved = forecast.read_bytes()
+    forecast.unlink()
+    output = tmp_path / "site"
+    service = WebsiteService(output_dir=output)
+    semester_root = output / "data/spring-2027"
+
+    def generate():
+        service.generate_semester_page(
+            SEMESTER,
+            database=database,
+            publication_semesters=[SEMESTER],
+        )
+        pointer = json.loads((semester_root / "manifest.json").read_text())
+        manifest = json.loads((semester_root / pointer["current"]).read_text())
+        assert manifest["manifestVersion"] == 3
+        return manifest
+
+    def assert_needs_update():
+        assert get_semesters_needing_update(
+            checksums_file=service.checksums_file, semesters=[SEMESTER]
+        ) == [SEMESTER]
+
+    assert "forecast" not in generate()
+    forecast.write_bytes(saved)
+    assert_needs_update()
+    first_manifest = generate()
+    reference = first_manifest["forecast"]
+    blob_path = semester_root / "manifests" / reference["url"]
+    raw = blob_path.read_bytes()
+    assert sha256(raw).hexdigest() == reference["sha256"]
+    assert len(raw) == reference["bytes"]
+    courses = json.loads(raw)["courses"]
+    assert "tiersDigest" not in courses[code]
+    assert all("tiersChanged" not in course for course in courses.values())
+
+    rules = json.loads(priorities.read_text())
+    del rules["courses"]["ROBT 151"]
+    priorities.write_text(json.dumps(rules))
+    assert_needs_update()
+    modified_manifest = generate()
+    assert modified_manifest["buildId"] != first_manifest["buildId"]
+    modified_blob = semester_root / "manifests" / modified_manifest["forecast"]["url"]
+    changed = json.loads(modified_blob.read_bytes())["courses"]
+    assert changed[code]["tiersChanged"] is True
+    assert "tiersChanged" not in changed["CSCI 999"]
+
+    forecast.unlink()
+    assert_needs_update()
+    assert "forecast" not in generate()
+    service._prune_unreferenced_publication_files()
+    assert modified_blob.is_file()
+    assert not blob_path.is_file()

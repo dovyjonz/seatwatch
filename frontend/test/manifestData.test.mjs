@@ -7,6 +7,7 @@ import {
     UnsupportedSchemaError,
     loadCourseIndex,
     loadDepartmentPayload,
+    loadForecast,
     loadSemesterManifest,
     validateManifest,
 } from '../src/manifestData.mjs';
@@ -91,7 +92,7 @@ function emptyV3Department(department, semester = SEMESTER) {
 
 function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
     return {
-        manifestVersion: 2,
+        manifestVersion: 3,
         dataModelVersion: 3,
         buildId: 'v3-build',
         semester: SEMESTER,
@@ -110,7 +111,7 @@ function v3Manifest(summaryArtifact, departmentArtifacts = {}, overrides = {}) {
 }
 
 function pointer(current = 'manifests/current.json', previous = null) {
-    return { manifestVersion: 2, current, previous };
+    return { manifestVersion: 3, current, previous };
 }
 
 test('startup fetches pointer, current manifest, and verified summary only', async () => {
@@ -295,7 +296,7 @@ test('unsupported pointer versions are rejected before following references', as
     let manifestFetches = 0;
     const fetchImpl = async url => {
         if (String(url).endsWith('/manifest.json')) {
-            return jsonResponse({ ...pointer(), manifestVersion: 1 });
+            return jsonResponse({ ...pointer(), manifestVersion: 2 });
         }
         manifestFetches += 1;
         return jsonResponse({});
@@ -842,10 +843,10 @@ test('a caller joining a request aborted by another caller retries instead of fa
     assert.equal(cache.has('CSCI'), true);
 });
 
-test('manifest v1 and missing course index references are rejected', async () => {
+test('manifest v2 and missing course index references are rejected', async () => {
     const manifest = v3Manifest(await artifact(emptyV3Summary(), '/summary.json'));
     assert.throws(
-        () => validateManifest({ ...manifest, manifestVersion: 1 }),
+        () => validateManifest({ ...manifest, manifestVersion: 2 }),
         UnsupportedSchemaError,
     );
     assert.throws(
@@ -910,4 +911,39 @@ test('the lazy course index loader verifies and decodes positional course rows',
         ),
         /at most three events/,
     );
+});
+
+test('forecast is optional and fetched as a verified v1 blob', async () => {
+    const url = 'https://example.test/data/summer-2026/manifests/current.json';
+    const summary = await artifact(emptyV3Summary(), 'https://example.test/data/blobs/summary.json');
+    const body = {
+        schemaVersion: 1, semester: SEMESTER, model: 'v8', builtAt: '2026-06-01T00:00:00+00:00',
+        thresholds: { 1: [0.15, null], 2: [0.2, 0.7], 3: [0.2, 0.7], fillsBy: 0.5 },
+        slots: ['P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3'],
+        programs: {}, courses: {},
+    };
+    const blob = await artifact(body, '../../blobs/forecast.json');
+    const manifest = validateManifest(v3Manifest(summary));
+    const fetches = [];
+    const fetchImpl = async resource => {
+        fetches.push(resource);
+        return bytesResponse(blob);
+    };
+    assert.equal(await loadForecast(manifest, url, { fetchImpl }), null);
+    assert.deepEqual(fetches, []);
+
+    const forecast = { schemaVersion: 1, ...blob.reference };
+    const withForecast = validateManifest({ ...manifest, forecast });
+    assert.deepEqual(await loadForecast(withForecast, url, { fetchImpl, cryptoImpl: webcrypto }), body);
+    assert.deepEqual(fetches, ['https://example.test/data/blobs/forecast.json']);
+    await assert.rejects(
+        loadForecast({ ...withForecast, semester: 'Spring 2027' }, url, { fetchImpl, cryptoImpl: webcrypto }),
+        /semester does not match/,
+    );
+    assert.throws(
+        () => validateManifest({ ...manifest, forecast: { ...forecast, schemaVersion: 2 } }),
+        UnsupportedSchemaError,
+    );
+    validateManifest({ ...manifest, forecastLive: forecast, priorities: forecast, tags: forecast });
+    assert.throws(() => validateManifest({ ...manifest, forecastLive: {} }), /schemaVersion/);
 });
