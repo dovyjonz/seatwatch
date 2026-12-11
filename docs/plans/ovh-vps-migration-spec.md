@@ -74,17 +74,43 @@ and skills.
 
 On the VPS as `ubuntu`:
 
+- **Snapshot first** (decision 12): the owner checks in the OVH control panel whether the
+  plan includes a manual snapshot. If it does, take one before anything below and label it
+  `pre-slice-1`. If it does not, go on: data is off-host anyway (seatwatch in R2, the music
+  bot on the laptop and, after slice 2, in R2). A snapshot is for recovering a broken host
+  only: restoring one also rolls the music bot's Postgres back to that moment. Delete
+  snapshots once the slice they guard is done, if OVH bills for keeping them.
+- **Unused services** (decision 15): `sudo systemctl disable --now multipathd
+  multipathd.socket ModemManager udisks2 fwupd fwupd-refresh.timer rsyslog` (about 60 MB;
+  single virtual disk, no modem, no firmware updates on a VM; journald is persistent and
+  fail2ban reads it). `snapd` is already inactive; leave it.
+- **etckeeper before any other change** (decision 13): `sudo apt install etckeeper`
+  (commits `/etc` to a local git repo; later package installs commit automatically). After
+  each manual change in this spec, `sudo etckeeper commit "<what>"`. Never push that repo
+  anywhere: it holds `/etc/host-watch.env` and the restic env file.
 - `sudo apt full-upgrade`; reboot if `/var/run/reboot-required` exists; both music bot
   containers must be `healthy` after.
 - `sudo apt install acl`; add `ubuntu` to `systemd-journal` (read-only journal access for
   `--status`).
 - `/etc/docker/daemon.json`: `{"log-driver": "json-file", "log-opts": {"max-size": "10m",
-  "max-file": "3"}}`; `sudo systemctl restart docker` (brief music bot restart).
+  "max-file": "3"}, "live-restore": true}` (containers keep running when the Docker daemon
+  restarts or upgrades), plus BuildKit garbage collection capping the build cache at 1 GB
+  (decision 14; check the exact `builder.gc` keys in the Docker docs for the installed
+  version with Context7 before writing them); `sudo dockerd --validate --config-file
+  /etc/docker/daemon.json`, then `sudo systemctl restart docker` (brief music bot restart).
+- **Image cleanup** (decision 14): `docker-prune.service` (oneshot, `User=ubuntu`,
+  `docker image prune -f --filter until=168h`) and `docker-prune.timer` (Sundays 05:00
+  `Asia/Almaty`, `Persistent=false`), written by hand into `/etc/systemd/system/`. Running
+  containers' images are never pruned.
 - From a checkout of `main` with 3a (in `~/seatwatch-ops`, read-only use):
   `scripts/tune_vm.sh` dry run, then `--apply` (authorized). It creates the swapfile and sets
   journald, writeback sysctls, maintenance timers and `user@.service` delegation. No other
   swap setup; nothing touches `/etc/fstab`.
 - Confirm `Unattended-Upgrade::Automatic-Reboot` is unset or `"false"`.
+- needrestart (installed) must not restart seatwatch after a library upgrade: add
+  `/etc/needrestart/conf.d/90-seatwatch.conf` with
+  `$nrconf{override_rc}{qr(^seatwatch)} = 0;`. Restarts stay owner-authorized; the host
+  watch reports a pending reboot.
 - Ubuntu stays on 24.04 (decision 2).
 
 ### Slice 2: Bound the music bot (ready-for-human)
@@ -95,6 +121,25 @@ In the MusicRoomBot repo's `docker-compose.yml` (its own repo and workflow), the
 - `bot` and `postgres`: `mem_limit: 384m`, `memswap_limit: 512m`, `cpus: 1.0`,
   `oom_score_adj: -900` (decision 9: the music bot outranks seatwatch).
 - Both: `logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}`.
+
+**Off-host backups to R2** (decision 11). The existing `pg_dump`s keep going to
+`~/backups/` and the laptop; restic adds an encrypted copy in R2:
+
+- R2: a new bucket `musicroom-backups` and an R2 API token scoped to that bucket only
+  (owner, in the Cloudflare dashboard). Seatwatch's Litestream token never sees it.
+- `sudo apt install restic`. `/etc/restic-musicroom.env` (0600, `ubuntu`) holds
+  `RESTIC_REPOSITORY=s3:https://<account>.r2.cloudflarestorage.com/musicroom-backups`,
+  `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. The owner also stores
+  the restic password in their password manager: without it the backups cannot be read.
+- `restic init` once. `musicroom-offsite.service` (oneshot, `User=ubuntu`,
+  `EnvironmentFile=/etc/restic-musicroom.env`): `restic backup ~/backups`, then `restic
+  forget --prune --keep-daily 14 --keep-weekly 8 --keep-monthly 6`; on success, ping a third
+  Healthchecks.io check "music backups" (URL in the same env file). `musicroom-offsite.timer`:
+  daily 04:20 `Asia/Almaty` (after the 04:00 dump), `Persistent=true`.
+- Restore drill once, before calling the slice done: `restic restore latest --target
+  /tmp/restore-drill`, load the newest dump into a throwaway `postgres:16-alpine` container
+  with no published port, count rows in one table, then remove the container and the
+  directory.
 
 ### Slice 3a: Repo, additive (ready-for-agent, one PR, merged by Sun 13 Dec)
 
@@ -126,7 +171,12 @@ Nothing here changes behaviour on GCP unless the operator re-runs a script there
   that an unset variable expands to empty; if not, require the variable and set it to empty
   in GCP's `.env` documentation. The VPS sets `LITESTREAM_REPLICA_SUFFIX=-ovh`.
 - **`scripts/tune_vm.sh`:** add a `swap` step: 2 GiB `/swapfile` (0600) activated by a
-  generated `/etc/systemd/system/swapfile.swap` unit; skipped when any swap is active. Move
+  generated `/etc/systemd/system/swapfile.swap` unit; skipped when any swap is active. The
+  same step turns on zswap (built into this kernel, off by default): `enabled=Y`,
+  `compressor=zstd`, `zpool=zsmalloc`, `max_pool_percent=20`, set through a
+  `/etc/tmpfiles.d/90-seatwatch-zswap.conf` like the existing `thp` step, so it survives
+  reboots without touching the kernel command line. Compressed pages in RAM go before the
+  slow disk swap. Move
   `apt-daily-upgrade` to 04:30 (the music bot backup owns 04:00) and `fstrim` stays 04:40
   Mondays. `--status` reports `seatwatch.slice` and the user-slice drop-in.
 - **`src/seatwatch/operational.py`:** missing `jj` is a warning, not a failure, in
@@ -141,7 +191,12 @@ Nothing here changes behaviour on GCP unless the operator re-runs a script there
     `Out of memory` / `oom-kill`);
   - any `seatwatch*` unit in `failed` state (`systemctl list-units --state=failed`);
   - any container named in `HOST_WATCH_CONTAINERS` (default
-    `musicroombot-bot-1 musicroombot-postgres-1`) not running or not `healthy`.
+    `musicroombot-bot-1 musicroombot-postgres-1`) not running or not `healthy`;
+  - `/var/run/reboot-required` older than 14 days;
+  - newest file matching `HOST_WATCH_BACKUP_GLOB` (default
+    `/home/ubuntu/backups/musicroom-*.dump`) missing, empty, or older than 26 hours;
+  - `seatwatch-litestream` logged an `ERROR` line in the last 30 minutes (Litestream keeps
+    running while R2 uploads fail), checked only when the unit is active.
 
   All clear: `GET $HOST_WATCH_URL`. Otherwise `POST $HOST_WATCH_URL/fail` with one line per
   failed check as the body (no secrets, no unit output). `curl -fsS -m 10 --retry 3`; a
@@ -206,6 +261,7 @@ the R13 fallback slot). If R13 itself moves to Fri 18 12:00, cut over Sat 19 Dec
 with owner approval: the code freeze covers code, and this step ships no new code. Nothing
 later than Sun 20 Dec; otherwise stay on GCP for the period.
 
+0. If the plan has snapshots (decision 12), take one labelled `pre-cutover`.
 1. VPS checkout fast-forwarded to the exact revision GCP runs; `uv sync`, `npm ci` if needed.
 2. GCP: stop and disable `seatwatch.service` (if active), `seatwatch-bot`,
    `seatwatch-tunnel`, then `seatwatch-litestream` last; also disable any leftover
@@ -267,15 +323,24 @@ enable and start the GCP units. GCP's replica paths were never written by the VP
 | 8 | Memory budget | Seatwatch slice 1.5G max; build (user slice) 1.1G; music bot 768M RAM (1G with swap); 2 GiB swap (*Assumed*: steady use ~1 GB of 3.7 GB; caps sum slightly above RAM on purpose). Revisit after the first week with `tune_vm.sh --status`. |
 | 9 | Which app wins under pressure | The music bot. **Owner, 2026-12-12.** Music containers `oom_score_adj: -900`; seatwatch values unchanged, so the kernel kills build (+500), Litestream (+200), tunnel (0), seatwatch bot (-200), scheduler (-500), and the music bot last. `seatwatch.slice` `CPUWeight=50` against Docker's 100. Seatwatch's slice and build caps keep it from taking the music bot's memory in the first place. |
 | 10 | Observability on the shared host | One host-watch timer pinging a second Healthchecks.io check (disk, swap, OOM kills, failed seatwatch units, music container health); alerts reuse the existing Telegram integration. **Owner, 2026-12-12.** Metrics stacks, log shipping and dashboards are out of scope. |
+| 11 | Music bot off-host backup | restic of the existing dumps to a separate R2 bucket with its own scoped token, daily, 14 daily / 8 weekly / 6 monthly; the laptop copy stays. **Owner, 2026-12-12.** |
+| 12 | Host snapshots | Manual OVH snapshot before slice 1 and before cutover, if the plan includes them; otherwise skip (off-host data copies cover data, not the host setup). **Owner, 2026-12-12** (plan coverage unknown). |
+| 13 | `/etc` history | etckeeper, local only. **Owner, 2026-12-12.** |
+| 14 | Docker disk use | BuildKit GC at 1 GB plus a weekly prune of images older than 7 days. **Owner, 2026-12-12.** |
+| 15 | Second Gemini pass (tools) | Taken: zswap, disabling unused services, needrestart exclusion, reboot-pending / dump-freshness / Litestream-error checks in the host watch, Docker `live-restore`, snapshot scope. Rejected: replacing restic with `age` + `rclone` (dumps are small either way; restic gives retention and a restore command for the same effort, and a stolen VPS already has the live database); dropping etckeeper (sshd, fail2ban, Docker, needrestart and the env files are hand-made and not in any repo; `/etc/.git` is root-only and on the same disk as `/etc/shadow` already). Later: a bot health endpoint and systemd sandboxing (see Out of scope) (*Assumed*). |
 
 ## 6. Out of scope
 
 - Ubuntu 26.04; containerizing seatwatch; `bfq` (not in this kernel).
-- Music bot code and its backup script, beyond compose limits and logging. Off-host backups
-  for its Postgres are worth doing as a separate task in that repo.
+- Music bot code and its backup script, beyond compose limits, logging and the restic copy
+  of its dumps.
 - Re-tuning the stagger plan's quiet window or build rest for the faster CPU.
 - Metrics and log stacks (Prometheus, Grafana, Netdata, Loki), off-host log shipping, and
   checks of the music bot's own behaviour beyond container health. Separate spec if wanted.
+- After the freeze, worth a spec of their own: a `/healthz` route on `seatwatch-bot` so
+  `deploy_vm.sh` and the host watch can see a wedged bot or dead tunnel; systemd sandboxing
+  (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`,
+  `ReadWritePaths`) on the seatwatch units, tested against the build's `systemd-run --user`.
 
 ## 7. Acceptance criteria
 
@@ -320,6 +385,12 @@ VPS:
     --dry-run` exits 0, and the "OVH host" check in Healthchecks.io is up with a ping in the
     last 10 minutes. Stopping one music bot container briefly (owner-authorized, once)
     turns the check down within one run and back up after it restarts.
+12b. `sudo etckeeper vcs log --oneline | head` shows commits for the changes made in
+    slices 1, 2 and 4.
+12c. `systemctl list-timers docker-prune.timer musicroom-offsite.timer` shows both with a
+    next run; `restic snapshots` (with the env file) lists a snapshot from the last 24 hours;
+    the restore drill in slice 2 ran and its row count is recorded in Comments; the "music
+    backups" check in Healthchecks.io is up.
 
 Slice 3b (after the freeze):
 
@@ -345,3 +416,8 @@ Slice 3b (after the freeze):
   repo work into additive 3a and post-freeze 3b.
 - 2026-12-12: owner: the music bot has priority over seatwatch (decision 9).
 - 2026-12-12: owner: add the host watch (decision 10); bigger observability work stays out.
+- 2026-12-12: owner: add restic to R2 for the music bot, OVH snapshots if the plan has them,
+  etckeeper, and Docker cleanup (decisions 11–14).
+- 2026-12-12: second Gemini 4 Neon pass on tooling; outcome in decision 15. Checked on the
+  host: the services it named use about 60 MB together, not 106 (fwupd 7 MB, snapd
+  inactive); kernel cleanup is already on by default.
