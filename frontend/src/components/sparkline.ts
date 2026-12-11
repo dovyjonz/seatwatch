@@ -32,6 +32,9 @@ export function renderSparkline(el: HTMLElement, { values }: SparklineOptions) {
         values.length === 1 ? width : index * width / (values.length - 1),
         height - 1 - Math.max(0, Math.min(value, 100)) / 100 * (height - 2),
     ]);
+    if (points.length > 1 && width / (points.length - 1) >= 6) {
+        for (const [x] of points) svg.append(svgElement('line', { x1: x, x2: x, y1: 0, y2: height, class: 'graph-sparkline-tick' }));
+    }
     if (points.length > 1) {
         svg.append(svgElement('polyline', {
             points: points.map(point => point.join(',')).join(' '),

@@ -130,7 +130,8 @@
         padding-block-start: var(--s-3);
     }
 
-    .heat-table-wrap { flex: 999 1 45rem; min-inline-size: 0; }
+    .heat-main { flex: 999 1 45rem; min-inline-size: 0; }
+    .heat-other-term { margin-block: var(--s-2) 0; font-size: 0.8125rem; }
     .heat {
         --heat-code-width: 2.875rem;
         border-collapse: separate;
@@ -151,13 +152,25 @@
         overflow-wrap: anywhere;
     }
 
-    .heat .heat-term { padding-block: var(--s-4) var(--s-1); }
     .heat th.code { color: var(--ink); letter-spacing: normal; }
     .heat .heat-removals { padding-block: var(--s-0); font-size: 0.75rem; }
     .heat .heat-count, .heat .heat-count-label { padding-block-start: var(--s-1); }
     .heat .heat-count-label { font-size: 0.6875rem; }
     .heat .heat-count { font: 600 0.8125rem/1.2 var(--font-condensed); }
     .heat-slot-header.heat-selected { background: var(--accent); color: var(--accent-ink); }
+    .heat-slot-label {
+        inline-size: 100%;
+        min-block-size: 24px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: inherit;
+        text-transform: inherit;
+        cursor: pointer;
+    }
 
     .heat-cell, .heat-swatch {
         box-shadow: var(--heat-person, inset 0 0 transparent), var(--heat-gain, inset 0 0 transparent),
@@ -165,6 +178,7 @@
     }
 
     .heat-cell { block-size: 24px; }
+    .heat :is(.heat-cell, .heat-slot-header, .heat-count):last-child { padding-inline-end: var(--s-2); }
     .heat-available {
         background: var(--tint);
         background: color-mix(in srgb, var(--ink) var(--heat-fill), var(--paper));
@@ -203,11 +217,10 @@
         border-block-start: 2px solid var(--ink);
     }
 
-    .heat-answer-panel:not([hidden]), .heat-answers, .heat-answer { display: grid; gap: var(--s-0); }
-    .heat-answer-panel:not([hidden]), .heat-answers { gap: var(--s-4); }
+    .heat-answer-panel:not([hidden]) { display: grid; gap: var(--s-1); }
     .heat-panel h3 { margin: 0; }
-    .heat-answer .lab, .heat .heat-term { color: var(--ink); }
-    .heat-answer b { font: 500 1.875rem/1 var(--font-sans); }
+    .heat-answer-panel .lab { color: var(--ink); }
+    .heat-answer-panel b { font: 500 1.875rem/1 var(--font-sans); }
     .heat-event { min-block-size: 3em; overflow-wrap: anywhere; }
     .heat-legend {
         display: flex;
@@ -285,10 +298,12 @@
             text-transform: none;
         }
 
-        .heat-slot-header span span { font-weight: 400; }
+        .heat-slot-label span { font-weight: 400; }
         .heat-professor-mark { --heat-person: inset 3px 0 var(--accent); }
         .heat-swatch { inline-size: 12px; block-size: 12px; }
         .heat .heat-count-label { color: transparent; font-size: 0; }
+        .heat :is(.heat-cell, .heat-slot-header, .heat-count):last-child { padding-inline-end: var(--s-0); }
+        .course-heatmap .seg { margin-block-start: var(--s-2); }
         .heat-panel { flex-basis: 100%; }
     }
 

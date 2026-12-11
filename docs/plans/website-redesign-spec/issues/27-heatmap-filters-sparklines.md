@@ -1,6 +1,6 @@
 # 27: One-term heatmap with column pick, change-kind filter, per-slot sparklines with ticks
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 23, 24
 Size: subtle
 Touches: `components/heatmap.ts`, `model/heatmap.mjs`, `components/sparkline.ts`, `components/stepGraph.ts` (annotation filtering only), `model/eventText.mjs` (filter hook), `components/chips.ts`, `pages/course.ts`, `pages/overview.ts`, a new `model/changeFilter.mjs`, `frontend/test/`. Hot: `browser-smoke.spec.mjs`.
@@ -48,3 +48,17 @@ Handover items 9, 12, 15, 16, 17, 18, 19 and Q3, Q4, Q5, Q7.
 - `make check`, `make test-browser`.
 
 ## Comments
+
+- 2026-12-11: built. One-term heatmap with a term switch and an other-term line, column pick by
+  button, change filter on Course and Overview, sparkline ticks. The two-term pairing is gone.
+  Picking a column, switching term or changing the filter keeps the sort, column and focus.
+  `make check` and `make test-browser` (50 tests) pass. Checked with real data (PHIL 210,
+  CSCI 115, Overview) at 390, 768 and 1440 px; CSCI 115 also in dark at 390 px.
+- 2026-12-11: choices that differ from or add to the text above:
+  - The filter shows only the kinds that occur on the page; a row of zero counts was noise.
+    Hidden kinds are struck through.
+  - Before the first slot opens, the default column is the first slot, not the last: Close has
+    no data in either term then. Ticket 29 replaces this default anyway.
+  - "Removed" rows and the heatmap's removal line always stay. They are facts about the list,
+    not marks.
+  - Changing the strip's "Your slot" still moves the heatmap column, until ticket 29.
