@@ -56,6 +56,46 @@ def test_sentry_disabled_without_dsn(monkeypatch):
     assert observability.init_sentry() is False
 
 
+def test_sentry_events_carry_no_secrets_or_user_data(monkeypatch):
+    import sentry_sdk
+    from sentry_sdk.transport import Transport
+
+    token = "1234567890:" + "A" * 35
+    heartbeat_url = "https://hc.test/secret-check"
+    sent = []
+
+    class Capture(Transport):
+        def capture_envelope(self, envelope):
+            sent.append(envelope.serialize().decode())
+
+    real_init = sentry_sdk.init
+    monkeypatch.setattr(
+        sentry_sdk, "init", lambda **kw: real_init(transport=Capture, **kw)
+    )
+    monkeypatch.setenv("SENTRY_DSN", "https://key@sentry.test/1")
+    monkeypatch.setenv("HEARTBEAT_URL", heartbeat_url)
+    monkeypatch.setattr(observability, "_initialized", False)
+
+    with sentry_sdk.isolation_scope():
+        try:
+            assert observability.init_sentry() is True
+            for url in (f"https://api.telegram.org/bot{token}/getMe", heartbeat_url):
+                sentry_sdk.add_breadcrumb(category="httplib", data={"url": url})
+            try:
+                raise RuntimeError(f"POST /bot{token}/sendMessage failed")
+            except RuntimeError:
+                logging.getLogger("bot").exception("failed for a user")
+        finally:
+            real_init()  # no DSN: reporting is off for the other tests
+
+    event = "".join(sent)
+    assert "api.telegram.org/bot[bot token]/getMe" in event
+    assert "/bot[bot token]/sendMessage failed" in event
+    assert token not in event
+    assert heartbeat_url not in event
+    assert '"vars"' not in event
+
+
 def test_json_formatter_emits_json_line():
     record = logging.LogRecord("x", logging.INFO, "", 0, "hi %s", ("there",), None)
     data = json.loads(JsonFormatter().format(record))
