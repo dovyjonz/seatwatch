@@ -76,3 +76,7 @@ Handover items 7, 8, 10, 11, Q6, Q8.
 - Second owner pass: the slot picker is underlined text with no box. On phones the table
   headers stay on one line and scroll sideways, Departments rows are one line each, and
   removing a watch is a plain × with the same tap area.
+- Third owner pass, on real data at 390, 768 and 1440 px for Overview, Courses and Course:
+  Watch is a text action; phone headers list only the columns a phone shows, so the phone
+  heatmap has no Professor header; heatmap totals and the All row's counts no longer collide or clip;
+  from 600 to 1023 px the clock has its own row, so slot times no longer break mid-number.

@@ -111,15 +111,12 @@
 
     #overview-watching .courses-watch .btn {
         inline-size: var(--control-min);
-        padding: 0;
-        border: 0;
-        background: transparent;
         font-size: 1.125rem;
-        text-align: end;
+        text-decoration: none;
     }
 
-    .watching-empty { display: grid; gap: var(--s-4); }
-    .watching-empty .btn { justify-self: start; }
+    .watching-empty { display: grid; gap: var(--s-0); }
+    .watching-empty .btn { justify-self: start; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 3px; }
     .department-all { background: var(--accent); }
     .department-all :is(th, td) { color: var(--accent-ink); }
     .department-fill .bar { --bar-width: 12rem; margin-inline-end: var(--s-3); }
@@ -129,10 +126,11 @@
 
     @container table (inline-size < 552px) {
         .departments-table tbody tr {
-            grid-template-columns: 3.5rem minmax(0, 1fr) 3rem 2.75rem;
+            grid-template-columns: 3.5rem minmax(0, 1fr) 3rem 4rem;
             align-items: center;
             padding-block: var(--s-10);
         }
+        .departments-table:not(:has(.table-row-second-secondary)) tbody tr { grid-template-columns: 3.5rem minmax(0, 1fr) 0 4rem; }
         .departments-table .department-fill {
             display: flex;
             grid-area: 1 / 2;
@@ -143,7 +141,6 @@
         .department-fill .bar { flex: 1; min-inline-size: 0; margin: 0; }
         .departments-table .table-row-second-secondary { grid-area: 1 / 3; font-size: inherit; }
         .departments-table .table-row-third { grid-area: 1 / 4; }
-        #overview-watching .courses-watch .btn { margin-block: calc(-1 * var(--s-5)); }
     }
 
     /* Watching and Section changes share the left column beside the taller Slots so far. */
@@ -157,6 +154,10 @@
             #overview-activity > :first-child { grid-area: 1 / 2 / span 2; }
             #overview-activity > :nth-child(2) { grid-column: 1; }
         }
+    }
+
+    @media (600px <= width < 1024px) {
+        .overview-slots { --overview-slot-height: 9rem; }
     }
 
     @media (width < 600px) {

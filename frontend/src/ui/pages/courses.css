@@ -69,7 +69,6 @@
         gap: var(--s-4);
     }
 
-
     .courses-empty .btn, #courses-more { justify-self: start; }
 
     #courses-filters {
@@ -113,6 +112,8 @@
     @container courses (inline-size < 552px) {
         #courses-kpis.skeleton { --skeleton-height: 10rem; }
 
+        .courses-results { gap: 0; }
+        .courses-title { padding-block-start: var(--s-2); }
         .courses-title .seg { flex-basis: 100%; margin-inline-start: 0; }
 
         .courses-body { grid-template-columns: minmax(0, 1fr); }

@@ -36,8 +36,8 @@ export function renderDepartments(summary: Summary, state: SlotState, coursesRou
     table.innerHTML = '<caption class="visually-hidden">Department seat availability</caption>'
         + '<thead><tr><th scope="col" data-type="text" aria-sort="ascending">Department</th>'
         + '<th scope="col" class="r" data-type="number">Fill</th>'
-        + '<th scope="col" data-type="number">Trend</th>'
-        + '<th scope="col" class="r" data-type="number">Seats left</th>'
+        + '<th scope="col" class="table-wide" data-type="number">Trend</th>'
+        + '<th scope="col" class="r table-wide" data-type="number">Seats left</th>'
         + '<th scope="col" class="r" data-type="number">Sections full</th></tr></thead>';
     if (gainHeader) {
         const header = document.createElement('th');

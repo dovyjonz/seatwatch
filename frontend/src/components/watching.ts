@@ -102,7 +102,8 @@ function watchingTable(
         ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'table-wide', 'number'], ['Left', 'r', 'number'],
         ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
     ]) {
-        const cell = text('th', label, className);
+        const cell = text('th', label === 'Remove watch' ? '' : label, className);
+        if (!cell.textContent) cell.append(text('span', label, 'visually-hidden'));
         cell.scope = 'col';
         cell.dataset.type = type;
         cell.setAttribute('role', 'columnheader');

@@ -49,7 +49,7 @@ async function expectFixtureMilestoneAxis(surface) {
 
 async function sortEachColumn(page, table, count) {
     await expect(table).toHaveClass(/\bt\b/);
-    const headers = table.locator('thead th:has(button[command="--sort"])');
+    const headers = table.locator('thead th:has(button[command="--sort"])').filter({ visible: true });
     await expect(headers).toHaveCount(count);
     for (const header of await headers.all()) {
         const before = await header.getAttribute('aria-sort');
@@ -993,8 +993,8 @@ test('Course tables share headers and keep professors on one line at 1440 px', a
         expect(lines).toBe(1);
     }
     await page.setViewportSize({ width: 390, height: 900 });
-    await sortEachColumn(page, sections, 7);
-    await sortEachColumn(page, heatmap, 2);
+    await sortEachColumn(page, sections, 5);
+    await sortEachColumn(page, heatmap, 1);
 });
 
 test('Course reflows to sortable section rows on phone', async ({ page }) => {
@@ -1027,7 +1027,7 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(main.locator('.course-phone-caption')).toHaveText('Left');
     await expect(main.locator('.course-phone-caption')).toBeVisible();
-    await expect(main.locator('.course-table').getByRole('columnheader')).toHaveCount(7);
+    await expect(main.locator('.course-table').getByRole('columnheader')).toHaveCount(5);
     await expect(main.locator('.course-sort')).toHaveCount(0);
     await expect(main.locator('.course-table thead th').first()).toHaveAttribute('aria-sort', 'ascending');
     await expect(main.locator('#course-graph')).toBeHidden();
@@ -1037,8 +1037,8 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     const heatmap = main.locator('#course-heatmap');
     await expect(heatmap.locator('#heat-title')).toHaveText(/Seats left at each slot/, { useInnerText: true });
     await expect(heatmap.getByRole('toolbar')).toHaveCount(0);
-    await expect(heatmap.getByRole('button', { name: 'Professor' })).toBeVisible();
-    await expect(heatmap.getByRole('columnheader')).toHaveCount(fixtureMilestoneNames.length + 2);
+    await expect(heatmap.getByRole('button', { name: 'Professor' })).toBeHidden();
+    await expect(heatmap.getByRole('columnheader')).toHaveCount(fixtureMilestoneNames.length + 1);
     const slotHeader = await heatmap.locator('thead [data-column="0"]').boundingBox();
     const slotCell = await heatmap.locator('tbody [data-column="0"]').first().boundingBox();
     expect(slotHeader.x).toBeCloseTo(slotCell.x);
@@ -1054,6 +1054,15 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     for (const control of await main.locator('.course-actions button').all()) {
         expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
+});
+
+test('slot strip keeps each time on one line at tablet width', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto(courseRoute);
+    const times = page.locator('.slot-time:visible');
+    await expect(times.first()).toBeVisible();
+    const tallest = await times.evaluateAll(nodes => Math.max(...nodes.map(node => node.getBoundingClientRect().height)));
+    expect(tallest).toBeLessThan(40);
 });
 
 test('Course handles absent terms and load errors', async ({ page }) => {
@@ -1387,7 +1396,7 @@ test.describe('Courses redesign', () => {
         await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 course in MATH');
         await expect(page.locator('.courses-row')).toHaveCSS('display', 'grid');
         await expect(page.locator('.courses-row .table-wide').first()).toBeHidden();
-        await expect(page.getByRole('columnheader', { name: 'Professors' })).toBeVisible();
+        await expect(page.getByRole('columnheader', { name: 'Professors' })).toBeHidden();
 
         const watch = page.getByRole('button', { name: 'Watch MATH 161' });
         expect((await watch.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -1466,7 +1475,7 @@ test.describe('Overview activity and departments', () => {
             await expect(departments.locator('.bar').first()).toBeVisible();
             await expect(departments.locator('.graph-sparkline').first()).toBeHidden();
             await expect(departments.locator('tbody tr').first()).toHaveCSS('display', 'grid');
-            await expect(departments.getByRole('button', { name: 'Trend' })).toBeVisible();
+            await expect(departments.getByRole('button', { name: 'Trend' })).toBeHidden();
         });
     }
 
@@ -1483,7 +1492,7 @@ test.describe('Overview activity and departments', () => {
         await expect(row.getByRole('rowheader')).toHaveText('TEST');
         await expect(departments.getByRole('rowheader').first()).toHaveText('All');
         await page.setViewportSize({ width: 390, height: 844 });
-        await sortEachColumn(page, departments, 6);
+        await sortEachColumn(page, departments, 4);
     });
 
     test('groups changes on a quiet day and sorts whole-window seat totals', async ({ page }) => {

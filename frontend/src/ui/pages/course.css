@@ -288,7 +288,8 @@
         .course-graph-space, .page--course .kf:nth-child(n + 3) { display: none; }
         .course-professors, .heat .heat-desktop, .heat-desktop { display: none; }
         .heat-table-wrap { overflow: visible; }
-        .heat .heat-phone-sort th { text-align: end; border: 0; }
+        .heat .heat-count { font-size: 0.6875rem; letter-spacing: -0.02em; }
+        .heat .heat-count, .heat .heat-cell { padding-inline-start: 0; }
         .heat :is(th, td), .heat .thb { padding-inline: var(--s-0); }
         .heat tbody .heat-cell { padding-block: 0; }
         .heat .heat-section-code .thb { gap: 0; padding-inline: 0; font-size: 0.6875rem; letter-spacing: normal; }

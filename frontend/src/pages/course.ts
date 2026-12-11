@@ -187,9 +187,9 @@ function renderSections(
     sectionHeader.setAttribute('aria-sort', 'ascending');
     addHeader('Professor');
     addHeader('Taken', 'r', 'number');
-    addHeader('Taken by slot', '', 'number');
+    addHeader('Taken by slot', 'table-wide', 'number');
     addHeader('Left', 'r', 'number', 'Seats left').dataset.sortDirection = 'descending';
-    if (gainHeader) addHeader(gainHeader.label, 'r', 'number');
+    if (gainHeader) addHeader(gainHeader.label, 'r table-wide', 'number');
     addHeader('Status', 'r');
 
     const live = table.createTBody();

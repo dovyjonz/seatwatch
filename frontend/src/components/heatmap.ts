@@ -72,7 +72,7 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
 
     const head = table.createTHead();
     const headers = head.insertRow();
-    for (const [label, className] of [['Sec', 'heat-section-code'], ['Professor', 'heat-professor-col']]) {
+    for (const [label, className] of [['Sec', 'heat-section-code'], ['Professor', 'heat-professor-col heat-desktop']]) {
         const cell = element('th', '', className);
         cell.scope = 'col';
         cell.dataset.type = label === 'Sec' ? 'number' : 'text';
@@ -80,10 +80,6 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
         cell.append(label);
         headers.append(cell);
     }
-    const professorHeader = headers.cells[1];
-    const phoneSort = head.insertRow(0);
-    phoneSort.hidden = true;
-    phoneSort.className = 'heat-phone-sort';
     const slotHeaders = slots.map((slot, index) => {
         const cell = element('th', '', 'heat-slot-header r');
         cell.scope = 'col';
@@ -200,10 +196,6 @@ export function renderHeatmap(state: ReturnType<typeof getSlotState>, terms: Ter
         wrapper.tabIndex = desktop.matches ? 0 : -1;
         caption.textContent = desktop.matches ? desktopTitle : phoneTitle;
         const leadingCount = desktop.matches ? 2 : 1;
-        phoneSort.hidden = desktop.matches;
-        professorHeader.colSpan = desktop.matches ? 1 : slots.length + leadingCount;
-        if (desktop.matches) headers.insertBefore(professorHeader, slotHeaders[0]);
-        else phoneSort.append(professorHeader);
         for (const cell of spanning) cell.colSpan = slots.length + leadingCount;
         for (const cell of countLabels) cell.colSpan = leadingCount;
     }
