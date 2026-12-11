@@ -1,0 +1,24 @@
+{
+  "id": "bot-store",
+  "title": "Bot store",
+  "extractor": {
+    "sources": [
+      ".github/projections/stores/extract.py"
+    ],
+    "access": "files",
+    "command": [
+      "python3",
+      ".github/projections/stores/extract.py"
+    ]
+  },
+  "inputs": {
+    "module": "subscriptions/store.py"
+  },
+  "execution": {
+    "determinism": "pure"
+  },
+  "relevance": [
+    "src/*/subscriptions/store.py"
+  ],
+  "renderer": "database"
+}

@@ -1,0 +1,3144 @@
+{
+ "format": "projections.scenarios",
+ "version": 0,
+ "title": "Bot store access",
+ "renderer": "bot-store-access",
+ "scenarios": [
+  {
+   "id": "surfaces",
+   "title": "Every bot surface",
+   "extraction": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "activate_batch",
+        "mark_channel_succeeded",
+        "stage_batch"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Channel report",
+      "kind": "background",
+      "label": "Channel report"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_subscription": "reads",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "claim_due_delivery",
+        "deactivate_user",
+        "effective_batch_subscriptions",
+        "finish_delivery",
+        "get_batch",
+        "get_user",
+        "record_chunk_sent",
+        "retry_delivery"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Digest delivery",
+      "kind": "background",
+      "label": "Digest delivery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes"
+       },
+       "through": [
+        "activate_batch",
+        "list_pending_batches"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Pending batch recovery",
+      "kind": "background",
+      "label": "Pending batch recovery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "cleanup"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Retention cleanup",
+      "kind": "background",
+      "label": "Retention cleanup"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear",
+      "kind": "button",
+      "label": "button clear"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "clear_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear:yes",
+      "kind": "button",
+      "label": "button clear:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete",
+      "kind": "button",
+      "label": "button delete"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "delete_user",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete:yes",
+      "kind": "button",
+      "label": "button delete:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button detail:",
+      "kind": "button",
+      "label": "button detail:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button import:confirm",
+      "kind": "button",
+      "label": "button import:confirm"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button rm:",
+      "kind": "button",
+      "label": "button rm:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button settings",
+      "kind": "button",
+      "label": "button settings"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sub:",
+      "kind": "button",
+      "label": "button sub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button subs:",
+      "kind": "button",
+      "label": "button subs:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button test:simulate",
+      "kind": "button",
+      "label": "button test:simulate"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button unsub:",
+      "kind": "button",
+      "label": "button unsub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button watch",
+      "kind": "button",
+      "label": "button watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/help",
+      "kind": "command",
+      "label": "/help"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/import",
+      "kind": "command",
+      "label": "/import"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/start",
+      "kind": "command",
+      "label": "/start"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/test",
+      "kind": "command",
+      "label": "/test"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watch",
+      "kind": "command",
+      "label": "/watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watches",
+      "kind": "command",
+      "label": "/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "deactivate_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Bot blocked",
+      "kind": "message",
+      "label": "Bot blocked"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Text message",
+      "kind": "message",
+      "label": "Text message"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:DELETE /miniapp/watches/{watch_id}",
+      "kind": "route",
+      "label": "DELETE /miniapp/watches/{watch_id}"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:GET /miniapp/watches",
+      "kind": "route",
+      "label": "GET /miniapp/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:POST /miniapp/watches",
+      "kind": "route",
+      "label": "POST /miniapp/watches"
+     }
+    ],
+    "relationships": []
+   }
+  },
+  {
+   "id": "mini-app",
+   "title": "The Mini App replaces the catalog buttons (#93)",
+   "before": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "activate_batch",
+        "mark_channel_succeeded",
+        "stage_batch"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Channel report",
+      "kind": "background",
+      "label": "Channel report"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_subscription": "reads",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "claim_due_delivery",
+        "deactivate_user",
+        "effective_batch_subscriptions",
+        "finish_delivery",
+        "get_batch",
+        "get_user",
+        "record_chunk_sent",
+        "retry_delivery"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Digest delivery",
+      "kind": "background",
+      "label": "Digest delivery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes"
+       },
+       "through": [
+        "activate_batch",
+        "list_pending_batches"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Pending batch recovery",
+      "kind": "background",
+      "label": "Pending batch recovery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "cleanup"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Retention cleanup",
+      "kind": "background",
+      "label": "Retention cleanup"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button apply:",
+      "kind": "button",
+      "label": "button apply:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button catalog:",
+      "kind": "button",
+      "label": "button catalog:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear",
+      "kind": "button",
+      "label": "button clear"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "clear_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear:yes",
+      "kind": "button",
+      "label": "button clear:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete",
+      "kind": "button",
+      "label": "button delete"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "delete_user",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete:yes",
+      "kind": "button",
+      "label": "button delete:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button detail:",
+      "kind": "button",
+      "label": "button detail:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button import:confirm",
+      "kind": "button",
+      "label": "button import:confirm"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button pick:",
+      "kind": "button",
+      "label": "button pick:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button rm:",
+      "kind": "button",
+      "label": "button rm:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sections:",
+      "kind": "button",
+      "label": "button sections:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "list_subscriptions",
+        "replace_section_watches",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sections:confirm",
+      "kind": "button",
+      "label": "button sections:confirm"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button settings",
+      "kind": "button",
+      "label": "button settings"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button spage:",
+      "kind": "button",
+      "label": "button spage:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sub:",
+      "kind": "button",
+      "label": "button sub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button subs:",
+      "kind": "button",
+      "label": "button subs:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button test:simulate",
+      "kind": "button",
+      "label": "button test:simulate"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button type:",
+      "kind": "button",
+      "label": "button type:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button unsub:",
+      "kind": "button",
+      "label": "button unsub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button view:",
+      "kind": "button",
+      "label": "button view:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button watch",
+      "kind": "button",
+      "label": "button watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/help",
+      "kind": "command",
+      "label": "/help"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/import",
+      "kind": "command",
+      "label": "/import"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/start",
+      "kind": "command",
+      "label": "/start"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/test",
+      "kind": "command",
+      "label": "/test"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watch",
+      "kind": "command",
+      "label": "/watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watches",
+      "kind": "command",
+      "label": "/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "deactivate_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Bot blocked",
+      "kind": "message",
+      "label": "Bot blocked"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Text message",
+      "kind": "message",
+      "label": "Text message"
+     }
+    ],
+    "relationships": []
+   },
+   "after": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "activate_batch",
+        "mark_channel_succeeded",
+        "stage_batch"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Channel report",
+      "kind": "background",
+      "label": "Channel report"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_subscription": "reads",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "claim_due_delivery",
+        "deactivate_user",
+        "effective_batch_subscriptions",
+        "finish_delivery",
+        "get_batch",
+        "get_user",
+        "record_chunk_sent",
+        "retry_delivery"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Digest delivery",
+      "kind": "background",
+      "label": "Digest delivery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes"
+       },
+       "through": [
+        "activate_batch",
+        "list_pending_batches"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Pending batch recovery",
+      "kind": "background",
+      "label": "Pending batch recovery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "cleanup"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Retention cleanup",
+      "kind": "background",
+      "label": "Retention cleanup"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear",
+      "kind": "button",
+      "label": "button clear"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "clear_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear:yes",
+      "kind": "button",
+      "label": "button clear:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete",
+      "kind": "button",
+      "label": "button delete"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "delete_user",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete:yes",
+      "kind": "button",
+      "label": "button delete:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button detail:",
+      "kind": "button",
+      "label": "button detail:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button import:confirm",
+      "kind": "button",
+      "label": "button import:confirm"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button rm:",
+      "kind": "button",
+      "label": "button rm:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button settings",
+      "kind": "button",
+      "label": "button settings"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sub:",
+      "kind": "button",
+      "label": "button sub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button subs:",
+      "kind": "button",
+      "label": "button subs:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button test:simulate",
+      "kind": "button",
+      "label": "button test:simulate"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button unsub:",
+      "kind": "button",
+      "label": "button unsub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button watch",
+      "kind": "button",
+      "label": "button watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/help",
+      "kind": "command",
+      "label": "/help"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/import",
+      "kind": "command",
+      "label": "/import"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/start",
+      "kind": "command",
+      "label": "/start"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/test",
+      "kind": "command",
+      "label": "/test"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watch",
+      "kind": "command",
+      "label": "/watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watches",
+      "kind": "command",
+      "label": "/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "deactivate_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Bot blocked",
+      "kind": "message",
+      "label": "Bot blocked"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Text message",
+      "kind": "message",
+      "label": "Text message"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:DELETE /miniapp/watches/{watch_id}",
+      "kind": "route",
+      "label": "DELETE /miniapp/watches/{watch_id}"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:GET /miniapp/watches",
+      "kind": "route",
+      "label": "GET /miniapp/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:POST /miniapp/watches",
+      "kind": "route",
+      "label": "POST /miniapp/watches"
+     }
+    ],
+    "relationships": []
+   }
+  },
+  {
+   "id": "access-changes",
+   "title": "A route stops touching the user (synthetic)",
+   "before": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "activate_batch",
+        "mark_channel_succeeded",
+        "stage_batch"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Channel report",
+      "kind": "background",
+      "label": "Channel report"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_subscription": "reads",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "claim_due_delivery",
+        "deactivate_user",
+        "effective_batch_subscriptions",
+        "finish_delivery",
+        "get_batch",
+        "get_user",
+        "record_chunk_sent",
+        "retry_delivery"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Digest delivery",
+      "kind": "background",
+      "label": "Digest delivery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes"
+       },
+       "through": [
+        "activate_batch",
+        "list_pending_batches"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Pending batch recovery",
+      "kind": "background",
+      "label": "Pending batch recovery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "cleanup"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Retention cleanup",
+      "kind": "background",
+      "label": "Retention cleanup"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear",
+      "kind": "button",
+      "label": "button clear"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "clear_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear:yes",
+      "kind": "button",
+      "label": "button clear:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete",
+      "kind": "button",
+      "label": "button delete"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "delete_user",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete:yes",
+      "kind": "button",
+      "label": "button delete:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button detail:",
+      "kind": "button",
+      "label": "button detail:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button import:confirm",
+      "kind": "button",
+      "label": "button import:confirm"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button rm:",
+      "kind": "button",
+      "label": "button rm:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button settings",
+      "kind": "button",
+      "label": "button settings"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sub:",
+      "kind": "button",
+      "label": "button sub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button subs:",
+      "kind": "button",
+      "label": "button subs:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button test:simulate",
+      "kind": "button",
+      "label": "button test:simulate"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button unsub:",
+      "kind": "button",
+      "label": "button unsub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button watch",
+      "kind": "button",
+      "label": "button watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/help",
+      "kind": "command",
+      "label": "/help"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/import",
+      "kind": "command",
+      "label": "/import"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/start",
+      "kind": "command",
+      "label": "/start"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/test",
+      "kind": "command",
+      "label": "/test"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watch",
+      "kind": "command",
+      "label": "/watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watches",
+      "kind": "command",
+      "label": "/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "deactivate_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Bot blocked",
+      "kind": "message",
+      "label": "Bot blocked"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Text message",
+      "kind": "message",
+      "label": "Text message"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:DELETE /miniapp/watches/{watch_id}",
+      "kind": "route",
+      "label": "DELETE /miniapp/watches/{watch_id}"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:GET /miniapp/watches",
+      "kind": "route",
+      "label": "GET /miniapp/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:POST /miniapp/watches",
+      "kind": "route",
+      "label": "POST /miniapp/watches"
+     }
+    ],
+    "relationships": []
+   },
+   "after": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "activate_batch",
+        "mark_channel_succeeded",
+        "stage_batch"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Channel report",
+      "kind": "background",
+      "label": "Channel report"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_subscription": "reads",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "claim_due_delivery",
+        "deactivate_user",
+        "effective_batch_subscriptions",
+        "finish_delivery",
+        "get_batch",
+        "get_user",
+        "record_chunk_sent",
+        "retry_delivery"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Digest delivery",
+      "kind": "background",
+      "label": "Digest delivery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "reads",
+        "delivery": "writes",
+        "notification_batch": "writes"
+       },
+       "through": [
+        "activate_batch",
+        "list_pending_batches"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Pending batch recovery",
+      "kind": "background",
+      "label": "Pending batch recovery"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "cleanup"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Retention cleanup",
+      "kind": "background",
+      "label": "Retention cleanup"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear",
+      "kind": "button",
+      "label": "button clear"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "clear_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button clear:yes",
+      "kind": "button",
+      "label": "button clear:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete",
+      "kind": "button",
+      "label": "button delete"
+     },
+     {
+      "data": {
+       "access": {
+        "batch_recipient": "writes",
+        "batch_subscription": "writes",
+        "bot_user": "writes",
+        "delivery": "writes",
+        "notification_batch": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "delete_user",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button delete:yes",
+      "kind": "button",
+      "label": "button delete:yes"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button detail:",
+      "kind": "button",
+      "label": "button detail:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button import:confirm",
+      "kind": "button",
+      "label": "button import:confirm"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button rm:",
+      "kind": "button",
+      "label": "button rm:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button settings",
+      "kind": "button",
+      "label": "button settings"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button sub:",
+      "kind": "button",
+      "label": "button sub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button subs:",
+      "kind": "button",
+      "label": "button subs:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button test:simulate",
+      "kind": "button",
+      "label": "button test:simulate"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button unsub:",
+      "kind": "button",
+      "label": "button unsub:"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:button watch",
+      "kind": "button",
+      "label": "button watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/help",
+      "kind": "command",
+      "label": "/help"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/import",
+      "kind": "command",
+      "label": "/import"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/start",
+      "kind": "command",
+      "label": "/start"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/test",
+      "kind": "command",
+      "label": "/test"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watch",
+      "kind": "command",
+      "label": "/watch"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:/watches",
+      "kind": "command",
+      "label": "/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes"
+       },
+       "through": [
+        "deactivate_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Bot blocked",
+      "kind": "message",
+      "label": "Bot blocked"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:Text message",
+      "kind": "message",
+      "label": "Text message"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "writes"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user",
+        "unsubscribe"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:DELETE /miniapp/watches/{watch_id}",
+      "kind": "route",
+      "label": "DELETE /miniapp/watches/{watch_id}"
+     },
+     {
+      "data": {
+       "access": {
+        "bot_user": "writes",
+        "subscription": "reads"
+       },
+       "through": [
+        "list_subscriptions",
+        "touch_user"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:GET /miniapp/watches",
+      "kind": "route",
+      "label": "GET /miniapp/watches"
+     },
+     {
+      "data": {
+       "access": {
+        "subscription": "writes",
+        "bot_user": "reads"
+       },
+       "through": [
+        "add_watch",
+        "list_subscriptions"
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/registrarmonitor/subscriptions/store.py"
+       }
+      ],
+      "id": "surface:POST /miniapp/watches",
+      "kind": "route",
+      "label": "POST /miniapp/watches"
+     }
+    ],
+    "relationships": []
+   }
+  },
+  {
+   "id": "empty",
+   "title": "No surfaces",
+   "extraction": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [],
+    "relationships": []
+   }
+  }
+ ]
+}

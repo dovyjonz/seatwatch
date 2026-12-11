@@ -1,0 +1,6980 @@
+{
+ "format": "projections.scenarios",
+ "version": 0,
+ "title": "Registration calendar",
+ "renderer": "registration-calendar",
+ "scenarios": [
+  {
+   "id": "calendar",
+   "title": "The calendar",
+   "extraction": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "at": "2026-08-28T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-08-26T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2027-01-22T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2027-01-20T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2026-06-05T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-06-03T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2025-08-13T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-15T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-08-12T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T14:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-14T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-19T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-24T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2025-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2026-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-18T15:00",
+       "priority": "4"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P4/_Cap+",
+      "kind": "gate",
+      "label": "_Cap+"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "From",
+         "5 min before"
+        ],
+        [
+         "Until",
+         "30 min after"
+        ],
+        [
+         "At least",
+         "every 5 min"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Around every gate and deadline",
+      "kind": "polling",
+      "label": "Around every gate and deadline"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Starts at",
+         "change score 12"
+        ],
+        [
+         "Change score 25+",
+         "every 10 s"
+        ],
+        [
+         "Change score 12+",
+         "every 1 min"
+        ],
+        [
+         "Change score 5+",
+         "every 2 min"
+        ],
+        [
+         "Change score 0+",
+         "every 3 min"
+        ],
+        [
+         "Ends after",
+         "3 polls below 5"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Burst",
+      "kind": "polling",
+      "label": "Burst"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Change score 5+",
+         "every 5 min"
+        ],
+        [
+         "Change score 2+",
+         "every 15 min"
+        ],
+        [
+         "Change score 0+",
+         "every 30 min"
+        ],
+        [
+         "Backoff per idle poll",
+         "\u00d71.5"
+        ],
+        [
+         "Longest wait by day",
+         "2 h"
+        ],
+        [
+         "Longest wait by night",
+         "4 h"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Quiet",
+      "kind": "polling",
+      "label": "Quiet"
+     },
+     {
+      "data": {
+       "termid": "822"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2025",
+      "kind": "semester",
+      "label": "Fall 2025"
+     },
+     {
+      "data": {
+       "termid": "825"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2026",
+      "kind": "semester",
+      "label": "Fall 2026"
+     },
+     {
+      "data": {
+       "termid": "823"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2026",
+      "kind": "semester",
+      "label": "Spring 2026"
+     },
+     {
+      "data": {
+       "termid": "826"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2027",
+      "kind": "semester",
+      "label": "Spring 2027"
+     },
+     {
+      "data": {
+       "termid": "805"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2025",
+      "kind": "semester",
+      "label": "Summer 2025"
+     },
+     {
+      "data": {
+       "termid": "824"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2026",
+      "kind": "semester",
+      "label": "Summer 2026"
+     }
+    ],
+    "relationships": [
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Close",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Drop",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P4/_Cap+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P4/_Cap+"
+     }
+    ]
+   }
+  },
+  {
+   "id": "new-semester",
+   "title": "Spring 2027 is added (#103)",
+   "before": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "at": "2026-08-28T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-08-26T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2026-06-05T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-06-03T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2025-08-13T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-15T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-08-12T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T14:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-14T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-19T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2025-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2026-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-18T15:00",
+       "priority": "4"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P4/_Cap+",
+      "kind": "gate",
+      "label": "_Cap+"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "From",
+         "5 min before"
+        ],
+        [
+         "Until",
+         "30 min after"
+        ],
+        [
+         "At least",
+         "every 5 min"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Around every gate and deadline",
+      "kind": "polling",
+      "label": "Around every gate and deadline"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Starts at",
+         "change score 12"
+        ],
+        [
+         "Change score 25+",
+         "every 10 s"
+        ],
+        [
+         "Change score 12+",
+         "every 1 min"
+        ],
+        [
+         "Change score 5+",
+         "every 2 min"
+        ],
+        [
+         "Change score 0+",
+         "every 3 min"
+        ],
+        [
+         "Ends after",
+         "3 polls below 5"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Burst",
+      "kind": "polling",
+      "label": "Burst"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Change score 5+",
+         "every 5 min"
+        ],
+        [
+         "Change score 2+",
+         "every 15 min"
+        ],
+        [
+         "Change score 0+",
+         "every 30 min"
+        ],
+        [
+         "Backoff per idle poll",
+         "\u00d71.5"
+        ],
+        [
+         "Longest wait by day",
+         "2 h"
+        ],
+        [
+         "Longest wait by night",
+         "4 h"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Quiet",
+      "kind": "polling",
+      "label": "Quiet"
+     },
+     {
+      "data": {
+       "termid": "822"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2025",
+      "kind": "semester",
+      "label": "Fall 2025"
+     },
+     {
+      "data": {
+       "termid": "825"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2026",
+      "kind": "semester",
+      "label": "Fall 2026"
+     },
+     {
+      "data": {
+       "termid": "823"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2026",
+      "kind": "semester",
+      "label": "Spring 2026"
+     },
+     {
+      "data": {
+       "termid": "805"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2025",
+      "kind": "semester",
+      "label": "Summer 2025"
+     },
+     {
+      "data": {
+       "termid": "824"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2026",
+      "kind": "semester",
+      "label": "Summer 2026"
+     }
+    ],
+    "relationships": [
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P4/_Cap+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P4/_Cap+"
+     }
+    ]
+   },
+   "after": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "at": "2026-08-28T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-08-26T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2027-01-22T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2027-01-20T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2026-06-05T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-06-03T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2025-08-13T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-15T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-08-12T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T14:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-14T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-19T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-24T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2025-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2026-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-18T15:00",
+       "priority": "4"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P4/_Cap+",
+      "kind": "gate",
+      "label": "_Cap+"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "From",
+         "5 min before"
+        ],
+        [
+         "Until",
+         "30 min after"
+        ],
+        [
+         "At least",
+         "every 5 min"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Around every gate and deadline",
+      "kind": "polling",
+      "label": "Around every gate and deadline"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Starts at",
+         "change score 12"
+        ],
+        [
+         "Change score 25+",
+         "every 10 s"
+        ],
+        [
+         "Change score 12+",
+         "every 1 min"
+        ],
+        [
+         "Change score 5+",
+         "every 2 min"
+        ],
+        [
+         "Change score 0+",
+         "every 3 min"
+        ],
+        [
+         "Ends after",
+         "3 polls below 5"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Burst",
+      "kind": "polling",
+      "label": "Burst"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Change score 5+",
+         "every 5 min"
+        ],
+        [
+         "Change score 2+",
+         "every 15 min"
+        ],
+        [
+         "Change score 0+",
+         "every 30 min"
+        ],
+        [
+         "Backoff per idle poll",
+         "\u00d71.5"
+        ],
+        [
+         "Longest wait by day",
+         "2 h"
+        ],
+        [
+         "Longest wait by night",
+         "4 h"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Quiet",
+      "kind": "polling",
+      "label": "Quiet"
+     },
+     {
+      "data": {
+       "termid": "822"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2025",
+      "kind": "semester",
+      "label": "Fall 2025"
+     },
+     {
+      "data": {
+       "termid": "825"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2026",
+      "kind": "semester",
+      "label": "Fall 2026"
+     },
+     {
+      "data": {
+       "termid": "823"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2026",
+      "kind": "semester",
+      "label": "Spring 2026"
+     },
+     {
+      "data": {
+       "termid": "826"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2027",
+      "kind": "semester",
+      "label": "Spring 2027"
+     },
+     {
+      "data": {
+       "termid": "805"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2025",
+      "kind": "semester",
+      "label": "Summer 2025"
+     },
+     {
+      "data": {
+       "termid": "824"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2026",
+      "kind": "semester",
+      "label": "Summer 2026"
+     }
+    ],
+    "relationships": [
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Close",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Drop",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P4/_Cap+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P4/_Cap+"
+     }
+    ]
+   }
+  },
+  {
+   "id": "rescheduled",
+   "title": "Gates move, a deadline goes, burst polling slows (synthetic)",
+   "before": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "at": "2026-08-28T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-08-26T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2027-01-22T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2027-01-20T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2026-06-05T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-06-03T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2025-08-13T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-15T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-08-12T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T14:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-14T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-19T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-24T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2025-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2026-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-18T15:00",
+       "priority": "4"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P4/_Cap+",
+      "kind": "gate",
+      "label": "_Cap+"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "From",
+         "5 min before"
+        ],
+        [
+         "Until",
+         "30 min after"
+        ],
+        [
+         "At least",
+         "every 5 min"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Around every gate and deadline",
+      "kind": "polling",
+      "label": "Around every gate and deadline"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Starts at",
+         "change score 12"
+        ],
+        [
+         "Change score 25+",
+         "every 10 s"
+        ],
+        [
+         "Change score 12+",
+         "every 1 min"
+        ],
+        [
+         "Change score 5+",
+         "every 2 min"
+        ],
+        [
+         "Change score 0+",
+         "every 3 min"
+        ],
+        [
+         "Ends after",
+         "3 polls below 5"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Burst",
+      "kind": "polling",
+      "label": "Burst"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Change score 5+",
+         "every 5 min"
+        ],
+        [
+         "Change score 2+",
+         "every 15 min"
+        ],
+        [
+         "Change score 0+",
+         "every 30 min"
+        ],
+        [
+         "Backoff per idle poll",
+         "\u00d71.5"
+        ],
+        [
+         "Longest wait by day",
+         "2 h"
+        ],
+        [
+         "Longest wait by night",
+         "4 h"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Quiet",
+      "kind": "polling",
+      "label": "Quiet"
+     },
+     {
+      "data": {
+       "termid": "822"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2025",
+      "kind": "semester",
+      "label": "Fall 2025"
+     },
+     {
+      "data": {
+       "termid": "825"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2026",
+      "kind": "semester",
+      "label": "Fall 2026"
+     },
+     {
+      "data": {
+       "termid": "823"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2026",
+      "kind": "semester",
+      "label": "Spring 2026"
+     },
+     {
+      "data": {
+       "termid": "826"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2027",
+      "kind": "semester",
+      "label": "Spring 2027"
+     },
+     {
+      "data": {
+       "termid": "805"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2025",
+      "kind": "semester",
+      "label": "Summer 2025"
+     },
+     {
+      "data": {
+       "termid": "824"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2026",
+      "kind": "semester",
+      "label": "Summer 2026"
+     }
+    ],
+    "relationships": [
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Close",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Drop",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P4/_Cap+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P4/_Cap+"
+     }
+    ]
+   },
+   "after": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [
+     {
+      "data": {
+       "at": "2026-08-28T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-08-26T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Fall 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2027-01-22T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Spring 2027/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-06-05T17:30"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Close",
+      "kind": "deadline",
+      "label": "Close"
+     },
+     {
+      "data": {
+       "at": "2026-06-03T12:00"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "deadline:Summer 2026/Drop",
+      "kind": "deadline",
+      "label": "Drop"
+     },
+     {
+      "data": {
+       "at": "2025-08-13T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-06T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-08-14T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-08-15T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-08-12T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T14:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-05T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-08-13T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-08-14T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Fall 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T15:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-17T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-12-18T09:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-12-19T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T08:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-22T09:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T15:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T13:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-12-23T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P2/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-12-24T09:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Spring 2027/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2025-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2025-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2025-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2025/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T13:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y1",
+      "kind": "gate",
+      "label": "Y1"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T12:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y2",
+      "kind": "gate",
+      "label": "Y2"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T11:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y3",
+      "kind": "gate",
+      "label": "Y3"
+     },
+     {
+      "data": {
+       "at": "2026-05-12T10:00",
+       "priority": "1"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P1/Y4+",
+      "kind": "gate",
+      "label": "Y4+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T11:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y1+",
+      "kind": "gate",
+      "label": "Y1+"
+     },
+     {
+      "data": {
+       "at": "2026-05-13T10:00",
+       "priority": "2"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P2/Y3+",
+      "kind": "gate",
+      "label": "Y3+"
+     },
+     {
+      "data": {
+       "at": "2026-05-14T10:00",
+       "priority": "3"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P3/ALL",
+      "kind": "gate",
+      "label": "ALL"
+     },
+     {
+      "data": {
+       "at": "2026-05-18T15:00",
+       "priority": "4"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "gate:Summer 2026/P4/_Cap+",
+      "kind": "gate",
+      "label": "_Cap+"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "From",
+         "5 min before"
+        ],
+        [
+         "Until",
+         "30 min after"
+        ],
+        [
+         "At least",
+         "every 5 min"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Around every gate and deadline",
+      "kind": "polling",
+      "label": "Around every gate and deadline"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Starts at",
+         "change score 12"
+        ],
+        [
+         "Change score 25+",
+         "every 15 s"
+        ],
+        [
+         "Change score 12+",
+         "every 1 min"
+        ],
+        [
+         "Change score 5+",
+         "every 2 min"
+        ],
+        [
+         "Change score 0+",
+         "every 3 min"
+        ],
+        [
+         "Ends after",
+         "3 polls below 5"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Burst",
+      "kind": "polling",
+      "label": "Burst"
+     },
+     {
+      "data": {
+       "rules": [
+        [
+         "Change score 5+",
+         "every 5 min"
+        ],
+        [
+         "Change score 2+",
+         "every 15 min"
+        ],
+        [
+         "Change score 0+",
+         "every 30 min"
+        ],
+        [
+         "Backoff per idle poll",
+         "\u00d71.5"
+        ],
+        [
+         "Longest wait by day",
+         "2 h"
+        ],
+        [
+         "Longest wait by night",
+         "4 h"
+        ]
+       ]
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "src/seatwatch/automation/scheduler.py"
+       }
+      ],
+      "id": "polling:Quiet",
+      "kind": "polling",
+      "label": "Quiet"
+     },
+     {
+      "data": {
+       "termid": "822"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2025",
+      "kind": "semester",
+      "label": "Fall 2025"
+     },
+     {
+      "data": {
+       "termid": "825"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Fall 2026",
+      "kind": "semester",
+      "label": "Fall 2026"
+     },
+     {
+      "data": {
+       "termid": "823"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2026",
+      "kind": "semester",
+      "label": "Spring 2026"
+     },
+     {
+      "data": {
+       "termid": "827"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Spring 2027",
+      "kind": "semester",
+      "label": "Spring 2027"
+     },
+     {
+      "data": {
+       "termid": "805"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2025",
+      "kind": "semester",
+      "label": "Summer 2025"
+     },
+     {
+      "data": {
+       "termid": "824"
+      },
+      "evidence": [
+       {
+        "kind": "file",
+        "source": "settings.toml"
+       }
+      ],
+      "id": "semester:Summer 2026",
+      "kind": "semester",
+      "label": "Summer 2026"
+     }
+    ],
+    "relationships": [
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:deadline:Fall 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Fall 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:deadline:Spring 2027/Close",
+      "kind": "contains",
+      "to": "deadline:Spring 2027/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Close",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Close"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:deadline:Summer 2026/Drop",
+      "kind": "contains",
+      "to": "deadline:Summer 2026/Drop"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2025",
+      "id": "contains:gate:Fall 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Fall 2026",
+      "id": "contains:gate:Fall 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Fall 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2026",
+      "id": "contains:gate:Spring 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y1",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y2",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y3",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P2/Y4+",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P2/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Spring 2027",
+      "id": "contains:gate:Spring 2027/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Spring 2027/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2025",
+      "id": "contains:gate:Summer 2025/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2025/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y1",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y1"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y2",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y2"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y3",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y3"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P1/Y4+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P1/Y4+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y1+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y1+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P2/Y3+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P2/Y3+"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P3/ALL",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P3/ALL"
+     },
+     {
+      "data": {},
+      "from": "semester:Summer 2026",
+      "id": "contains:gate:Summer 2026/P4/_Cap+",
+      "kind": "contains",
+      "to": "gate:Summer 2026/P4/_Cap+"
+     }
+    ]
+   }
+  },
+  {
+   "id": "empty",
+   "title": "No semesters",
+   "extraction": {
+    "protocolVersion": 0,
+    "schema": "graph/v0",
+    "entities": [],
+    "relationships": []
+   }
+  }
+ ]
+}
