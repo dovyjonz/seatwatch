@@ -434,9 +434,9 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Mathematics,SCAI,Required courses,Major req,list,MATH 322,44
 2026,Mathematics,SCAI,Required courses,Major req,list,MATH 351,44
 2026,Mathematics,SCAI,Required courses,Major req,list,MATH 161,44
-2026,Mathematics,SCAI,Required courses,Major req,list,MATH 278,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 273,44
 2026,Mathematics,SCAI,Required courses,Major req,list,MATH 350,44
-2026,Mathematics,SCAI,Required courses,Major req,list,MATH 362,44
+2026,Mathematics,SCAI,Required courses,Major req,list,MATH 361,44
 2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 407,44
 2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 411,44
 2026,Mathematics,SCAI,Named upper-level mathematics electives,Major elective,list,MATH 440,44
@@ -475,7 +475,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Biological Sciences,SOM,Research elective,Research elective,list,BIOL 490,49
 2026,Biological Sciences,SOM,Research elective,Research elective,list,BIOL 491,49
 2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 301L,49
-2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 356,49
+2026,Biological Sciences,SOM,Required courses,Major req,list,BIOL 355,49
 2026,Biological Sciences,SOM,Required courses,Major req,list,PHYS 161,49
 2026,Biological Sciences,SOM,Required courses,Major req,list,MATH 161,49
 2026,Biological Sciences,SOM,Tech elective,Tech elective,rule,level>=100 !dept:BIOL !required,49
@@ -504,7 +504,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 468,50
 2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 470,50
 2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 471L,50
-2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 472,50
 2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 480,50
 2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 481,50
 2026,Biological Sciences,SOM,Named biology electives,Major elective,list,BIOL 488,50
@@ -654,7 +653,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Mining Engineering,SOE,Required courses,Major req,list,MATH 310,35
 2026,Mining Engineering,SOE,Required courses,Major req,list,PETE 201,35
 2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 201,35
-2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 206,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,GEOL 305,35
+2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 404,35
 2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 301,35
 2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 302,35
 2026,Mining Engineering,SOE,Required courses,Major req,list,MINE 303,35
@@ -901,6 +901,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Robotics Engineering,SCAI,Required courses,Major req,list,MATH 321,42
 2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 301,42
 2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 303,42
+2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 304,42
 2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 312,42
 2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 402,42
 2026,Robotics Engineering,SCAI,Required courses,Major req,list,ROBT 403,42
@@ -940,6 +941,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 616,47
 2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MBSB 617,47
 2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 622,47
+2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 621,47
 2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 641,48
 2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 642,48
 2026,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 731,48

@@ -444,6 +444,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 302,48
 2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 303,48
 2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 304,48
+2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 305,48
 2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 306,48
 2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 400,48
 2025,Civil and Environmental Engineering,SOE,Required courses,Major req,list,CEE 401,48
@@ -547,7 +548,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Geology,SOE,Required courses,Major req,list,GEOL 305,61
 2025,Geology,SOE,Required courses,Major req,list,GEOL 306,61
 2025,Geology,SOE,Required courses,Major req,list,GEOL 307,61
-2025,Geology,SOE,Required courses,Major req,list,GEOL 308,61
+2025,Geology,SOE,Required courses,Major req,list,GEOL 303,61
 2025,Geology,SOE,Required courses,Major req,list,GEOL 309,61
 2025,Geology,SOE,Required courses,Major req,list,GEOL 310,61
 2025,Geology,SOE,Required courses,Major req,list,GEOL 401,61
@@ -569,6 +570,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Mining Engineering,SOE,Required courses,Major req,list,ROBT 201,63
 2025,Mining Engineering,SOE,Required courses,Major req,list,PETE 201,63
 2025,Mining Engineering,SOE,Required courses,Major req,list,MINE 201,63
+2025,Mining Engineering,SOE,Required courses,Major req,list,MATH 310,63
 2025,Mining Engineering,SOE,Required courses,Major req,list,SMG 200,64
 2025,Mining Engineering,SOE,Required courses,Major req,list,GEOL 201,64
 2025,Mining Engineering,SOE,Required courses,Major req,list,GEOL 305,64
@@ -602,7 +604,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 201,66
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 202,66
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 204,66
-2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 208,66
+2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 203,66
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 200,67
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,GEOL 401,67
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,MATH 310,67
@@ -668,7 +670,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 459,52
 2025,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 460,52
 2025,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 461,52
-2025,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 482,52
+2025,Chemical and Materials Engineering,SOE,Tech elective,Tech elective,list,CHME 452,52
 2025,Geology,SOE,Tech elective,Tech elective,list,GEOL 407,62
 2025,Geology,SOE,Tech elective,Tech elective,list,GEOL 410,62
 2025,Geology,SOE,Tech elective,Tech elective,list,GEOL 411,62
@@ -832,6 +834,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 103,84
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 301,84
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 303,84
+2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 304,84
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 305,84
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,NUSM 306,84
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,CHEM 101,84
@@ -857,6 +860,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 621,85
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRB 622,85
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 641,86
+2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 642,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 731,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 732,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 733,86
@@ -865,7 +869,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 736,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 743,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 744,86
-2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 748,86
+2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MOSP 745,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 701,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 703,86
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPCB 704,86
@@ -877,7 +881,9 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPED 832,87
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MANS 811,87
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MMED 820,87
-2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRG 610,87
+2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSRG 810,87
+2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MPSY 850,87
+2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MSCP 720,87
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 960,87
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 961,87
 2025,Six-Year Undergraduate Medical Program,SOM,Required courses,Major req,list,MAC 962,87

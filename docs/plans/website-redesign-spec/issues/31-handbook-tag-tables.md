@@ -108,6 +108,17 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
   restriction in the subscription runtime test. With that test deselected, Ruff,
   ty, and pytest passed (723 passed, 9 skipped).
 
+- 2026-12-11 (second OCR pass, each fix checked on the page image): fixed misread or missing
+  codes. 2026: `MATH 273` and `MATH 361` (were 278, 362), `BIOL 355` (was 356, so p. 49 and
+  p. 50 agree), removed `BIOL 472` and `MINE 206` (not printed), added `ROBT 304`, `GEOL 305`,
+  `MINE 404` and `MSRB 621`. 2025: `GEOL 303` (was 308, p. 61), `PETE 203` (208), `CHME 452`
+  (482), `MOSP 745` (748), `MSRG 810` (610), added `CEE 305`, `MATH 310` (Mining), `NUSM 304`,
+  `MOSP 642`, `MPSY 850` and `MSCP 720` (p. 87). The unmatched lists below predate these fixes.
+  Some codes now name another course in the catalog: `MINE 402`/`MINE 403` "Coal Mining",
+  `CHME 352`, `MAE 205`, `MAE 307`.
+- The owner reviews and signs off at https://claude.ai/artifact/Aw2tAjYfXdJCLsGP6G5eCz (private);
+  answers are in its `reviews` collection (`status` ok or fix, `choice`, `note`, `label`).
+
 <details>
 <summary>2026 Spring 2027 review findings (656 program-row messages)</summary>
 
