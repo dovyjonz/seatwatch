@@ -2,6 +2,20 @@
   "thresholds": {"1": [0.15, null], "2": [0.2, 0.7], "3": [0.2, 0.7], "fillsBy": 0.5},
   "slots": ["P1 Y3", "P1 Y2", "P1 Y1", "P2 Y4+", "P2 Y3", "P2 Y2", "P2 Y1", "P3"],
   "now": "2026-12-22T09:00:00+05:00",
+  "liveCases": [
+    {"name": "live probability and reason", "slot": "P2 Y3", "expected": "likely full", "reasons": ["Now 85% full; 2 of 3 sections full", "Last Spring (other professor): full by P2 Y4+"], "timestamp": "Updated 22 Dec 09:28"},
+    {"name": "no shipped pair for the student's slot", "slot": "P2 Y2", "expected": "likely open", "reasons": ["Last Spring (other professor): full by P2 Y4+"], "timestamp": "Updated 22 Dec 09:28"},
+    {"name": "current full state wins", "slot": "P2 Y3", "liveFull": true, "expected": null, "timestamp": "Updated 22 Dec 09:28"},
+    {"name": "opened slot wins", "slot": "P2 Y3", "opensAt": "2026-12-22T09:00:00+05:00", "expected": null, "timestamp": "Updated 22 Dec 09:28"},
+    {"name": "update from an older frozen forecast is ignored", "slot": "P2 Y3", "stale": true, "expected": "likely open", "reasons": ["Last Spring (other professor): full by P2 Y4+"], "timestamp": "Forecast from 16 Dec"}
+  ],
+  "liveExample": {
+    "schemaVersion": 1,
+    "semester": "Spring 2027",
+    "forecastBuiltAt": "2026-12-16T20:00:00+05:00",
+    "asOf": {"slot": "P1 Y4+", "snapshotAt": "2026-12-22T09:28:00+05:00"},
+    "courses": {"CSCI 101": {"1L": {"p": {"P2 Y3": 0.76}, "fill": 0.85, "sibFull": 2, "siblings": 3}}}
+  },
   "verdicts": [
     {"name": "missing section", "slot": "P1 Y3", "probabilities": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "expected": null, "missingSection": true},
     {"name": "missing course", "slot": "P1 Y3", "probabilities": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "expected": null, "missingCourse": true},

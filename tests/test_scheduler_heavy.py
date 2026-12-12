@@ -5,6 +5,7 @@ import contextlib
 import datetime as dt
 import gc
 import itertools
+import json
 import logging
 import os
 import re
@@ -55,6 +56,8 @@ class Run:
 def _child_name(command: list[str]) -> str:
     if "--upload-only" in command:
         return "upload"
+    if "forecast" in command:
+        return "live"
     return "build" if command[-1] == "deploy" else command[-1]
 
 
@@ -77,11 +80,35 @@ class Simulation:
             previous_snapshot=previous_snapshot,
         )
         self.deadline = False  # the milestone is a deadline, not a slot
+        self.later_slots = False
+        self.next_slot_minutes = 120
+        self.poll_succeeds: Callable[[float], bool] = lambda _: True
         self.active = True
         self.poll_seconds = 2.0
         self.poll_score = 0.0
         self.old_scope_ends: float | None = None
         self.scope_lingers_after_stop = False
+
+    def with_forecast(self, *, live_slot: str | None = None) -> None:
+        folder = self.data / "forecasts"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "spring-2027.json").write_text("{}")
+        self.later_slots = True
+        if live_slot:
+            (folder / "spring-2027.live.json").write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "semester": "Spring 2027",
+                        "forecastBuiltAt": "2026-12-16T18:00:00+05:00",
+                        "asOf": {
+                            "slot": live_slot,
+                            "snapshotAt": "2026-12-22T09:28:00+05:00",
+                        },
+                        "courses": {},
+                    }
+                )
+            )
 
     def run(
         self,
@@ -94,16 +121,21 @@ class Simulation:
         """``child`` maps a name and start time to (duration, exit code)."""
         child = child or (lambda name, began: (3.0, 0))
         milestone = [(SLOT.isoformat(), "Y4+")]
+        priorities = {} if self.deadline else {"1": milestone}
+        if self.later_slots:
+            priorities["3"] = [
+                (
+                    (SLOT + dt.timedelta(minutes=self.next_slot_minutes)).isoformat(),
+                    "ALL",
+                )
+            ]
         settings = self.make_settings(
             directories={"data_storage": str(self.data)},
             semesters={
                 "Spring 2027": {
                     "registrar_url": "https://registrar.test/x",
-                    **(
-                        {"deadlines": milestone}
-                        if self.deadline
-                        else {"priorities": {"1": milestone}}
-                    ),
+                    "deadlines": milestone if self.deadline else [],
+                    "priorities": priorities,
                 }
             },
         )
@@ -156,11 +188,14 @@ class Simulation:
                 return process
 
             async def download():
-                result.polls.append(now())
+                started = now()
+                result.polls.append(started)
                 await asyncio.sleep(self.poll_seconds)
-                return "unchanged"
+                return "unchanged" if self.poll_succeeds(started) else "failed"
 
             async def process_file(file):
+                if file == "failed":
+                    return PollResult(success=False)
                 if file != "changed":
                     return PollResult(
                         success=True, unchanged=True, change_score=self.poll_score
@@ -522,3 +557,75 @@ def test_the_priority_refresh_has_no_systemd_unit_of_its_own():
     root = Path(__file__).parents[1]
     for path in [*(root / "scripts").glob("*.sh"), root / "docs/operations.md"]:
         assert not re.search("seatwatch-priorities", path.read_text()), path
+
+
+def test_live_waits_for_0930_and_one_site_build_follows_without_the_usual_rest(
+    simulation,
+):
+    simulation.with_forecast()
+    run = simulation.run(
+        start=25 * MINUTE,
+        stop=37 * MINUTE,
+        child=lambda name, _: (90, 0) if name == "build" else (3, 0),
+    )
+    assert run.starts("live") == [30 * MINUTE]
+    assert [child.name for child in run.children] == [
+        "refresh",
+        "build",
+        "upload",
+        "live",
+        "build",
+        "upload",
+    ]
+    assert run.starts("build")[1] == 30 * MINUTE + 3
+    live_child = run.children[3]
+    assert live_child.command[-4:] == ["forecast", "live", "--semester", "Spring 2027"]
+
+
+def test_a_live_update_keeps_a_failed_builds_retry_delay(simulation):
+    simulation.with_forecast()
+
+    def child(name, began):
+        return 3.0, int(name == "build" and began < 30 * MINUTE)
+
+    run = simulation.run(start=25 * MINUTE, stop=45 * MINUTE, child=child)
+    assert run.starts("live") == [30 * MINUTE]
+    failed, retry = run.starts("build")[:2]
+    assert failed < 30 * MINUTE
+    assert retry == failed + 3 + 10 * MINUTE
+
+
+def test_live_waits_for_a_successful_poll_started_at_or_after_0920(simulation):
+    simulation.with_forecast()
+    simulation.poll_succeeds = lambda start: (
+        start < 20 * MINUTE or start >= 30 * MINUTE + 5
+    )
+    run = simulation.run(start=15 * MINUTE, stop=38 * MINUTE)
+    first_success = next(start for start in run.polls if start >= 30 * MINUTE + 5)
+    assert run.starts("live") == [first_success + simulation.poll_seconds]
+
+
+@pytest.mark.parametrize(
+    "case", ["missed opening", "last slot", "deadline", "no forecast"]
+)
+def test_live_skips_ineligible_slots(simulation, case):
+    start, stop = 15 * MINUTE, 95 * MINUTE
+    simulation.next_slot_minutes = 60
+    if case == "no forecast":
+        simulation.later_slots = True
+    else:
+        simulation.with_forecast()
+    if case == "missed opening":
+        simulation.poll_succeeds = lambda at: at < 20 * MINUTE or at >= HOUR
+    elif case == "last slot":
+        start, stop = 90 * MINUTE, 100 * MINUTE
+    elif case == "deadline":
+        simulation.deadline = True
+    assert simulation.run(start=start, stop=stop).starts("live") == []
+
+
+@pytest.mark.parametrize("covered", [True, False])
+def test_live_checks_asof_after_a_restart_and_successful_poll(simulation, covered):
+    simulation.with_forecast(live_slot="P1 Y4+" if covered else None)
+    run = simulation.run(start=45 * MINUTE, stop=50 * MINUTE)
+    assert run.starts("live") == ([] if covered else [45 * MINUTE + 5])

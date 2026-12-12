@@ -16,7 +16,12 @@ from typing import Any
 
 from ..availability import calculate_availability
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
-from ..forecast.read import FORECAST_SCHEMA_VERSION, validate_forecast
+from ..forecast.read import (
+    FORECAST_SCHEMA_VERSION,
+    LIVE_SCHEMA_VERSION,
+    validate_forecast,
+    validate_live_forecast,
+)
 from ..priorities.parse import PriorityDocument
 from .aggregates import _recap_milestones, _section_at, build_summary_aggregates
 from .course_index import build_course_index
@@ -1295,6 +1300,7 @@ def publish_semester(
     departments: dict[str, dict[str, Any]],
     data: dict[str, Any],
     forecast: dict[str, Any] | None = None,
+    forecast_live: dict[str, Any] | None = None,
     priorities: PriorityDocument | None = None,
     generated_at: str | None = None,
     hook: PublicationHook | None = None,
@@ -1367,11 +1373,21 @@ def publish_semester(
             FORECAST_SCHEMA_VERSION,
             _canonical_bytes(validate_forecast(forecast, semester)),
         )
+        if forecast_live is not None:
+            validated_live = validate_live_forecast(forecast_live, semester)
+            if validated_live["forecastBuiltAt"] == forecast["builtAt"]:
+                optional_payloads["forecastLive"] = (
+                    LIVE_SCHEMA_VERSION,
+                    _canonical_bytes(validated_live),
+                )
     if priorities is not None:
         optional_payloads["priorities"] = (
             PRIORITIES_SCHEMA_VERSION,
             _canonical_bytes(build_public_priorities(priorities, semester)),
         )
+    optional_hashes = {
+        key: _sha256(payload) for key, (_, payload) in optional_payloads.items()
+    }
     identity = {
         "manifestVersion": MANIFEST_VERSION,
         "dataModelVersion": DATA_MODEL_VERSION_V3,
@@ -1382,9 +1398,8 @@ def publish_semester(
         "summary": summary_hash,
         "courseIndex": course_index_hash,
         "departments": department_hashes,
+        **optional_hashes,
     }
-    for key, (_, payload) in optional_payloads.items():
-        identity[key] = _sha256(payload)
     build_id = _sha256(_canonical_bytes(identity))[:24]
     current_ref = f"manifests/{build_id}.json"
 
@@ -1418,10 +1433,11 @@ def publish_semester(
         },
     }
     for key, (version, payload) in optional_payloads.items():
+        digest = optional_hashes[key]
         manifest[key] = {
             "schemaVersion": version,
-            "url": f"../../blobs/{identity[key]}.json",
-            "sha256": identity[key],
+            "url": f"../../blobs/{digest}.json",
+            "sha256": digest,
             "bytes": len(payload),
         }
     prior_pointer = _read_json(pointer_path) if pointer_path.exists() else None
@@ -1449,7 +1465,9 @@ def publish_semester(
         _write_once(blobs_root / f"{course_index_hash}.json", course_index_payload)
     )
     for key, (_, payload) in optional_payloads.items():
-        blobs_written += int(_write_once(blobs_root / f"{identity[key]}.json", payload))
+        blobs_written += int(
+            _write_once(blobs_root / f"{optional_hashes[key]}.json", payload)
+        )
     for name, payload in department_payloads.items():
         blobs_written += int(
             _write_once(blobs_root / f"{department_hashes[name]}.json", payload)

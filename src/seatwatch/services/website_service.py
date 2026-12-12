@@ -17,7 +17,12 @@ from pathlib import Path
 
 from ..config import get_settings
 from ..data.database_manager import DatabaseManager
-from ..forecast.read import priority_directory, read_publication_forecast
+from ..forecast.read import (
+    live_forecast_path,
+    load_live_forecast,
+    priority_directory,
+    read_publication_forecast,
+)
 from ..priorities.download import load_latest
 from ..website.catalog import build_publication_catalog
 from ..website.checksums import (
@@ -217,6 +222,16 @@ class WebsiteService:
             slug = semester_to_slug(semester)
             data_root = Path(get_settings().directories.data_storage)
             forecast = read_publication_forecast(data_root, slug, semester)
+            live = None
+            if forecast is not None:
+                try:
+                    live = load_live_forecast(
+                        live_forecast_path(data_root, slug), semester
+                    )
+                except (OSError, ValueError):
+                    logger.warning(
+                        "Publishing without the live forecast semester=%s", semester
+                    )
             priorities = load_latest(priority_directory(data_root, slug))
             summary_payload, departments = build_frontend_payloads_v3(
                 data=data,
@@ -232,6 +247,7 @@ class WebsiteService:
                 departments=departments,
                 data=data,
                 forecast=forecast,
+                forecast_live=live,
                 priorities=priorities,
             )
 

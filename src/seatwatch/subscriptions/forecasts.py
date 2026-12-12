@@ -12,9 +12,13 @@ from typing import Any
 from ..availability import calculate_availability, normalize_section_type
 from ..forecast.read import (
     Verdict,
+    apply_live_forecast,
     fills_by,
     forecast_path,
+    forecast_timestamp_text,
+    live_forecast_path,
     load_forecast,
+    load_live_forecast,
     priority_directory,
     reasons,
     slot_probability,
@@ -38,12 +42,25 @@ logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=32)
-def _load_forecast(path: Path, semester: str, _mtime_ns: int) -> dict[str, Any] | None:
+def _load_forecast(
+    path: Path,
+    semester: str,
+    _mtime_ns: int,
+    live_path: Path,
+    live_mtime_ns: int | None,
+) -> dict[str, Any] | None:
     try:
-        return load_forecast(path, semester)
+        forecast = load_forecast(path, semester)
     except (OSError, ValueError):
         logger.warning("Could not read forecast for %s", semester)
         return None
+    if live_mtime_ns is None:
+        return forecast
+    try:
+        return apply_live_forecast(forecast, load_live_forecast(live_path, semester))
+    except (OSError, ValueError):
+        logger.warning("Could not read live forecast for %s", semester)
+        return forecast
 
 
 @lru_cache(maxsize=32)
@@ -57,7 +74,7 @@ def _load_priorities(path: Path, _mtime_ns: int) -> PriorityDocument | None:
 
 @dataclass(frozen=True)
 class WatchForecast:
-    built_at: str
+    timestamp_text: str
     slot: str | None
     opens_at: datetime | None
     verdict: Verdict | None = None
@@ -82,11 +99,21 @@ class SubscriptionForecasts:
         self.clock = clock
 
     def forecast(self, semester: str) -> dict[str, Any] | None:
-        path = forecast_path(self.root, semester_to_slug(semester))
+        slug = semester_to_slug(semester)
+        path = forecast_path(self.root, slug)
         try:
-            return _load_forecast(path, semester, path.stat().st_mtime_ns)
+            mtime_ns = path.stat().st_mtime_ns
         except FileNotFoundError:
             return None
+        live_path = live_forecast_path(self.root, slug)
+        try:
+            live_mtime_ns = live_path.stat().st_mtime_ns
+        except FileNotFoundError:
+            live_mtime_ns = None
+        except OSError:
+            logger.warning("Could not read live forecast for %s", semester)
+            live_mtime_ns = None
+        return _load_forecast(path, semester, mtime_ns, live_path, live_mtime_ns)
 
     def _priorities(self, semester: str) -> PriorityDocument | None:
         path = priority_directory(self.root, semester_to_slug(semester)) / "latest.json"
@@ -166,6 +193,7 @@ class SubscriptionForecasts:
             for item in milestones
         }
         now = self.clock()
+        timestamp_text = forecast_timestamp_text(forecast)
         results = {}
         for target in targets:
             live_course = catalog.course(target.course_code)
@@ -254,7 +282,7 @@ class SubscriptionForecasts:
                 )
             )
             results[target] = WatchForecast(
-                forecast["builtAt"],
+                timestamp_text,
                 slot,
                 opens_at,
                 label,

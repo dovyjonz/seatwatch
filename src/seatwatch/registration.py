@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .config import Settings
 
 
 def _expand_cohort(label: str) -> str:
@@ -24,11 +27,13 @@ def format_priority_full(priority: object, label: object) -> str:
     return f"Priority {priority} - {_expand_cohort(str(label))}"
 
 
-def get_priority_milestones(semester: str) -> list[dict[str, str]]:
+def get_priority_milestones(
+    semester: str, *, settings: Settings | None = None
+) -> list[dict[str, str]]:
     """Load configured registration gates without presentation metadata."""
     from .config import get_settings, get_timezone
 
-    settings = get_settings()
+    settings = settings if settings is not None else get_settings()
     timezone = get_timezone(settings)
     semester_config = settings.semesters.get(semester)
     priorities = semester_config.priorities if semester_config else {}

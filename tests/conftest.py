@@ -389,6 +389,43 @@ def publish_subscription_forecast(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def publish_live_subscription_forecast(tmp_path):
+    import json
+
+    from seatwatch.forecast.read import live_forecast_path
+
+    def publish():
+        path = live_forecast_path(tmp_path, "spring-2024")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "semester": "Spring 2024",
+                    "forecastBuiltAt": "2024-01-16T15:00:00+05:00",
+                    "asOf": {
+                        "slot": "P2 Y4+",
+                        "snapshotAt": "2024-01-16T16:30:00+05:00",
+                    },
+                    "courses": {
+                        "CS 101": {
+                            "10L": {
+                                "fill": 0.625,
+                                "sibFull": 0,
+                                "siblings": 1,
+                                "p": {"P2 Y3": 0.1},
+                            }
+                        }
+                    },
+                }
+            )
+        )
+        return path
+
+    return publish
+
+
+@pytest.fixture
 def build_summary_fixture(tmp_path):
     """Publish summary payloads from a temporary semester with real folded history."""
     from seatwatch.data.database_manager import DatabaseManager

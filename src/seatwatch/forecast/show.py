@@ -19,9 +19,13 @@ from ..priorities.rules import (
 from ..registration import get_priority_milestones
 from ..website.config import semester_sort_key, semester_to_slug
 from .read import (
+    apply_live_forecast,
     fills_by,
     forecast_path,
+    forecast_timestamp_text,
+    live_forecast_path,
     load_forecast,
+    load_live_forecast,
     priority_directory,
     slot_probability,
     verdict,
@@ -33,7 +37,10 @@ def show(args: Namespace) -> None:
     semester_sort_key(semester)
     slug = semester_to_slug(semester)
     root = Path(get_settings().directories.data_storage)
-    forecast = load_forecast(forecast_path(root, slug), semester)
+    forecast = apply_live_forecast(
+        load_forecast(forecast_path(root, slug), semester),
+        load_live_forecast(live_forecast_path(root, slug), semester),
+    )
     priorities = load_latest(priority_directory(root, slug))
     rules = priorities["courses"] if priorities is not None else {}
     rule_aliases = course_aliases(rules.keys())
@@ -129,6 +136,7 @@ def show(args: Namespace) -> None:
                 )
             )
 
+    print(forecast_timestamp_text(forecast))
     headers = (
         "Course",
         "Section",

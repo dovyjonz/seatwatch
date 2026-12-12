@@ -945,10 +945,46 @@ test('forecast is optional and fetched as a verified v1 blob', async () => {
         () => validateManifest({ ...manifest, forecast: { ...forecast, schemaVersion: 2 } }),
         UnsupportedSchemaError,
     );
-    validateManifest({ ...manifest, forecastLive: forecast, priorities: forecast, tags: forecast });
+    validateManifest({ ...manifest, forecast, forecastLive: forecast, priorities: forecast, tags: forecast });
     assert.throws(() => validateManifest({ ...manifest, forecastLive: {} }), /schemaVersion/);
 });
 
+
+test('loads and verifies the live forecast alongside its frozen forecast', async () => {
+    const url = 'https://example.test/data/summer-2026/manifests/current.json';
+    const summary = await artifact(emptyV3Summary(), 'https://example.test/data/blobs/summary.json');
+    const builtAt = '2026-06-01T00:00:00+05:00';
+    const section = { p: Array(8).fill(0.1), reasons: [] };
+    const course = { permission: false, changed: false, p1: [0, 0, 0, 0], p2: [0, 0, 0, 0], sections: { '1L': section } };
+    const frozen = await artifact({
+        schemaVersion: 1, semester: SEMESTER, model: 'v8', builtAt,
+        thresholds: { 1: [0.15, null], 2: [0.2, 0.7], 3: [0.2, 0.7], fillsBy: 0.5 },
+        slots: ['P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3'],
+        programs: {}, courses: { CSCI: course },
+    }, '../../blobs/frozen.json');
+    const update = { p: { 'P1 Y3': 0.6 }, fill: 0.85, sibFull: 0, siblings: 1 };
+    const live = await artifact({
+        schemaVersion: 1, semester: SEMESTER, forecastBuiltAt: builtAt,
+        asOf: { slot: 'P1 Y4+', snapshotAt: '2026-06-02T09:28:00+05:00' },
+        courses: { CSCI: { '1L': update } },
+    }, '../../blobs/live.json');
+    const forecast = { schemaVersion: 1, ...frozen.reference };
+    const forecastLive = { schemaVersion: 1, ...live.reference };
+    const manifest = validateManifest(v3Manifest(summary, {}, { forecast, forecastLive }));
+    const options = {
+        fetchImpl: async resource => bytesResponse(resource.endsWith('/live.json') ? live : frozen),
+        cryptoImpl: webcrypto,
+    };
+    const loaded = await loadForecast(manifest, url, options);
+    assert.deepEqual(loaded.courses.CSCI.sections['1L'].live, update);
+    assert.throws(() => validateManifest({ ...manifest, forecastLive: { ...forecastLive, schemaVersion: 2 } }),
+        UnsupportedSchemaError);
+    assert.throws(() => validateManifest(v3Manifest(summary, {}, { forecastLive })), /needs forecast/);
+    const corrupt = { ...forecastLive, sha256: '0'.repeat(64) };
+    const fallback = await loadForecast({ ...manifest, forecastLive: corrupt }, url, options);
+    assert.equal(fallback.courses.CSCI.sections['1L'].live, undefined);
+    assert.deepEqual(fallback.courses.CSCI.sections['1L'].p, section.p);
+});
 
 test('the optional priorities blob verifies the digest and expands shared tier rules', async () => {
     const manifestUrl = 'https://example.test/data/summer-2026/manifests/build.json';

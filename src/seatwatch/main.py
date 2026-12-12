@@ -269,7 +269,7 @@ Telegram Control:
 
     add_forecast_commands(
         subparsers.add_parser(
-            "forecast", help="Build, backtest or show registration forecasts"
+            "forecast", help="Build, backtest, update or show registration forecasts"
         )
     )
 
