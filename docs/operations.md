@@ -286,6 +286,58 @@ gcloud compute ssh instance-20260501-152532 --project "$PROJECT_ID" \
   --command="sudo -n systemctl show seatwatch.service --property=ActiveState --property=SubState --property=UnitFileState --property=MainPID --no-pager"
 ```
 
+## Shared host
+
+The OVH VPS runs SeatWatch alongside MusicRoomBot and its Postgres container.
+SeatWatch runs as `seatwatch` in `/srv/seatwatch`. The operator, `ubuntu`, owns
+the Compose project and runs the host watch. Keep `seatwatch` out of the
+`docker` group and keep `/srv/seatwatch` inaccessible to the music bot.
+
+| Workload | Memory budget | CPU |
+|---|---|---|
+| SeatWatch services in `seatwatch.slice` | 1200M soft limit, 1500M hard limit | `CPUWeight=50` |
+| Website build in `user-<uid>.slice` | 1100M for the runtime user slice, 1G for the build scope | `CPUWeight=20` for the runtime user slice and for the build scope in its user manager |
+| MusicRoomBot and Postgres | 384m RAM and 512m RAM plus swap per container (768m RAM and 1G RAM plus swap combined) | 1 CPU per container, Docker scopes keep the default weight of 100 |
+| Host swap | 2 GiB disk swap with zswap | |
+
+The music bot has priority under pressure. Both music containers use
+`oom_score_adj: -900`, below the SeatWatch scheduler (-500), bot (-200), tunnel
+(0), Litestream (+200), and build (+500). CPU weights apply among sibling
+cgroups, so the unit and slice weights act at different levels of the hierarchy.
+Use `scripts/tune_vm.sh --status` to review the budget after the first week.
+
+On OVH, run `RUNTIME_USER=seatwatch scripts/setup_vps.sh` to generate the units and
+the runtime user slice drop-in, or add `--no-sync` to regenerate without syncing
+dependencies or changing lingering. Install `scripts/seatwatch.slice` alongside
+the services and install the drop-in as
+`/etc/systemd/system/user-<uid>.slice.d/90-seatwatch.conf`. Set
+`WEBSITE__BUILD_MEMORY_MAX=1G` and `LITESTREAM_REPLICA_SUFFIX=-ovh` in the
+runtime `.env`. The suffix applies to both enrollment and bot replicas.
+
+The generator defaults above are for OVH. When regenerating GCP units, use
+`SCHEDULER_MEMORY_HIGH=300M`, `SCHEDULER_MEMORY_MAX=400M`,
+`BOT_MEMORY_HIGH=200M`, `BOT_MEMORY_MAX=300M`, and
+`NODE_MAX_OLD_SPACE_MB=384` to retain their existing limits. Leave the replica
+suffix unset on GCP.
+
+The `swap` tuning step creates `/swapfile` and enables `swapfile.swap` if no swap
+is active. Zswap settings are persisted in `/etc/tmpfiles.d/90-seatwatch-zswap.conf`.
+The apt upgrade timer moves to 04:30 Almaty time, after the 04:00 music backup,
+and fstrim remains at 04:40 on Mondays. Set `APT_UPGRADE_TIME=04:00:00` to retain
+the previous apt upgrade time when tuning GCP. The music containers rotate JSON logs at
+10 MB with up to three files each. The host caps the BuildKit cache at 1 GB and
+prunes unused Docker images older than seven days on Sundays.
+
+`host-watch.timer` runs every five minutes as `ubuntu` to check disk and swap use,
+kernel OOM kills, failed SeatWatch units, container health, pending reboots,
+music dump freshness, and errors from active Litestream. Configure its separate
+`OVH host` check on Healthchecks.io with a five-minute period, a ten-minute grace
+period, and the existing Telegram integration. Put `HOST_WATCH_URL` in
+`/etc/host-watch.env` (0600, owned by `ubuntu`). The script sends a success ping
+or a failure ping with one summary line per failed check. Run
+`scripts/host_watch.sh --dry-run` as `ubuntu` to check the host without sending a
+ping. The exact cutover sequence is in the [OVH migration plan](plans/ovh-vps-migration-spec.md).
+
 ## Doctor and logs
 
 `seatwatch doctor` (`--json`, `--output`) checks toolchains and lockfiles, required
