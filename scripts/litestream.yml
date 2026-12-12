@@ -32,7 +32,7 @@ dbs:
     replica:
       type: s3
       bucket: ${R2_BUCKET}
-      path: enrollment
+      path: enrollment${LITESTREAM_REPLICA_SUFFIX}
       endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
       region: auto
       # Ship WAL changes at most every 5 minutes: bounds WAL uploads (R2 Class A
@@ -45,7 +45,7 @@ dbs:
     replica:
       type: s3
       bucket: ${R2_BUCKET}
-      path: telegram_bot
+      path: telegram_bot${LITESTREAM_REPLICA_SUFFIX}
       endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
       region: auto
       # Ship WAL changes at most every 5 minutes: bounds WAL uploads (R2 Class A
