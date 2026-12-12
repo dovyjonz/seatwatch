@@ -213,3 +213,11 @@ measured inside the runtime process.
   Ruff and ty and had 849 Python passes and three skips. Both commands had one
   failure when the sandbox denied the webhook test's loopback bind. The earlier
   full `make check` result is recorded above.
+- 2026-12-12 (lead): runs on the production host. On the OVH VPS (2 Haswell vCPU) in a
+  runtime-only environment (no forecast group), under `systemd-run --user --scope -p
+  MemoryMax=600M -p CPUWeight=20`, `run_live` for Spring 2027 at 22 Dec 09:31 (the most
+  pairs) took 0.57 s wall, 0.46 s CPU, 46 MB peak RSS, and wrote a live file byte-identical
+  to the laptop's. On the laptop against a full-term database (Fall 2026, 3.5 MB): 0.23 s,
+  54 MB. Gemini 4 Neon review: PASS; its notes fixed (frozen fallback when the live file
+  is unusable, in Python and JS; a failed build keeps its retry delay; the bot and Mini
+  App read the live file).
