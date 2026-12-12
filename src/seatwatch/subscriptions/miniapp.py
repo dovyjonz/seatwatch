@@ -196,6 +196,11 @@ class MiniAppApi:
                         "slot": forecast.slot if forecast else None,
                         "fillsBy": forecast.fills_by if forecast else None,
                         "reasons": forecast.reasons if forecast else (),
+                        "forecastTimestamp": (
+                            forecast.timestamp_text
+                            if forecast and forecast.verdict
+                            else None
+                        ),
                     }
                     for target in targets
                     for forecast in (forecasts.get(target),)

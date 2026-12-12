@@ -194,3 +194,22 @@ The backtest and build completed all output and artifact checks.
 The external `time -l` wrapper returned a sandbox error after each finished
 (`sysctl kern.clockrate: Operation not permitted`). Live duration and RSS were
 measured inside the runtime process.
+
+**2026-12-12 — Telegram and Mini App follow-up.**
+
+- Criterion 14 and the live table: the pair decisions above still apply. Six Python
+  fixture checks covered the live verdict vectors, archive and publication. All 52
+  Node forecast tests passed. Bot and Mini App tests saw the verdict change from
+  likely full to likely open and shared `Updated 16 Jan 16:30` text. Missing,
+  corrupt and unreadable live files used the frozen forecast.
+- Scheduler: nine live scheduler tests passed, including start time, freshness,
+  restart and the site build after a live update.
+- Input timing: the recorded +30 min results improved both AUC and Brier over
+  the opening in both terms. The timing sweep was not rerun for this reader change.
+- Manifest: the fixture republished the live blob and changed the manifest with the
+  snapshot and frozen forecast unchanged.
+- Real-data runtime: the earlier 0.248 s and 67.3 MiB RSS measurements stand.
+- Checks: the focused suite had 208 passes and two skips. `make check-fast` passed
+  Ruff and ty and had 849 Python passes and three skips. Both commands had one
+  failure when the sandbox denied the webhook test's loopback bind. The earlier
+  full `make check` result is recorded above.
