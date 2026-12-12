@@ -178,23 +178,33 @@ test('Copy for bot falls back to click when invoker commands are unavailable', a
     expect(await page.evaluate(() => window.clipboardWrites)).toEqual(['/import\nFall 2026\nMATH 161']);
 });
 
-test('Telegram Watch and BackButton work across pages without a referrer', async ({ page }) => {
+test('Telegram Watch and BackButton work across pages with a synced profile and verdicts', async ({ page }) => {
     const initData = 'hash=fixture';
     const launch = `${overviewRoute}#tgWebAppData=${encodeURIComponent(initData)}`;
     const active = 'Fall 2026';
     let watches = ['1L', '1R'].map(section => ({
         id: `math/${section}`, semester: active, course: 'MATH 161', section,
     }));
+    let profile = { year: 2, school: 'SCAI', major: 'Computer Science', undeclared: false };
     const removed = [];
     const added = [];
     const headers = {
         'access-control-allow-origin': 'http://127.0.0.1:4173',
-        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'access-control-allow-headers': 'authorization, content-type',
     };
     await page.emulateMedia({ colorScheme: 'light' });
     await recordThemeBeforeDOMContentLoaded(page);
-    await page.addInitScript(() => localStorage.setItem('seatwatch.theme', 'light'));
+    await page.addInitScript(() => {
+        localStorage.setItem('seatwatch.theme', 'light');
+        if (localStorage.getItem('seatwatch.profile') === null) {
+            localStorage.setItem('seatwatch.profile', JSON.stringify({
+                year: 1, school: 'SCAI', major: 'Computer Science', undeclared: false,
+            }));
+        }
+    });
+    await routeFixturePriorities(page);
+    await page.clock.setFixedTime(new Date(clocks.before));
     await page.route('https://telegram.org/js/telegram-web-app.js', route => route.fulfill({
         contentType: 'application/javascript',
         body: `
@@ -212,6 +222,13 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
             } };
         `,
     }));
+    await page.route('https://bot.smoke.test/miniapp/profile', async route => {
+        const request = route.request();
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        expect(request.headers().authorization).toBe(`tma ${initData}`);
+        if (request.method() === 'PUT') profile = JSON.parse(request.postData());
+        return route.fulfill({ headers, json: { profile } });
+    });
     await page.route('https://bot.smoke.test/miniapp/watches**', async route => {
         const request = route.request();
         const method = request.method();
@@ -226,7 +243,20 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
             removed.push(id);
             watches = watches.filter(watch => watch.id !== id);
         }
-        return route.fulfill({ headers, json: { semester: active, watches } });
+        const predictions = watches.map(watch => {
+            if (watch.course !== 'MATH 161' || !profile) {
+                return { ...watch, slot: null, verdict: null, fillsBy: null };
+            }
+            return {
+                ...watch,
+                slot: `P2 Y${profile.year}`,
+                verdict: watch.section === '1L' ? 'risky' : profile.year === 3 ? 'likely open' : 'likely full',
+                fillsBy: watch.section === '1R' ? 'P2 Y4+' : null,
+                reasons: ['40 seats, down from 50 last Fall'],
+                forecastTimestamp: 'Updated 5 Aug 09:30',
+            };
+        });
+        return route.fulfill({ headers, json: { semester: active, watches: predictions } });
     });
 
     await page.goto(`${courseRoute}#tgWebAppData=${encodeURIComponent(initData)}`);
@@ -242,11 +272,49 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
     await expect(watching.getByText('Watching sections 1L, 1R')).toBeVisible();
     await expect(watching.getByRole('button', { name: /Copy.*for bot/ })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const strip = page.locator('.slot-strip');
+    const storedProfile = () => page.evaluate(() => JSON.parse(localStorage.getItem('seatwatch.profile')));
+    const firstWatch = watching.locator('.watching-forecast-item').filter({ hasText: '1L' });
+    const secondWatch = watching.locator('.watching-forecast-item').filter({ hasText: '1R' });
+    await expect(firstWatch.getByText('Risky', { exact: true })).toBeVisible();
+    await expect(secondWatch.getByText('Likely full', { exact: true })).toBeVisible();
+    await expect(secondWatch.getByText('Usually fills by P2 Y4+')).toBeVisible();
+    await expect(secondWatch.getByText('P2 Y2', { exact: true })).toBeVisible();
+    const courseHeader = watching.getByRole('columnheader', { name: 'Course', exact: true });
+    await courseHeader.getByRole('button').click();
+    await expect(courseHeader).toHaveAttribute('aria-sort', 'ascending');
+    await strip.getByRole('button', { name: 'Y2 · Computer Science' }).click();
+    expect(await storedProfile()).toEqual(profile);
+    const dialog = page.getByRole('dialog', { name: 'Your year and major' });
+    await expect(dialog.getByRole('button', { name: 'Y2', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByRole('button', { name: 'Y3', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(strip.getByRole('button', { name: 'Y3 · Computer Science' })).toBeFocused();
+    expect(profile.year).toBe(3);
+    expect(await storedProfile()).toEqual(profile);
+    await expect(strip.locator('.slot--profile').filter({ hasText: 'Y3 P2' })).toBeVisible();
+    await expect(secondWatch.getByText('Likely open', { exact: true })).toBeVisible();
+    await expect(secondWatch.getByText('P2 Y3', { exact: true })).toBeVisible();
+    await expect(courseHeader).toHaveAttribute('aria-sort', 'ascending');
+    await secondWatch.getByText('Updated 5 Aug 09:30').click();
+    await expect(secondWatch.getByText('40 seats, down from 50 last Fall')).toBeVisible();
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(secondWatch.getByText('Usually fills by P2 Y4+')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.setViewportSize(desktop);
     const courseLink = watching.getByRole('link', { name: 'MATH 161' });
     await courseLink.evaluate(link => link.setAttribute('referrerpolicy', 'no-referrer'));
     await courseLink.click();
     await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/$/);
     await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#course-register .register-slot')).toHaveText(/^P2 Y3 · .*11:00$/);
+    await expect(page.locator('#course-heatmap .heat-slot-header.heat-selected')).toHaveText('P2 Y3');
+    const panel = page.locator('#course-register');
+    await panel.getByText('Not right? Set your round').click();
+    await panel.getByRole('button', { name: 'P1', exact: true }).click();
+    await expect(panel.locator('.register-slot')).toHaveText(/^P1 Y3 · .*11:00$/);
+    expect(await storedProfile()).toEqual(profile);
     expect(await page.evaluate(() => document.referrer)).toBe('');
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(true);
     await page.reload();
@@ -271,6 +339,7 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
     })).toEqual(['#ffffff', '#ffffff']);
     await page.evaluate(() => window.Telegram.WebApp.BackButton.click());
     await expect(watching.getByText('Watching sections 1L, 1R')).toBeVisible();
+    await expect(secondWatch.getByText('P2 Y3', { exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: 'Courses', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toBeVisible();
@@ -284,6 +353,11 @@ test('Telegram Watch and BackButton work across pages without a referrer', async
     await expect(watching.getByRole('link', { name: 'MATH 161' })).toHaveCount(0);
     expect(removed).toEqual(['math/1L', 'math/1R']);
     expect(await page.evaluate(() => localStorage.getItem('courseBookmarks'))).toBeNull();
+    await strip.getByRole('button', { name: 'Y3 · Computer Science' }).click();
+    await dialog.getByRole('button', { name: 'Clear' }).click();
+    await expect(strip.getByRole('button', { name: 'Set your year and major' })).toBeFocused();
+    expect(profile).toBeNull();
+    expect(await storedProfile()).toBeNull();
 
     await page.goto('/semesters/fall-2025/');
     const notice = watching.getByText('Your Telegram watches are for Fall 2026.');

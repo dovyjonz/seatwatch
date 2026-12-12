@@ -7,7 +7,6 @@ import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
 import { renderSlotRecap } from '../components/slotRecap';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
-import { readProfile } from '../model/profile.mjs';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { renderWatching } from '../components/watching';
@@ -131,7 +130,7 @@ async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: Ret
 }
 
 async function initOverview(top: HTMLElement) {
-    const watchForTerm = startWatchPage();
+    const { watchForTerm, loadProfile, profileApi } = startWatchPage();
     const { semester, isLatest } = document.body.dataset;
     const slots = document.getElementById('overview-slots');
     const kpis = document.getElementById('overview-kpis');
@@ -151,12 +150,11 @@ async function initOverview(top: HTMLElement) {
     const { summary } = loaded;
     const options = { isLatest: isLatest === 'true', now: Date.now(), manifestStale: loaded.stale };
     const state = getSlotState(summary, options);
-    const { priorities, programs } = await loadRegistrationData(loaded);
-    const profile = readProfile();
+    const [{ priorities, programs }, profile] = await Promise.all([loadRegistrationData(loaded), loadProfile()]);
     const profileControl = programs ? createProfileControl(programs, profile, next => {
         highlightProfileSlots(strip, summary, next);
         updateWatching(next);
-    }) : null;
+    }, profileApi) : null;
     const strip = renderSlotStrip(summary, { ...options, profileControl });
     highlightProfileSlots(strip, summary, profile);
     slots.replaceChildren(strip);

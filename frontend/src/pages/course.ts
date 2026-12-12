@@ -9,7 +9,7 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { renderRegisterPanel, verdictTag } from '../components/registerPanel';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
-import { readOverrides, readProfile, saveOverride, type Profile } from '../model/profile.mjs';
+import { readOverrides, saveOverride, type Profile } from '../model/profile.mjs';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
@@ -603,7 +603,7 @@ function heatmapData(
 }
 
 async function renderCourse() {
-    const watchForTerm = startWatchPage(true);
+    const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
     const body = document.body;
     const code = body.dataset.initialCourse;
     const terms = document.querySelector<HTMLFormElement>('.course-terms');
@@ -632,10 +632,12 @@ async function renderCourse() {
         const { summary, manifest, manifestUrl: resolved, stale } = await loadSemesterManifest(manifestUrl);
         const clock = { isLatest, now: Date.now() };
         const state = getSlotState(summary, clock);
-        const { priorities, programs } = await loadRegistrationData({ summary, manifest, manifestUrl: resolved, stale });
+        const [{ priorities, programs }, initialProfile] = await Promise.all([
+            loadRegistrationData({ summary, manifest, manifestUrl: resolved, stale }), loadProfile(),
+        ]);
         const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
         const overrides = readOverrides(term.value);
-        let profile = readProfile();
+        let profile = initialProfile;
         let override = Object.hasOwn(overrides, code) ? overrides[code] : null;
         let heatmap: ReturnType<typeof renderHeatmap>;
         let drawRegistration: (focus?: "override" | "reset") => void;
@@ -644,7 +646,7 @@ async function renderCourse() {
             highlightProfileSlots(strip, summary, profile, lookup ? registrationSlot() : undefined);
             drawRegistration?.();
             heatmap?.selectSlot(registrationSlot());
-        }) : null;
+        }, profileApi) : null;
         const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale, profileControl: control });
         const panel = document.getElementById('course-register');
         const registration = () => lookup ? registrationFor(lookup, code, profile, state.slots, override) : null;

@@ -59,3 +59,16 @@ test('profile and per-term overrides round-trip with reset and clear', () => {
     saveOverride(slug, 'MATH 161', null, { storage });
     assert.deepEqual(readOverrides(slug, { storage }), { 'CSCI 151': 'permission' });
 });
+
+test('an incomplete profile from the bot gives no round instead of not listed', () => {
+    const lookup = createPriorityLookup({ MATH: {
+        permission: false,
+        tiers: [[{ school: 'SCAI', major: 'Mathematics', year: 2, undeclared: false }], [], [], []],
+        rawTiers: ['2 year UG SCAI Mathematics', '', '', ''],
+    } });
+    for (const profile of [
+        { year: 2, school: null, major: null, undeclared: false },
+        { year: 2, school: 'SCAI', major: null, undeclared: false },
+    ]) assert.equal(lookup('MATH', profile).status, null);
+    assert.equal(lookup('MATH', { year: 2, school: 'SCAI', major: 'Physics', undeclared: false }).status, 'notListed');
+});

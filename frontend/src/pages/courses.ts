@@ -5,7 +5,7 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { forecastExplanation, slotCell, type Registration } from '../components/registerPanel';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
-import { readOverrides, readProfile } from '../model/profile.mjs';
+import { readOverrides } from '../model/profile.mjs';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
@@ -107,7 +107,7 @@ function renderCourseKPIs(summary: Summary, { slots, termState, buildOpenSlotInd
 }
 
 function startCourses() {
-    const watchForTerm = startWatchPage(true);
+    const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
     const routeTerm = document.querySelector<HTMLElement>('.site-header').dataset.semester;
     const termPicker = document.getElementById('courses-terms');
     const terms = [...termPicker.querySelectorAll<HTMLButtonElement>('button')]
@@ -405,11 +405,12 @@ function startCourses() {
         try {
             const loaded = await loadSemesterManifest(pointerUrl, { signal });
             const nextSlotState = getSlotState(loaded.summary, { isLatest });
-            const [index, { priorities, programs }, forecast] = await Promise.all([
+            const [index, { priorities, programs }, forecast, initialProfile] = await Promise.all([
                 loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal }),
                 loadRegistrationData(loaded, signal),
                 nextSlotState.termState === 'ended' ? null
                     : loadForecast(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
+                loadProfile(),
             ]);
             if (signal.aborted) return;
 
@@ -449,7 +450,7 @@ function startCourses() {
             document.title = `All courses: ${summary.semester} SeatWatch`;
             const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
             const overrides = readOverrides(selectedTerm);
-            let profile = readProfile();
+            let profile = initialProfile;
             function applyRegistration() {
                 if (!lookup) return;
                 const now = Date.now();
@@ -473,7 +474,7 @@ function startCourses() {
                 highlightProfileSlots(strip, summary, profile);
                 applyRegistration();
                 renderResults();
-            }) : null;
+            }, profileApi, signal) : null;
             const strip = renderSlotStrip(summary, {
                 isLatest, now: slotState.now, manifestStale: loaded.stale, profileControl,
             });

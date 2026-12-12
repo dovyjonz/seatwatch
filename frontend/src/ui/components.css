@@ -138,6 +138,10 @@
 
     .registration-phone { display: none; }
 
+    .watching-forecast-item + .watching-forecast-item { margin-block-start: var(--s-2); }
+    .watching-forecast-item > span + span { margin-inline-start: var(--s-2); }
+    .watching-forecast-item ul { margin: 0; padding-inline-start: var(--s-4); }
+
     .slots {
         flex: 1 1 0;
         min-inline-size: 0;
@@ -315,6 +319,8 @@
         .table-row-third { grid-area: 1 / 3; }
         .courses-watch { grid-area: 2 / 3; }
         .courses-watch .btn { margin-block: calc(-1 * var(--s-5)); }
+        .watching-forecast { grid-column: 1 / -1; }
+        .watching-forecast:empty { display: none; }
     }
 
     .t th:has(> .thb) { padding: 0; }

@@ -1,8 +1,9 @@
-import { createMiniAppRequest, isTelegramLaunch, normalizeApiUrl, telegramHexColor } from '../miniappApi.mjs';
+import { createMiniAppRequest, errorMessage, isTelegramLaunch, normalizeApiUrl, telegramHexColor } from '../miniappApi.mjs';
 import {
     consumeMiniAppNavigation, markMiniAppNavigation, readMiniAppSession, saveMiniAppSession,
 } from '../model/miniappSession.mjs';
 import { createWatchStore } from '../model/watchStore.mjs';
+import { readProfile, saveProfile, type Profile } from '../model/profile.mjs';
 import { applyTheme } from './theme';
 import { renderWatchToggle } from './watchToggle';
 
@@ -110,7 +111,7 @@ export function startWatchPage(showBack = false) {
     window.addEventListener('pageshow', event => {
         if (event.persisted) void store?.refresh();
     });
-    return (summary: Parameters<typeof createWatchStore>[0]) => {
+    function watchForTerm(summary: Parameters<typeof createWatchStore>[0]) {
         store = createWatchStore(summary, {
             request,
             reportError(message) {
@@ -118,7 +119,35 @@ export function startWatchPage(showBack = false) {
             },
         });
         return store;
+    }
+    let saved: { profile: Profile | null };
+    const profileApi = request && {
+        async load(): Promise<Profile | null> {
+            const previousSave = saved;
+            const { profile } = await request('GET', '/profile');
+            if (previousSave !== saved) return saved.profile;
+            saveProfile(profile);
+            return profile;
+        },
+        async save(next: Profile | null): Promise<Profile | null> {
+            const { profile } = await request('PUT', '/profile', next);
+            saved = { profile };
+            saveProfile(profile);
+            void store?.refresh();
+            return profile;
+        },
     };
+    async function loadProfile() {
+        if (!profileApi) return readProfile();
+        try {
+            return await profileApi.load();
+        } catch (failure) {
+            document.getElementById('status').textContent = failure instanceof Error ? failure.message
+                : errorMessage(undefined, '/profile', 'GET');
+            return null;
+        }
+    }
+    return { watchForTerm, loadProfile, profileApi };
 }
 
 export function renderPageWatchToggle(store: ReturnType<typeof createWatchStore>, code: string, signal?: AbortSignal) {

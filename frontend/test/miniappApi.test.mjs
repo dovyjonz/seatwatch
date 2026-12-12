@@ -64,6 +64,41 @@ test('the Mini App client returns watch state and keeps API failures free of cre
         /^Error: Could not update your watches\. Try again\.$/);
 });
 
+test('the authenticated profile client reads, changes the year, and clears the bot profile', async () => {
+    const api = 'https://bot.example/miniapp';
+    const requests = [];
+    let profile = { year: 6, school: 'SCAI', major: 'Undeclared', undeclared: true };
+    const request = createMiniAppRequest(api, { initData: 'launch' }, async (url, init) => {
+        assert.equal(url, `${api}/profile`);
+        assert.equal(init.headers.Authorization, 'tma launch');
+        requests.push([init.method, init.body]);
+        if (init.method === 'PUT') {
+            assert.equal(init.headers['Content-Type'], 'application/json');
+            profile = JSON.parse(init.body);
+            if (profile?.undeclared) profile.major = 'Undeclared';
+        }
+        return Response.json({ profile });
+    });
+
+    const loaded = await request('GET', '/profile');
+    assert.deepEqual(loaded.profile, { year: 6, school: 'SCAI', major: null, undeclared: true });
+    const next = { ...loaded.profile, year: 3 };
+    assert.deepEqual(await request('PUT', '/profile', next), { profile: next });
+    assert.equal(profile.year, 3);
+    assert.deepEqual(await request('PUT', '/profile', null), { profile: null });
+    assert.deepEqual(requests, [['GET', undefined], ['PUT', JSON.stringify(next)], ['PUT', 'null']]);
+});
+
+test('profile responses accept skipped programs and reject malformed data', async () => {
+    const api = 'https://bot.example/miniapp';
+    const session = { initData: 'launch' };
+    const profile = { year: 2, school: null, major: null, undeclared: false };
+    const request = createMiniAppRequest(api, session, async () => Response.json({ profile }));
+    assert.deepEqual(await request('GET', '/profile'), { profile });
+    const invalid = createMiniAppRequest(api, session, async () => Response.json({ profile: { year: 3 } }));
+    await assert.rejects(invalid('GET', '/profile'), /Could not load your Telegram profile/);
+});
+
 const watch = (course, section = '', id = `${course}/${section}`) => ({
     id, semester: 'Fall 2026', course, section,
 });
