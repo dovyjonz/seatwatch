@@ -1,4 +1,5 @@
 import { getHistoricalMilestoneAlignment } from '../historicalComparison.mjs';
+import { formatDuration } from './format.mjs';
 import { toInstant } from './slots.mjs';
 
 const MINUTE = 60_000;
@@ -348,7 +349,7 @@ export function formatGraphReadout({ t, now, termState, slots, taken, capacity, 
     const minutes = slot ? Math.floor((t - slot.t) / MINUTE) : 0;
     let context = slot ? slotName(slot) : `before ${slots[0].round}`;
     if (minutes >= 120 && next) context += ` → ${slotName(next)}`;
-    else if (minutes > 0) context += ` +${number.format(minutes)} min`;
+    else if (minutes > 0) context += ` +${formatDuration(minutes)}`;
 
     const time = termState === 'ended' ? formatSlotDate(t, undefined) : formatGraphTime(t, now);
     const parts = [time, context, `${formatGraphNumber(taken)} of ${formatGraphNumber(capacity)} taken`];

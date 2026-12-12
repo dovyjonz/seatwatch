@@ -1,0 +1,26 @@
+(() => {
+    const root = document.documentElement;
+    let theme;
+    if (document.querySelector('meta[name="miniapp-api"]')) {
+        const launch = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
+        let session;
+        try { session = JSON.parse(sessionStorage.getItem('seatwatch.miniapp')); } catch {}
+        if (launch || (typeof session?.initData === 'string' && session.initData)) {
+            if (!launch || launch === session?.initData) theme = session?.colorScheme;
+        } else {
+            root.dataset.siteTheme = 'system';
+        }
+    } else {
+        root.dataset.siteTheme = 'system';
+    }
+    if (root.dataset.siteTheme) {
+        try { theme = localStorage.getItem('seatwatch.theme'); } catch {}
+        if (theme === 'light' || theme === 'dark') root.dataset.siteTheme = theme;
+    }
+    if (theme !== 'light' && theme !== 'dark') return;
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="color-scheme"]').content = theme;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+        meta.media = meta.dataset.scheme === theme ? 'all' : 'not all';
+    }
+})();

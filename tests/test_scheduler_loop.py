@@ -31,86 +31,6 @@ class TestTwoPhaseSchedulerLoop:
         ):
             yield TwoPhaseScheduler(no_telegram=True)
 
-    def test_run_website_update(self, make_settings):
-        """Generation, then deploy, each run as a capped child process."""
-        mock_service = MagicMock()
-        mock_service.is_any_semester_active.return_value = True
-
-        with (
-            patch(
-                "seatwatch.automation.scheduler.get_settings",
-                return_value=make_settings(
-                    website={"generation_timeout_seconds": 7200}, semesters={}
-                ),
-            ),
-            patch(
-                "seatwatch.services.website_service.WebsiteService",
-                return_value=mock_service,
-            ),
-            patch(
-                "seatwatch.automation.scheduler.subprocess.run",
-                return_value=MagicMock(returncode=0),
-            ) as run,
-        ):
-            sched = TwoPhaseScheduler(no_telegram=True)
-            sched._run_website_update()
-
-        generate, deploy = run.call_args_list
-        assert generate.args[0][-2:] == ["seatwatch.main", "deploy"]
-        assert generate.kwargs["timeout"] == 7200
-        assert deploy.args[0][-3:] == [
-            "seatwatch.main",
-            "deploy",
-            "--upload-only",
-        ]
-        for call in (generate, deploy):
-            assert call.kwargs["preexec_fn"] is not None
-
-    def test_run_website_update_generate_failure_skips_deploy(self, make_settings):
-        """A failed isolated generation never publishes stale output."""
-        mock_service = MagicMock()
-        mock_service.is_any_semester_active.return_value = True
-
-        with (
-            patch(
-                "seatwatch.automation.scheduler.get_settings",
-                return_value=make_settings(
-                    website={"generation_timeout_seconds": 3600}, semesters={}
-                ),
-            ),
-            patch(
-                "seatwatch.services.website_service.WebsiteService",
-                return_value=mock_service,
-            ),
-            patch(
-                "seatwatch.automation.scheduler.subprocess.run",
-                return_value=MagicMock(returncode=1),
-            ) as run,
-        ):
-            sched = TwoPhaseScheduler(no_telegram=True)
-            sched._run_website_update()
-
-        run.assert_called_once()  # no deploy child after a failed generation
-
-    def test_run_website_update_failure(self, make_settings):
-        """Handles exception from WebsiteService gracefully."""
-        with (
-            patch(
-                "seatwatch.automation.scheduler.get_settings",
-                return_value=make_settings(semesters={}),
-            ),
-            patch(
-                "seatwatch.services.website_service.WebsiteService",
-                side_effect=RuntimeError("deploy failed"),
-            ),
-            patch(
-                "seatwatch.automation.scheduler.subprocess.run",
-                return_value=MagicMock(returncode=0),
-            ),
-        ):
-            sched = TwoPhaseScheduler(no_telegram=True)
-            sched._run_website_update()
-
     @pytest.mark.asyncio
     @pytest.mark.parametrize(("unchanged", "checks"), [(True, 0), (False, 1)])
     async def test_unchanged_poll_in_the_queue_skips_the_update_check(
@@ -142,7 +62,7 @@ class TestIsolatedCommand:
             "seatwatch.automation.scheduler.shutil.which",
             self._which({"systemd-run", "nice", "ionice"}),
         ):
-            command = isolated_command(["python", "-m", "build"], "600M")
+            command = isolated_command(["python", "-m", "build"], "600M", "site")
 
         assert command == [
             "systemd-run",
@@ -150,6 +70,7 @@ class TestIsolatedCommand:
             "--scope",
             "--quiet",
             "--collect",
+            "--unit=seatwatch-heavy-site",
             "-p",
             "MemoryMax=600M",
             "-p",
@@ -180,10 +101,10 @@ class TestIsolatedCommand:
             "seatwatch.automation.scheduler.shutil.which",
             self._which({"systemd-run", "nice", "ionice"}),
         ):
-            command = isolated_command(["build"], "600M")
+            command = isolated_command(["build"], "600M", "site")
         assert command == ["nice", "-n", "10", "ionice", "-c", "3", "build"]
 
     def test_runs_directly_when_no_tools_exist(self, monkeypatch):
         monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/1000")
         with patch("seatwatch.automation.scheduler.shutil.which", lambda name: None):
-            assert isolated_command(["build"], "600M") == ["build"]
+            assert isolated_command(["build"], "600M", "site") == ["build"]

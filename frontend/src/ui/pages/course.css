@@ -106,6 +106,14 @@
     .course-section-pair > #course-sections { flex: 999 1 40rem; min-inline-size: 0; }
     .course-professors { flex: 1 1 22rem; min-inline-size: 0; }
     .course-professors .t { --table-min: 19rem; }
+    .course-professors thead th { vertical-align: bottom; }
+    .course-professors thead th:last-child { min-inline-size: 4rem; white-space: normal; }
+    .course-professors caption {
+        caption-side: bottom;
+        padding-block-start: var(--s-1);
+        text-align: start;
+        color: var(--ink-2);
+    }
     .course-professors .tl { display: none; }
     .course-professor-heading {
         color: var(--ink);

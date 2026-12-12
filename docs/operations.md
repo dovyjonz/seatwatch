@@ -14,11 +14,10 @@ Commands: `make help` and `seatwatch --help`. Times use `Asia/Almaty`. Never pri
 
 | Unit | Purpose |
 |---|---|
-| `seatwatch.service` | scheduler, reports, dashboard publication |
+| `seatwatch.service` | scheduler, reports, and the heavy jobs: priority refresh, dashboard publication |
 | `seatwatch-bot.service` | private subscriptions, digest delivery, and the Mini App API |
 | `seatwatch-tunnel.service` | Cloudflare Tunnel (`cloudflared`) forwarding the bot hostname (Telegram webhook and Mini App API) to the bot's loopback listener |
 | `seatwatch-litestream.service` | continuous replication of every SQLite database to R2 |
-| `seatwatch-priorities.timer` | hourly registrar priority refresh through `seatwatch-priorities.service` |
 | `seatwatch-network-watchdog.timer` | restarts `systemd-networkd` when metadata connectivity is lost |
 
 Cron is not an execution path. The scheduler is stopped between registration
@@ -45,11 +44,12 @@ Resource limits (override via `SCHEDULER_MEMORY_*` / `BOT_MEMORY_*` when running
 script): the scheduler gets `MemoryHigh=300M`, `MemoryMax=400M`, and
 `OOMScoreAdjust=-500` so it is the last process the kernel kills; the bot gets
 `MemoryHigh=200M`, `MemoryMax=300M`, and `OOMScoreAdjust=-200`. The scheduler unit
-also sets `XDG_RUNTIME_DIR=/run/user/<runtime uid>`, because the poller runs the
-website build in its own `systemd-run --user --scope` with a separate memory cap and
-low CPU and I/O priority. That needs the runtime user's systemd manager running with
-no login session, so setup runs `sudo loginctl enable-linger <runtime user>` (it warns
-with the command if sudo is not available).
+also sets `XDG_RUNTIME_DIR=/run/user/<runtime uid>`, because the scheduler runs each
+heavy job in its own `systemd-run --user --scope` (`seatwatch-heavy-<job>`) with a
+separate memory cap and low CPU and I/O priority. That needs the runtime user's systemd
+manager running with no login session, so setup runs
+`sudo loginctl enable-linger <runtime user>` (it warns with the command if sudo is not
+available).
 
 After re-running setup and installing the units, verify on the VM:
 
@@ -63,8 +63,26 @@ systemctl show seatwatch.service -p MemoryMax -p OOMScoreAdjust
 ```
 
 Memory controller delegation to `user@.service` is the default on modern systemd; if
-`memory` is missing, `MemoryMax` on the build scope is silently not enforced.
+`memory` is missing, `MemoryMax` on the job scopes is silently not enforced.
 `scripts/tune_vm.sh` installs the drop-in that fixes it (see "VM tuning").
+
+### Heavy work
+
+The scheduler runs the priority refresh and the site build and upload from one queue,
+one job at a time. No job starts from 20 minutes before to 10 minutes after a milestone
+in `settings.toml`, so the site can be about 30 minutes behind around a slot, plus build
+time. Both jobs are due when the scheduler starts. A failed job is retried after 10
+minutes. After a build the next one waits three times as long as that build took, at
+least 5 minutes.
+
+The journal shows `Heavy job <started|finished|failed> name=… duration_s=…`, one
+`Quiet window holds heavy work …` line per window that holds work back, and a warning
+when a job is still running at a milestone.
+
+Job scopes outlive a scheduler restart; the new process starts no heavy work while a
+`seatwatch-heavy-*` scope is still active. `seatwatch deploy`, `seatwatch priorities
+refresh` and, once built, `seatwatch forecast live` run by hand bypass the queue: don't
+run them near a slot or while a heavy job runs.
 
 ### Deploy
 
@@ -138,9 +156,11 @@ generation phase logs its duration and peak RSS, and each digest batch logs
 
 ### Priority lists
 
-The hourly timer runs `seatwatch priorities refresh` for terms with a
-`priorities_url`, from 14 days before the first registration slot through the last
-deadline. It keeps refreshing data through the code freeze. An explicit
+The scheduler runs `seatwatch priorities refresh` when it starts and an hour after each
+success, outside the quiet windows (see "Heavy work"). The refresh stops when the
+scheduler is stopped. It covers terms with a `priorities_url`, from 14 days before the
+first registration slot through the last deadline, and keeps refreshing data through the
+code freeze. A changed list makes the site due for a build. An explicit
 `--semester` refreshes that term outside the window as well. Changed downloads are
 archived with their parsed JSON under `data/priorities/<semester-slug>/`. Consumers
 read `latest.json`.
@@ -175,15 +195,14 @@ the other rows are estimates until measured with `tune_vm.sh --status` during a 
 | `seatwatch-bot` | 200M / 300M | -200 | 150 / 150 | ~90M |
 | `seatwatch-tunnel` | 96M / 128M | 0 | 75 / 75 | ~40M |
 | `seatwatch-litestream` | 128M / 192M | 200 | 50 / 50, `Nice=10` | ~60M |
-| `seatwatch-priorities` (hourly oneshot) | none / 500M | 0 | 100 / 100 | ~310–360M peak while parsing |
-| website build scope (transient) | none / `website.build_memory_max` (600M) | 500 | 20 / 20, nice 10, ionice idle | ~220M (23%) |
+| heavy job scope (transient, one at a time) | none / `website.build_memory_max` (600M) | 500 | 20 / 20, nice 10, ionice idle | build ~220M (23%), priority refresh ~310–360M |
 | kernel, systemd, journald, sshd, guest agents | uncapped | 0 | 100 / 100 | ~150M |
 
-The caps sum to more than RAM (resident services 1,020M, plus 600M for a build and
-500M for priority refresh). Expected use is about 410M steady and about 630M during a
-build. Priority refresh briefly adds its parsing peak. If every cap were hit, zram and the disk
-swap absorb the excess, and the kernel kills in this order: build, Litestream, other
-processes, bot, scheduler. The scheduler and bot also run with `MALLOC_ARENA_MAX=2`
+The caps sum to more than RAM (resident services 1,020M, plus 600M for one heavy job).
+Expected use is about 410M steady, about 630M during a build, and up to about 770M during
+a priority refresh. If every cap were hit, zram and the disk swap absorb the excess, and
+the kernel kills in this order: heavy job, Litestream, other processes, bot, scheduler.
+The scheduler and bot also run with `MALLOC_ARENA_MAX=2`
 (glibc per-thread arenas inflate RSS), the scheduler with
 `NODE_OPTIONS=--max-old-space-size=384` so vite and wrangler children collect garbage
 inside the build cap, and the Go units with a `GOMEMLIMIT` below their `MemoryHigh`.

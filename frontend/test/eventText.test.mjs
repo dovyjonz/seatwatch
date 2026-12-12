@@ -171,6 +171,18 @@ test('All changes uses the same slot-relative and calendar time labels in live a
     }
 });
 
+test('archived professor chips format all duration bands', () => {
+    const start = Date.parse('2026-12-29T08:05:00Z');
+    const slots = [{ round: 'P1', group: 'Y2', time: new Date(start).toISOString() }];
+    const changes = [[59, '59 min'], [60, '1 h'], [1439, '23 h 59 min'], [1440, '1 d'], [7279, '5 d 1 h']];
+    for (const [minutes, duration] of changes) {
+        const timestamps = [new Date(start + minutes * 60_000).toISOString()];
+        const assigned = event('profAssigned', 0, { new: 'D. Lee' });
+        assert.deepEqual(sectionChips([assigned], { slots, timestamps, termState: 'ended' }),
+            [people(`Assigned in P1 Y2 +${duration}`)]);
+    }
+});
+
 test('newest first within a chip rank, with section removals first and no input mutation', () => {
     const older = event('capRaised', 2, { value: 1 });
     const removed = event('removed', 7, { value: -10 });

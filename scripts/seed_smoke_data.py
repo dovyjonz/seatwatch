@@ -176,7 +176,18 @@ def _common_courses(semester: str, step: int) -> dict[str, Course]:
         ),
         "KAZ 368": _course(
             "KAZ 368",
-            {"001": _section("001", "Lecture", enrollment)},
+            {
+                "001": _section(
+                    "001",
+                    "Lecture",
+                    enrollment,
+                    instructor=(
+                        "New Instructor"
+                        if semester == "Fall 2026"
+                        else "Test Instructor"
+                    ),
+                )
+            },
             "Onomastics: History and Function of Names",
         ),
         "KAZ 100": _course(

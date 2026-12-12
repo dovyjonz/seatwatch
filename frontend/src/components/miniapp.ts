@@ -3,6 +3,7 @@ import {
     consumeMiniAppNavigation, markMiniAppNavigation, readMiniAppSession, saveMiniAppSession,
 } from '../model/miniappSession.mjs';
 import { createWatchStore } from '../model/watchStore.mjs';
+import { applyTheme } from './theme';
 import { renderWatchToggle } from './watchToggle';
 
 type WebApp = {
@@ -60,14 +61,14 @@ function startMiniApp(showBack: boolean) {
     const canGoBack = showBack && history.state?.seatwatchMiniAppBack === true;
 
     const root = document.documentElement;
-    if (session.colorScheme) root.dataset.theme = session.colorScheme;
+    if (session.colorScheme) applyTheme(session.colorScheme);
     const chrome = loadTelegramScript().then(() => {
         const webApp = (window as Window & { Telegram?: { WebApp: WebApp } }).Telegram?.WebApp;
         if (!webApp) return;
         if (isTelegramLaunch(launchHash) && webApp.initData) session.initData = webApp.initData;
 
-        function applyTheme() {
-            root.dataset.theme = webApp.colorScheme;
+        function applyTelegramTheme() {
+            applyTheme(webApp.colorScheme);
             session.colorScheme = webApp.colorScheme;
             saveMiniAppSession(session);
             const paper = telegramHexColor(getComputedStyle(root).getPropertyValue('--paper'));
@@ -84,13 +85,13 @@ function startMiniApp(showBack: boolean) {
 
         webApp.ready();
         webApp.expand();
-        applyTheme();
+        applyTelegramTheme();
         applyBackButton();
         if (canGoBack) webApp.BackButton?.onClick(() => history.back());
-        webApp.onEvent('themeChanged', applyTheme);
+        webApp.onEvent('themeChanged', applyTelegramTheme);
         window.addEventListener('pageshow', event => {
             if (!event.persisted) return;
-            applyTheme();
+            applyTelegramTheme();
             applyBackButton();
         });
     }).catch(() => {

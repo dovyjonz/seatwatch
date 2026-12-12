@@ -1,15 +1,46 @@
 import '../ui/tokens.css';
 import '../ui/base.css';
 import '../ui/layout.css';
+import '../ui/components.css';
 import { compareSemesters } from '../model/format.mjs';
 import { markMiniAppNavigation } from '../model/miniappSession.mjs';
+import { readStoredString, writeStoredString } from '../safeStorage.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
+import { applyTheme } from './theme';
+
+function initTheme(header: HTMLElement) {
+    const root = document.documentElement;
+    if (!root.dataset.siteTheme) return;
+    const buttons = header.querySelectorAll<HTMLButtonElement>('.site-theme button');
+    const key = 'seatwatch.theme';
+    const allowed = ['system', 'light', 'dark'];
+    const update = (theme: string) => {
+        root.dataset.siteTheme = theme;
+        applyTheme(theme);
+        for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === theme));
+    };
+    const sync = () => update(readStoredString(key, 'system', { allowed }));
+    sync();
+    for (const button of buttons) {
+        button.addEventListener('click', () => {
+            writeStoredString(key, button.value);
+            update(button.value);
+        });
+    }
+    window.addEventListener('storage', event => {
+        if (event.key === key || event.key === null) sync();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) sync();
+    });
+}
 
 function normalizeCode(code: string): string {
     return code.trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
 function initHeader(header: HTMLElement) {
+    initTheme(header);
     const term = header.querySelector<HTMLDetailsElement>('.site-term');
     const terms = term?.querySelector('ul');
     if (terms) terms.append(...[...terms.children].sort((a, b) => compareSemesters(a.textContent, b.textContent)));
