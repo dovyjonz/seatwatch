@@ -30,7 +30,7 @@ const slotStamp = new Intl.DateTimeFormat('en-GB', {
 
 export function slotCell(result: Registration, left: HTMLTableCellElement) {
     const label = result.status === 'round' ? (result.overridden ? `P${result.round}` : result.label)
-        : ({ permission: 'perm', notListed: 'no', unknown: '?' }[result.status] ?? '—');
+        : ({ permission: 'perm', notListed: 'not listed', unknown: '?' }[result.status] ?? '—');
     const shown = label + (result.overridden ? '*' : '');
     const cell = text('td', shown, 'r registration-cell');
     cell.setAttribute('role', 'cell');
