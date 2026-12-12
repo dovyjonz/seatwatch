@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from ..priorities.download import load_latest
 from ..priorities.rules import (
+    CourseRules,
     RoundResult,
     combined_course_rules,
     course_aliases,
@@ -151,6 +152,10 @@ def priority_directory(root: Path, slug: str) -> Path:
     return root / "priorities" / slug
 
 
+def tiers_changed(course: dict[str, Any], live_rules: CourseRules) -> bool:
+    return course["tiersDigest"] != tiers_digest(live_rules)
+
+
 def load_forecast(path: Path, semester: str) -> dict[str, Any]:
     forecast = validate_forecast(json.loads(path.read_bytes()), semester)
     for code, course in forecast["courses"].items():
@@ -172,14 +177,14 @@ def read_publication_forecast(
     rules = priorities["courses"] if priorities is not None else {}
     aliases = course_aliases(rules.keys())
     for code, course in forecast["courses"].items():
-        digest = course.pop("tiersDigest")
         course.pop("tiersChanged", None)
         if priorities is not None:
             live_rules = combined_course_rules(
                 rules, resolve_course_code(code, aliases)
             )
-            if digest != tiers_digest(live_rules):
+            if tiers_changed(course, live_rules):
                 course["tiersChanged"] = True
+        del course["tiersDigest"]
     return forecast
 
 

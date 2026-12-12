@@ -12,8 +12,8 @@ import hmac
 import json
 import logging
 import time
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 from urllib.parse import parse_qsl
 
@@ -21,8 +21,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .catalog import SubscriptionCatalog
-from .models import SubscriptionTarget
+from .forecasts import SubscriptionForecasts
+from .models import BotProfile, SubscriptionTarget
 from .payloads import decode_target, encode_target
 from .store import SubscriptionStore
 
@@ -34,7 +34,7 @@ AUTH_SCHEME = "tma "
 MAX_CODE_LENGTH = 80
 
 TOUCH_INTERVAL_SECONDS = 300.0
-CatalogProvider = Callable[[], Awaitable[SubscriptionCatalog | None]]
+NO_STORE = {"Cache-Control": "no-store"}
 
 
 class InvalidInitData(ValueError):
@@ -63,7 +63,9 @@ def validate_init_data(
     expected = hmac.new(
         secret_key, data_check_string.encode(), hashlib.sha256
     ).hexdigest()
-    if not hmac.compare_digest(expected, received_hash.lower()):
+    if not received_hash.isascii() or not hmac.compare_digest(
+        expected, received_hash.lower()
+    ):
         raise InvalidInitData("initData signature does not match")
     try:
         auth_date = int(fields["auth_date"])
@@ -84,10 +86,10 @@ def _error(status: int, message: str) -> JSONResponse:
 
 @dataclass(frozen=True)
 class MiniAppApi:
-    """Watch routes for Mini App users, backed by the bot's own store."""
+    """Profile and watch routes backed by the bot's own store."""
 
     store: SubscriptionStore
-    catalog: CatalogProvider
+    forecasts: SubscriptionForecasts
     bot_token: str
     site_origin: str
     touch_interval: float = TOUCH_INTERVAL_SECONDS
@@ -96,6 +98,8 @@ class MiniAppApi:
 
     def routes(self) -> list[Route]:
         return [
+            Route("/miniapp/profile", self.get_profile, methods=["GET"]),
+            Route("/miniapp/profile", self.put_profile, methods=["PUT"]),
             Route("/miniapp/watches", self.list_watches, methods=["GET"]),
             Route("/miniapp/watches", self.add_watch, methods=["POST"]),
             Route("/miniapp/watches/{watch_id}", self.remove_watch, methods=["DELETE"]),
@@ -118,17 +122,67 @@ class MiniAppApi:
         now = self.clock()
         last = self._touched.get(user_id)
         if last is None or now - last >= self.touch_interval:
-            self._touched[user_id] = now
             await asyncio.to_thread(
                 self.store.touch_user,
                 telegram_user_id=user_id,
                 private_chat_id=user_id,
             )
+            self._touched[user_id] = now
         return user_id
+
+    @staticmethod
+    def _profile_response(profile: BotProfile | None) -> JSONResponse:
+        value = (
+            {**asdict(profile), "undeclared": profile.undeclared} if profile else None
+        )
+        return JSONResponse({"profile": value}, headers=NO_STORE)
+
+    async def get_profile(self, request: Request) -> JSONResponse:
+        user_id = await self._authenticate(request)
+        if isinstance(user_id, JSONResponse):
+            return user_id
+        profile = await asyncio.to_thread(self.store.get_profile, user_id)
+        return self._profile_response(profile)
+
+    async def put_profile(self, request: Request) -> JSONResponse:
+        user_id = await self._authenticate(request)
+        if isinstance(user_id, JSONResponse):
+            return user_id
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(400, "Expected a registration profile")
+        if not isinstance(body, dict):
+            return _error(400, "Expected a registration profile")
+        year, school, major = (body.get(key) for key in ("year", "school", "major"))
+        undeclared = body.get("undeclared", False)
+        if type(year) is not int or not 1 <= year <= 6:
+            return _error(400, "Expected a year from 1 to 6")
+        if (
+            (school is not None and not isinstance(school, str))
+            or (major is not None and not isinstance(major, str))
+            or type(undeclared) is not bool
+            or (undeclared and major not in (None, "Undeclared"))
+        ):
+            return _error(400, "Invalid school or major")
+        if undeclared:
+            major = "Undeclared"
+        catalog = await self.forecasts.catalog(None)
+        semester = catalog.snapshot.semester if catalog else None
+        programs = await asyncio.to_thread(self.forecasts.programs, semester)
+        if (school is not None and school not in programs) or (
+            major is not None and (school is None or major not in programs[school])
+        ):
+            return _error(400, "Invalid school or major")
+        profile = BotProfile(year, school, major)
+        await asyncio.to_thread(self.store.set_profile, user_id, profile)
+        return self._profile_response(profile)
 
     async def _watches(self, user_id: int, **extra) -> JSONResponse:
         targets = await asyncio.to_thread(self.store.list_subscriptions, user_id)
-        catalog = await self.catalog()
+        catalog = await self.forecasts.catalog(None)
+        profile = await asyncio.to_thread(self.store.get_profile, user_id)
+        forecasts = await self.forecasts.for_watches(targets, profile, catalog)
         return JSONResponse(
             {
                 "semester": catalog.snapshot.semester if catalog else None,
@@ -138,12 +192,17 @@ class MiniAppApi:
                         "semester": target.semester,
                         "course": target.course_code,
                         "section": target.section_code,
+                        "verdict": forecast.verdict if forecast else None,
+                        "slot": forecast.slot if forecast else None,
+                        "fillsBy": forecast.fills_by if forecast else None,
+                        "reasons": forecast.reasons if forecast else (),
                     }
                     for target in targets
+                    for forecast in (forecasts.get(target),)
                 ],
                 **extra,
             },
-            headers={"Cache-Control": "no-store"},
+            headers=NO_STORE,
         )
 
     async def list_watches(self, request: Request) -> JSONResponse:
@@ -159,7 +218,7 @@ class MiniAppApi:
         target = await self._target_from_body(request)
         if target is None:
             return _error(400, "Expected semester, course, and optional section")
-        catalog = await self.catalog()
+        catalog = await self.forecasts.catalog(None)
         if catalog is None:
             return _error(503, "No enrollment snapshot is available")
         if not catalog.resolve(target):

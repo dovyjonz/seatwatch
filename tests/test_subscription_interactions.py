@@ -10,7 +10,7 @@ from telegram.error import BadRequest
 from seatwatch.models import Course, Section
 from seatwatch.subscriptions.catalog import SubscriptionCatalog
 from seatwatch.subscriptions.interactions import SubscriptionInteractions
-from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.models import BotProfile, SubscriptionTarget
 from seatwatch.subscriptions.payloads import (
     encode_course_import,
     encode_target,
@@ -24,17 +24,17 @@ COURSE_SHARE_URL = "https://seatwatch.fyi/courses/spring-2024/cs-101/?v=Abcd_123
 
 
 @pytest.fixture
-def interaction(tmp_path, current_snapshot):
+def interaction(tmp_path, current_snapshot, make_subscription_forecasts):
     store = SubscriptionStore(tmp_path / "subscriptions.db")
     catalog = SubscriptionCatalog(current_snapshot)
 
-    async def provide_catalog():
+    async def provide_catalog(_semester):
         return catalog
 
     return (
         SubscriptionInteractions(
             store,
-            provide_catalog,
+            make_subscription_forecasts(provide_catalog),
             course_share_url=lambda _semester, _course: COURSE_SHARE_URL,
         ),
         store,
@@ -42,7 +42,7 @@ def interaction(tmp_path, current_snapshot):
 
 
 @pytest.fixture
-def multi_interaction(tmp_path, current_snapshot):
+def multi_interaction(tmp_path, current_snapshot, make_subscription_forecasts):
     current_snapshot.courses["MATH 202"] = Course(
         course_code="MATH 202",
         department="MATH",
@@ -60,13 +60,13 @@ def multi_interaction(tmp_path, current_snapshot):
     store = SubscriptionStore(tmp_path / "subscriptions.db")
     catalog = SubscriptionCatalog(current_snapshot)
 
-    async def provide_catalog():
+    async def provide_catalog(_semester):
         return catalog
 
     return (
         SubscriptionInteractions(
             store,
-            provide_catalog,
+            make_subscription_forecasts(provide_catalog),
             course_share_url=lambda _semester, _course: COURSE_SHARE_URL,
         ),
         store,
@@ -98,6 +98,73 @@ def make_update(*, text="", callback_data=None, private=True, user_id=41, chat_i
 
 def make_context(*args):
     return SimpleNamespace(args=list(args), user_data={})
+
+
+def profile_button(reply, label):
+    buttons = [
+        button for row in reply.kwargs["reply_markup"].inline_keyboard for button in row
+    ]
+    assert all(len(button.callback_data.encode()) <= 64 for button in buttons)
+    return next(button.callback_data for button in buttons if button.text == label)
+
+
+@pytest.mark.asyncio
+async def test_profile_picker_and_watch_verdicts(
+    interaction, publish_subscription_forecast
+):
+    bot, store = interaction
+    publish_subscription_forecast(with_forecast=False)
+    context = make_context()
+    update = make_update()
+    await bot.profile(update, context)
+    reply = update.effective_message.reply_text.await_args
+
+    async def tap(previous, label):
+        update = make_update(callback_data=profile_button(previous, label))
+        await bot.callback(update, context)
+        update.callback_query.answer.assert_awaited_once()
+        return update.callback_query.edit_message_text.await_args
+
+    reply = await tap(reply, "Y3")
+    reply = await tap(reply, "SCAI")
+    reply = await tap(reply, "Next")
+    reply = await tap(reply, "Undeclared")
+    assert "Verdicts appear when a forecast is published" in reply.args[0]
+    assert store.get_profile(41) == BotProfile(3, "SCAI", "Undeclared")
+
+    reply = await tap(reply, "Change")
+    reply = await tap(reply, "Y3")
+    reply = await tap(reply, "SCAI")
+    reply = await tap(reply, "Computer Science")
+    assert store.get_profile(41) == BotProfile(3, "SCAI", "Computer Science")
+
+    publish_subscription_forecast()
+    update = make_update()
+    await bot.watch(update, make_context("CS 101 / 10L"))
+    await bot.watch(update, make_context("CS 101"))
+    await bot.watches(update, context)
+    for call in update.effective_message.reply_text.await_args_list:
+        message = call.args[0]
+        assert "Your slot: P2 Y3 · Tue 23 Jan 11:00 — likely full" in message
+        assert (
+            "· Last Spring with Rybakova: full by P1 Y2\n· 40 seats, down from 50 last Spring"
+            in message
+        )
+        assert message.count("Forecast from 16 Jan") == 1
+    assert (
+        "usually fills by P1 Y2"
+        in update.effective_message.reply_text.await_args.args[0]
+    )
+
+    confirmation = await tap(reply, "Clear")
+    assert store.get_profile(41) is not None
+    await tap(confirmation, "Confirm clear")
+    assert store.get_profile(41) is None
+    await bot.watches(update, context)
+    assert (
+        "Set /profile to see your slot"
+        in update.effective_message.reply_text.await_args.args[0]
+    )
 
 
 @pytest.mark.asyncio
@@ -356,18 +423,17 @@ async def test_exact_watch_list_adds_every_code_or_none(multi_interaction):
 
 @pytest.mark.asyncio
 async def test_prompts_offer_the_app_only_when_it_is_enabled(
-    tmp_path, current_snapshot
+    tmp_path, current_snapshot, make_subscription_forecasts
 ):
     catalog = SubscriptionCatalog(current_snapshot)
 
-    async def provide_catalog():
+    async def provide_catalog(_semester):
         return catalog
 
     store = SubscriptionStore(tmp_path / "subscriptions.db")
-    off = SubscriptionInteractions(store, provide_catalog)
-    on = SubscriptionInteractions(
-        store, provide_catalog, app_url="https://site.example.test"
-    )
+    forecasts = make_subscription_forecasts(provide_catalog)
+    off = SubscriptionInteractions(store, forecasts)
+    on = SubscriptionInteractions(store, forecasts, app_url="https://site.example.test")
 
     for bot, expected in ((off, False), (on, True)):
         update = make_update(callback_data="watch")
@@ -428,11 +494,10 @@ async def test_bad_or_stale_start_links_never_add_a_watch(interaction, payload):
 
 
 @pytest.mark.asyncio
-async def test_ambiguous_start_link_is_refused(multi_interaction):
+async def test_ambiguous_start_link_is_refused(multi_interaction, current_snapshot):
     bot, store = multi_interaction
-    catalog = await bot._catalog_provider()
     # "CS 101" and "CS101" compact to the same deep-link code.
-    catalog.snapshot.courses["CS101"] = catalog.snapshot.courses["CS 101"]
+    current_snapshot.courses["CS101"] = current_snapshot.courses["CS 101"]
     update = make_update()
 
     await bot.start(update, make_context("watch_sp24_CS101"))
