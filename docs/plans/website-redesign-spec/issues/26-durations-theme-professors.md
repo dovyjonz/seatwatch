@@ -1,6 +1,6 @@
 # 26: One duration format, a light/dark switch, clearer Professors "Full by"
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 23 (eventText changes)
 Size: pattern
 Touches: `frontend/src/model/eventText.mjs`, `frontend/src/model/format.mjs`, `frontend/src/model/heatmap.mjs`, `pages/course.ts` (Professors), `components/header.ts`, `src/seatwatch/website/templates/base.html.jinja` (inline pre-paint script), `src/seatwatch/website/config.py:101` (CSP `script-src`, if a hash is used), `frontend/src/ui/tokens.css`, `frontend/test/eventText.test.mjs`. Hot: `browser-smoke.spec.mjs`.
@@ -35,3 +35,25 @@ Milestone: R3-B
 - `make check`, `make test-browser`.
 
 ## Comments
+
+2026-12-11:
+
+- `node --test frontend/test/eventText.test.mjs` passed all 32 tests, including 59 min,
+  60 min, 23 h 59 min, 24 h, and 7,279 min. All changes retains calendar labels from
+  60 min on, and the graph retains its next-slot cue.
+- The pre-paint script is authorized by its SHA-256 hash in both CSP policies. Modern Web
+  Guidance (dark-mode, dark-mode-toggle, color, sortable-table) informed the implementation.
+  The three choices stay in the header as specified. System is saved explicitly through
+  safeStorage, and the existing root theme attribute drives the palette. On phones the
+  search keeps its own row below the brand, term, navigation, and theme controls.
+- Smoke fixtures generated, and Playwright listed all 52 cases. Coverage includes the
+  pre-DOMContentLoaded theme, System emulation, Telegram launch and resume, the 390 px
+  controls, and the prior-term professor dash. The lead will run `make test-browser`
+  and capture real-data screenshots at 390, 768, and 1440 px in both schemes.
+- `make check` hit a sandbox loopback bind `PermissionError` in
+  `test_runtime_registers_webhook_and_enforces_the_secret_header`. With that one test
+  excluded, `make check` passed (718 Python tests, 157 frontend tests).
+- 2026-12-11 (lead): `make test-browser` passes (52 tests). Checked CSCI 115 with real data at 390,
+  768 and 1440 px. Fixed there: the phone header keeps two rows (brand and term, then pages and
+  theme), the search box stays on the first row at 768 px, the "Full by in {prev}" header wraps
+  instead of cutting the column off, and the dash is explained only when the table has one.

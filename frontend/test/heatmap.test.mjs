@@ -127,10 +127,11 @@ test('Professors use prior assignments and require all active sections full at a
         ev: [{ et: 'instructor_changed', sc: '1L', timestampIdx: 4, ov: 'A. Test', nv: 'DEPARTED' }],
     };
     const rows = buildProfessorRows(detail, prior, timestamps,
-        { asOf: timestamps.at(-1), termEnd: '2026-01-20T00:00:00Z' }, slots.slice(0, 3));
+        { asOf: timestamps.at(-1), termEnd: '2026-01-20T00:00:00Z', semester: 'Fall 2025' }, slots.slice(0, 3));
     assert.deepEqual(rows.map(({ name, left, fullBy }) => [name, left, fullBy.text]), [
-        ['C. New', 45, 'new'], ['A. Test', 40, 'P1 Y3'], ['B. Test', 40, 'never'],
+        ['C. New', 45, '—'], ['A. Test', 40, 'P1 Y3'], ['B. Test', 40, 'never'],
     ]);
+    assert.equal(rows[0].fullBy.title, "Didn't teach it in Fall 2025");
     assert.equal(rows[1].fullBy.className, 'fl');
 });
 

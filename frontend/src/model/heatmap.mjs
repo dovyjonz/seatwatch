@@ -177,6 +177,6 @@ export function buildProfessorRows(detail, prior, timestamps, summary, slots) {
         ...professor,
         fullByIndex: firstFull.get(key),
         fullBy: priorNames.has(key) ? fullByLabel(slots, firstFull.get(key) ?? -1)
-            : { text: 'new', className: 'mute' },
+            : { text: '—', className: 'mute', title: `Didn't teach it in ${summary.semester}` },
     })).sort((a, b) => b.left - a.left || sectionOrder.compare(a.name, b.name));
 }

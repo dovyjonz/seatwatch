@@ -56,8 +56,13 @@ export function formatAstanaTime(value, now = Date.now()) {
 
 export function formatCountdown(milliseconds) {
     const minutes = Math.max(0, Math.ceil(milliseconds / 60_000));
+    return `in ${formatDuration(minutes)}`;
+}
+
+export function formatDuration(minutes) {
+    if (minutes < 60) return `${minutes} min`;
     const hours = Math.floor(minutes / 60);
-    if (!hours) return `in ${minutes} min`;
-    const remainder = minutes % 60;
-    return remainder ? `in ${hours} h ${String(remainder).padStart(2, '0')}` : `in ${hours} h`;
+    if (hours < 24) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+    const days = Math.floor(hours / 24);
+    return hours % 24 ? `${formatNumber(days)} d ${hours % 24} h` : `${formatNumber(days)} d`;
 }

@@ -509,14 +509,16 @@ function renderProfessors(
     const heading = element('div', '', 'h2');
     const title = element('h2', 'Professors');
     title.id = 'course-professors-title';
-    const comparison = `${prior.summary.semester}: full by`;
-    heading.append(title, element('span', comparison, 'lab'));
+    heading.append(title);
     const table = element('table');
     const caption = table.createCaption();
-    caption.className = 'visually-hidden';
-    caption.textContent = `Professors, ${comparison}`;
+    caption.className = 'caption';
+    caption.append(element('span', 'Professors', 'visually-hidden'));
+    if (rows.some(({ fullBy }) => 'title' in fullBy)) {
+        caption.append(element('span', ', ', 'visually-hidden'), `— didn't teach it in ${prior.summary.semester}`);
+    }
     const header = table.createTHead().insertRow();
-    for (const [index, label] of ['Name', 'Sections', 'Left', 'Full by'].entries()) {
+    for (const [index, label] of ['Name', 'Sections', 'Left', `Full by in ${prior.summary.semester}`].entries()) {
         const cell = element('th', label, index >= 2 ? 'r' : '');
         cell.scope = 'col';
         cell.dataset.type = index ? 'number' : 'text';
@@ -535,7 +537,9 @@ function renderProfessors(
         const sectionCell = row.insertCell();
         sectionCell.dataset.value = String(sections.length);
         sectionCell.append(renderSeatStrip(sections, summary));
-        row.append(element('td', formatNumber(left), 'r big'), element('td', fullBy.text, `r cn ${fullBy.className}`));
+        const fullByCell = element('td', fullBy.text, `r cn ${fullBy.className}`);
+        if ('title' in fullBy) fullByCell.title = fullBy.title;
+        row.append(element('td', formatNumber(left), 'r big'), fullByCell);
         row.cells[2].dataset.value = String(left);
         row.cells[3].dataset.value = String(fullByIndex ?? '');
     }

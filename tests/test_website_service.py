@@ -320,7 +320,12 @@ def test_headers_let_telegram_load_and_frame_the_mini_app_only_when_enabled(
 
     assert "X-Frame-Options" not in content
     assert "frame-ancestors https://web.telegram.org;" in content
-    assert "https://static.cloudflareinsights.com https://telegram.org;" in content
+    script_sources = content.split("script-src ", 1)[1].split(";", 1)[0].split()
+    assert [source for source in script_sources if "sha256-" not in source] == [
+        "'self'",
+        "https://static.cloudflareinsights.com",
+        "https://telegram.org",
+    ]
     assert "https://cloudflareinsights.com https://bot.example.test;" in content
 
 

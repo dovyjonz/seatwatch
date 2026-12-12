@@ -1,5 +1,7 @@
 """Configuration helpers for website generation."""
 
+import base64
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -81,6 +83,14 @@ OUTPUT_DIR = Path(__file__).parent.parent.parent.parent / "frontend" / "public"
 # Settings-dependent constants
 BASE_URL: str = get_settings().website.base_url
 WEB_ANALYTICS_TOKEN: str = get_settings().website.web_analytics_token
+_THEME_INIT = (
+    (Path(__file__).parent / "templates" / "theme-init.js.jinja")
+    .read_text(encoding="utf-8")
+    .strip()
+)
+_THEME_INIT_HASH = base64.b64encode(
+    hashlib.sha256(_THEME_INIT.encode()).digest()
+).decode()
 
 
 def content_security_policy(*, header: bool) -> str:
@@ -96,6 +106,7 @@ def content_security_policy(*, header: bool) -> str:
         parts = urlsplit(miniapp)
         scripts.append("https://telegram.org")
         connect.append(f"{parts.scheme}://{parts.netloc}")
+    scripts.append(f"'sha256-{_THEME_INIT_HASH}'")
     directives = [
         "default-src 'self'",
         f"script-src {' '.join(scripts)}",
