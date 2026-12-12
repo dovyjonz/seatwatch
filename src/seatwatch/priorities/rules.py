@@ -17,6 +17,7 @@ _MAJOR_NAMES = {
     for spelling in (variant, canonical)
 }
 _SCHOOL_ALIASES: dict[str, dict[str, str]] = _aliases["schools"]
+PRIORITY_ALIASES = {"majors": _MAJOR_ALIASES, "schools": _SCHOOL_ALIASES}
 _SCHOOLS = {"GSB", "GSE", "NUSOM", "SCAI", "SOE", "SOM", "SON", "SPP", "SSH"} | set(
     _SCHOOL_ALIASES
 )

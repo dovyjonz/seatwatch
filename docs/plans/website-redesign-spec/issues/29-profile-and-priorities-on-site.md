@@ -1,6 +1,6 @@
 # 29: Your profile, your slot per course and overrides on the site
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 28 (data and shared vectors), 24 (table component), 27 (heatmap default column hook)
 Size: subtle
 Touches: `src/seatwatch/website/static_manifest.py` (priorities blob), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, new `frontend/src/model/priority.mjs` and `model/profile.mjs`, `model/slots.mjs` (remove `seatwatch.slot`), `components/slotStrip.ts`, a new `components/profileControl.ts`, a new `components/registerPanel.ts`, `pages/course.ts`, `pages/courses.ts`, `components/watching.ts`, `templates/*.jinja` (panel and column skeletons), `frontend/src/ui/components.css`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `components.css`, `browser-smoke.spec.mjs`. Reserved: unified `MANIFEST_VERSION = 3` (§14.3: whichever of 29 or estimator 03 lands first bumps 2 -> 3 and reserves all four optional per-semester keys `priorities`, `tags`, `forecast`, and `forecastLive`; the second stays on 3).
@@ -78,3 +78,10 @@ KPI type, tags, the shared table, `<details>`, `<dialog>`), so nothing looks bol
 - 2026-12-10 (cross-spec review): fixed typo (`published published`), reserved optional `priorities`/`tags`/`forecast`/`forecastLive` manifest keys so 09 and 32 avoid extra version bumps, and note that estimator ticket 10 fixes `rules.py:121-124` (`<n> year UG <SCHOOL> Undeclared` keeping `year`) in `round_cases.json` — keep `priority.mjs` aligned with `round_cases.json`.
 - 2026-12-10 (Claude review fix): unified on a single `MANIFEST_VERSION = 3` across 03/09/29/32 (no v4 bump).
 - 2026-12-11: when this ticket publishes `data/priorities/<slug>/latest.json`, add its digest to `compute_semester_hash` (`src/seatwatch/website/checksums.py`). Otherwise a changed list with no new snapshot is never published.
+
+- 2026-12-12: All 39 JS round cases passed against the unchanged shared fixture. Python covers the normalization vectors. Profile and term/course override storage round-tripped, including Clear and Reset.
+- 2026-12-12: Pytest covered optional v3 publication, priorities-only invalidation, and replacement of v2 pointers. Frontend tests rejected v2 manifests and checked blob integrity. The blob shares identical normalized rules and preserves original tier wording.
+- 2026-12-12: The fixture site built and Playwright discovered 53 tests. Registration coverage includes P2 and its time, persisted P1 and Reset, permission, filtering, Watching, the archived strip, no-blob states, Escape and focus containment, and 390 px. Browser execution and light/dark captures at 390, 768 and 1440 px are pending with the lead per the brief.
+- 2026-12-12: `make site-generate` and `make site-sizes` passed with copied local data. Spring 2027 priorities were 101,537 bytes raw. The generated list gives Y3 Computer Science P1 Y3 at 11:00 for PHIL 210 and P2 Y3 at 11:00 for ANT 285/SOC 212.
+- 2026-12-12: Modern Web Guidance informed the native modal and accordion, shared sortable table and its click fallback, and token-based light/dark styling. The existing Level control and native My slot select retain their ordinary form keyboard behavior.
+- 2026-12-12: The fixture-only `make check` reached 811 passing Python tests and the known `PermissionError: [Errno 1] Operation not permitted` from the webhook loopback bind. With that test deselected and the local-data estimator reference module omitted, `make check` passed, including 246 frontend unit tests and the production build.

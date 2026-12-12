@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-    fullByLabel, getDayWindow, getSlotState, phoneMilestoneWindow, readYourSlot, saveYourSlot,
+    fullByLabel, getDayWindow, getSlotState, phoneMilestoneWindow,
     slotGainHeader, toInstant, yearInGroup,
 } from '../src/model/slots.mjs';
 
@@ -50,14 +50,6 @@ const summer2026 = {
         deadline('2026-06-05T17:30:00', 'Close'),
     ],
 };
-
-function memoryStorage(initial = {}) {
-    const data = new Map(Object.entries(initial));
-    return {
-        getItem: key => (data.has(key) ? data.get(key) : null),
-        setItem: (key, value) => data.set(key, value),
-    };
-}
 
 test('offsetless summary times are Astana wall-clock times', () => {
     assert.equal(toInstant('2026-12-22T09:00:00'), Date.parse('2026-12-22T04:00:00Z'));
@@ -150,20 +142,6 @@ test('groups contain years as settings.toml labels them', () => {
     assert.deepEqual(contains('Y1+'), ['Y1', 'Y2', 'Y3', 'Y4+']);
     assert.deepEqual(contains('ALL'), ['Y1', 'Y2', 'Y3', 'Y4+']);
     assert.equal(yearInGroup(null, 'ALL'), false);
-});
-
-test('Your slot persists as an override of the inferred slot', () => {
-    const { slots } = getSlotState(spring2027, { now: at('2026-12-22T13:30:00') });
-    const storage = memoryStorage();
-    const options = { storage, inferredSlot: 'P1 Y3' };
-    assert.equal(readYourSlot(slots, { storage }), null);
-    assert.equal(readYourSlot(slots, options), 'P1 Y3');
-    assert.equal(saveYourSlot('P2 Y2', { storage }), true);
-    assert.equal(storage.getItem('seatwatch.slot'), 'P2 Y2');
-    assert.equal(readYourSlot(slots, options), 'P2 Y2');
-    assert.equal(readYourSlot(getSlotState(summer2026).slots, { storage }), null);
-    assert.equal(saveYourSlot(null, { storage }), true);
-    assert.equal(readYourSlot(slots, options), null);
 });
 
 test('phone shows four milestones and keeps registration slots separate', () => {
