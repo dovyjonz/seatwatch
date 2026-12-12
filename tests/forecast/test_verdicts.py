@@ -29,6 +29,7 @@ from seatwatch.forecast.verdicts import (
 from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.priorities.rules import (
     CourseRules,
+    Profile,
     Rule,
     combined_course_rules,
     course_round,
@@ -102,12 +103,25 @@ def _slot_result(case):
 @pytest.mark.parametrize("case", VECTORS["verdicts"], ids=lambda case: case["name"])
 def test_shared_verdict(case):
     slot_result = _slot_result(case)
-    if "priorityCase" in case:
+    if case.get("noProfile"):
+        assert slot_result is None
+    else:
         inputs = PRIORITY_VECTORS[case["priorityCase"]]["input"]
+        rules: CourseRules | None = inputs["courses"].get(inputs["courseCode"])
+        profile: Profile = inputs["profile"].copy()
+        if "profileYear" in case:
+            profile["year"] = case["profileYear"]
+        override = case.get("override")
+        if override in ("permission", "notListed"):
+            rules = {"permission": override == "permission", "tiers": [[], [], [], []]}
+        elif override:
+            tiers: list[list[Rule]] = [[], [], [], []]
+            tiers[int(override[1]) - 1] = [
+                {"school": None, "major": None, "year": None, "undeclared": False}
+            ]
+            rules = {"permission": False, "tiers": tiers}
         assert slot_result == course_round(
-            inputs["courses"][inputs["courseCode"]],
-            inputs["profile"],
-            all_rounds=inputs["allRounds"],
+            rules, profile, all_rounds=case.get("allRounds", inputs["allRounds"])
         )
     course = (
         None

@@ -7,7 +7,7 @@ import { renderHeatmap, type HeatmapTerm } from '../components/heatmap';
 import { renderKPIs } from '../components/kpi';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
-import { renderRegisterPanel } from '../components/registerPanel';
+import { renderRegisterPanel, verdictTag } from '../components/registerPanel';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, readProfile, saveOverride, type Profile } from '../model/profile.mjs';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
@@ -17,12 +17,13 @@ import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { enhanceTable, keepSort, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
-import { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
+import { loadDepartmentPayload, loadForecast, loadSemesterManifest } from '../manifestData.mjs';
 import { buildCourseSeries } from '../model/courseSeries.mjs';
 import { allChangesEntry, eventTime, graphMarkers, sectionChips } from '../model/eventText.mjs';
 import { graphSchedule } from '../model/graphScale.mjs';
 import { formatDelta, formatNumber } from '../model/format.mjs';
 import { buildHeatmapTerm, buildProfessorRows, heatmapColumns, removedSections } from '../model/heatmap.mjs';
+import { courseForecast, forecastSlot, sectionForecast } from '../model/registrationForecast.mjs';
 import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
     fullByLabel, getSlots, getSlotState, openSlotAt,
@@ -146,9 +147,19 @@ function appendChips(cell: HTMLElement, code: string, chips: ReturnType<typeof s
     cell.append(group);
 }
 
+function renderSectionForecast(cell: HTMLTableCellElement, prediction: ReturnType<typeof sectionForecast>) {
+    cell.replaceChildren();
+    if (!prediction) return;
+    if (prediction.outcome) cell.append(verdictTag(prediction.outcome));
+    if (prediction.outcome !== 'permission only') {
+        cell.append(element('span', prediction.fullBy ? `Usually fills by ${prediction.fullBy}` : 'Usually has seats', 'caption mute'));
+    }
+}
+
 function renderSections(
     root: HTMLElement, code: string, summary: Summary, state: SlotState, detail: Detail,
     timestamps: string[], changeTimestamps: string[], changes: Change[], visible: Change[], events: ReturnType<typeof courseEvents>,
+    predict?: (code: string, section: Section) => ReturnType<typeof sectionForecast>,
 ) {
     const heading = root.querySelector('h2');
     const ended = state.termState === 'ended';
@@ -197,6 +208,11 @@ function renderSections(
     addHeader('Left', 'r', 'number', 'Seats left').dataset.sortDirection = 'descending';
     if (gainHeader) addHeader(gainHeader.label, 'r table-wide', 'number');
     addHeader('Status', 'r');
+    if (predict) {
+        const column = element('th', 'At your slot', 'r course-forecast-column');
+        column.scope = 'col';
+        header.append(column);
+    }
 
     const live = table.createTBody();
     const removed = table.createTBody();
@@ -274,6 +290,12 @@ function renderSections(
         const status = row.insertCell();
         status.className = 'r course-row-status';
         status.append(renderStatusTag(left, section.cc));
+        if (predict) {
+            const cell = row.insertCell();
+            cell.className = 'r course-forecast-cell';
+            cell.dataset.section = code;
+            renderSectionForecast(cell, predict(code, section));
+        }
     }
 
     const orderedRemovals = [...removals].sort(([a], [b]) => compareSections(a, b));
@@ -311,6 +333,7 @@ function renderSections(
         const status = row.insertCell();
         status.className = 'r course-row-status';
         status.append(renderStatusTag(0, 0, true));
+        if (predict) row.insertCell().className = 'course-forecast-cell';
     }
 
     for (const row of [...live.rows, ...removed.rows]) {
@@ -642,27 +665,53 @@ async function renderCourse() {
             return;
         }
 
-        const [payload, previous] = await Promise.all([
+        const [payload, previous, forecast] = await Promise.all([
             loadDepartmentPayload(course.department, manifest, resolved, new Map()),
             loadPreviousCourse(code, summary.semester),
+            state.termState === 'ended' ? null : loadForecast(manifest, resolved).catch(() => null),
         ]);
         const detail: Detail = payload.courses[code];
         if (!detail) throw new Error('Course is missing from its department');
         const changes: Change[] = payload.changes.filter(change => change.course === code);
+        const forecastCourse = forecast?.courses[code];
+        const liveSections = forecastCourse && Object.entries(detail.s).map(([name, section]) => (
+            [name, section.t, section.ce, section.cc]
+        ));
+        let forecastTime = Date.now();
+        let readerSlot = forecastSlot(registration(), forecastTime);
+        const predict = forecastCourse ? (name: string, section: Section) => (
+            sectionForecast(forecast, forecastCourse, readerSlot, { code: name, enrolled: section.ce, capacity: section.cc })
+        ) : undefined;
         if (lookup && control && state.termState !== 'ended') {
-            drawRegistration = focus => renderRegisterPanel(
-                panel, registration(), priorities.fetchedAt, Date.now(),
-                {
-                    ...course, gone: Object.keys(detail.s).length === 0,
-                    activeSlotTime: state.slots[state.browserOpenSlotIndex ?? -1]?.time,
-                }, control.trigger, next => {
-                    override = next;
-                    saveOverride(term.value, code, next);
-                    highlightProfileSlots(strip, summary, profile, registrationSlot());
-                    heatmap?.selectSlot(registrationSlot());
-                    drawRegistration(next ? 'reset' : 'override');
-                }, focus,
-            );
+            drawRegistration = focus => {
+                const result = registration();
+                forecastTime = Date.now();
+                readerSlot = forecastSlot(result, forecastTime);
+                const prediction = forecastCourse
+                    ? courseForecast(forecast, forecastCourse, readerSlot, course.limitingType, liveSections)
+                    : null;
+                const showSource = Boolean(prediction || predict
+                    && Object.entries(detail.s).some(([name, section]) => predict(name, section)?.outcome));
+                renderRegisterPanel(
+                    panel, result, priorities.fetchedAt, forecastTime,
+                    {
+                        ...course, gone: Object.keys(detail.s).length === 0,
+                        activeSlotTime: state.slots[state.browserOpenSlotIndex ?? -1]?.time,
+                    }, control.trigger, next => {
+                        override = next;
+                        saveOverride(term.value, code, next);
+                        highlightProfileSlots(strip, summary, profile, registrationSlot());
+                        heatmap?.selectSlot(registrationSlot());
+                        drawRegistration(next ? 'reset' : 'override');
+                    }, focus, forecastCourse ? { data: forecast, course: forecastCourse, prediction, showSource } : undefined,
+                );
+                if (predict) {
+                    for (const cell of sections.querySelectorAll<HTMLTableCellElement>('.course-forecast-cell[data-section]')) {
+                        const name = cell.dataset.section;
+                        renderSectionForecast(cell, predict(name, detail.s[name]));
+                    }
+                }
+            };
             drawRegistration();
         }
         document.getElementById('course-title').textContent = course.title;
@@ -692,7 +741,7 @@ async function renderCourse() {
             code, summary, state, detail, payload.timestamps, changes, events, previous, filter.kinds,
         );
         const drawSections = () => renderSections(sections, code, summary, state, detail, payload.timestamps,
-            payload.changeTimestamps, changes, filterChanges(changes, filter.kinds), events);
+            payload.changeTimestamps, changes, filterChanges(changes, filter.kinds), events, predict);
         let updateGraph: ReturnType<typeof renderCourseGraph>;
         function update() {
             const visible = filterChanges(chronological, filter.kinds);

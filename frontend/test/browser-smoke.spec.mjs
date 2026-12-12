@@ -958,12 +958,19 @@ test('Course term, Watch and sort controls preserve their selected state', async
     await expect(watch).toHaveAttribute('aria-pressed', 'false');
 });
 
-async function routeFixturePriorities(page) {
+async function routeFixtureBlob(page, reference, url, payload) {
+    const body = JSON.stringify(payload);
+    Object.assign(reference, { bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') });
+    await page.route(`**${url}`, route => route.fulfill({ body, contentType: 'application/json' }));
+}
+
+async function routeFixturePriorities(page, { forecast = false, full = false } = {}) {
     const pointerPath = `/data/${semester}/manifest.json`;
     const pointer = readSiteJson(pointerPath.slice(1));
+    const manifest = pointer.currentManifest;
     const fetchedAt = '2026-08-01T09:00:00+05:00';
-    const body = JSON.stringify({
-        schemaVersion: 1, semester: pointer.currentManifest.semester, fetchedAt,
+    const priorities = {
+        schemaVersion: 1, semester: manifest.semester, fetchedAt,
         programs: { SCAI: ['Computer Science', 'Robotics Engineering'], SSH: ['Physics'] },
         rules: [
             { school: 'SCAI', major: 'Computer Science', year: 3, undeclared: false },
@@ -977,13 +984,49 @@ async function routeFixturePriorities(page) {
             'KAZ 368': { permission: true, tiers: [[], [], [], []], rawTiers: ['Permission only', '', '', ''] },
             'ANT 101': { permission: false, tiers: [[1], [], [], []], rawTiers: ['SSH', '', '', ''] },
         },
-    });
-    const url = '/data/blobs/fixture-priorities.json';
-    pointer.currentManifest.priorities = {
-        schemaVersion: 1, url, bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex'),
     };
+    const url = '/data/blobs/fixture-priorities.json';
+    manifest.priorities = { schemaVersion: 1, url };
+    if (forecast) {
+        priorities.courses['KAZ 100'] = priorities.courses['MATH 161'];
+        const forecastUrl = '/data/blobs/fixture-forecast.json';
+        manifest.forecast = { schemaVersion: 1, url: forecastUrl };
+        const open = { p: Array(8).fill(0.1), reasons: [] };
+        const likelyFull = {
+            p: [0.1, 0.2, 0.3, 0.55, 0.8, 0.8, 0.85, 0.9],
+            reasons: [{ code: 'history', term: 'Fall 2025', match: 'instructor', prof: 'Test Instructor', fullBy: 'P2 Y4+' }],
+        };
+        const record = sections => ({ permission: false, changed: false, p1: [10, 0, 0, 0], p2: [0, 0, 0, 0], sections });
+        await routeFixtureBlob(page, manifest.forecast, forecastUrl, {
+            schemaVersion: 1, semester: manifest.semester, builtAt: '2026-08-01T10:00:00+05:00', model: 'v8',
+            thresholds: { 1: [0.15, null], 2: [0.2, 0.7], 3: [0.2, 0.7], fillsBy: 0.5 },
+            slots: ['P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3'], programs: {},
+            courses: {
+                'MATH 161': { ...record({ '1L': likelyFull, '1R': likelyFull, '3L': open }), tiersChanged: true },
+                'KAZ 100': record({ '001': open }),
+                'KAZ 368': { ...record({ '001': open }), permission: true },
+                'ANT 101': record({ '001': likelyFull }),
+                'ANT 233': record({ '001': likelyFull }),
+            },
+        });
+    }
+    if (full) {
+        const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
+        const department = manifest.departments.MATH;
+        const detailUrl = new URL(department.url, manifestUrl).pathname;
+        const detail = readSiteJson(detailUrl.slice(1));
+        const section = detail.courses['MATH 161'].sections['1R'];
+        section.currentEnrollment = section.currentCapacity;
+        await routeFixtureBlob(page, department, detailUrl, detail);
+
+        const summaryUrl = new URL(manifest.summary.url, manifestUrl).pathname;
+        const summary = readSiteJson(summaryUrl.slice(1));
+        const course = summary.courses['MATH 161'];
+        Object.assign(course, { left: 0, enrolled: course.capacity });
+        await routeFixtureBlob(page, manifest.summary, summaryUrl, summary);
+    }
     await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
-    await page.route(`**${url}`, route => route.fulfill({ body, contentType: 'application/json' }));
+    await routeFixtureBlob(page, manifest.priorities, url, priorities);
 }
 
 test('Profile, course registration and overrides work across the Course and Courses pages', async ({ page }) => {
@@ -1013,6 +1056,8 @@ test('Profile, course registration and overrides work across the Course and Cour
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(strip.getByRole('button', { name: 'Y3 · Computer Science' })).toBeFocused();
     await expect(panel.locator('.register-slot')).toHaveText(/^P2 Y3 · .*11:00$/);
+    await expect(panel.locator('.forecast-tag')).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: 'At your slot' })).toHaveCount(0);
     await expect(panel).toContainText('Why P2: 2nd priority — 3 year UG SCAI Computer Science');
     await expect(strip.locator('.slot--profile')).toHaveText(/Y3 P2/);
     const heatmap = page.locator('#course-heatmap');
@@ -1028,6 +1073,7 @@ test('Profile, course registration and overrides work across the Course and Cour
 
     const coursesRoute = `${overviewRoute}courses/`;
     await page.goto(coursesRoute);
+    await expect(page.getByRole('checkbox', { name: 'Likely open at my slot' })).toHaveCount(0);
     const math = page.locator('[data-course="MATH 161"]');
     await expect(math.locator('.registration-cell')).toHaveText(/^P1\*.*11:00$/);
     await page.goto(courseRoute);
@@ -1038,6 +1084,7 @@ test('Profile, course registration and overrides work across the Course and Cour
     await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
     await page.goto(overviewRoute);
     await expect(page.getByRole('table', { name: 'Watched courses' }).locator('.registration-cell')).toHaveText(/^P2 Y3.*11:00$/);
+    await expect(page.locator('#overview-watching .forecast-tag')).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/kaz-368/');
     await expect(panel.getByRole('heading', { name: 'Permission only' })).toBeVisible();
@@ -1073,6 +1120,92 @@ test('Profile, course registration and overrides work across the Course and Cour
     await expect(page.locator('.slot-strip').getByRole('button', { name: 'Y3 · Computer Science' })).toBeVisible();
     await expect(page.locator('.slot--profile .slot-group')).toHaveText(['Y3 P1', 'Y3+ P2', 'Y1+ P2', 'ALL P3']);
     await expect(panel).toBeHidden();
+});
+
+async function saveForecastProfile(page) {
+    await page.addInitScript(() => {
+        localStorage.setItem('seatwatch.profile', JSON.stringify({
+            year: 3, school: 'SCAI', major: 'Computer Science', undeclared: false,
+        }));
+    });
+    await page.clock.setFixedTime(new Date(clocks.before));
+}
+
+test('Forecast uses the reader slot, overrides, and the limiting section type', async ({ page }) => {
+    await routeFixturePriorities(page, { forecast: true });
+    await saveForecastProfile(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(courseRoute);
+    const panel = page.locator('#course-register');
+    const table = page.getByRole('table', { name: 'Sections now' });
+    const section = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '1R', exact: true }) });
+    await expect(panel.getByRole('heading', { name: 'Likely full' })).toBeVisible();
+    await expect(panel.locator('.forecast-tag')).toHaveCount(1);
+    await expect(panel.getByText('Usually fills by P2 Y4+ · often full by the time your slot opens')).toBeVisible();
+    await expect(panel.getByRole('listitem')).toHaveText('Last Fall with Test Instructor: full by P2 Y4+');
+    await expect(panel.getByText('Priority list updated since forecast — slot is current, forecast may lag')).toBeVisible();
+    await panel.getByRole('link', { name: 'Forecast from 1 Aug' }).click();
+    await expect(panel.getByText(/Round 1 caps at Risky/)).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'At your slot' })).toBeVisible();
+    await expect(section.getByText('Likely full', { exact: true })).toBeVisible();
+    await expect(section.getByText('Usually fills by P2 Y4+', { exact: true })).toBeVisible();
+
+    await panel.getByText('Not right? Set your round').click();
+    await panel.getByRole('button', { name: 'P1', exact: true }).click();
+    await expect(panel.getByRole('heading', { name: 'Likely open' })).toBeVisible();
+    await expect(section.getByText('Likely open', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Reset' }).click();
+    await expect(panel.getByRole('heading', { name: 'Likely full' })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const left = await section.locator('.course-left').boundingBox();
+    const tag = await section.getByText('Likely full', { exact: true }).boundingBox();
+    expect(tag.y).toBeGreaterThanOrEqual(left.y + left.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await page.goto('/courses/fall-2026/kaz-368/');
+    await expect(panel.getByRole('heading', { name: 'Permission only' })).toBeVisible();
+    await page.goto('/courses/fall-2026/ant-101/');
+    await expect(panel.getByRole('heading', { name: 'Not open to you' })).toBeVisible();
+    await expect(panel.getByText(/Usually fills by/)).toHaveCount(0);
+    await page.goto('/courses/fall-2026/ant-233/');
+    await expect(panel.getByRole('heading', { name: 'Not in the priority list' })).toBeVisible();
+    await expect(panel.getByText('Usually fills by P2 Y4+', { exact: true })).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(coursesRoute);
+    await expect(page.locator('[data-course="MATH 161"] .registration-cell')).toContainText('Likely full');
+    const likely = page.getByRole('checkbox', { name: 'Likely open at my slot' });
+    await likely.check();
+    await expect(page).toHaveURL(/likely=1/);
+    await expect(page.locator('tr[data-course]')).toHaveCount(1);
+    await expect(page.locator('[data-course="KAZ 100"] .registration-cell')).toContainText('Likely open');
+    await page.reload();
+    await expect(likely).toBeChecked();
+    await expect(page.locator('tr[data-course]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Watch KAZ 100', exact: true }).click();
+    await page.goto(overviewRoute);
+    const watching = page.locator('#overview-watching');
+    await expect(watching.getByRole('row').filter({ hasText: 'KAZ 100' }).getByText('Likely open', { exact: true })).toBeVisible();
+    await expect(watching.getByRole('link', { name: 'Forecast from 1 Aug' })).toBeVisible();
+});
+
+test('Current seats and opened slots take precedence over a forecast', async ({ page }) => {
+    await routeFixturePriorities(page, { forecast: true, full: true });
+    await saveForecastProfile(page);
+    await page.goto(courseRoute);
+    const panel = page.locator('#course-register');
+    const section = page.getByRole('table', { name: 'Sections now' }).getByRole('row')
+        .filter({ has: page.getByRole('rowheader', { name: '1R', exact: true }) });
+    await expect(panel.getByRole('heading', { name: 'Full', exact: true })).toBeVisible();
+    await expect(panel.locator('.forecast-tag')).toHaveCount(0);
+    await expect(section.getByText('Full', { exact: true })).toBeVisible();
+    await expect(section.locator('.forecast-tag')).toHaveCount(0);
+
+    await page.clock.setFixedTime(new Date(clocks.live));
+    await page.reload();
+    await expect(panel.getByRole('heading', { name: 'Your slot has opened' })).toBeVisible();
+    await expect(panel.getByText('Full', { exact: true })).toBeVisible();
+    await expect(page.locator('.course-forecast-cell .forecast-tag')).toHaveCount(0);
 });
 
 test('Courses and Course hide registration features without a priorities blob', async ({ page }) => {
