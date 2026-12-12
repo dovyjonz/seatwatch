@@ -816,9 +816,8 @@ class TwoPhaseScheduler:
         )
         if succeeded:
             self._live_completed[semester] = slot
-            self._site_job.not_before = (
-                0.0  # publish this update without the build rest
-            )
+            if not self._site_job.retrying:
+                self._site_job.not_before = 0.0  # publish without the build rest
             self._heavy.request(self._site_job)
         return succeeded
 

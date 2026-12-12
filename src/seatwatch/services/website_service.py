@@ -220,11 +220,16 @@ class WebsiteService:
             slug = semester_to_slug(semester)
             data_root = Path(get_settings().directories.data_storage)
             forecast = read_publication_forecast(data_root, slug, semester)
-            live = (
-                load_live_forecast(live_forecast_path(data_root, slug), semester)
-                if forecast is not None
-                else None
-            )
+            live = None
+            if forecast is not None:
+                try:
+                    live = load_live_forecast(
+                        live_forecast_path(data_root, slug), semester
+                    )
+                except (OSError, ValueError):
+                    logger.warning(
+                        "Publishing without the live forecast semester=%s", semester
+                    )
             summary_payload, departments = build_frontend_payloads_v3(
                 data=data,
                 milestones=milestones,

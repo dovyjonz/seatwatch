@@ -582,6 +582,19 @@ def test_live_waits_for_0930_and_one_site_build_follows_without_the_usual_rest(
     assert live_child.command[-4:] == ["forecast", "live", "--semester", "Spring 2027"]
 
 
+def test_a_live_update_keeps_a_failed_builds_retry_delay(simulation):
+    simulation.with_forecast()
+
+    def child(name, began):
+        return 3.0, int(name == "build" and began < 30 * MINUTE)
+
+    run = simulation.run(start=25 * MINUTE, stop=45 * MINUTE, child=child)
+    assert run.starts("live") == [30 * MINUTE]
+    failed, retry = run.starts("build")[:2]
+    assert failed < 30 * MINUTE
+    assert retry == failed + 3 + 10 * MINUTE
+
+
 def test_live_waits_for_a_successful_poll_started_at_or_after_0920(simulation):
     simulation.with_forecast()
     simulation.poll_succeeds = lambda start: (

@@ -980,5 +980,7 @@ test('loads and verifies the live forecast alongside its frozen forecast', async
         UnsupportedSchemaError);
     assert.throws(() => validateManifest(v3Manifest(summary, {}, { forecastLive })), /needs forecast/);
     const corrupt = { ...forecastLive, sha256: '0'.repeat(64) };
-    await assert.rejects(loadForecast({ ...manifest, forecastLive: corrupt }, url, options), IntegrityError);
+    const fallback = await loadForecast({ ...manifest, forecastLive: corrupt }, url, options);
+    assert.equal(fallback.courses.CSCI.sections['1L'].live, undefined);
+    assert.deepEqual(fallback.courses.CSCI.sections['1L'].p, section.p);
 });

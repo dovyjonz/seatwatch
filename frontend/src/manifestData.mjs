@@ -790,12 +790,16 @@ export async function loadForecast(
     const load = blob => fetchVerifiedJson(
         new URL(blob.url, manifestUrl).href, blob, { fetchImpl, signal, cryptoImpl },
     );
-    const [payload, live] = await Promise.all([
-        load(reference),
-        manifest.forecastLive ? load(manifest.forecastLive) : null,
-    ]);
-    const forecast = validateForecast(payload, manifest.semester);
-    return applyLiveForecast(forecast, live === null ? null : validateLiveForecast(live, manifest.semester));
+    const liveLoad = manifest.forecastLive
+        ? load(manifest.forecastLive)
+            .then(live => validateLiveForecast(live, manifest.semester))
+            .catch(error => {
+                if (signal?.aborted) throw error;
+                return null; // a broken live update falls back to the frozen forecast
+            })
+        : null;
+    const [payload, live] = await Promise.all([load(reference), liveLoad]);
+    return applyLiveForecast(validateForecast(payload, manifest.semester), live);
 
 }
 
