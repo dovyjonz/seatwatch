@@ -90,6 +90,22 @@ known kinks (§3, A4).
   | B5 preview cards | `cloudflare:workers-best-practices` and `cloudflare:wrangler` for `make worker-check` |
   | Phase B delivery | `spec-workflow:implement-spec` leads; `spec-workflow:ticket-reviewer` for each UI PR |
   | R13 cutover (not this spec's work) | `seatwatch-production` |
+- **Design references.** Read each before the layer it informs. They inform choices; the
+  owner's rules in `design-rules.md` win on any conflict. Cite a reference in the
+  checkpoint's one-line change notes when it drove a change.
+
+  | Layer | Reference | What to take from it |
+  | --- | --- | --- |
+  | A1 | [NN/g, Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) | Whatever appears first tells readers it matters, so depth 0–1 must hold only what most readers need. Most readers never open the second level, and that is fine. |
+  | A2 | [Matthew Ström, UI density](https://matthewstrom.com/writing/ui-density) | Density is the value a reader gets for the space and time a screen costs, not how much it crams in. Use it to judge tables, the slot strip and the course page. |
+  | A2 | [Tufte, Sparkline theory and practice](https://www.edwardtufte.com/notebook/sparkline-theory-and-practice-edward-tufte/) | Sparklines are word-sized graphics at the resolution of type. Use it to settle the sparkline size kink, and for section bars in table rows. |
+  | A2 | [GOV.UK Design System, Table](https://design-system.service.gov.uk/components/table/) | Right-align numbers in comparable columns, use header cells with `scope`, and use tables only for data. |
+  | A2 | [Every Layout](https://every-layout.dev/layouts/) | Intrinsic primitives (Stack, Cluster, Sidebar, Switcher) that adapt without many breakpoints. Use them for the page grid and for controls that wrap at 390. |
+  | A2, A3 | [Datawrapper, Choosing colours for data visualization](https://www.datawrapper.de/blog/colors) | Use the same colour for the same meaning, explain what colour encodes, and check colour blindness. Apply to the verdict colours, the heatmap and the step graph. |
+  | A3 | [Evil Martians, OKLCH in CSS](https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl) | Define colour tokens in OKLCH so lightness, and so contrast, stays predictable across light and dark. |
+  | A3, A4 | [Butterick, Summary of key rules](https://practicaltypography.com/summary-of-key-rules.html) | Line length, line spacing, curly quotes, en dashes for ranges, and restraint with bold. |
+  | A4 | [Rauno Freiberg, Invisible details of interaction design](https://rauno.me/craft/interaction-design) | Interactions should follow intent and familiar metaphors: disclosures, tab switches and touch feedback. |
+  | A4, B | [WCAG 2.2, Target size (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | 24 × 24 CSS px is the AA floor and inline links are exempt. The owner's 32 and 44 px rule is stricter and wins. |
 - **AGENTS.md applies.** One branch and PR per slice, merged with a merge commit. No
   production action without the owner's explicit authorisation. No private IDs or tokens
   in artefacts.
@@ -444,3 +460,4 @@ Phase B:
   - Checkable criteria for the lint, the old-selector search and reduced motion.
   - The three standard checkpoint screens are named.
   - The mockup's fonts are made self-contained.
+- 2026-12-12: Added design references mapped to the layers they inform (owner request).
