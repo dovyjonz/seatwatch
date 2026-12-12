@@ -1,7 +1,7 @@
 # 07: Final forecast and production
 
 Status: ready-for-human
-Blocked by: 03, 05, 06, 10; redesign tickets 25, 29, 30 (runs inside redesign 13's cutover window); the owner's explicit authorization for each step
+Blocked by: 03, 05, 06, 10; redesign tickets 29 and 30 and the [site redesign](../../site-redesign/spec.md) go/no-go (runs inside redesign 13's cutover window); the owner's explicit authorization for each step
 Size: subtle
 Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
 Milestone: Cutover
