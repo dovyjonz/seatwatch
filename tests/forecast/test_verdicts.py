@@ -2,21 +2,27 @@
 
 import json
 from argparse import Namespace
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
-from seatwatch.config import get_settings
+from seatwatch.config import get_settings, get_timezone
 from seatwatch.data.database_manager import DatabaseManager
 from seatwatch.forecast.build import run_command
-from seatwatch.forecast.labels import SLOTS, TARGETS
+from seatwatch.forecast.labels import OPENING, SLOTS, TARGETS, slot_times
+from seatwatch.forecast.live import run_live
+from seatwatch.forecast.live_training import historical_live_rows
 from seatwatch.forecast.read import (
+    apply_live_forecast,
     fills_by,
     fills_by_text,
+    forecast_timestamp_text,
     load_forecast,
+    load_live_forecast,
     reasons,
+    validate_live_forecast,
     verdict,
 )
 from seatwatch.forecast.verdicts import (
@@ -177,6 +183,55 @@ def test_shared_reasons(case):
     )
 
 
+@pytest.mark.parametrize("case", VECTORS["liveCases"], ids=lambda case: case["name"])
+def test_shared_live_forecast(case):
+    live = VECTORS["liveExample"]
+    if case.get("stale"):
+        live = {**live, "forecastBuiltAt": VECTORS["now"]}
+    section = {
+        "p": [0.1] * 8,
+        "reasons": [
+            {
+                "code": "history",
+                "term": "Spring 2026",
+                "match": "course",
+                "fullBy": "P2 Y4+",
+            }
+        ],
+    }
+    course = {
+        "sections": {"1L": section},
+        "p1": [0] * 4,
+        "p2": [0] * 4,
+        "changed": False,
+    }
+    forecast = apply_live_forecast(
+        {
+            "builtAt": VECTORS["liveExample"]["forecastBuiltAt"],
+            "courses": {"CSCI 101": course},
+        },
+        validate_live_forecast(live, SEMESTER),
+    )
+    slot = _slot_result(case)
+    assert (
+        verdict(
+            slot,
+            course,
+            "1L",
+            datetime.fromisoformat(VECTORS["now"]),
+            case.get("liveFull", False),
+            thresholds=VECTORS["thresholds"],
+            opens_at=datetime.fromisoformat(case["opensAt"])
+            if "opensAt" in case
+            else None,
+        )
+        == case["expected"]
+    )
+    if "reasons" in case:
+        assert reasons(slot, course, "1L", semester=SEMESTER) == case["reasons"]
+    assert forecast_timestamp_text(forecast) == case["timestamp"]
+
+
 @pytest.mark.parametrize("thresholds", VECTORS["invalidThresholds"])
 def test_rejects_invalid_thresholds(tmp_path, thresholds):
     data = {
@@ -281,7 +336,7 @@ def test_cli_uses_current_priorities_and_sorts_by_risk(forecast_inputs, capsys):
         course="ROBT 151",
     )
     assert run_command(args) == 0
-    _, higher_risk, lower_risk = capsys.readouterr().out.splitlines()
+    _, _, higher_risk, lower_risk = capsys.readouterr().out.splitlines()
     assert higher_risk.startswith(code)
     assert "2L" in higher_risk
     assert "P1 Y3" in higher_risk
@@ -356,3 +411,118 @@ def test_site_publishes_optional_forecast_and_refreshes_for_priority_edits(
     service._prune_unreferenced_publication_files()
     assert modified_blob.is_file()
     assert not blob_path.is_file()
+
+
+def test_live_cli_uses_latest_snapshot_archives_and_republishes(
+    forecast_inputs, tmp_path, monkeypatch, capsys
+):
+    frozen, _, code, database = forecast_inputs
+    slots = slot_times(SEMESTER)
+    opening = slots[OPENING].replace(tzinfo=get_timezone())
+    payload = json.loads(frozen.read_bytes())
+    payload["live"] = {OPENING: {"P1 Y3": [0, 0, 1, 0, 0, 0, 0, 0]}}
+    frozen.write_text(json.dumps(payload))
+
+    def snapshot(minutes, enrolled):
+        at = (opening + timedelta(minutes=minutes)).replace(tzinfo=None)
+        sections = {
+            "1L": Section("1L", "Lecture", enrolled, 20, enrolled / 20, "Kim"),
+            "3L": Section("3L", "Lecture", 20, 20, 1, "Lee"),
+            "4L": Section("4L", "Lecture", 20, 20, 1, "Lee"),
+        }
+        database.store_enrollment_snapshot(
+            EnrollmentSnapshot(
+                at.isoformat(sep=" "),
+                SEMESTER,
+                1.0,
+                {code: Course(code, "CSCI", sections)},
+            )
+        )
+
+    snapshot(28, 10)
+    snapshot(29, 17)
+    output = tmp_path / "site"
+    service = WebsiteService(output_dir=output)
+    semester_root = output / "data/spring-2027"
+
+    def generate():
+        service.generate_semester_page(
+            SEMESTER, database=database, publication_semesters=[SEMESTER]
+        )
+        return json.loads((semester_root / "manifest.json").read_text())[
+            "currentManifest"
+        ]
+
+    before = generate()
+    assert "forecastLive" not in before
+    with pytest.raises(ValueError, match="wait until 30 minutes"):
+        run_live(SEMESTER, now=opening + timedelta(minutes=29))
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return (opening + timedelta(minutes=30)).astimezone(tz)
+
+    monkeypatch.setattr("seatwatch.forecast.live.datetime", Clock)
+    assert run_command(Namespace(forecast_command="live", semester=SEMESTER)) == 0
+    assert "used P1 Y4+" in capsys.readouterr().out
+    path = frozen.with_suffix(".live.json")
+    live = load_live_forecast(path, SEMESTER)
+    assert live is not None
+    assert live["asOf"]["snapshotAt"] == (opening + timedelta(minutes=29)).isoformat()
+    assert live["courses"][code] == {
+        "1L": {"p": {"P1 Y3": 0.70}, "fill": 0.85, "sibFull": 2, "siblings": 3}
+    }
+    (archive,) = (frozen.parent / "live/spring-2027").glob("*.json")
+    assert archive.read_bytes() == path.read_bytes()
+    assert (
+        archive.with_suffix(".sha256").read_text().split()[0]
+        == sha256(path.read_bytes()).hexdigest()
+    )
+    assert get_semesters_needing_update(
+        checksums_file=service.checksums_file, semesters=[SEMESTER]
+    ) == [SEMESTER]
+    after = generate()
+    assert before["currentSnapshot"] == after["currentSnapshot"]
+    assert before["forecast"] == after["forecast"]
+    assert before["buildId"] != after["buildId"]
+    service._prune_unreferenced_publication_files()
+    reference = after["forecastLive"]
+    blob = (semester_root / "manifests" / reference["url"]).read_bytes()
+    assert len(blob) == reference["bytes"]
+    assert sha256(blob).hexdigest() == reference["sha256"]
+    assert json.loads(blob) == live
+    with pytest.raises(ValueError, match="last registration slot"):
+        run_live(SEMESTER, now=slots["P3"].replace(tzinfo=get_timezone()))
+
+
+def test_training_uses_slot_observations_and_drops_a_first_poll_at_31_minutes(
+    forecast_inputs,
+):
+    _, _, code, database = forecast_inputs
+    slots = slot_times(SEMESTER)
+
+    def store(slot, minutes, enrolled, seminar=None):
+        timestamp = slots[slot] + timedelta(minutes=minutes)
+        sections = {"1L": Section("1L", "Lecture", enrolled, 20, enrolled / 20)}
+        if seminar:
+            sections["5S"] = seminar
+        database.store_enrollment_snapshot(
+            EnrollmentSnapshot(
+                timestamp.isoformat(sep=" "),
+                SEMESTER,
+                0.0,
+                {code: Course(code, "CSCI", sections)},
+            )
+        )
+
+    store(OPENING, -5, 1, Section("5S", "Seminar", 2, 10, 0.2))
+    store(OPENING, -2, 1)
+    store(OPENING, 28, 17, Section("5S", "Seminar", 12, 15, 0.8))
+    store("P1 Y3", 31, 18)
+    rows = historical_live_rows({SEMESTER: Path(database.db_path)}, (0, 30, 60))
+    assert rows[30][SEMESTER, OPENING, code, "1L"].values == (0.85, 0.8, 0, 0, 0, 0.85)
+    returned = rows[30][SEMESTER, OPENING, code, "5S"]
+    assert returned.values == (0.8, 10 / 15, 0.5, 0, 0, 0.8)
+    assert (SEMESTER, "P1 Y3", code, "1L") not in rows[30]
+    assert rows[60][SEMESTER, "P1 Y3", code, "1L"].values[0] == 0.9

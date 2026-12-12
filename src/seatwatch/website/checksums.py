@@ -7,7 +7,11 @@ from typing import Any
 
 from seatwatch.config import get_settings
 from seatwatch.data.database_manager import DatabaseManager
-from seatwatch.forecast.read import forecast_path, priority_directory
+from seatwatch.forecast.read import (
+    forecast_path,
+    live_forecast_path,
+    priority_directory,
+)
 
 from . import static_manifest
 from .config import (
@@ -70,7 +74,8 @@ def compute_semester_hash(
         f"{static_manifest.MANIFEST_VERSION}:"
         f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}:"
         f"{_file_hash(forecast_path(data_root, slug))}:"
-        f"{_file_hash(priority_directory(data_root, slug) / 'latest.json')}"
+        f"{_file_hash(priority_directory(data_root, slug) / 'latest.json')}:"
+        f"{_file_hash(live_forecast_path(data_root, slug))}"
     )
     return hashlib.md5(hash_input.encode()).hexdigest()[:12]
 

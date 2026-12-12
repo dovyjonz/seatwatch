@@ -168,6 +168,46 @@ async def test_profile_picker_and_watch_verdicts(
 
 
 @pytest.mark.asyncio
+async def test_watch_uses_live_forecast_and_falls_back(
+    interaction,
+    publish_subscription_forecast,
+    publish_live_subscription_forecast,
+    caplog,
+):
+    bot, store = interaction
+    publish_subscription_forecast()
+    update = make_update()
+    await bot.watch(update, make_context("CS 101 / 10L"))
+    store.set_profile(41, BotProfile(3, "SCAI", "Computer Science"))
+
+    async def watches_message():
+        await bot.watches(update, make_context())
+        return update.effective_message.reply_text.await_args.args[0]
+
+    frozen = await watches_message()
+    assert "likely full" in frozen
+    assert "Forecast from 16 Jan" in frozen
+
+    path = publish_live_subscription_forecast()
+    live = await watches_message()
+    assert "likely open" in live
+    assert "· Now 63% full" in live
+    assert "Updated 16 Jan 16:30" in live
+
+    path.write_text("{")
+    assert await watches_message() == frozen
+    assert "Could not read live forecast for Spring 2024" in caplog.text
+
+    path.unlink()
+    assert await watches_message() == frozen
+
+    caplog.clear()
+    path.mkdir()
+    assert await watches_message() == frozen
+    assert "Could not read live forecast for Spring 2024" in caplog.text
+
+
+@pytest.mark.asyncio
 async def test_private_command_journey(interaction):
     bot, store = interaction
     update = make_update()

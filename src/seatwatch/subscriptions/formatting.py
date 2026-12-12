@@ -1,6 +1,5 @@
 """Personal Telegram digest formatting."""
 
-from datetime import datetime
 from html import escape
 
 from ..forecast.read import fills_by_text
@@ -55,10 +54,7 @@ def render_watch_forecast(
 
 
 def forecast_date_note(forecasts: dict[SubscriptionTarget, WatchForecast]) -> str:
-    dates = sorted(
-        {forecast.built_at[:10] for forecast in forecasts.values() if forecast.verdict}
+    notes = sorted(
+        {forecast.timestamp_text for forecast in forecasts.values() if forecast.verdict}
     )
-    if not dates:
-        return ""
-    days = [datetime.fromisoformat(date) for date in dates]
-    return "\n\nForecast from " + ", ".join(f"{day.day} {day:%b}" for day in days)
+    return "\n\n" + "\n".join(notes) if notes else ""

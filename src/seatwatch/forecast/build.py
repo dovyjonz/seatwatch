@@ -26,6 +26,16 @@ from seatwatch.website.config import semester_sort_key, semester_to_slug
 
 from .features import POOL_COLUMNS, features, review_candidates, with_grades
 from .labels import SLOTS, TARGETS, term_sections
+from .live_training import (
+    OFFSETS,
+    SHIPPING_OFFSET,
+    compare_offsets,
+    compare_research_hgb,
+    evaluate_live,
+    fit_live_models,
+    historical_live_rows,
+    print_live_table,
+)
 from .model import (
     HGB_SETTINGS,
     MODEL_VERSION,
@@ -54,6 +64,7 @@ if TYPE_CHECKING:
 
     ndarray = Any
 
+    from .live_training import Coefficients, PairResult, SlotPair
     from .model import Predictions
 
     DataFrame = Any
@@ -323,6 +334,10 @@ def backtest(priorities_dir: Path, baseline_path: Path | None = None) -> None:
     )
     if review_available:
         print_review(inputs, BUILD_TERM)
+    live_rows = historical_live_rows(
+        {term: database_path(term) for term in BACKTEST_TERMS}, OFFSETS
+    )
+    live_directions: dict[str, dict[SlotPair, PairResult]] = {}
     for training, target in (*SPLITS, CHRONOLOGICAL_SPLIT):
         split = "+".join(training) + " -> " + target
         print(f"\n{split}", flush=True)
@@ -335,7 +350,9 @@ def backtest(priorities_dir: Path, baseline_path: Path | None = None) -> None:
         )
         if baseline is not None:
             rows["Grade-masked v7"] = scores(test, baseline)
-        predictions = predict_all(train, test).final
+        independent = (training, target) in SPLITS
+        estimates = predict_all(train, test, include_training_oof=independent)
+        predictions = estimates.final
         rows[MODEL_VERSION] = scores(test, predictions)
         print_scores(rows)
         if baseline is not None:
@@ -348,6 +365,13 @@ def backtest(priorities_dir: Path, baseline_path: Path | None = None) -> None:
             )
         print_diagnostics(test, predictions)
         print_verdict_table(test, predictions)
+        if independent:
+            live_directions[target] = evaluate_live(
+                train, test, estimates, live_rows[SHIPPING_OFFSET]
+            )
+            compare_offsets(train, test, estimates, live_rows)
+            compare_research_hgb(train, test, estimates, live_rows[0])
+    print_live_table(live_directions)
 
 
 def training_terms(target: str) -> list[str]:
@@ -473,6 +497,7 @@ def write_forecast(
     paths: tuple[Path, Path],
     *,
     replace: bool,
+    live: Coefficients | None = None,
 ) -> None:
     import csv
 
@@ -548,6 +573,7 @@ def write_forecast(
         "slots": SLOTS,
         "programs": _programs(cells, documents),
         "courses": courses,
+        "live": live or {},
     }
     encoded = json.dumps(
         payload,
@@ -594,7 +620,24 @@ def build(term: str, priorities_dir: Path, *, replace: bool, data: Path = DATA) 
     if not complete:
         raise ValueError(f"{term}: no complete training terms")
     test = inputs.frame(term)
-    predictions = predict_all(pd.concat(complete, ignore_index=True), test)
+    train = pd.concat(complete, ignore_index=True)
+    complete_terms = set(train.term)
+    live = {}
+    if complete_terms.issuperset(BACKTEST_TERMS):
+        rows = historical_live_rows(
+            {earlier: database_path(earlier, data) for earlier in complete_terms},
+            (SHIPPING_OFFSET,),
+        )[SHIPPING_OFFSET]
+        directions = {}
+        for training, target in SPLITS:
+            split_train, split_test = backtest_frames(inputs, training, target)
+            split = predict_all(split_train, split_test, include_training_oof=True)
+            directions[target] = evaluate_live(split_train, split_test, split, rows)
+        approved = print_live_table(directions)
+        predictions = predict_all(train, test, include_training_oof=bool(approved))
+        live = fit_live_models(train, predictions.training_oof, rows, approved)
+    else:
+        predictions = predict_all(train, test)
     write_forecast(
         term,
         test,
@@ -603,6 +646,7 @@ def build(term: str, priorities_dir: Path, *, replace: bool, data: Path = DATA) 
         inputs.cells[term],
         paths,
         replace=replace,
+        live=live,
     )
 
 
@@ -621,6 +665,10 @@ def add_commands(parser: ArgumentParser) -> None:
     build_parser.add_argument(
         "--replace", action="store_true", help="Replace existing forecast files"
     )
+    live_parser = commands.add_parser(
+        "live", help="Update forecasts during registration"
+    )
+    live_parser.add_argument("--semester", required=True)
     show_parser = commands.add_parser(
         "show", help="Show section forecasts for a student"
     )
@@ -642,6 +690,10 @@ def run_command(args: Namespace) -> int:
     try:
         if args.forecast_command == "backtest":
             backtest(args.priorities_dir, args.v7_baseline)
+        elif args.forecast_command == "live":
+            from .live import run_live
+
+            run_live(args.semester.strip())
         elif args.forecast_command == "show":
             from .show import show
 

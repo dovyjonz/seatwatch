@@ -1,11 +1,21 @@
-import { FORECAST_SCHEMA_VERSION, validateForecast } from './model/forecast.mjs';
+import {
+    FORECAST_SCHEMA_VERSION,
+    LIVE_SCHEMA_VERSION,
+    applyLiveForecast,
+    validateForecast,
+    validateLiveForecast,
+} from './model/forecast.mjs';
 import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
 
 const MANIFEST_VERSION = 3;
 const DATA_MODEL_VERSION_V3 = 3;
 const OPTIONAL_BLOB_KEYS = ['forecast', 'forecastLive', 'priorities', 'tags'];
-const OPTIONAL_SCHEMA_VERSIONS = { forecast: FORECAST_SCHEMA_VERSION, priorities: PRIORITIES_SCHEMA_VERSION };
+const OPTIONAL_SCHEMA_VERSIONS = {
+    forecast: FORECAST_SCHEMA_VERSION,
+    forecastLive: LIVE_SCHEMA_VERSION,
+    priorities: PRIORITIES_SCHEMA_VERSION,
+};
 const SUMMARY_SCHEMA_VERSION = 3;
 const DEPARTMENT_SCHEMA_VERSION = 4;
 const COURSE_INDEX_SCHEMA_VERSION = 2;
@@ -215,6 +225,8 @@ export function validateManifest(manifest) {
         if (version === 0) throw new Error(`${context}.schemaVersion must be positive`);
         validateBlobReference(reference, context, OPTIONAL_SCHEMA_VERSIONS[key] ?? version);
     }
+
+    if (value.forecastLive && !value.forecast) throw new Error('manifest.forecastLive needs forecast');
 
     const departments = requireRecord(value.departments, 'manifest.departments');
     for (const [department, reference] of Object.entries(departments)) {
@@ -780,9 +792,20 @@ export async function loadForecast(
 ) {
     const reference = manifest.forecast;
     if (!reference) return null;
-    const url = new URL(reference.url, manifestUrl).href;
-    const payload = await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl });
-    return validateForecast(payload, manifest.semester);
+    const load = blob => fetchVerifiedJson(
+        new URL(blob.url, manifestUrl).href, blob, { fetchImpl, signal, cryptoImpl },
+    );
+    const liveLoad = manifest.forecastLive
+        ? load(manifest.forecastLive)
+            .then(live => validateLiveForecast(live, manifest.semester))
+            .catch(error => {
+                if (signal?.aborted) throw error;
+                return null; // a broken live update falls back to the frozen forecast
+            })
+        : null;
+    const [payload, live] = await Promise.all([load(reference), liveLoad]);
+    return applyLiveForecast(validateForecast(payload, manifest.semester), live);
+
 }
 
 /**

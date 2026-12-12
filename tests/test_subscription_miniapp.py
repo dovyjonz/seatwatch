@@ -218,6 +218,7 @@ async def test_watch_verdict_reasons_track_current_priorities_forecast_and_live_
     current_snapshot,
     make_subscription_forecasts,
     publish_subscription_forecast,
+    publish_live_subscription_forecast,
 ):
     priorities = publish_subscription_forecast()
     live_section = current_snapshot.courses["CS 101"].sections["10L"]
@@ -251,6 +252,13 @@ async def test_watch_verdict_reasons_track_current_priorities_forecast_and_live_
             "40 seats, down from 50 last Spring",
             "About 420 students with earlier priority register before your slot, for 40 seats",
         ]
+
+        assert prediction["forecastTimestamp"] == "Forecast from 16 Jan"
+        live_path = publish_live_subscription_forecast()
+        live = await watch()
+        assert live["verdict"] == "likely open"
+        assert live["forecastTimestamp"] == "Updated 16 Jan 16:30"
+        live_path.unlink()
 
         document = json.loads(priorities.read_text())
         document["courses"]["CS 101"]["tiers"][0].append(
