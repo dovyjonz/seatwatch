@@ -20,19 +20,11 @@ from .config import (
 CHECKSUMS_FILE = OUTPUT_DIR / ".checksums.json"
 
 
-def _forecast_hash(semester: str) -> str:
-    root = Path(get_settings().directories.data_storage)
-    slug = semester_to_slug(semester)
+def _file_hash(path: Path) -> str:
     try:
-        forecast = forecast_path(root, slug).read_bytes()
+        return hashlib.sha256(path.read_bytes()).hexdigest()
     except FileNotFoundError:
         return ""
-    digest = hashlib.sha256(forecast).hexdigest()
-    try:
-        priorities = (priority_directory(root, slug) / "latest.json").read_bytes()
-    except FileNotFoundError:
-        return digest
-    return f"{digest}:{hashlib.sha256(priorities).hexdigest()}"
 
 
 def compute_semester_hash(
@@ -67,6 +59,8 @@ def compute_semester_hash(
         milestones = get_milestones(semester)
     milestone_state = json.dumps(milestones, sort_keys=True, separators=(",", ":"))
     published_ids = [semester_to_slug(label) for label in publication_semesters]
+    data_root = Path(get_settings().directories.data_storage)
+    slug = semester_to_slug(semester)
     hash_input = (
         f"{semester}:{snapshot_count}:{last_timestamp}:"
         f"{'archived' if archived else 'current'}:{milestone_state}:"
@@ -75,7 +69,8 @@ def compute_semester_hash(
         f"{static_manifest.DEPARTMENT_SCHEMA_VERSION}:"
         f"{static_manifest.MANIFEST_VERSION}:"
         f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}:"
-        f"{_forecast_hash(semester)}"
+        f"{_file_hash(forecast_path(data_root, slug))}:"
+        f"{_file_hash(priority_directory(data_root, slug) / 'latest.json')}"
     )
     return hashlib.md5(hash_input.encode()).hexdigest()[:12]
 

@@ -7,6 +7,7 @@ pytestmark = pytest.mark.unit
 
 from unittest.mock import patch
 
+from seatwatch.config import get_settings
 from seatwatch.data.database_manager import DatabaseManager
 from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.website import static_manifest
@@ -73,6 +74,21 @@ class TestSemesterHashInputs:
     def test_milestone_edit_changes_hash(self, database):
         edited = [{**self.MILESTONES[0], "time": "2024-01-16T10:00:00+05:00"}]
         assert self.hash(database) != self.hash(database, milestones=edited)
+
+    def test_priorities_change_hash_without_forecast(
+        self, database, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(get_settings().directories, "data_storage", str(tmp_path))
+        before = self.hash(database)
+        source = tmp_path / "priorities/spring-2024/latest.json"
+        source.parent.mkdir(parents=True)
+        source.write_text('{"courses": {}}')
+        added = self.hash(database)
+        assert added != before
+        source.write_text('{"courses": {"CS 101": {}}}')
+        assert self.hash(database) != added
+        source.unlink()
+        assert self.hash(database) == before
 
     def test_archiving_changes_hash(self, database):
         assert self.hash(database) != self.hash(database, archived=True)

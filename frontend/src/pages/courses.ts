@@ -2,8 +2,12 @@ import '../components/header';
 import '../ui/pages/courses.css';
 import { renderKPIs } from '../components/kpi';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
+import { createProfileControl, loadRegistrationData } from '../components/profileControl';
+import { slotCell, type Registration } from '../components/registerPanel';
+import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
+import { readOverrides, readProfile } from '../model/profile.mjs';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
-import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
+import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { enhanceTable, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
@@ -33,10 +37,11 @@ type Course = {
     sections: [string, string, number, number][];
     spark: number[];
     capDeltas: number[];
+    registration?: Registration;
 };
 type SeatTotals = { enrolled: number; capacity: number; sections: number; fullSections: number };
 type Summary = Parameters<typeof renderSlotStrip>[0] & {
-    courses: Record<string, Omit<Course, 'level' | 'sections' | 'spark' | 'capDeltas'>>;
+    courses: Record<string, Omit<Course, 'level' | 'sections' | 'spark' | 'capDeltas' | 'registration'>>;
     departments: Record<string, SeatTotals>;
     totals: SeatTotals & { courses: number; coursesWithSeats: number };
     sectionTypeNames: Record<string, string>;
@@ -121,6 +126,8 @@ function startCourses() {
     const departmentSelect = document.querySelector<HTMLSelectElement>('#courses-department');
     const query = document.querySelector<HTMLInputElement>('#courses-query');
     const seats = document.querySelector<HTMLInputElement>('#courses-seats');
+    const slotFilter = document.querySelector<HTMLSelectElement>('#courses-slot-filter');
+    const slotField = slotFilter.closest<HTMLElement>('.field');
     const count = document.querySelector<HTMLHeadingElement>('#courses-count');
     const table = document.querySelector<HTMLTableElement>('#courses-table');
     table.classList.add('t--reflow');
@@ -135,6 +142,7 @@ function startCourses() {
     let slotState: SlotState;
     let watch: ReturnType<typeof watchForTerm>;
     let unsubscribeWatch: () => void;
+    let hasPriorities = false;
     let gainHeader: ReturnType<typeof slotGainHeader>;
     let selectedTerm = routeTerm;
     let shown = COURSE_PAGE_SIZE;
@@ -149,11 +157,12 @@ function startCourses() {
     }
 
     const sortHeaders = [...table.tHead.rows[0].cells];
-    const sortColumns = ['code', 'sections', 'trend', 'professors', 'left', 'gain', 'status', 'watch'];
+    const sortColumns = ['code', 'sections', 'trend', 'professors', 'left', 'slot', 'gain', 'status', 'watch'];
     for (const [index, header] of sortHeaders.entries()) {
         header.dataset.sort = sortColumns[index];
         header.dataset.type = 'text';
     }
+    const slotColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="slot"]');
     const gainColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="gain"]');
     const watchColumn = table.querySelector<HTMLTableCellElement>('th[data-sort="watch"]');
     watchColumn.textContent = 'Watch';
@@ -245,6 +254,7 @@ function startCourses() {
             spark,
             professors,
             left,
+            ...(hasPriorities ? [slotCell(course.registration, left)] : []),
             gain,
             cell('r table-row-third', renderStatusTag(course.left, course.capacity)),
             cell('r courses-watch', renderPageWatchToggle(watch, course.code, abort.signal)),
@@ -263,7 +273,7 @@ function startCourses() {
         const cell = text('th', '');
         cell.scope = 'row';
         cell.setAttribute('role', 'rowheader');
-        cell.colSpan = gainHeader ? 8 : 7;
+        cell.colSpan = 7 + Number(Boolean(gainHeader)) + Number(hasPriorities);
         cell.append(
             text('span', department, 'table-code'),
             text('span', `${number(percent)}% taken, ${number(fullSections)}/${number(sections)} sections full`, 'small mute'),
@@ -276,6 +286,7 @@ function startCourses() {
         clearTimeout(announcement);
         writeUrl();
         departmentSelect.value = state.d;
+        slotFilter.value = state.slot;
         for (const pick of departmentNav.querySelectorAll<HTMLButtonElement>('button')) {
             pick.setAttribute('aria-pressed', String(pick.dataset.department === state.d));
         }
@@ -340,12 +351,13 @@ function startCourses() {
     });
     query.addEventListener('input', () => updateFilters({ q: query.value }));
     seats.addEventListener('change', () => updateFilters({ seats: seats.checked }));
+    slotFilter.addEventListener('change', () => updateFilters({ slot: slotFilter.value }));
     departmentSelect.addEventListener('change', () => updateFilters({ d: departmentSelect.value }));
     empty.querySelector('button').addEventListener('click', () => {
         query.value = '';
         seats.checked = false;
         query.focus();
-        updateFilters({ q: '', d: '', level: 0, seats: false });
+        updateFilters({ q: '', d: '', level: 0, seats: false, slot: '' });
     });
     more.addEventListener('click', () => {
         const next = tbody.querySelectorAll<HTMLTableRowElement>('.courses-row').length;
@@ -385,7 +397,10 @@ function startCourses() {
 
         try {
             const loaded = await loadSemesterManifest(pointerUrl, { signal });
-            const index = await loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal });
+            const [index, { priorities, programs }] = await Promise.all([
+                loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal }),
+                loadRegistrationData(loaded, signal),
+            ]);
             if (signal.aborted) return;
 
             for (const { abort } of visibleRows.values()) abort.abort();
@@ -396,6 +411,12 @@ function startCourses() {
             watch = watchForTerm(summary);
             slotState = getSlotState(summary, { isLatest });
             gainHeader = slotGainHeader(slotState);
+            hasPriorities = Boolean(priorities);
+            slotColumn.hidden = slotField.hidden = !hasPriorities;
+            if (!hasPriorities) {
+                state.slot = '';
+                if (state.sort.replace(/^-/, '') === 'slot') state.sort = 'code';
+            }
             if (!gainHeader && state.sort.replace(/^-/, '') === 'gain') state.sort = 'code';
             if (state.d && !Object.hasOwn(summary.departments, state.d)) state.d = '';
 
@@ -412,9 +433,34 @@ function startCourses() {
             asOf.textContent = `${summary.semester}${atEnd ? ', end of registration'
                 : summary.asOf ? `, ${stamp.format(toInstant(summary.asOf)).replaceAll(',', '')}` : ''}`;
             document.title = `All courses: ${summary.semester} SeatWatch`;
-            slotStrip.replaceChildren(renderSlotStrip(summary, {
-                isLatest, now: slotState.now, manifestStale: loaded.stale,
-            }));
+            const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
+            const overrides = readOverrides(selectedTerm);
+            let profile = readProfile();
+            function applyRegistration() {
+                if (!lookup) return;
+                for (const course of courses) {
+                    const override = Object.hasOwn(overrides, course.code) ? overrides[course.code] : null;
+                    course.registration = registrationFor(lookup, course.code, profile, slotState.slots, override);
+                    const row = visibleRows.get(course.code)?.row;
+                    if (row) {
+                        row.querySelector('.registration-cell').replaceWith(
+                            slotCell(course.registration, row.querySelector('.courses-left')),
+                        );
+                    }
+                }
+            }
+            const profileControl = programs ? createProfileControl(programs, profile, next => {
+                profile = next;
+                highlightProfileSlots(strip, summary, profile);
+                applyRegistration();
+                renderResults();
+            }) : null;
+            const strip = renderSlotStrip(summary, {
+                isLatest, now: slotState.now, manifestStale: loaded.stale, profileControl,
+            });
+            highlightProfileSlots(strip, summary, profile);
+            applyRegistration();
+            slotStrip.replaceChildren(strip);
             kpis.replaceChildren(renderCourseKPIs(summary, slotState));
             for (const block of [slotStrip, kpis]) {
                 block.classList.remove('skeleton');

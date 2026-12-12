@@ -37,6 +37,7 @@ def _publish(
     *,
     enrollment: int = 10,
     hook=None,
+    priorities=None,
 ):
     timestamp = f"2026-05-01T10:{enrollment:02}:00+00:00"
     data = {
@@ -88,6 +89,7 @@ def _publish(
         departments=departments,
         data=data,
         hook=hook,
+        priorities=priorities,
     )
 
 
@@ -575,3 +577,55 @@ def test_legacy_pointer_without_inline_manifest_is_upgraded_in_place(
     assert upgraded.blobs_written == 0
     assert pointer["previous"] == f"manifests/{first.build_id}.json"
     assert pointer["currentManifest"] == json.loads(upgraded.manifest_path.read_text())
+
+
+def test_v3_manifest_publishes_optional_priorities_without_requisites(tmp_path):
+    first = _publish(tmp_path)
+    first_manifest = json.loads(first.manifest_path.read_bytes())
+    assert first_manifest["manifestVersion"] == 3
+    assert "priorities" not in first_manifest
+
+    rule = {
+        "school": "SCAI",
+        "major": "Computer Science",
+        "year": 3,
+        "undeclared": False,
+    }
+    priorities = {
+        "schemaVersion": 1,
+        "semester": "Summer 2025",
+        "fetchedAt": "2025-05-01T09:00:00+05:00",
+        "programs": {"SCAI": ["Computer Science"]},
+        "courses": {
+            "CSCI 101": {
+                "prereq": "private fixture prerequisite",
+                "permission": False,
+                "tiers": [[], [rule], [rule], []],
+                "rawTiers": [
+                    "",
+                    "3 year UG SCAI Computer Science",
+                    "Computer Science",
+                    "",
+                ],
+            },
+        },
+    }
+    second = _publish(tmp_path, priorities=priorities)
+    assert second.build_id != first.build_id
+    manifest = json.loads(second.manifest_path.read_bytes())
+    assert manifest["manifestVersion"] == 3
+    ref = manifest["priorities"]
+    path = second.manifest_path.parent / ref["url"]
+    assert ref["bytes"] == path.stat().st_size
+    assert ref["sha256"] == path.stem
+    data = json.loads(path.read_bytes())
+    assert data["programs"] == priorities["programs"]
+    assert data["fetchedAt"] == priorities["fetchedAt"]
+    assert data["rules"] == [rule]
+    assert data["courses"]["CSCI 101"] == {
+        "permission": False,
+        "tiers": [[], [0], [0], []],
+        "rawTiers": priorities["courses"]["CSCI 101"]["rawTiers"],
+    }
+    assert _publish(tmp_path, priorities=priorities).status == "unchanged"
+    assert _publish(tmp_path).build_id == first.build_id

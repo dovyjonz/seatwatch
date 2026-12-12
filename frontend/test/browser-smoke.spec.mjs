@@ -324,7 +324,7 @@ for (const [state, time] of Object.entries(clocks)) {
         const stripCells = page.locator('.slot');
         await expect(stripCells).toHaveCount(11);
         await expect(stripCells.locator('.slot-group').and(page.getByText(/^(Drop|Close)$/))).toHaveText(['Drop', 'Close']);
-        await expect(page.getByRole('combobox', { name: 'Your slot:' })).toHaveCount(1);
+        await expect(page.getByRole('button', { name: 'Set your year and major' })).toHaveCount(0);
         await expect(page.locator('.slot.now')).toHaveCount(state === 'ended' ? 0 : 1);
         await expect(page.locator('.slot.done')).toHaveCount(state === 'ended' ? 11 : state === 'live' ? 8 : 0);
         if (state === 'before') await expect(stripCells.first()).toHaveClass(/\bnow\b/);
@@ -698,7 +698,7 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(professorTable.getByRole('rowheader', { name: 'Test Instructor' })).toBeVisible();
         await expect(professorTable.getByRole('cell', { name: 'never' })).toBeVisible();
         const heatmap = main.locator('#course-heatmap');
-        await expect(main.getByRole('combobox', { name: 'Your slot:' })).toBeVisible();
+        await expect(main.getByRole('button', { name: 'Set your year and major' })).toHaveCount(0);
         const column = { before: 'P1 Y4+', live: 'P3 ALL', ended: 'Close' }[state];
         await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText(column);
         await expect(heatmap.getByRole('complementary', { name: `At ${column}` })).toBeVisible();
@@ -888,7 +888,7 @@ test('Course handles a missing comparison type or course detail', async ({ page 
     await expect(page.locator('#course-professors')).toHaveCount(0);
 });
 
-test('Course term, slot, Watch and sort controls preserve their selected state', async ({ page }) => {
+test('Course term, Watch and sort controls preserve their selected state', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(courseRoute);
     const terms = page.getByRole('group', { name: 'Term', exact: true });
@@ -917,12 +917,6 @@ test('Course term, slot, Watch and sort controls preserve their selected state',
     expect(visited.size).toBe(focusable);
     await watch.click();
     await expect(page.getByRole('button', { name: 'Watching MATH 161' })).toHaveAttribute('aria-pressed', 'true');
-
-    const picker = page.getByRole('combobox', { name: 'Your slot:' });
-    await picker.selectOption('P2 Y2');
-    await page.reload();
-    await expect(picker).toHaveValue('P2 Y2');
-    await expect(page.getByText(/Pick your (slot|year)/)).toHaveCount(0);
 
     const table = page.getByRole('table', { name: 'Sections now' });
     const active = table.locator('th[aria-sort]');
@@ -964,33 +958,132 @@ test('Course term, slot, Watch and sort controls preserve their selected state',
     await expect(watch).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('Your slot follows the shared control and clearing it restores the current answer', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-08-05T11:30:00+05:00'));
+async function routeFixturePriorities(page) {
+    const pointerPath = `/data/${semester}/manifest.json`;
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const fetchedAt = '2026-08-01T09:00:00+05:00';
+    const body = JSON.stringify({
+        schemaVersion: 1, semester: pointer.currentManifest.semester, fetchedAt,
+        programs: { SCAI: ['Computer Science', 'Robotics Engineering'], SSH: ['Physics'] },
+        rules: [
+            { school: 'SCAI', major: 'Computer Science', year: 3, undeclared: false },
+            { school: 'SSH', major: null, year: null, undeclared: false },
+        ],
+        courses: {
+            'MATH 161': {
+                permission: false, tiers: [[], [0], [], []],
+                rawTiers: ['', '3 year UG SCAI Computer Science', '', ''],
+            },
+            'KAZ 368': { permission: true, tiers: [[], [], [], []], rawTiers: ['Permission only', '', '', ''] },
+            'ANT 101': { permission: false, tiers: [[1], [], [], []], rawTiers: ['SSH', '', '', ''] },
+        },
+    });
+    const url = '/data/blobs/fixture-priorities.json';
+    pointer.currentManifest.priorities = {
+        schemaVersion: 1, url, bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex'),
+    };
+    await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+    await page.route(`**${url}`, route => route.fulfill({ body, contentType: 'application/json' }));
+}
+
+test('Profile, course registration and overrides work across the Course and Courses pages', async ({ page }) => {
+    await routeFixturePriorities(page);
+    await page.clock.setFixedTime(new Date(clocks.before));
     await page.goto(courseRoute);
+    const panel = page.locator('#course-register');
+    const strip = page.locator('.slot-strip');
+    const profileButton = strip.getByRole('button', { name: 'Set your year and major' });
+    await expect(panel).toContainText('Set your year and major to see your slot');
+    await expect(strip.locator('.slot--profile')).toHaveCount(0);
+    await profileButton.click();
+    const dialog = page.getByRole('dialog', { name: 'Your year and major' });
+    await expect(dialog.getByRole('button', { name: 'Y1', exact: true })).toBeFocused();
+    for (let step = 0; step < 10; step++) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => document.activeElement === document.body
+            || Boolean(document.activeElement.closest('dialog')))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(profileButton).toBeFocused();
+
+    await profileButton.click();
+    await dialog.getByRole('button', { name: 'Y3', exact: true }).click();
+    await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(strip.getByRole('button', { name: 'Y3 · Computer Science' })).toBeFocused();
+    await expect(panel.locator('.register-slot')).toHaveText(/^P2 Y3 · .*11:00$/);
+    await expect(panel).toContainText('Why P2: 2nd priority — 3 year UG SCAI Computer Science');
+    await expect(strip.locator('.slot--profile')).toHaveText(/Y3 P2/);
     const heatmap = page.locator('#course-heatmap');
-    const picker = page.getByRole('combobox', { name: 'Your slot:' });
-    const answer = heatmap.getByRole('complementary');
-    await expect(picker).toHaveValue('');
-    await expect(answer.getByRole('heading')).toHaveText('At P1 Y3');
-    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P1 Y3');
+    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P2 Y3');
 
-    await picker.selectOption('P2 Y2');
-    await expect(answer.getByRole('heading')).toHaveText('At P2 Y2');
-    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P2 Y2');
-    await page.goto(overviewRoute);
-    await expect(picker).toHaveValue('P2 Y2');
-    await page.goto(`${overviewRoute}courses/`);
-    await expect(picker).toHaveValue('P2 Y2');
-    await picker.selectOption('');
+    await panel.getByText('Not right? Set your round').click();
+    await panel.getByRole('button', { name: 'P1', exact: true }).click();
+    await expect(panel).toContainText('set by you');
+    await expect(panel.locator('.register-slot')).toHaveText(/^P1 Y3 · .*11:00$/);
+    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P1 Y3');
+    await page.reload();
+    await expect(panel).toContainText('set by you');
+
+    const coursesRoute = `${overviewRoute}courses/`;
+    await page.goto(coursesRoute);
+    const math = page.locator('[data-course="MATH 161"]');
+    await expect(math.locator('.registration-cell')).toHaveText(/^P1\*.*11:00$/);
     await page.goto(courseRoute);
-    await expect(answer.getByRole('heading')).toHaveText('At P1 Y3');
-    await expect(heatmap.locator('.heat-slot-header.heat-selected')).toHaveText('P1 Y3');
+    await panel.getByRole('button', { name: 'Reset' }).click();
+    await expect(panel.locator('.register-slot')).toHaveText(/^P2 Y3 · .*11:00$/);
+    await expect(panel.getByText('set by you')).toHaveCount(0);
 
-    await picker.selectOption('P2 Y2');
+    await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
+    await page.goto(overviewRoute);
+    await expect(page.getByRole('table', { name: 'Watched courses' }).locator('.registration-cell')).toHaveText(/^P2 Y3.*11:00$/);
+
+    await page.goto('/courses/fall-2026/kaz-368/');
+    await expect(panel.getByRole('heading', { name: 'Permission only' })).toBeVisible();
+    await page.goto('/courses/fall-2026/ant-101/');
+    await expect(panel.getByRole('heading', { name: 'Not open to you' })).toBeVisible();
+    await expect(panel.getByText('SSH', { exact: true })).toBeVisible();
+
+    await page.goto(coursesRoute);
+    await expect(math.locator('.registration-cell')).toHaveText(/^P2 Y3.*11:00$/);
+    await page.getByRole('button', { name: 'Your slot', exact: true }).click();
+    await expect(page.getByRole('columnheader', { name: 'Your slot' })).toHaveAttribute('aria-sort', 'ascending');
+    const filter = page.getByRole('combobox', { name: 'My slot' });
+    await filter.selectOption('open');
+    await expect(page).toHaveURL(/slot=open/);
+    await expect(page.locator('[data-course="ANT 101"]')).toHaveCount(0);
+    await expect(page.locator('[data-course="KAZ 368"] .registration-cell')).toHaveText('perm');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(math.locator('.courses-left .registration-phone')).toHaveText('P2 Y3');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.goto(courseRoute);
+    await expect(panel.locator('.register-slot')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await page.clock.setFixedTime(new Date(clocks.live));
+    await page.reload();
+    await expect(panel).toContainText(/opened .*11:00/);
     await page.clock.setFixedTime(new Date(clocks.ended));
     await page.reload();
-    await expect(picker).toHaveValue('P2 Y2');
-    await expect(answer.getByRole('heading')).toHaveText('At P2 Y2');
+    await expect(panel).toBeHidden();
+
+    await page.goto('/courses/summer-2026/math-161/');
+    await expect(page.locator('.slot-strip').getByRole('button', { name: 'Y3 · Computer Science' })).toBeVisible();
+    await expect(page.locator('.slot--profile .slot-group')).toHaveText(['Y3 P1', 'Y3+ P2', 'Y1+ P2', 'ALL P3']);
+    await expect(panel).toBeHidden();
+});
+
+test('Courses and Course hide registration features without a priorities blob', async ({ page }) => {
+    await page.goto(`${overviewRoute}courses/?slot=open`);
+    await expect(page.getByRole('table', { name: 'Courses and seat availability' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Your slot' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'My slot' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Set your year and major' })).toHaveCount(0);
+    await page.goto(courseRoute);
+    await expect(page.getByRole('heading', { name: 'Sections now' })).toBeVisible();
+    await expect(page.locator('#course-register')).toBeHidden();
 });
 
 test('Course heatmap outlines populated cells and labels slots before a section was offered', async ({ page }) => {
@@ -1016,13 +1109,12 @@ test('Course heatmap outlines populated cells and labels slots before a section 
 
     const heatmap = page.locator('#course-heatmap');
     const lateSection = heatmap.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '5L', exact: true }) });
-    const picker = page.getByRole('combobox', { name: 'Your slot:' });
-    await picker.selectOption('P1 Y4+');
+    await heatmap.getByRole('button', { name: 'P1 Y4+', exact: true }).click();
     const early = lateSection.getByRole('cell', { name: 'not offered yet', exact: true }).first();
     await expect(early).toHaveText('—');
     await expect(early).toHaveCSS('outline-style', 'none');
     await expect(heatmap.locator('.heat-cell[data-column="0"].heat-selected').first()).toHaveCSS('outline-style', 'solid');
-    await picker.selectOption('P3 ALL');
+    await heatmap.getByRole('button', { name: 'P3 ALL', exact: true }).click();
     const marked = lateSection.locator('.heat-added');
     await expect(marked).toHaveCSS('outline-style', 'none');
     await expect(marked.getByRole('button')).toHaveAccessibleName(/not offered yet/);
@@ -1032,7 +1124,7 @@ test('Course heatmap outlines populated cells and labels slots before a section 
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/courses/summer-2026/math-161/');
-    await expect(picker.getByRole('option', { name: /Cap\+/ })).toHaveCount(0);
+    await expect(heatmap.getByRole('button', { name: /Cap\+/ })).toHaveCount(0);
 });
 
 test('Course tables share headers and keep professors on one line at 1440 px', async ({ page }) => {
@@ -1063,7 +1155,7 @@ test('Course reflows to sortable section rows on phone', async ({ page }) => {
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: 'Sections now' })).toBeVisible();
     await expect(main.getByRole('group', { name: 'Sort sections' })).toHaveCount(0);
-    await main.getByRole('combobox', { name: 'Your slot:' }).selectOption('P1 Y4+');
+    await main.locator('#course-heatmap').getByRole('button', { name: 'P1 Y4+', exact: true }).click();
     for (const width of [320, 390, 768, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         const geometry = await main.evaluate(element => {
@@ -1636,7 +1728,7 @@ test('Heatmap column and term picks stay local, and a filter change keeps them',
         await expect(picked).toHaveText(name);
         await expect(answer.getByRole('heading')).toHaveText(`At ${name}`);
     }
-    expect(await page.evaluate(() => localStorage.getItem('seatwatch.slot'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('seatwatch.profile'))).toBeNull();
 
     await heatmap.getByRole('button', { name: 'Sec', exact: true }).click();
     const codes = heatmap.locator('th.code');
