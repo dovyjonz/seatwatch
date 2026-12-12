@@ -181,7 +181,7 @@ export function renderRegisterPanel(
         controls.append(forecastExplanation(forecast.data,
             root.querySelector<HTMLDetailsElement>('.forecast-explanation')?.open));
     }
-    if (forecast?.course.tiersChanged) {
+    if (forecast?.showSource && forecast.course.tiersChanged) {
         controls.append(text('p', 'Priority list updated since forecast — slot is current, forecast may lag', 'caption mute'));
     }
     root.replaceChildren(status, controls);
