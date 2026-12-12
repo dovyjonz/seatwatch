@@ -674,9 +674,10 @@ async function renderCourse() {
         if (!detail) throw new Error('Course is missing from its department');
         const changes: Change[] = payload.changes.filter(change => change.course === code);
         const forecastCourse = forecast?.courses[code];
-        const liveSections = forecastCourse && Object.entries(detail.s).map(([name, section]) => (
-            [name, section.t, section.ce, section.cc]
-        ));
+        const liveCourse = forecastCourse && {
+            limitingType: course.limitingType,
+            sections: Object.entries(detail.s).map(([name, section]) => [name, section.t, section.ce, section.cc]),
+        };
         let forecastTime = Date.now();
         let readerSlot = forecastSlot(registration(), forecastTime);
         const predict = forecastCourse ? (name: string, section: Section) => (
@@ -688,7 +689,7 @@ async function renderCourse() {
                 forecastTime = Date.now();
                 readerSlot = forecastSlot(result, forecastTime);
                 const prediction = forecastCourse
-                    ? courseForecast(forecast, forecastCourse, readerSlot, course.limitingType, liveSections)
+                    ? courseForecast(forecast, forecastCourse, readerSlot, summary, liveCourse)
                     : null;
                 const showSource = Boolean(prediction || predict
                     && Object.entries(detail.s).some(([name, section]) => predict(name, section)?.outcome));

@@ -1,5 +1,5 @@
 import type { loadForecast } from '../manifestData.mjs';
-import { fillsByText, reasons } from '../model/forecast.mjs';
+import { fillsByText, forecastTimestampText, reasons } from '../model/forecast.mjs';
 import { formatAstanaTime, formatCountdown, formatNumber } from '../model/format.mjs';
 import { OVERRIDE_VALUES } from '../model/profile.mjs';
 import { PRIORITY_STATUS_LABELS, type registrationFor } from '../model/priority.mjs';
@@ -32,10 +32,6 @@ const slotStamp = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
-const forecastDate = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', day: 'numeric', month: 'short',
-});
-
 export function verdictTag(outcome: string) {
     const tone = outcome === 'risky' ? 'fast' : outcome === 'likely full' ? 'full' : '';
     const tag = renderTag(outcome[0].toUpperCase() + outcome.slice(1), tone);
@@ -51,9 +47,9 @@ export function forecastExplanation(forecast: Forecast, open = false) {
         text('summary', 'How the forecast works', 'profile-link'),
         text('p', 'Forecasts use past registration at the same slots, matched by professor, along with priority lists and class sizes.', 'small'),
         text('p', 'Likely open stays open about 9 times in 10. Risky fills roughly half the time. Likely full fills at least 3 times in 4. Round 1 caps at Risky because timing can shift between terms. Check when a section usually fills to see whether it is often full before your slot opens.', 'small'),
-        text('p', 'Your slot follows the hourly priority list. Pre-registration forecasts use the seats and sections known on the build date.', 'small'),
+        text('p', 'Your slot follows the hourly priority list. Pre-registration forecasts use the seats and sections known on the build date. During registration, available live updates use recent enrollment to refresh predictions for later slots.', 'small'),
     );
-    const date = text('a', `Forecast from ${forecastDate.format(toInstant(forecast.builtAt))}`, 'caption mute');
+    const date = text('a', forecastTimestampText(forecast), 'caption mute');
     date.href = '#forecast-explanation';
     date.addEventListener('click', () => { details.open = true; });
     const footer = text('div', '', 'forecast-source');

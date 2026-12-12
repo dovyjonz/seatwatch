@@ -1,4 +1,5 @@
 import { fillsBy, verdict } from './forecast.mjs';
+import { sectionTypeName } from './sectionTypes.mjs';
 import { toInstant } from './slots.mjs';
 
 const verdictRank = ['likely open', 'risky', 'likely full', 'permission only'];
@@ -25,10 +26,12 @@ export function sectionForecast(forecast, course, slot, { code, enrolled, capaci
     return { code, capacity, outcome, fullBy: fillsBy(course.sections[code], thresholds) };
 }
 
-export function courseForecast(forecast, course, slot, limitingType, sections) {
+export function courseForecast(forecast, course, slot, summary, { limitingType, sections }) {
+    if (limitingType === null) return null;
+    const limitingName = sectionTypeName(summary, limitingType);
     const predictions = [];
     for (const [code, type, enrolled, capacity] of sections) {
-        if (type !== limitingType) continue;
+        if (sectionTypeName(summary, type) !== limitingName) continue;
         const section = sectionForecast(forecast, course, slot, { code, enrolled, capacity });
         if (section) predictions.push(section);
     }

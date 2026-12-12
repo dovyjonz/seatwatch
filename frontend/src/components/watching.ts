@@ -223,7 +223,10 @@ export function renderWatching(
         const now = Date.now();
         const prediction = forecast?.courses[code];
         const outcome = prediction ? courseForecast(
-            forecast, prediction, forecastSlot(result, now), summary.courses[code].limitingType, index.courses[code].sections,
+            forecast, prediction, forecastSlot(result, now), summary, {
+                limitingType: summary.courses[code].limitingType,
+                sections: index.courses[code].sections,
+            },
         )?.best.outcome : null;
         return slotCell(result, left, outcome);
     } : null;

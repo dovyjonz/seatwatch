@@ -964,7 +964,7 @@ async function routeFixtureBlob(page, reference, url, payload) {
     await page.route(`**${url}`, route => route.fulfill({ body, contentType: 'application/json' }));
 }
 
-async function routeFixturePriorities(page, { forecast = false, full = false } = {}) {
+async function routeFixturePriorities(page, { forecast = false, full = false, live = false } = {}) {
     const pointerPath = `/data/${semester}/manifest.json`;
     const pointer = readSiteJson(pointerPath.slice(1));
     const manifest = pointer.currentManifest;
@@ -987,7 +987,8 @@ async function routeFixturePriorities(page, { forecast = false, full = false } =
     };
     const url = '/data/blobs/fixture-priorities.json';
     manifest.priorities = { schemaVersion: 1, url };
-    if (forecast) {
+    if (forecast || live) {
+        const builtAt = '2026-08-01T10:00:00+05:00';
         priorities.courses['KAZ 100'] = priorities.courses['MATH 161'];
         const forecastUrl = '/data/blobs/fixture-forecast.json';
         manifest.forecast = { schemaVersion: 1, url: forecastUrl };
@@ -998,7 +999,7 @@ async function routeFixturePriorities(page, { forecast = false, full = false } =
         };
         const record = sections => ({ permission: false, changed: false, p1: [10, 0, 0, 0], p2: [0, 0, 0, 0], sections });
         await routeFixtureBlob(page, manifest.forecast, forecastUrl, {
-            schemaVersion: 1, semester: manifest.semester, builtAt: '2026-08-01T10:00:00+05:00', model: 'v8',
+            schemaVersion: 1, semester: manifest.semester, builtAt, model: 'v8',
             thresholds: { 1: [0.15, null], 2: [0.2, 0.7], 3: [0.2, 0.7], fillsBy: 0.5 },
             slots: ['P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3'], programs: {},
             courses: {
@@ -1009,6 +1010,21 @@ async function routeFixturePriorities(page, { forecast = false, full = false } =
                 'ANT 233': record({ '001': likelyFull }),
             },
         });
+        if (live) {
+            const liveUrl = '/data/blobs/fixture-forecast-live.json';
+            manifest.forecastLive = { schemaVersion: 1, url: liveUrl };
+            await routeFixtureBlob(page, manifest.forecastLive, liveUrl, {
+                schemaVersion: 1,
+                semester: manifest.semester,
+                forecastBuiltAt: builtAt,
+                asOf: { slot: 'P1 Y4+', snapshotAt: '2026-08-05T09:30:00+05:00' },
+                courses: {
+                    'MATH 161': {
+                        '1R': { fill: 0.47, sibFull: 0, siblings: 1, p: { 'P2 Y4+': 0.08, 'P2 Y3': 0.1 } },
+                    },
+                },
+            });
+        }
     }
     if (full) {
         const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
@@ -1022,7 +1038,8 @@ async function routeFixturePriorities(page, { forecast = false, full = false } =
         const summaryUrl = new URL(manifest.summary.url, manifestUrl).pathname;
         const summary = readSiteJson(summaryUrl.slice(1));
         const course = summary.courses['MATH 161'];
-        Object.assign(course, { left: 0, enrolled: course.capacity });
+        // The published course row packs enrolled, capacity and left at indices 7–9.
+        course.splice(7, 3, course[8], course[8], 0);
         await routeFixtureBlob(page, manifest.summary, summaryUrl, summary);
     }
     await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
@@ -1185,8 +1202,35 @@ test('Forecast uses the reader slot, overrides, and the limiting section type', 
     await page.getByRole('button', { name: 'Watch KAZ 100', exact: true }).click();
     await page.goto(overviewRoute);
     const watching = page.locator('#overview-watching');
-    await expect(watching.getByRole('row').filter({ hasText: 'KAZ 100' }).getByText('Likely open', { exact: true })).toBeVisible();
+    const watched = watching.getByRole('row').filter({ hasText: 'KAZ 100' });
+    await expect(watched.getByText('Likely open', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(watching.getByRole('link', { name: 'Forecast from 1 Aug' })).toBeVisible();
+});
+
+test('Live forecasts update the verdict and source on Course, Courses and Watching', async ({ page }) => {
+    await routeFixturePriorities(page, { live: true });
+    await saveForecastProfile(page);
+    await page.clock.setFixedTime(new Date('2026-08-05T10:00:00+05:00'));
+    await page.goto(courseRoute);
+    const panel = page.locator('#course-register');
+    const section = page.getByRole('table', { name: 'Sections now' }).getByRole('row')
+        .filter({ has: page.getByRole('rowheader', { name: '1R', exact: true }) });
+    await expect(panel.getByRole('heading', { name: 'Likely open' })).toBeVisible();
+    await expect(panel.getByRole('listitem').first()).toHaveText('Now 47% full; 0 of 1 sections full');
+    await expect(panel.getByRole('link', { name: 'Updated 5 Aug 09:30' })).toBeVisible();
+    await expect(section.getByText('Likely open', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
+    await page.goto(`${overviewRoute}courses/?likely=1`);
+    const math = page.locator('[data-course="MATH 161"] .registration-cell');
+    await expect(math).toContainText('Likely open');
+    await expect(page.getByRole('link', { name: 'Updated 5 Aug 09:30' })).toBeVisible();
+
+    await page.goto(overviewRoute);
+    const watching = page.locator('#overview-watching');
+    const watched = watching.getByRole('row').filter({ hasText: 'MATH 161' });
+    await expect(watched.getByText('Likely open', { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(watching.getByRole('link', { name: 'Updated 5 Aug 09:30' })).toBeVisible();
 });
 
 test('Current seats and opened slots take precedence over a forecast', async ({ page }) => {

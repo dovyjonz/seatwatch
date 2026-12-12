@@ -112,6 +112,7 @@
         gap: var(--s-1) var(--s-3);
     }
 
+    search + .forecast-source { margin-block-end: var(--s-4); }
     .forecast-source > a { text-decoration: underline; }
     .forecast-explanation[open] { flex-basis: 100%; max-inline-size: 64ch; }
     .forecast-explanation summary.profile-link { display: list-item; min-block-size: 0; }

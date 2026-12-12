@@ -458,7 +458,7 @@ function startCourses() {
                     course.registration = registrationFor(lookup, course.code, profile, slotState.slots, override);
                     const prediction = forecast?.courses[course.code];
                     course.verdict = prediction ? courseForecast(
-                        forecast, prediction, forecastSlot(course.registration, now), course.limitingType, course.sections,
+                        forecast, prediction, forecastSlot(course.registration, now), summary, course,
                     )?.best.outcome : null;
                     const row = visibleRows.get(course.code)?.row;
                     if (row) {

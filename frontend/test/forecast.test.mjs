@@ -56,10 +56,12 @@ test('best outcome and latest fill use forecasted open sections of the limiting 
     const slot = forecastSlot({
         status: 'round', round: 2, label: 'P2 Y3', slot: { time: now + 60_000 },
     }, now);
-    const prediction = courseForecast(vectors, course, slot, 'R', [
+    const summary = { sectionTypeNames: { L: 'Lecture', R: 'Recitation' } };
+    const sections = [
         ['1L', 'L', 5, 20], ['1R', 'R', 5, 20], ['2R', 'R', 5, 20],
         ['3R', 'R', 20, 20], ['4R', 'R', 5, 20],
-    ]);
+    ];
+    const prediction = courseForecast(vectors, course, slot, summary, { limitingType: 'Recitation', sections });
     assert.equal(prediction.best.outcome, 'risky');
     assert.equal(prediction.latest, 'P2 Y2');
     assert.equal(prediction.count, 1);
