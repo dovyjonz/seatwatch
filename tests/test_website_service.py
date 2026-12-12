@@ -107,9 +107,16 @@ def test_build_frontend_assets_fails_fast_when_node_modules_is_missing(
     assert "npm ci --prefix frontend" in caplog.text
 
 
-def test_build_frontend_assets_only_builds_when_dependencies_are_current(tmp_path):
+@pytest.mark.parametrize("node_options", [None, "--max-old-space-size=768"])
+def test_build_frontend_assets_only_builds_when_dependencies_are_current(
+    tmp_path, monkeypatch, node_options
+):
     service = WebsiteService()
     service.website_assets_dir = tmp_path
+    if node_options is None:
+        monkeypatch.delenv("NODE_OPTIONS", raising=False)
+    else:
+        monkeypatch.setenv("NODE_OPTIONS", node_options)
 
     node_modules = tmp_path / "node_modules"
     node_modules.mkdir()
@@ -134,6 +141,9 @@ def test_build_frontend_assets_only_builds_when_dependencies_are_current(tmp_pat
 
     commands = [call.args[0] for call in run.call_args_list]
     assert commands == [["npm", "run", "build"]]
+    assert run.call_args.kwargs["env"]["NODE_OPTIONS"] == (
+        node_options or "--max_old_space_size=512"
+    )
 
 
 def test_build_is_skipped_until_the_frontend_source_changes(tmp_path):
@@ -263,11 +273,16 @@ def test_wrangler_deploy_logs_failure(tmp_path, caplog, monkeypatch):
     assert run.call_args.kwargs["timeout"] == 900
 
 
-def test_wrangler_deploy_invokes_expected_command(tmp_path, monkeypatch):
+@pytest.mark.parametrize("node_options", [None, "--max-old-space-size=768"])
+def test_wrangler_deploy_invokes_expected_command(tmp_path, monkeypatch, node_options):
     service = WebsiteService()
     service.website_assets_dir = tmp_path
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "test-token")
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "test-account")
+    if node_options is None:
+        monkeypatch.delenv("NODE_OPTIONS", raising=False)
+    else:
+        monkeypatch.setenv("NODE_OPTIONS", node_options)
 
     with (
         patch.object(service, "validate_public_output", return_value=[]),
@@ -284,6 +299,9 @@ def test_wrangler_deploy_invokes_expected_command(tmp_path, monkeypatch):
         "workers/site/wrangler.jsonc"
     )
     assert run.call_args.kwargs["cwd"] == tmp_path
+    assert run.call_args.kwargs["env"]["NODE_OPTIONS"] == (
+        node_options or "--max_old_space_size=512"
+    )
 
 
 def test_wrangler_deploy_rejects_private_output(tmp_path, monkeypatch):

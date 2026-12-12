@@ -1,10 +1,13 @@
 """Search and validate subscription targets against the latest snapshot."""
 
 import re
+from collections.abc import Awaitable, Callable
 
 from ..models import Course, EnrollmentSnapshot
 from .models import SubscriptionTarget
 from .payloads import WatchLink, compact_code, semester_key
+
+CatalogProvider = Callable[[str | None], Awaitable["SubscriptionCatalog | None"]]
 
 
 def normalize_search(value: str) -> str:

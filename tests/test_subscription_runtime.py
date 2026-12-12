@@ -203,6 +203,7 @@ def test_public_command_menu_never_exposes_developer_command():
         "start",
         "watch",
         "watches",
+        "profile",
         "help",
     ]
     assert "test" not in [command.command for command in bot_commands()]
@@ -226,8 +227,7 @@ async def test_diagnostics_command_is_scoped_to_configured_user():
 def make_catalog_runtime():
     runtime = SubscriptionBotRuntime.__new__(SubscriptionBotRuntime)
     runtime._catalog_lock = asyncio.Lock()
-    runtime._catalog_key = None
-    runtime._catalog = None
+    runtime._catalogs = {}
     runtime._clock = time.monotonic
     runtime._semester_cache = None
     return runtime

@@ -597,7 +597,7 @@ class WebsiteService:
 
         # Constrain Node.js memory and disable telemetry to prevent OOM on 1GB VMs
         env = os.environ.copy()
-        env["NODE_OPTIONS"] = "--max_old_space_size=512"
+        env.setdefault("NODE_OPTIONS", "--max_old_space_size=512")
         env["CLOUDFLARE_TELEMETRY_DISABLED"] = "1"
         env["NO_UPDATE_NOTIFIER"] = "1"
         env["SEATWATCH_VITE_OUTPUT_DIR"] = str(self.output_dir / "assets")
@@ -1163,7 +1163,7 @@ class WebsiteService:
             env["CLOUDFLARE_ACCOUNT_ID"] = (
                 settings.cloudflare_account_id.get_secret_value()
             )
-        env["NODE_OPTIONS"] = "--max_old_space_size=512"
+        env.setdefault("NODE_OPTIONS", "--max_old_space_size=512")
         env["CLOUDFLARE_TELEMETRY_DISABLED"] = "1"
         env["NO_UPDATE_NOTIFIER"] = "1"
 

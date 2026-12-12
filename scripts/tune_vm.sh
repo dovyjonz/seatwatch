@@ -25,6 +25,12 @@ SKIP=","
 ZRAM_PERCENT=50                 # of RAM; disk swap stays as the fallback
 ZRAM_ALGO=zstd
 ZRAM_PRIORITY=100               # disk swap is -2
+SWAP_SIZE_MIB="${SWAP_SIZE_MIB:-2048}"
+ZSWAP_ENABLED="${ZSWAP_ENABLED:-Y}"
+ZSWAP_COMPRESSOR="${ZSWAP_COMPRESSOR:-zstd}"
+ZSWAP_ZPOOL="${ZSWAP_ZPOOL:-zsmalloc}"
+ZSWAP_MAX_POOL_PERCENT="${ZSWAP_MAX_POOL_PERCENT:-20}"
+APT_UPGRADE_TIME="${APT_UPGRADE_TIME:-04:30:00}"
 SWAPPINESS=100                  # with zram, swapping is cheap; only with zram
 PAGE_CLUSTER=0                  # single-page swap-in; only with zram
 VFS_CACHE_PRESSURE=50           # keep dentries/inodes: the disk is slow
@@ -54,7 +60,7 @@ Usage: scripts/tune_vm.sh [--apply] [--status] [options]
   --apply              apply the plan with sudo (idempotent)
   --status             only print the read-only state report (no sudo)
   --skip LIST          comma list of steps to skip:
-                       zram,sysctl,thp,journald,timers,delegation,osconfig,bfq
+                       zram,swap,sysctl,thp,journald,timers,delegation,osconfig,bfq
   --disable-osconfig   also disable google-osconfig-agent (saves RAM; GCP OS
                        Config patching and inventory stop working)
   --bfq                also switch the disk I/O scheduler to bfq so the nice/ionice
@@ -239,6 +245,13 @@ status_report() {
         if command -v loginctl >/dev/null 2>&1; then
             say "  $(loginctl show-user "$RUNTIME_USER" --property=Linger 2>/dev/null || echo 'Linger=unknown')"
         fi
+        target="/etc/systemd/system/user-${uid}.slice.d/90-seatwatch.conf"
+        if [[ -f $target ]]; then
+            flag ok "$target installed"
+            systemctl show "user-${uid}.slice" -p CPUWeight -p MemoryMax 2>/dev/null | sed 's/^/    /' || true
+        else
+            flag info "$target not installed"
+        fi
     fi
 
     say "== journald =="
@@ -260,6 +273,12 @@ status_report() {
     fi
 
     say "== Project unit limits =="
+    if unit_exists seatwatch.slice; then
+        say "  seatwatch.slice:"
+        systemctl show seatwatch.slice -p MemoryCurrent -p MemoryHigh -p MemoryMax -p CPUWeight 2>/dev/null | sed 's/^/    /' || true
+    else
+        flag info "seatwatch.slice not installed"
+    fi
     local u cur
     for u in "${PROJECT_UNITS[@]}"; do
         if ! unit_exists "$u.service"; then
@@ -334,6 +353,56 @@ PRIORITY=${ZRAM_PRIORITY}"
         fi
     fi
     swapon --show=NAME,TYPE,SIZE,USED,PRIO 2>/dev/null | sed 's/^/  now:   /' || true
+}
+
+step_swap() {
+    say "[swap] ${SWAP_SIZE_MIB} MiB disk swap with zswap"
+    if [[ -n $(swap_names) ]]; then
+        say "  skip:  active swap already configured"
+        return 0
+    fi
+    if ((! APPLY && ZRAM_OK)); then
+        say "  skip:  the zram step would activate swap"
+        return 0
+    fi
+
+    local zswap=/sys/module/zswap/parameters
+    local tmpfiles=/etc/tmpfiles.d/90-seatwatch-zswap.conf
+    if [[ -e $zswap/enabled ]]; then
+        write_file "$tmpfiles" 0644 "# Managed by scripts/tune_vm.sh (seatwatch).
+w $zswap/compressor - - - - $ZSWAP_COMPRESSOR
+w $zswap/zpool - - - - $ZSWAP_ZPOOL
+w $zswap/max_pool_percent - - - - $ZSWAP_MAX_POOL_PERCENT
+w $zswap/enabled - - - - $ZSWAP_ENABLED"
+        act "apply zswap settings" systemd-tmpfiles --create "$tmpfiles"
+    else
+        say "  skip:  this kernel exposes no zswap control"
+    fi
+
+    if [[ -e /swapfile || -L /swapfile ]]; then
+        act "check the existing /swapfile is a regular swap file" sh -ec '
+            test ! -L /swapfile && test -f /swapfile &&
+                test "$(blkid -p -s TYPE -o value /swapfile)" = swap ||
+                { echo "Refusing to reuse /swapfile: not a regular swap file" >&2; exit 1; }
+        '
+        act "set /swapfile mode to 0600" chmod 0600 /swapfile
+    else
+        act "create a ${SWAP_SIZE_MIB} MiB swapfile with mode 0600" sh -ec '
+            tmp=$(mktemp /swapfile.seatwatch.XXXXXX)
+            trap '\''rm -f "$tmp"'\'' EXIT
+            dd if=/dev/zero of="$tmp" bs=1M count="$1" status=none
+            mkswap "$tmp"
+            ln -T "$tmp" /swapfile
+        ' sh "$SWAP_SIZE_MIB"
+    fi
+
+    write_file /etc/systemd/system/swapfile.swap 0644 '# Managed by scripts/tune_vm.sh (seatwatch).
+[Swap]
+What=/swapfile
+
+[Install]
+WantedBy=swap.target'
+    act "systemctl enable --now swapfile.swap" systemctl enable --now swapfile.swap
 }
 
 step_sysctl() {
@@ -424,7 +493,7 @@ Persistent=false"
         fi
     }
     timer_dropin apt-daily.timer '*-*-* 03:30:00' 20min
-    timer_dropin apt-daily-upgrade.timer '*-*-* 04:00:00' 20min
+    timer_dropin apt-daily-upgrade.timer "*-*-* ${APT_UPGRADE_TIME}" 20min
     timer_dropin fstrim.timer 'Mon *-*-* 04:40:00' 10min
     if ((changed)); then
         NEED_RELOAD=1
@@ -523,6 +592,7 @@ say
 say "Plan"
 
 step_enabled zram && step_zram
+step_enabled swap && step_swap
 step_enabled sysctl && step_sysctl
 step_enabled thp && step_thp
 step_enabled journald && step_journald

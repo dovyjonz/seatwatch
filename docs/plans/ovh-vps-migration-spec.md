@@ -1,7 +1,7 @@
 # Move production to the OVH VPS: spec
 
-Status: ready-for-agent (slice 3); slices 1, 2, 4, 5, 6 ready-for-human. Cutover Fri 18 Dec,
-before Spring 2027 registration opens (Tue 22 Dec 09:00).
+Status: slice 3a built, not deployed; 3b ready-for-agent after the freeze; slices 1, 2, 4, 5, 6
+ready-for-human. Cutover Fri 18 Dec, before Spring 2027 registration opens (Tue 22 Dec 09:00).
 Source: owner request, 2026-12-12; read-only inspection of the VPS the same day; Gemini 4
 Neon review the same day (findings checked and folded in).
 Checked: repo at `ce2e2f00`; the OVH VPS (`51.68.225.15`). Not checked: the GCP VM's
@@ -404,3 +404,21 @@ Slice 3b (after the freeze):
 - 2026-12-12: second Gemini 4 Neon pass on tooling; outcome in decision 15. Checked on the
   host: the services it named use about 60 MB together, not 106 (fwupd 7 MB, snapd
   inactive); kernel cleanup is already on by default.
+- 2026-12-12: slice 3a built. **1.** `setup_vps.sh --no-sync` generated both slices
+  in a macOS scratch copy. All five generated SeatWatch services declared
+  `Slice=seatwatch.slice`, both host-watch units were ignored, and `git status`
+  was identical before and after generation. **2–3.** Five focused tests passed
+  for Vite and Wrangler heap overrides and defaults, and for a missing `jj`
+  producing a warning with `ok=true`. The existing GCP scheduler's `NODE_OPTIONS`
+  will also take precedence once it runs this code. **4.** `bash -n` passed on
+  each shell script and tuning help listed `swap`. **4a.** Dry runs returned 1
+  for the forced disk failure and 0 with default thresholds and containers
+  disabled. A stubbed curl also verified the success URL, failure POST body,
+  and absence of any ping in dry runs. **5.** `make check-fast` passed with
+  loopback binding permitted (813 passed, 6 skipped).
+- 2026-12-12: Litestream v0.5.0 uses Go's `os.ExpandEnv` before parsing YAML,
+  and v0.5.18 uses `os.Expand` with `os.Getenv` for ordinary variables. In both,
+  an unset replica suffix expands to empty.
+  [v0.5.0 source](https://github.com/benbjohnson/litestream/blob/v0.5.0/cmd/litestream/main.go#L340-L370),
+  [v0.5.18 source](https://github.com/benbjohnson/litestream/blob/v0.5.18/cmd/litestream/main.go#L547-L581),
+  [Go environment API](https://pkg.go.dev/os#ExpandEnv).

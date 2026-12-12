@@ -10,7 +10,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | [Registration estimator](registration-estimator-spec/spec.md) | 01, 02, 03 and 10 built, not deployed | 05 and 09 |
 | [Stagger heavy work on the VM](stagger-runtime-work.md) | Slices 1 and 2 built, not deployed | Ships with the Thu 17 Dec cutover; the live re-forecast is estimator 09 |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then start the period (owner-run) |
-| [Move production to the OVH VPS](ovh-vps-migration-spec.md) | Spec written, not built; SSH hardened on the VPS | 3a and 2 by Sun 13 Dec; cutover Fri 18 Dec |
+| [Move production to the OVH VPS](ovh-vps-migration-spec.md) | Slice 3a built, not deployed; SSH hardened on the VPS | Slices 1, 2 and 4; cutover Fri 18 Dec |
 | [Roadmap ideas](future-roadmap-ideas.md) | Exploratory, after Spring 2027 | none |
 
 Everything built so far is on `main`, so start each ticket from `main` and merge it back.

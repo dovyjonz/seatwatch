@@ -98,6 +98,24 @@ def test_doctor_report_summarizes_failures(tmp_path: Path):
     assert report["summary"]["fail"] == 1
 
 
+def test_doctor_report_warns_when_jj_is_missing(tmp_path: Path, monkeypatch):
+    _write_required_inputs(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for tool, version in {"node": "v24.18.0", "uv": "0.11.0", "npm": "11.0.0"}.items():
+        executable = bin_dir / tool
+        executable.write_text(f"#!/bin/sh\necho {version}\n", encoding="utf-8")
+        executable.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir))
+
+    report = build_doctor_report(tmp_path)
+
+    assert report["ok"] is True
+    (jj_check,) = [check for check in report["checks"] if check["name"] == "tool:jj"]
+    assert jj_check["status"] == "warn"
+    assert jj_check["message"] == "not found on PATH"
+
+
 def test_schema_version_is_stored_in_new_databases(tmp_path: Path):
     database = DatabaseManager(db_path=str(tmp_path / "schema.db"))
 
