@@ -1,6 +1,6 @@
 # 25: Alignment, contrast and consistency audit (runs last)
 
-Status: ready-for-agent
+Status: needs-info. Superseded by [design consolidation](../../design-consolidation/spec.md). Awaiting inventory approval before page migration. Resolve here with slice 4. Do not run separately.
 Blocked by: 24, 26, 27, 29, 30, 32 (it audits their UI too; if 30 or 32 are dropped, run without them)
 Size: pattern
 Touches: `frontend/src/ui/*.css`, `frontend/src/ui/tokens.css`, `frontend/test/tokens.test.mjs`, `frontend/test/browser-smoke.spec.mjs`, small markup fixes in templates and components.
@@ -45,3 +45,5 @@ Handover items 1–4, 6 and owner items 1 and "visually consistent" (2026-12-09)
   both themes, images in Comments for the owner's sign-off.
 
 ## Comments
+
+- 2026-12-12 — The owner review found clipped verdicts and other inconsistencies in the unmerged audit. Follow the consolidation spec where its alignment, controls or state rules differ from this brief.
