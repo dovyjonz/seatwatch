@@ -1,4 +1,4 @@
-import { forecastExplanation, slotCell, type Forecast } from './registerPanel';
+import { forecastExplanation, slotCell, verdictTag, type Forecast } from './registerPanel';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, type Profile } from '../model/profile.mjs';
 import type { loadRegistrationData } from './profileControl';
@@ -16,7 +16,7 @@ import { renderChips } from './chips';
 import { renderSeatStrip } from './seatStrip';
 import { renderLoadError } from './slotStrip';
 import { renderSparkline } from './sparkline';
-import { enhanceTable } from './table';
+import { enhanceTable, keepSort } from './table';
 import { renderStatusTag } from './tags';
 
 type WatchStore = ReturnType<typeof createWatchStore>;
@@ -81,13 +81,38 @@ function copyControl(semester: string, codes: string[]) {
     return [control, feedback, source];
 }
 
+function watchForecastCell(forecasts: NonNullable<ReturnType<WatchStore['details']>>['forecasts']) {
+    const cell = text('td', '', 'watching-forecast');
+    cell.setAttribute('role', 'cell');
+    cell.dataset.value = forecasts?.[0]?.slot ?? '';
+    for (const { id, section, verdict, slot, fillsBy, reasons, forecastTimestamp } of forecasts ?? []) {
+        const item = text('div', '', 'watching-forecast-item');
+        if (section || forecasts.length > 1) item.append(text('span', section || 'Course', 'caption mute'));
+        if (slot) item.append(text('span', slot, 'small'));
+        if (verdict) item.append(verdictTag(verdict));
+        if (fillsBy) item.append(text('p', `Usually fills by ${fillsBy}`, 'caption mute'));
+        if (reasons?.length) {
+            const details = document.createElement('details');
+            details.dataset.watchForecast = id;
+            const list = text('ul', '', 'caption');
+            list.append(...reasons.map(reason => text('li', reason)));
+            details.append(text('summary', forecastTimestamp || 'Why this verdict?', 'caption mute'), list);
+            item.append(details);
+        }
+        cell.append(item);
+    }
+    return cell;
+}
+
 function watchingTable(
     loaded: LoadedSemester, index: Awaited<ReturnType<typeof loadCourseIndex>>,
-    state: SlotState, store: WatchStore, codes: string[], registration?: RegistrationCell,
+    state: SlotState, store: WatchStore, codes: string[], registration: RegistrationCell, previous?: HTMLTableElement,
 ) {
     const { summary } = loaded;
     const semester = semesterToSlug(summary.semester);
     const gainHeader = slotGainHeader(state);
+    const showWatchForecasts = store.kind === 'miniapp'
+        && codes.some(code => store.details(code)?.forecasts.length);
     const chipContext = {
         timestamps: index.timestamps.map(time => new Date(toInstant(time)).toISOString()),
         sectionTypeNames: summary.sectionTypeNames,
@@ -106,13 +131,15 @@ function watchingTable(
     header.setAttribute('role', 'row');
     for (const [label, className, type] of [
         ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'table-wide', 'number'], ['Left', 'r', 'number'],
-        ...(registration ? [['Your slot', 'r registration-column', 'text']] : []),
+        ...(registration || store.kind === 'miniapp'
+            ? [['Your slot', registration ? 'r registration-column' : 'registration-column', 'text']] : []),
         ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
     ]) {
         const cell = text('th', label === 'Remove watch' ? '' : label, className);
         if (!cell.textContent) cell.append(text('span', label, 'visually-hidden'));
         cell.scope = 'col';
         cell.dataset.type = type;
+        cell.hidden = label === 'Your slot' && !registration && !showWatchForecasts;
         cell.setAttribute('role', 'columnheader');
         header.append(cell);
     }
@@ -187,6 +214,11 @@ function watchingTable(
 
         row.append(identity, seats, trend, left);
         if (registration) row.append(registration(code, left));
+        if (store.kind === 'miniapp') {
+            const watchForecast = watchForecastCell(details?.forecasts);
+            watchForecast.hidden = !showWatchForecasts;
+            row.append(watchForecast);
+        }
         if (gainHeader) {
             const delta = courseGain(course);
             const gain = state.termState === 'ended' ? fullByLabel(state.slots, course.fullBy) : {
@@ -205,6 +237,12 @@ function watchingTable(
         removeCell.dataset.value = String(details?.count ?? 1);
         row.append(cell('r table-row-third', renderStatusTag(course.left, course.capacity, !typed.length)), removeCell);
     }
+    if (previous && store.kind === 'miniapp') {
+        const previousCodes = [...previous.tBodies[0].rows].map(row => row.dataset.code).sort();
+        if (previousCodes.length === codes.length && previousCodes.every((code, i) => code === codes[i])) {
+            keepSort(previous, table);
+        }
+    }
     return enhanceTable(table);
 }
 
@@ -214,8 +252,8 @@ export function renderWatching(
 ) {
     const { summary, manifest, manifestUrl } = loaded;
     const semester = semesterToSlug(summary.semester);
-    const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
-    const overrides = readOverrides(semester);
+    const lookup = store.kind === 'web' && priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
+    const overrides = lookup ? readOverrides(semester) : null;
     let profile = initialProfile;
     const registration: RegistrationCell = lookup ? (code, left) => {
         const result = registrationFor(lookup, code, profile, state.slots,
@@ -249,7 +287,11 @@ export function renderWatching(
     function render() {
         const focused = document.activeElement;
         const previousRow = focused?.closest('tr');
+        const previousHeader = store.kind === 'miniapp' && focused?.closest<HTMLTableCellElement>('th[scope="col"]');
         const previousPosition = previousRow?.sectionRowIndex ?? 0;
+        const openedForecasts = new Set([...content.querySelectorAll<HTMLDetailsElement>('details[open][data-watch-forecast]')]
+            .map(node => node.dataset.watchForecast));
+        const focusedForecast = focused?.closest<HTMLDetailsElement>('details[data-watch-forecast]')?.dataset.watchForecast;
         const codes = store.list();
         const nodes: Node[] = [];
         if (store.error) nodes.push(text('p', store.error));
@@ -273,7 +315,7 @@ export function renderWatching(
             empty.append(message, link);
             nodes.push(empty);
         } else if (index) {
-            nodes.push(watchingTable(loaded, index, state, store, codes, registration));
+            nodes.push(watchingTable(loaded, index, state, store, codes, registration, content.querySelector('table')));
         } else if (indexFailed) {
             nodes.push(renderLoadError(summary.semester));
         } else {
@@ -304,15 +346,24 @@ export function renderWatching(
         header.replaceChildren(heading, caption, ...(store.kind === 'web' && codes.length
             ? copyControl(summary.semester, codes) : []));
         content.replaceChildren(...nodes);
+        for (const detail of content.querySelectorAll<HTMLDetailsElement>('details[data-watch-forecast]')) {
+            detail.open = openedForecasts.has(detail.dataset.watchForecast);
+        }
         if (explanation) explanation.hidden = !content.querySelector('.forecast-tag');
         if (copyFocused) {
             (header.querySelector<HTMLButtonElement>('button') ?? heading).focus({ preventScroll: true });
+        } else if (focusWasInWatching && previousHeader) {
+            const table = content.querySelector('table');
+            const header = table?.tHead.rows[0].cells[previousHeader.cellIndex];
+            (header && !header.hidden ? header.querySelector('button') : heading).focus({ preventScroll: true });
         } else if (tableFocused || previousRow?.dataset.code && focusWasInWatching) {
             const rows = [...content.querySelectorAll<HTMLTableRowElement>('tbody tr')];
             const row = rows.find(row => row.dataset.code === previousRow?.dataset.code)
                 ?? rows[Math.min(previousPosition, rows.length - 1)];
             const replacement = tableFocused ? content.querySelector<HTMLElement>('.table-wrap')
-                : row?.querySelector<HTMLElement>(focused.matches('button') ? 'button' : 'a');
+                : (focusedForecast && row?.querySelector<HTMLElement>(
+                    `details[data-watch-forecast="${CSS.escape(focusedForecast)}"] summary`,
+                )) || row?.querySelector<HTMLElement>(focused.matches('button') ? 'button' : 'a');
             (replacement ?? heading).focus({ preventScroll: true });
         }
     }

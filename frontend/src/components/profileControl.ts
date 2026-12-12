@@ -1,4 +1,5 @@
 import { loadPriorities, loadPrioritiesForTerm, type loadSemesterManifest } from '../manifestData.mjs';
+import { errorMessage } from '../miniappApi.mjs';
 import { compareSemesters } from '../model/format.mjs';
 import { profileLabel, saveProfile, type Profile } from '../model/profile.mjs';
 import { semesterToSlug } from '../urlSlugs.mjs';
@@ -30,9 +31,12 @@ function button(label: string, className: string) {
 
 export function createProfileControl(
     programs: Record<string, string[]>, initial: Profile | null, onChange: (profile: Profile | null) => void,
+    api?: { load(): Promise<Profile | null>; save(profile: Profile | null): Promise<Profile | null> },
+    signal?: AbortSignal,
 ) {
     let profile = initial;
     let year = profile?.year ?? null;
+    let saving = false;
     let opener: HTMLButtonElement;
     let stripButton: HTMLButtonElement;
     const dialog = document.createElement('dialog');
@@ -83,7 +87,10 @@ export function createProfileControl(
 
     const note = document.createElement('p');
     note.className = 'caption mute';
-    note.textContent = 'Used for your slot per course and the handbook tags. Saved in this browser.';
+    const noteText = 'Used for your slot per course and the handbook tags. '
+        + (api ? 'Saved to your Telegram bot profile.' : 'Saved in this browser.');
+    note.textContent = noteText;
+    if (api) note.setAttribute('role', 'status');
     const actions = document.createElement('div');
     actions.className = 'profile-actions';
     const save = button('Save', 'btn');
@@ -93,26 +100,54 @@ export function createProfileControl(
     actions.append(save, clear, cancel);
 
     function sync() {
-        options.forEach((option, i) => option.setAttribute('aria-pressed', String(i + 1 === year)));
-        save.disabled = !year || !major.value;
+        options.forEach((option, i) => {
+            option.setAttribute('aria-pressed', String(i + 1 === Math.min(year ?? 0, 5)));
+            option.disabled = saving;
+        });
+        major.disabled = clear.disabled = cancel.disabled = saving;
+        save.disabled = saving || !year || !major.value;
         clear.hidden = !profile;
     }
 
-    function apply(next: Profile | null) {
+    function updateProfile(next: Profile | null) {
         profile = next;
-        saveProfile(next);
         stripButton.textContent = profileLabel(profile);
-        dialog.close();
         onChange(next);
     }
+    async function apply(next: Profile | null) {
+        if (saving) return;
+        if (api) {
+            const submitter = next ? save : clear;
+            saving = true;
+            note.textContent = 'Saving…';
+            sync();
+            try {
+                next = await api.save(next);
+            } catch (failure) {
+                note.textContent = failure instanceof Error ? failure.message : errorMessage(undefined, '/profile', 'PUT');
+                return;
+            } finally {
+                saving = false;
+                sync();
+                submitter.focus();
+            }
+        } else {
+            saveProfile(next);
+        }
+        dialog.close();
+        updateProfile(next);
+    }
     major.addEventListener('change', sync);
-    clear.addEventListener('click', () => apply(null));
+    clear.addEventListener('click', () => void apply(null));
     cancel.addEventListener('click', () => dialog.close());
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (save.disabled) return;
-        const [school, name] = JSON.parse(major.value);
-        apply({ year, school, major: name, undeclared: name === null });
+        const [school, name, undeclared = name === null] = JSON.parse(major.value);
+        void apply({ year, school, major: name, undeclared });
+    });
+    dialog.addEventListener('cancel', event => {
+        if (saving) event.preventDefault();
     });
     dialog.addEventListener('close', () => {
         (opener.isConnected ? opener : stripButton).focus({ preventScroll: true });
@@ -127,13 +162,36 @@ export function createProfileControl(
             opener = control;
             year = profile?.year ?? null;
             major.value = profile ? choice(profile.school, profile.major) : '';
+            if (api) {
+                note.textContent = noteText;
+                major.querySelector('[data-current-profile]')?.remove();
+                if (profile && (!major.value || !profile.major && !profile.undeclared)) {
+                    const option = new Option(profile.major ?? profile.school ?? 'No school or major',
+                        JSON.stringify([profile.school, profile.major, profile.undeclared]));
+                    option.dataset.currentProfile = '';
+                    major.append(option);
+                    major.value = option.value;
+                }
+            }
             sync();
             dialog.showModal();
-            options[(year ?? 1) - 1].focus();
+            options[Math.min(year ?? 1, 5) - 1].focus();
         });
         return control;
     }
 
     stripButton = trigger();
+    if (api) {
+        window.addEventListener('pageshow', async event => {
+            if (!event.persisted || dialog.open) return;
+            try {
+                const next = await api.load();
+                if (!signal?.aborted && !saving && JSON.stringify(next) !== JSON.stringify(profile)) updateProfile(next);
+            } catch (failure) {
+                if (!signal?.aborted) document.getElementById('status').textContent = failure instanceof Error
+                    ? failure.message : errorMessage(undefined, '/profile', 'GET');
+            }
+        }, { signal });
+    }
     return { dialog, stripButton, trigger };
 }

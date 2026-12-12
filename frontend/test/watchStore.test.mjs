@@ -85,8 +85,14 @@ function watchApi(initial, fail = () => false) {
 }
 
 test('Mini App watches group course and section targets and remove all their IDs', async () => {
+    const sectionForecast = {
+        ...target('phil/1L', 'PHIL 210', '1L'),
+        verdict: 'likely full',
+        slot: 'P2 Y3',
+        fillsBy: 'P2 Y4+',
+    };
     const { request, calls } = watchApi([
-        target('phil/1L', 'PHIL 210', '1L'),
+        sectionForecast,
         target('phil/2L', 'PHIL 210', '2L'),
         target('phil', 'PHIL 210'),
         target('math', 'MATH 161'),
@@ -98,7 +104,7 @@ test('Mini App watches group course and section targets and remove all their IDs
     assert.equal(store.loaded, false);
     await ready;
     assert.deepEqual(store.list(), ['MATH 161', 'PHIL 210']);
-    assert.deepEqual(store.details('PHIL 210'), { count: 3, sections: ['1L', '2L'] });
+    assert.deepEqual(store.details('PHIL 210'), { count: 3, sections: ['1L', '2L'], forecasts: [sectionForecast] });
     assert.equal(store.has('PHIL 210'), true);
     assert.equal(store.has('WCS 200'), false);
     assert.equal(await store.add('PHIL 210'), false);
@@ -135,7 +141,7 @@ test('Mini App retains confirmed state after a partial removal and can retry', a
     const failures = [];
     const store = createWatchStore(current, { request, reportError: error => failures.push(error) });
     assert.equal(await store.remove('PHIL 210'), false);
-    assert.deepEqual(store.details('PHIL 210'), { count: 1, sections: ['2L'] });
+    assert.deepEqual(store.details('PHIL 210'), { count: 1, sections: ['2L'], forecasts: [] });
     assert.deepEqual(failures, ['Could not update your watches. Try again.']);
     allowSecond = true;
     assert.equal(await store.remove('PHIL 210'), true);

@@ -154,6 +154,9 @@ async def test_profile_round_trip_authentication_and_cors(
         assert skipped.json() == {
             "profile": {"year": 1, "school": None, "major": None, "undeclared": False}
         }
+        cleared = await client.request("PUT", path, content="null", headers=auth())
+        assert cleared.json() == {"profile": None}
+        assert (await client.get(path, headers=auth())).json() == cleared.json()
 
 
 @pytest.mark.asyncio
@@ -254,6 +257,21 @@ async def test_watch_verdict_reasons_track_current_priorities_forecast_and_live_
         ]
 
         assert prediction["forecastTimestamp"] == "Forecast from 16 Jan"
+        await client.put(
+            "/miniapp/profile", json={**PROFILE, "year": 2}, headers=auth()
+        )
+        no_priority = await watch()
+        assert (
+            no_priority["verdict"],
+            no_priority["slot"],
+            no_priority["fillsBy"],
+        ) == (
+            "not open to you",
+            None,
+            None,
+        )
+        await client.put("/miniapp/profile", json=PROFILE, headers=auth())
+
         live_path = publish_live_subscription_forecast()
         live = await watch()
         assert live["verdict"] == "likely open"

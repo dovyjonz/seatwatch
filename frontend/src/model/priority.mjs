@@ -23,7 +23,7 @@ function matchingRules({ majors = {}, schools = {} } = {}) {
     }
     return (rule, { school, major, year, undeclared }) => {
         const isUndeclared = undeclared || major?.trim().toLowerCase() === 'undeclared';
-        return (rule.school === null || schoolName(rule.school, major) === schoolName(school, major))
+        return (rule.school === null || (school && schoolName(rule.school, major) === schoolName(school, major)))
             && (!rule.undeclared || isUndeclared)
             && (rule.major === null || (!isUndeclared && typeof major === 'string' && majorsMatch(rule.major, major)))
             && (rule.year === null || rule.year === Math.min(year, 5) || (rule.year === 4 && year >= 4));
@@ -44,7 +44,7 @@ export function createPriorityLookup(courses, aliases) {
         if (!course) return { status: 'unknown', tiers: [], tier: null };
 
         const tiers = course.rawTiers ?? [];
-        if (!profile) return { status: null, tiers, tier: null };
+        if (!profile?.school || (!profile.major && !profile.undeclared)) return { status: null, tiers, tier: null };
 
         for (const [index] of course.tiers.entries()) {
             if (course.tiers[index].some(rule => matchesRule(rule, profile))) {

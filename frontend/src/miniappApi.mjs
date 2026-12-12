@@ -1,4 +1,4 @@
-// Telegram Mini App launch data, authenticated requests, and legacy modal controls.
+// Telegram Mini App launch data and authenticated requests.
 
 export function isTelegramLaunch(hash) {
     return new URLSearchParams(String(hash).replace(/^#/, '')).has('tgWebAppData');
@@ -40,20 +40,39 @@ export function buildApiRequest(apiUrl, initData, method, path, body) {
     };
 }
 
-export function errorMessage(status) {
+export function errorMessage(status, path, method) {
     if (status === 401) return 'Telegram session expired. Reopen the app from the bot.';
+    if (path === '/profile') {
+        return method === 'GET' ? 'Could not load your Telegram profile. Try again.'
+            : 'Could not save your Telegram profile. Try again.';
+    }
     if (status === 404) return 'That course is not in the latest enrollment snapshot.';
     return 'Could not update your watches. Try again.';
+}
+
+function decodeProfile(profile) {
+    if (profile === null) return null;
+    if (!profile || !Number.isInteger(profile.year) || profile.year < 1 || profile.year > 6
+        || (profile.school !== null && (typeof profile.school !== 'string' || !profile.school))
+        || (profile.major !== null && (typeof profile.major !== 'string' || !profile.major || !profile.school))
+        || profile.undeclared !== (profile.major === 'Undeclared')) return undefined;
+    const { year, school, major, undeclared } = profile;
+    return { year, school, major: undeclared ? null : major, undeclared };
 }
 
 export function createMiniAppRequest(apiUrl, session, fetchImpl = fetch) {
     return async (method, path, body = undefined) => {
         const { url, init } = buildApiRequest(apiUrl, session.initData, method, path, body);
         const response = await fetchImpl(url, init).catch(() => {
-            throw new Error(errorMessage());
+            throw new Error(errorMessage(undefined, path, method));
         });
-        if (!response.ok) throw new Error(errorMessage(response.status));
+        if (!response.ok) throw new Error(errorMessage(response.status, path, method));
         const result = await response.json().catch(() => null);
+        if (path === '/profile') {
+            const profile = decodeProfile(result?.profile);
+            if (profile !== undefined) return { profile };
+            throw new Error(errorMessage(undefined, path, method));
+        }
         if (!result || (result.semester !== null && typeof result.semester !== 'string')
             || !Array.isArray(result.watches) || !result.watches.every(watch => watch
                 && ['id', 'semester', 'course', 'section'].every(field => typeof watch[field] === 'string'))) {

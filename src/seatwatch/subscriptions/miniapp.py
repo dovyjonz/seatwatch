@@ -152,6 +152,9 @@ class MiniAppApi:
             body = await request.json()
         except ValueError:
             return _error(400, "Expected a registration profile")
+        if body is None:
+            await asyncio.to_thread(self.store.clear_profile, user_id)
+            return self._profile_response(None)
         if not isinstance(body, dict):
             return _error(400, "Expected a registration profile")
         year, school, major = (body.get(key) for key in ("year", "school", "major"))

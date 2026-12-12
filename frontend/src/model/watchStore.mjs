@@ -130,6 +130,7 @@ function miniAppStore(summary, request, reportError, notify) {
             return {
                 count: watches.length,
                 sections: [...new Set(watches.map(watch => watch.section).filter(Boolean))],
+                forecasts: watches.filter(watch => watch.verdict || watch.slot || watch.fillsBy),
             };
         },
         add: code => enqueue(async () => {
