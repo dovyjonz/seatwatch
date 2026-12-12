@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from seatwatch.services.website_service import WebsiteService
+from seatwatch.website import tags
+from seatwatch.website.config import semester_to_slug
 from seatwatch.website.static_manifest import (
     _canonical_bytes,
     _compact_timestamped_points,
@@ -38,10 +40,11 @@ def _publish(
     enrollment: int = 10,
     hook=None,
     priorities=None,
+    semester="Summer 2025",
 ):
     timestamp = f"2026-05-01T10:{enrollment:02}:00+00:00"
     data = {
-        "sem": "Summer 2025",
+        "sem": semester,
         "lrt": timestamp,
         "sn": [
             {"id": enrollment, "timestamp": timestamp, "overallFill": enrollment / 20}
@@ -77,12 +80,12 @@ def _publish(
     summary, departments = build_frontend_payloads_v3(
         data=data,
         milestones=[],
-        semester="Summer 2025",
+        semester=semester,
     )
     return publish_semester(
         root,
-        semester_slug="summer-2025",
-        semester="Summer 2025",
+        semester_slug=semester_to_slug(semester),
+        semester=semester,
         generated_at=timestamp,
         current_snapshot=summary["currentSnapshot"],
         summary=summary,
@@ -584,6 +587,7 @@ def test_v3_manifest_publishes_optional_priorities_without_requisites(tmp_path):
     first_manifest = json.loads(first.manifest_path.read_bytes())
     assert first_manifest["manifestVersion"] == 3
     assert "priorities" not in first_manifest
+    assert "tags" not in first_manifest
 
     rule = {
         "school": "SCAI",
@@ -629,3 +633,51 @@ def test_v3_manifest_publishes_optional_priorities_without_requisites(tmp_path):
     }
     assert _publish(tmp_path, priorities=priorities).status == "unchanged"
     assert _publish(tmp_path).build_id == first.build_id
+
+
+def test_published_handbook_tags_follow_the_profiles_entry_year(tmp_path, monkeypatch):
+    tables = tmp_path / "handbooks"
+    tables.mkdir()
+    monkeypatch.setattr(tags, "TABLES", tables)
+    header = "handbook_year,program,school,category,tag,kind,item,source_page\n"
+    (tables / "programs.toml").write_text(
+        '[2026."CS"]\nschool = "SCAI"\nmajor = "Computer Science"\n'
+        '[2023."CS"]\nschool = "SCAI"\nmajor = "Computer Science"\n'
+    )
+    (tables / "2026.csv").write_text(
+        header + "2026,CS,SCAI,Electives,Tech elective,list,CSCI 101,1\n"
+    )
+    (tables / "2023.csv").write_text(
+        header + "2023,CS,SCAI,Required,Major req,list,CSCI 101,1\n"
+    )
+    (tables / "shared.csv").write_text(header)
+    (tables / "equivalents.csv").write_text("old_code,new_code\n")
+    semester = "Spring 2027"
+    published = _publish(
+        tmp_path,
+        semester=semester,
+        priorities={
+            "schemaVersion": 1,
+            "semester": semester,
+            "fetchedAt": "2026-12-12T09:00:00+05:00",
+            "programs": {"SCAI": ["Computer Science"]},
+            "courses": {},
+        },
+    )
+    manifest = json.loads(published.manifest_path.read_bytes())
+    reference = manifest["tags"]
+    blob = published.manifest_path.parent / reference["url"]
+    assert reference["schemaVersion"] == 1
+    assert reference["sha256"] == blob.stem
+    assert reference["bytes"] == blob.stat().st_size
+    payload = json.loads(blob.read_bytes())
+
+    def tags_for(study_year):
+        year = str(payload["profileYears"][study_year - 1])
+        program = payload["profileMap"][year]["Computer Science"]
+        table = payload["programs"][year][program]
+        return [table["tags"][index] for index in table["courses"]["CSCI 101"]]
+
+    assert tags_for(1) == ["Tech elective"]
+    assert tags_for(4) == ["Major req"]
+    assert payload["profileYears"] == [2026, 2023, 2023, 2023, None]

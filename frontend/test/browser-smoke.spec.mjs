@@ -1038,7 +1038,7 @@ async function routeFixtureBlob(page, reference, url, payload) {
     await page.route(`**${url}`, route => route.fulfill({ body, contentType: 'application/json' }));
 }
 
-async function routeFixturePriorities(page, { forecast = false, full = false, live = false } = {}) {
+async function routeFixturePriorities(page, { forecast = false, full = false, live = false, tags = false } = {}) {
     const pointerPath = `/data/${semester}/manifest.json`;
     const pointer = readSiteJson(pointerPath.slice(1));
     const manifest = pointer.currentManifest;
@@ -1061,6 +1061,22 @@ async function routeFixturePriorities(page, { forecast = false, full = false, li
     };
     const url = '/data/blobs/fixture-priorities.json';
     manifest.priorities = { schemaVersion: 1, url };
+    if (tags) {
+        const tagsUrl = '/data/blobs/fixture-tags.json';
+        manifest.tags = { schemaVersion: 1, url: tagsUrl };
+        await routeFixtureBlob(page, manifest.tags, tagsUrl, {
+            schemaVersion: 1, semester: manifest.semester,
+            profileYears: [2026, 2025, null, null, null],
+            profileMap: {
+                2026: { 'Computer Science': 'Computer Science' },
+                2025: { Physics: 'Physics' },
+            },
+            programs: {
+                2026: { 'Computer Science': { tags: ['Tech elective'], courses: { 'MATH 161': [0] } } },
+                2025: { Physics: { tags: ['NatSci elective'], courses: { 'PHYS 101': [0] } } },
+            },
+        });
+    }
     if (forecast || live) {
         const builtAt = '2026-08-01T10:00:00+05:00';
         priorities.courses['KAZ 100'] = priorities.courses['MATH 161'];
@@ -1119,6 +1135,52 @@ async function routeFixturePriorities(page, { forecast = false, full = false, li
     await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
     await routeFixtureBlob(page, manifest.priorities, url, priorities);
 }
+
+test('Counts as follows the profile and lets readers browse a different handbook', async ({ page }) => {
+    await routeFixturePriorities(page, { tags: true });
+    const chipRow = page.locator('#course-handbook-tags');
+    await page.goto(courseRoute);
+    await expect(chipRow).toBeHidden();
+
+    await page.goto(`${overviewRoute}courses/`);
+    const filter = page.getByRole('combobox', { name: 'Counts as' });
+    await expect(filter).toBeVisible();
+    await expect(filter.locator('option:checked')).toHaveText('Set your year and major');
+    await filter.selectOption({ label: 'Set profile…' });
+    const dialog = page.getByRole('dialog', { name: 'Your year and major' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Y1', exact: true }).click();
+    await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(filter).toBeFocused();
+
+    const courseLinks = page.locator('.courses-row a');
+    await filter.selectOption({ label: 'Tech elective' });
+    await expect(courseLinks).toHaveText(['MATH 161']);
+    await expect(page).toHaveURL(/\?tag=Tech\+elective$/);
+    await page.reload();
+    await expect(filter).toHaveValue('Tech elective');
+    await expect(courseLinks).toHaveText(['MATH 161']);
+    await courseLinks.first().click();
+    await expect(chipRow).toBeVisible();
+    await expect(chipRow.getByText('Tech elective', { exact: true })).toBeVisible();
+
+    await page.goto(`${overviewRoute}courses/`);
+    await filter.selectOption({ label: 'Other program…' });
+    const browse = page.getByRole('dialog', { name: 'Browse another program' });
+    await browse.getByRole('combobox', { name: 'Entry year' }).selectOption('2025');
+    await browse.getByRole('combobox', { name: 'Program' }).selectOption('Physics');
+    await browse.getByRole('button', { name: 'Apply' }).click();
+    await filter.selectOption({ label: 'NatSci elective' });
+    await expect(courseLinks).toHaveText(['PHYS 101']);
+    await page.reload();
+    await expect(filter).toHaveValue('NatSci elective');
+    await expect(courseLinks).toHaveText(['PHYS 101']);
+    await expect(page.locator('.slot-strip').getByRole('button', { name: 'Y1 · Computer Science' })).toBeVisible();
+    await courseLinks.first().click();
+    await expect(page.locator('#course-tag .tag')).toBeVisible();
+    await expect(chipRow).toBeHidden();
+});
 
 test('Profile, course registration and overrides work across the Course and Courses pages', async ({ page }) => {
     await routeFixturePriorities(page);

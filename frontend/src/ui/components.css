@@ -67,7 +67,12 @@
         color: var(--ink);
     }
 
-    .profile-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+    .profile-dialog:modal { overscroll-behavior: contain; }
+    .profile-dialog::backdrop {
+        background: rgb(0 0 0 / 55%);
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
 
     .profile-dialog form, .register-status, .register-controls {
         display: grid;
@@ -83,6 +88,7 @@
     .profile-dialog select { inline-size: 100%; min-inline-size: 0; }
     .profile-dialog .profile-years { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
     .profile-dialog .profile-years legend { margin-block-end: var(--s-1); }
+    .profile-dialog [hidden] { display: none; }
     .profile-actions, .register-actions { display: flex; align-items: center; gap: var(--s-3); }
 
     .register-panel:not([hidden]) {

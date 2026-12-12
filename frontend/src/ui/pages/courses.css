@@ -85,8 +85,15 @@
         border: 0;
     }
 
-    .courses-slot-filter:not([hidden]) { display: inline-flex; align-items: center; gap: var(--s-2); }
-    .courses-slot-filter select { border: 0; background: transparent; padding-inline: var(--s-1); }
+    .courses-select-filter:not([hidden]) { display: inline-flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; }
+    .courses-select-filter .lab { white-space: nowrap; }
+    .courses-select-filter select {
+        min-inline-size: 0;
+        border: 0;
+        background: transparent;
+        padding-inline: var(--s-1);
+        text-overflow: ellipsis;
+    }
 
     .courses-query {
         flex: 1 1 16rem;

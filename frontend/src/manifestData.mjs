@@ -6,6 +6,7 @@ import {
     validateLiveForecast,
 } from './model/forecast.mjs';
 import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
+import { TAGS_SCHEMA_VERSION } from './model/handbookTags.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
 
 const MANIFEST_VERSION = 3;
@@ -15,6 +16,7 @@ const OPTIONAL_SCHEMA_VERSIONS = {
     forecast: FORECAST_SCHEMA_VERSION,
     forecastLive: LIVE_SCHEMA_VERSION,
     priorities: PRIORITIES_SCHEMA_VERSION,
+    tags: TAGS_SCHEMA_VERSION,
 };
 const SUMMARY_SCHEMA_VERSION = 3;
 const DEPARTMENT_SCHEMA_VERSION = 4;
@@ -223,10 +225,11 @@ export function validateManifest(manifest) {
         const reference = requireRecord(value[key], context);
         const version = requireNonNegativeInteger(reference.schemaVersion, `${context}.schemaVersion`);
         if (version === 0) throw new Error(`${context}.schemaVersion must be positive`);
-        validateBlobReference(reference, context, OPTIONAL_SCHEMA_VERSIONS[key] ?? version);
+        validateBlobReference(reference, context, OPTIONAL_SCHEMA_VERSIONS[key]);
     }
 
     if (value.forecastLive && !value.forecast) throw new Error('manifest.forecastLive needs forecast');
+    if (value.tags && !value.priorities) throw new Error('manifest.tags needs priorities');
 
     const departments = requireRecord(value.departments, 'manifest.departments');
     for (const [department, reference] of Object.entries(departments)) {
@@ -858,6 +861,47 @@ export async function loadPrioritiesForTerm(pointerUrl, { fetchImpl = fetch, sig
     const manifestUrl = new URL(pointer.current, url).href;
     const manifest = inlineCurrentManifest(pointer) ?? validateManifest(await fetchJson(manifestUrl, options));
     return loadPriorities(manifest, manifestUrl, options);
+}
+
+/**
+ * @param {any} manifest
+ * @param {string} manifestUrl
+ * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal, cryptoImpl?: Crypto }} [options]
+ * @returns {Promise<import('./model/handbookTags.mjs').HandbookTags | null>}
+ */
+export async function loadHandbookTags(manifest, manifestUrl, { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {}) {
+    const reference = manifest.tags;
+    if (!reference) return null;
+    const url = new URL(reference.url, manifestUrl).href;
+    const payload = requireRecord(await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl }), 'tags');
+    requireSupportedVersion(payload.schemaVersion, TAGS_SCHEMA_VERSION, 'tags');
+    if (payload.semester !== manifest.semester) throw new Error('Tags must match the semester');
+    const programs = requireRecord(payload.programs, 'tags.programs');
+    const profileMap = requireRecord(payload.profileMap, 'tags.profileMap');
+    const profileYears = requireArray(payload.profileYears, 'tags.profileYears');
+    if (profileYears.length !== 5 || profileYears.some(year => year !== null
+        && (!Number.isInteger(year) || !Object.hasOwn(programs, year)))) {
+        throw new Error('Invalid profile handbook years');
+    }
+    for (const [year, value] of Object.entries(programs)) {
+        const programsForYear = requireRecord(value, 'handbook programs');
+        const majors = requireRecord(profileMap[year], 'handbook majors');
+        if (!/^\d{4}$/.test(year) || Object.values(majors).some(program =>
+            typeof program !== 'string' || !Object.hasOwn(programsForYear, program))) {
+            throw new Error('Invalid handbook program mapping');
+        }
+        for (const value of Object.values(programsForYear)) {
+            const entry = requireRecord(value, 'handbook program');
+            const tags = requireArray(entry.tags, 'handbook tag labels');
+            if (tags.some(tag => typeof tag !== 'string' || !tag)) throw new Error('Invalid handbook tag label');
+            for (const indices of Object.values(requireRecord(entry.courses, 'tagged courses'))) {
+                if (!Array.isArray(indices) || indices.some(index => !isValidTimestampIndex(index, tags.length))) {
+                    throw new Error('Invalid handbook tag index');
+                }
+            }
+        }
+    }
+    return { profileYears, profileMap, programs };
 }
 
 /**

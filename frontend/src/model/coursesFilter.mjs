@@ -3,7 +3,9 @@ import { seatStatus } from './status.mjs';
 export const COURSE_LEVELS = [0, 100, 200, 300, 400, 500];
 export const COURSE_PAGE_SIZE = 60;
 
-const defaults = { d: '', q: '', level: 0, seats: false, sort: 'code', term: '', slot: '', likely: false };
+const defaults = {
+    d: '', q: '', level: 0, seats: false, sort: 'code', term: '', slot: '', likely: false, tag: '', tagProgram: '',
+};
 const sorts = ['code', 'sections', 'trend', 'professors', 'left', 'slot', 'gain', 'status', 'watch'];
 const byCode = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
@@ -27,6 +29,8 @@ export function parseCoursesState(search) {
         term: params.get('term') ?? defaults.term,
         slot: ['open', 'p1', 'p2'].includes(slot) ? slot : defaults.slot,
         likely: params.get('likely') === '1',
+        tag: params.get('tag') ?? defaults.tag,
+        tagProgram: params.get('tagProgram') ?? defaults.tagProgram,
     };
 }
 
@@ -60,15 +64,20 @@ function matchesSlotFilter(registration, filter) {
     return registration?.status === 'round' && registration.round <= (filter === 'p1' ? 1 : 2);
 }
 
-/** @param {(code: string) => boolean} [isWatched] */
-export function filterCourses(courses, state, termState, isWatched = () => false) {
+/**
+ * @param {(code: string) => boolean} [isWatched]
+ * @param {import('./handbookTags.mjs').ProgramTags | null} [handbook]
+ */
+export function filterCourses(courses, state, termState, isWatched = () => false, handbook = null) {
     const query = normalize(state.q);
+    const tagIndex = handbook?.tags.indexOf(state.tag) ?? -1;
     const rows = courses.filter(course =>
         (!state.d || course.department === state.d)
         && (!state.level || (state.level === 500 ? course.level >= 500 : course.level === state.level))
         && (!state.seats || course.left > 0)
         && matchesSlotFilter(course.registration, state.slot)
         && (!state.likely || course.verdict === 'likely open')
+        && (!state.tag || handbook?.courses[course.code]?.includes(tagIndex))
         && (!query || normalize([course.code, course.title, ...course.instructors].join(' ')).includes(query)),
     );
 
