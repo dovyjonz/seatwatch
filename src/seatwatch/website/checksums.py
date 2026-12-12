@@ -13,7 +13,7 @@ from seatwatch.forecast.read import (
     priority_directory,
 )
 
-from . import static_manifest
+from . import static_manifest, tags
 from .config import (
     OUTPUT_DIR,
     get_configured_semesters,
@@ -65,6 +65,19 @@ def compute_semester_hash(
     published_ids = [semester_to_slug(label) for label in publication_semesters]
     data_root = Path(get_settings().directories.data_storage)
     slug = semester_to_slug(semester)
+    priorities_hash = _file_hash(priority_directory(data_root, slug) / "latest.json")
+    tag_inputs = (
+        [
+            tags.TAGS_SCHEMA_VERSION,
+            *(
+                (path.name, _file_hash(path))
+                for path in sorted(tags.TABLES.iterdir())
+                if path.suffix in {".csv", ".toml"}
+            ),
+        ]
+        if priorities_hash
+        else []
+    )
     hash_input = (
         f"{semester}:{snapshot_count}:{last_timestamp}:"
         f"{'archived' if archived else 'current'}:{milestone_state}:"
@@ -74,9 +87,11 @@ def compute_semester_hash(
         f"{static_manifest.MANIFEST_VERSION}:"
         f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}:"
         f"{_file_hash(forecast_path(data_root, slug))}:"
-        f"{_file_hash(priority_directory(data_root, slug) / 'latest.json')}:"
+        f"{priorities_hash}:"
         f"{_file_hash(live_forecast_path(data_root, slug))}"
     )
+    if tag_inputs:
+        hash_input += json.dumps(tag_inputs, separators=(",", ":"))
     return hashlib.md5(hash_input.encode()).hexdigest()[:12]
 
 

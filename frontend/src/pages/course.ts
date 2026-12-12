@@ -15,9 +15,10 @@ import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../comp
 import { renderSparkline } from '../components/sparkline';
 import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { enhanceTable, keepSort, tableName } from '../components/table';
-import { renderStatusTag } from '../components/tags';
+import { renderStatusTag, renderTag } from '../components/tags';
+import { courseTagLabels, profileHandbook } from '../model/handbookTags.mjs';
 import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
-import { loadDepartmentPayload, loadForecast, loadSemesterManifest } from '../manifestData.mjs';
+import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
 import { buildCourseSeries } from '../model/courseSeries.mjs';
 import { allChangesEntry, eventTime, graphMarkers, sectionChips } from '../model/eventText.mjs';
 import { graphSchedule } from '../model/graphScale.mjs';
@@ -618,6 +619,7 @@ async function renderCourse() {
     const kpis = document.getElementById('course-kpis');
     const sections = document.getElementById('course-sections');
     const graph = document.getElementById('course-graph');
+    const countsAs = document.getElementById('course-handbook-tags');
     const unavailable = document.getElementById('course-unavailable');
     const error = document.getElementById('course-error');
     const coursesUrl = `/semesters/${term.value}/courses/`;
@@ -632,8 +634,9 @@ async function renderCourse() {
         const { summary, manifest, manifestUrl: resolved, stale } = await loadSemesterManifest(manifestUrl);
         const clock = { isLatest, now: Date.now() };
         const state = getSlotState(summary, clock);
-        const [{ priorities, programs }, initialProfile] = await Promise.all([
+        const [{ priorities, programs }, initialProfile, tags] = await Promise.all([
             loadRegistrationData({ summary, manifest, manifestUrl: resolved, stale }), loadProfile(),
+            archivedCourse ? null : loadHandbookTags(manifest, resolved).catch(() => null),
         ]);
         const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
         const overrides = readOverrides(term.value);
@@ -641,8 +644,17 @@ async function renderCourse() {
         let override = Object.hasOwn(overrides, code) ? overrides[code] : null;
         let heatmap: ReturnType<typeof renderHeatmap>;
         let drawRegistration: (focus?: "override" | "reset") => void;
+        function drawHandbookTags() {
+            const labels = courseTagLabels(profileHandbook(tags, profile), code);
+            countsAs.hidden = !labels.length;
+            countsAs.replaceChildren(
+                element('span', 'Counts as:', 'lab'),
+                ...labels.map(label => renderTag(label)),
+            );
+        }
         const control = programs ? createProfileControl(programs, profile, (next: Profile | null) => {
             profile = next;
+            drawHandbookTags();
             highlightProfileSlots(strip, summary, profile, lookup ? registrationSlot() : undefined);
             drawRegistration?.();
             heatmap?.selectSlot(registrationSlot());
@@ -666,6 +678,7 @@ async function renderCourse() {
             for (const node of [kpis, sections, graph]) node.hidden = true;
             return;
         }
+        drawHandbookTags();
 
         const [payload, previous, forecast] = await Promise.all([
             loadDepartmentPayload(course.department, manifest, resolved, new Map()),

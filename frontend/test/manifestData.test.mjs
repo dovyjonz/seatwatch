@@ -8,10 +8,12 @@ import {
     loadCourseIndex,
     loadDepartmentPayload,
     loadForecast,
+    loadHandbookTags,
     loadPriorities,
     loadSemesterManifest,
     validateManifest,
 } from '../src/manifestData.mjs';
+import { courseTagLabels, profileHandbook } from '../src/model/handbookTags.mjs';
 
 const SEMESTER = 'Summer 2026';
 const textEncoder = new TextEncoder();
@@ -1016,4 +1018,27 @@ test('the optional priorities blob verifies the digest and expands shared tier r
     await assert.rejects(loadPriorities({
         ...manifest, priorities: { ...manifest.priorities, sha256: '0'.repeat(64) },
     }, manifestUrl, options), IntegrityError);
+});
+
+test('the verified handbook blob supplies course labels for the selected profile', async () => {
+    const manifestUrl = 'https://example.test/data/fall-2026/manifests/build.json';
+    const payload = {
+        schemaVersion: 1, semester: 'Fall 2026',
+        profileYears: [2026, 2023, 2023, 2023, null],
+        profileMap: { 2026: { 'Computer Science': 'CS' }, 2023: { 'Computer Science': 'CS' } },
+        programs: {
+            2026: { CS: { tags: ['Tech elective'], courses: { 'CSCI 305': [0] } } },
+            2023: { CS: { tags: ['Major req'], courses: { 'CSCI 305': [0] } } },
+        },
+    };
+    const blob = await artifact(payload, '../../blobs/tags.json');
+    const manifest = { semester: payload.semester, tags: { schemaVersion: 1, ...blob.reference } };
+    const result = await loadHandbookTags(manifest, manifestUrl, {
+        fetchImpl: async () => bytesResponse(blob), cryptoImpl: webcrypto,
+    });
+    const profile = { school: 'SCAI', major: 'Computer Science', undeclared: false };
+    assert.deepEqual(courseTagLabels(profileHandbook(result, { ...profile, year: 1 }), 'CSCI 305'), ['Tech elective']);
+    assert.deepEqual(courseTagLabels(profileHandbook(result, { ...profile, year: 4 }), 'CSCI 305'), ['Major req']);
+    assert.deepEqual(courseTagLabels(profileHandbook(result, { ...profile, year: 5 }), 'CSCI 305'), []);
+    assert.deepEqual(courseTagLabels(profileHandbook(result, null), 'CSCI 305'), []);
 });

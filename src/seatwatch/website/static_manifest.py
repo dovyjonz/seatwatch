@@ -35,6 +35,7 @@ from .events import (
     summarise_events,
 )
 from .priorities import PRIORITIES_SCHEMA_VERSION, build_public_priorities
+from .tags import TAGS_SCHEMA_VERSION, build_public_tags
 
 PublicationHook = Callable[[str, str], None]
 
@@ -1384,6 +1385,10 @@ def publish_semester(
         optional_payloads["priorities"] = (
             PRIORITIES_SCHEMA_VERSION,
             _canonical_bytes(build_public_priorities(priorities, semester)),
+        )
+        optional_payloads["tags"] = (
+            TAGS_SCHEMA_VERSION,
+            _canonical_bytes(build_public_tags(semester, wire_summary["courses"])),
         )
     optional_hashes = {
         key: _sha256(payload) for key, (_, payload) in optional_payloads.items()

@@ -5,13 +5,14 @@ import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { forecastExplanation, slotCell, type Registration } from '../components/registerPanel';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
+import { profileHandbook, type ProgramTags } from '../model/handbookTags.mjs';
 import { readOverrides } from '../model/profile.mjs';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { enhanceTable, tableName } from '../components/table';
 import { renderStatusTag } from '../components/tags';
-import { loadCourseIndex, loadForecast, loadSemesterManifest } from '../manifestData.mjs';
+import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
 import {
     COURSE_LEVELS, COURSE_PAGE_SIZE, courseGain, courseSortDirection, filterCourses, pageCourses,
     parseCoursesState, serializeCoursesState, switchCoursesTerm,
@@ -130,6 +131,8 @@ function startCourses() {
     const seats = document.querySelector<HTMLInputElement>('#courses-seats');
     const slotFilter = document.querySelector<HTMLSelectElement>('#courses-slot-filter');
     const slotField = slotFilter.closest<HTMLElement>('.field');
+    const tagFilter = document.querySelector<HTMLSelectElement>('#courses-tag-filter');
+    const tagField = tagFilter.closest<HTMLElement>('.field');
     const likely = document.querySelector<HTMLInputElement>('#courses-likely');
     const likelyField = likely.closest<HTMLElement>('.check');
     const count = document.querySelector<HTMLHeadingElement>('#courses-count');
@@ -147,6 +150,7 @@ function startCourses() {
     let watch: ReturnType<typeof watchForTerm>;
     let unsubscribeWatch: () => void;
     let hasPriorities = false;
+    let handbook: ProgramTags | null = null;
     let gainHeader: ReturnType<typeof slotGainHeader>;
     let selectedTerm = routeTerm;
     let shown = COURSE_PAGE_SIZE;
@@ -291,6 +295,7 @@ function startCourses() {
         writeUrl();
         departmentSelect.value = state.d;
         slotFilter.value = state.slot;
+        tagFilter.value = state.tag;
         likely.checked = state.likely;
         for (const pick of departmentNav.querySelectorAll<HTMLButtonElement>('button')) {
             pick.setAttribute('aria-pressed', String(pick.dataset.department === state.d));
@@ -305,11 +310,12 @@ function startCourses() {
             else header.removeAttribute('aria-sort');
         }
 
-        const filtered = filterCourses(courses, state, slotState.termState, watch.has);
+        const filtered = filterCourses(courses, state, slotState.termState, watch.has, handbook);
         const page = pageCourses(filtered, state, shown);
         const dept = state.d || 'All';
         count.textContent = `${number(filtered.length)} ${filtered.length === 1 ? 'course' : 'courses'}${state.d ? ` in ${dept}` : ''}`;
-        const emptyMessage = state.likely && !state.q ? 'No courses are likely open at your slot.'
+        const emptyMessage = state.tag && !state.q ? `No courses count as ${state.tag} in ${dept} with these filters.`
+            : state.likely && !state.q ? 'No courses are likely open at your slot.'
             : `No courses match "${state.q}" in ${dept}.`;
         empty.querySelector('p').textContent = emptyMessage;
         empty.hidden = Boolean(filtered.length);
@@ -364,7 +370,7 @@ function startCourses() {
         query.value = '';
         seats.checked = false;
         query.focus();
-        updateFilters({ q: '', d: '', level: 0, seats: false, slot: '', likely: false });
+        updateFilters({ q: '', d: '', level: 0, seats: false, slot: '', likely: false, tag: '' });
     });
     more.addEventListener('click', () => {
         const next = tbody.querySelectorAll<HTMLTableRowElement>('.courses-row').length;
@@ -405,12 +411,13 @@ function startCourses() {
         try {
             const loaded = await loadSemesterManifest(pointerUrl, { signal });
             const nextSlotState = getSlotState(loaded.summary, { isLatest });
-            const [index, { priorities, programs }, forecast, initialProfile] = await Promise.all([
+            const [index, { priorities, programs }, forecast, initialProfile, tags] = await Promise.all([
                 loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal }),
                 loadRegistrationData(loaded, signal),
                 nextSlotState.termState === 'ended' ? null
                     : loadForecast(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
                 loadProfile(),
+                loadHandbookTags(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
             ]);
             if (signal.aborted) return;
 
@@ -451,6 +458,28 @@ function startCourses() {
             const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
             const overrides = readOverrides(selectedTerm);
             let profile = initialProfile;
+            const handbookPrograms = Object.fromEntries(Object.entries(tags?.programs ?? {}).map(
+                ([year, programs]) => [year, Object.keys(programs)],
+            ));
+            const tagScopes = new Map<string, { year: string; program: string; tags: ProgramTags }>(
+                Object.entries(tags?.programs ?? {}).flatMap(([year, programs]) =>
+                    Object.entries(programs).map(([program, tags]) => [`${year}|${program}`, { year, program, tags }]),
+                ),
+            );
+            let scope = profile ? tagScopes.get(state.tagProgram) : undefined;
+            const syncHandbook = () => {
+                handbook = scope?.tags ?? profileHandbook(tags, profile);
+                state.tagProgram = scope ? `${scope.year}|${scope.program}` : '';
+                if (!handbook?.tags.includes(state.tag)) state.tag = '';
+                const defaultLabel = !profile ? 'Set your year and major'
+                    : scope ? `Any · ${scope.program} ${scope.year}`
+                        : handbook?.tags.length ? 'Any' : 'No tags for your profile';
+                tagFilter.replaceChildren(
+                    new Option(defaultLabel, ''),
+                    ...(handbook?.tags ?? []).map(label => new Option(label, label)),
+                    new Option(profile ? 'Other program…' : 'Set profile…', '__choose__'),
+                );
+            };
             function applyRegistration() {
                 if (!lookup) return;
                 const now = Date.now();
@@ -470,11 +499,34 @@ function startCourses() {
                 }
             }
             const profileControl = programs ? createProfileControl(programs, profile, next => {
+                const previousTag = state.tag;
                 profile = next;
+                if (!profile) scope = undefined;
+                syncHandbook();
                 highlightProfileSlots(strip, summary, profile);
                 applyRegistration();
+                if (state.tag !== previousTag) shown = COURSE_PAGE_SIZE;
                 renderResults();
             }, profileApi, signal) : null;
+            tagField.hidden = !profileControl || !tagScopes.size;
+            syncHandbook();
+            tagFilter.addEventListener('change', () => {
+                if (tagFilter.value !== '__choose__') {
+                    updateFilters({ tag: tagFilter.value });
+                    return;
+                }
+                tagFilter.value = state.tag;
+                profileControl.open(tagFilter, profile ? {
+                    programs: handbookPrograms,
+                    selected: scope ?? null,
+                    onSelect(choice) {
+                        scope = choice ? tagScopes.get(`${choice.year}|${choice.program}`) : undefined;
+                        state.tag = '';
+                        syncHandbook();
+                        updateFilters({});
+                    },
+                } : null);
+            }, { signal });
             const strip = renderSlotStrip(summary, {
                 isLatest, now: slotState.now, manifestStale: loaded.stale, profileControl,
             });

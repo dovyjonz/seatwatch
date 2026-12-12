@@ -1,6 +1,6 @@
 # 32: Handbook tags on the site: filter and course chips
 
-Status: ready-for-agent (builds on 31's tables as they are; the owner's sign-off of 31 must come before the cutover)
+Status: resolved
 Blocked by: 31 (2025 and 2026 tables), 29; 33 adds older years without code changes
 Size: pattern
 Touches: `src/seatwatch/website/static_manifest.py` (tags blob under unified manifest v3's reserved `tags` reference), `src/seatwatch/services/website_service.py`, `frontend/src/manifestData.mjs`, `model/coursesFilter.mjs`, `pages/courses.ts`, `pages/course.ts`, `components/tags.ts`, tests. Hot: `static_manifest.py`, `website_service.py`, `manifestData.mjs`, `browser-smoke.spec.mjs`.
@@ -36,3 +36,7 @@ Milestone: R3-C
 ## Comments
 
 - 2026-12-10 (cross-spec review): replaced hardcoded `manifest v3` wording with `29's reserved tags reference` (since 29 takes v4 if estimator 03 lands first with v3).
+- 2026-12-12: Fall and the following Spring and Summer share one academic year. Entry year is `academicYear - (studyYear - 1)`, with five for Y5+. The site uses the latest table at or before entry year. Pytest verified that one course is a Tech elective for Y1 (2026) and a Major req for Y4 (2023).
+- 2026-12-12: Playwright discovers the Y1 Computer Science filter, URL reload, course chips, no-profile dialog, and browsing-only program switch test. The focused run hit `PermissionError: [Errno 1] Operation not permitted` binding the fixture server. Browser and visual verification are pending with the lead. Browsing uses published handbook years and keeps its selection in `tagProgram=`; `tag=` stores the label.
+- 2026-12-12: `make check` passed with the sandbox-blocked webhook test and the local-data estimator reference module omitted (854 Python and 263 frontend tests passed). `make site-generate && make site-sizes` passed with the copied Spring 2027 data. The tags blob was 106,517 bytes raw (104.0 KB of 200 KB), published only where priorities are available.
+- 2026-12-12: Retrieved Modern Web Guidance's dialog, forms, and toolbar guides. The existing dialog retains native focus and dismiss behaviors. The filter stays in the existing form with a labeled native select and normal Tab order, following the spec's compact control layout.

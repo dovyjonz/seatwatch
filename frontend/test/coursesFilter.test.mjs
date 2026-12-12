@@ -35,6 +35,18 @@ test('combines department, level and seats filters', () => {
     assert.deepEqual(codes({ seats: true }), ['CSCI 501', 'CSCI 600']);
 });
 
+test('Counts as keeps courses with that handbook tag and applies the other filters', () => {
+    const handbook = {
+        tags: ['Tech elective', 'Major req'],
+        courses: { 'CSCI 501': [0], 'CSCI 600': [1], 'PHIL 210': [0] },
+    };
+    const state = parseCoursesState('?tag=Tech+elective&seats=1');
+    assert.deepEqual(
+        filterCourses(courses, state, 'live', () => false, handbook).map(course => course.code),
+        ['CSCI 501'],
+    );
+});
+
 test('sorts course, left, slot gain and Full by, keeping unknown values last', () => {
     assert.deepEqual(codes({}), ['CSCI 101', 'CSCI 501', 'CSCI 600', 'PHIL 210']);
     assert.deepEqual(codes({ sort: 'left' }), ['CSCI 501', 'CSCI 600', 'CSCI 101', 'PHIL 210']);
@@ -84,7 +96,10 @@ test('pages by 60 courses, grouping only the All courses code sort', () => {
 });
 
 test('round-trips the URL and handles omitted or invalid controls', () => {
-    const state = { d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, sort: 'gain', term: 'fall-2025', slot: 'p2', likely: true };
+    const state = {
+        d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, sort: 'gain', term: 'fall-2025', slot: 'p2', likely: true,
+        tag: 'Tech elective', tagProgram: '2025|Computer Science',
+    };
     const params = serializeCoursesState(state, '?other=1&d=ANT&q=old&seats=0');
     assert.equal(params.get('other'), '1');
     assert.equal(params.get('seats'), '1');

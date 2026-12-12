@@ -13,6 +13,7 @@ SUMMARY_BUDGET_KB = 160
 DEPARTMENT_BUDGET_KB = 175
 COURSE_INDEX_BUDGET_KB = 110
 PRIORITIES_BUDGET_KB = 150
+TAGS_BUDGET_KB = 200
 
 
 def _resolve_reference(source: Path, reference: str, data_root: Path) -> Path:
@@ -42,6 +43,7 @@ def main() -> int:
             "Largest department KB",
             "Course index KB",
             "Priorities KB",
+            "Tags KB",
         )
     ]
     failures = []
@@ -71,6 +73,12 @@ def main() -> int:
             ("department", department_size, DEPARTMENT_BUDGET_KB, department_code),
             ("course index", course_index_size, COURSE_INDEX_BUDGET_KB, None),
             ("priorities", priorities_size, PRIORITIES_BUDGET_KB, None),
+            (
+                "tags",
+                _blob_size(manifest_file, manifest.get("tags"), data_root),
+                TAGS_BUDGET_KB,
+                None,
+            ),
         ):
             if size is None:
                 cells.append("—")
