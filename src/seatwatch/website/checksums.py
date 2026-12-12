@@ -7,7 +7,11 @@ from typing import Any
 
 from seatwatch.config import get_settings
 from seatwatch.data.database_manager import DatabaseManager
-from seatwatch.forecast.read import forecast_path, priority_directory
+from seatwatch.forecast.read import (
+    forecast_path,
+    live_forecast_path,
+    priority_directory,
+)
 
 from . import static_manifest
 from .config import (
@@ -27,12 +31,16 @@ def _forecast_hash(semester: str) -> str:
         forecast = forecast_path(root, slug).read_bytes()
     except FileNotFoundError:
         return ""
-    digest = hashlib.sha256(forecast).hexdigest()
-    try:
-        priorities = (priority_directory(root, slug) / "latest.json").read_bytes()
-    except FileNotFoundError:
-        return digest
-    return f"{digest}:{hashlib.sha256(priorities).hexdigest()}"
+    digests = [hashlib.sha256(forecast).hexdigest()]
+    for path in (
+        priority_directory(root, slug) / "latest.json",
+        live_forecast_path(root, slug),
+    ):
+        try:
+            digests.append(hashlib.sha256(path.read_bytes()).hexdigest())
+        except FileNotFoundError:
+            digests.append("")
+    return ":".join(digests)
 
 
 def compute_semester_hash(

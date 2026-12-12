@@ -13,6 +13,26 @@ if TYPE_CHECKING:
     DataFrame = Any
 
 
+SECTION_CHANGES = """
+WITH first AS (
+    SELECT checkpoint_id, sequence_no, observed_at
+    FROM state_checkpoint JOIN state_snapshot USING (snapshot_id)
+    ORDER BY sequence_no LIMIT 1
+), changes AS (
+    SELECT section_id, observed_at, sequence_no, section_type AS typ,
+           enrollment_count AS enr, capacity_count AS cap, instructor,
+           0 AS removed
+    FROM first JOIN section_checkpoint_state USING (checkpoint_id)
+    UNION ALL
+    SELECT section_id, observed_at, sequence_no, new_section_type,
+           new_enrollment_count, new_capacity_count, new_instructor,
+           event_kind = 'REMOVE'
+    FROM section_change_event JOIN state_snapshot USING (snapshot_id)
+    WHERE sequence_no > (SELECT sequence_no FROM first)
+)
+"""
+
+
 def timeline(database: Path) -> DataFrame:
     pd = import_module("pandas")
 
@@ -23,23 +43,8 @@ def timeline(database: Path) -> DataFrame:
         if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
             raise ValueError(f"{database}: expected an enrollment v2 database")
         rows = pd.read_sql_query(
-            """
-            WITH first AS (
-                SELECT checkpoint_id, sequence_no, observed_at
-                FROM state_checkpoint JOIN state_snapshot USING (snapshot_id)
-                ORDER BY sequence_no LIMIT 1
-            ), changes AS (
-                SELECT section_id, observed_at, sequence_no, section_type AS typ,
-                       enrollment_count AS enr, capacity_count AS cap, instructor,
-                       0 AS removed
-                FROM first JOIN section_checkpoint_state USING (checkpoint_id)
-                UNION ALL
-                SELECT section_id, observed_at, sequence_no, new_section_type,
-                       new_enrollment_count, new_capacity_count, new_instructor,
-                       event_kind = 'REMOVE'
-                FROM section_change_event JOIN state_snapshot USING (snapshot_id)
-                WHERE sequence_no > (SELECT sequence_no FROM first)
-            )
+            SECTION_CHANGES
+            + """
             SELECT changes.*, course_code AS course, section_code AS sec
             FROM changes JOIN section_catalog USING (section_id)
             JOIN course_catalog USING (course_id)

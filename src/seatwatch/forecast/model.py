@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 from importlib import import_module
+from itertools import combinations
 from typing import TYPE_CHECKING, Any
 
 from .features import model_columns
@@ -37,9 +38,17 @@ class Predictions:
     calibrated: ndarray
     pre_damped: ndarray
     final: ndarray
+    training_oof: ndarray | None = None
 
 
-def fit_predict(features: ndarray, outcomes: ndarray, test: ndarray) -> ndarray:
+def fit_predict(
+    features: ndarray,
+    outcomes: ndarray,
+    test: ndarray,
+    *,
+    settings: dict[str, Any] = HGB_SETTINGS,
+    seeds: tuple[int, ...] = SEEDS,
+) -> ndarray:
     np = import_module("numpy")
     classifier = import_module("sklearn.ensemble").HistGradientBoostingClassifier
 
@@ -53,10 +62,8 @@ def fit_predict(features: ndarray, outcomes: ndarray, test: ndarray) -> ndarray:
         return np.full(len(test), y.mean())
     x, test = x[:, columns], test[:, columns]
     estimates = [
-        classifier(random_state=seed, **HGB_SETTINGS)
-        .fit(x, y)
-        .predict_proba(test)[:, 1]
-        for seed in SEEDS
+        classifier(random_state=seed, **settings).fit(x, y).predict_proba(test)[:, 1]
+        for seed in seeds
     ]
     return np.mean(estimates, axis=0)
 
@@ -126,7 +133,16 @@ def damp_empty_steps(test: DataFrame, probabilities: ndarray) -> ndarray:
     return final
 
 
-def predict_all(train: DataFrame, test: DataFrame) -> Predictions:
+def _smooth_calibrated(calibrated: ndarray) -> ndarray:
+    np = import_module("numpy")
+    # The variance floor caps the influence of predictions near zero or one.
+    weights = 1 / np.maximum(0.05, calibrated * (1 - calibrated))
+    return monotone(calibrated, weights=weights)
+
+
+def predict_all(
+    train: DataFrame, test: DataFrame, *, include_training_oof: bool = False
+) -> Predictions:
     np = import_module("numpy")
     group_kfold = import_module("sklearn.model_selection").GroupKFold
     threadpool_limits = import_module("threadpoolctl").threadpool_limits
@@ -141,6 +157,22 @@ def predict_all(train: DataFrame, test: DataFrame) -> Predictions:
     )
     raw = np.empty((len(test), len(TARGETS)))
     oof = np.empty_like(outcomes)
+    # For live stacking, the outer held-out courses must be absent from
+    # both the frozen HGB fits and the inner calibration fits. An HGB fit
+    # with two folds excluded supplies the inner predictions in both directions.
+    nested = (
+        np.full((folds, *outcomes.shape), np.nan)
+        if include_training_oof and folds >= 3
+        else None
+    )
+    paired_folds = (
+        [
+            (a, b, np.setdiff1d(splits[a][0], splits[b][1]))
+            for a, b in combinations(range(folds), 2)
+        ]
+        if nested is not None
+        else []
+    )
     with threadpool_limits(limits=1):
         for index, slot in enumerate(SLOTS):
             columns = model_columns(available, slot)
@@ -155,6 +187,15 @@ def predict_all(train: DataFrame, test: DataFrame) -> Predictions:
                     x_train[fit], y[fit], x_train[held_out]
                 )
 
+            if nested is not None:
+                for a, b, fit in paired_folds:
+                    a_rows, b_rows = splits[a][1], splits[b][1]
+                    estimates = fit_predict(
+                        x_train[fit], y[fit], x_train[np.concatenate((a_rows, b_rows))]
+                    )
+                    nested[b, a_rows, index] = estimates[: len(a_rows)]
+                    nested[a, b_rows, index] = estimates[len(a_rows) :]
+
     # Learn and apply calibration to scores that have already been projected
     # across slots. The final projection guards against crossings introduced by
     # fitting a different logistic calibrator for each slot.
@@ -164,11 +205,28 @@ def predict_all(train: DataFrame, test: DataFrame) -> Predictions:
         known = np.isfinite(outcomes[:, index])
         calibrate = fit_calibrator(oof[known, index], outcomes[known, index])
         calibrated[:, index] = calibrate(smoothed[:, index])
-    # For a crossing, move the less certain probabilities further. The
-    # variance floor caps the influence of predictions near zero or one.
-    weights = 1 / np.maximum(0.05, calibrated * (1 - calibrated))
-    pre_damped = monotone(calibrated, weights=weights)
-    return Predictions(raw, calibrated, pre_damped, damp_empty_steps(test, pre_damped))
+    pre_damped = _smooth_calibrated(calibrated)
+    training_oof = None
+    if nested is not None:
+        calibrated_oof = np.empty_like(outcomes)
+        for fold, (fit, held_out) in enumerate(splits):
+            calibration_input = monotone(nested[fold, fit])
+            for index, col in enumerate(outcomes.T):
+                known = np.isfinite(col[fit])
+                if not known.any():
+                    calibrated_oof[held_out, index] = 0.5
+                    continue
+                calibrate = fit_calibrator(
+                    calibration_input[known, index], col[fit][known]
+                )
+                calibrated_oof[held_out, index] = calibrate(oof[held_out, index])
+        training_oof = _smooth_calibrated(calibrated_oof)
+        for term in train.term.unique():
+            mask = train.term.eq(term).to_numpy()
+            training_oof[mask] = damp_empty_steps(train.loc[mask], training_oof[mask])
+    return Predictions(
+        raw, calibrated, pre_damped, damp_empty_steps(test, pre_damped), training_oof
+    )
 
 
 def scores(test: DataFrame, predictions: ndarray) -> tuple[ndarray, ndarray]:

@@ -17,7 +17,11 @@ from pathlib import Path
 
 from ..config import get_settings
 from ..data.database_manager import DatabaseManager
-from ..forecast.read import read_publication_forecast
+from ..forecast.read import (
+    live_forecast_path,
+    load_live_forecast,
+    read_publication_forecast,
+)
 from ..website.catalog import build_publication_catalog
 from ..website.checksums import (
     compute_semester_hash,
@@ -214,8 +218,12 @@ class WebsiteService:
         # stable pointer is the only mutable JSON URL embedded in the HTML.
         with self._phase(f"{semester}: publish data"):
             slug = semester_to_slug(semester)
-            forecast = read_publication_forecast(
-                Path(get_settings().directories.data_storage), slug, semester
+            data_root = Path(get_settings().directories.data_storage)
+            forecast = read_publication_forecast(data_root, slug, semester)
+            live = (
+                load_live_forecast(live_forecast_path(data_root, slug), semester)
+                if forecast is not None
+                else None
             )
             summary_payload, departments = build_frontend_payloads_v3(
                 data=data,
@@ -231,6 +239,7 @@ class WebsiteService:
                 departments=departments,
                 data=data,
                 forecast=forecast,
+                forecast_live=live,
             )
 
         semester_preview = build_semester_preview_state(

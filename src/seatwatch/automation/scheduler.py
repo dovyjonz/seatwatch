@@ -17,7 +17,7 @@ finishes. A poll that fails inside that milestone window says nothing about acti
 so it leaves the cadence alone and is retried 20s, 30s, then every 60s after the
 failure, one poll at a time.
 
-Heavy work (the priority list refresh, the site build and upload) goes through one
+Heavy work (priority refresh, live re-forecast, site build and upload) goes through one
 ``HeavyQueue``: one job at a time, none started around a milestone, and never in the
 way of a poll.
 """
@@ -42,7 +42,10 @@ from typing import TYPE_CHECKING
 
 from ..config import Settings, get_settings, get_timezone
 from ..data.database_manager import DatabaseManager
+from ..forecast.live import POLL_DELAY, UPDATE_DELAY, active_slot, configured_slots
+from ..forecast.read import forecast_path, live_forecast_path, load_live_forecast
 from ..heartbeat import send_heartbeat
+from ..website.config import semester_to_slug
 from .downloader import DataDownloader
 
 if TYPE_CHECKING:
@@ -421,6 +424,8 @@ class HeavyJob:
     repeats: bool = False  # due again by itself after a success
     due: bool = True  # everything is due at start: a restart forgets waiting work
     not_before: float = 0.0
+    ready_in: Callable[[dt.datetime], float | None] = lambda _: 0.0
+    retrying: bool = False
 
 
 class HeavyQueue:
@@ -442,8 +447,12 @@ class HeavyQueue:
             self._requested.clear()
             clock = asyncio.get_running_loop().time()
             now = _registrar_now()
-            due = [job for job in self.jobs if job.due]
-            ready = [job for job in due if job.not_before <= clock]
+            waits = {
+                job: max(delay, job.not_before - clock)
+                for job in self.jobs
+                if job.due and (delay := job.ready_in(now)) is not None
+            }
+            ready = [job for job, delay in waits.items() if delay <= 0]
             quiet_until = Schedule.from_settings().quiet_until(now)
             if ready and quiet_until is None:
                 await self._run_job(ready[0])
@@ -458,7 +467,7 @@ class HeavyQueue:
                         quiet_until.isoformat(),
                     )
             else:
-                wait = min((job.not_before - clock for job in due), default=None)
+                wait = min(waits.values(), default=None)
             with contextlib.suppress(TimeoutError):
                 async with asyncio.timeout(wait):
                     await self._requested.wait()
@@ -493,6 +502,7 @@ class HeavyQueue:
                 warning.cancel()
         ended = loop.time()
         duration = ended - started
+        job.retrying = not succeeded
         if succeeded:
             logger.info(
                 "Heavy job finished name=%s duration_s=%.1f", job.name, duration
@@ -578,6 +588,15 @@ class TwoPhaseScheduler:
             ),
             needed=self._any_semester_active,
         )
+        self._successful_poll_starts: dict[str, dt.datetime] = {}
+        self._live_completed: dict[str, str] = {}
+        self._live_job = HeavyJob(
+            "forecast-live",
+            self._run_live_forecast,
+            rest=lambda _: 0.0,
+            repeats=True,
+            ready_in=self._live_ready_in,
+        )
         # In priority order, so one build publishes what the jobs before it changed.
         self._heavy = HeavyQueue(
             [
@@ -587,6 +606,7 @@ class TwoPhaseScheduler:
                     rest=lambda _: PRIORITIES_INTERVAL_SECONDS,
                     repeats=True,
                 ),
+                self._live_job,
                 self._site_job,
             ]
         )
@@ -657,11 +677,17 @@ class TwoPhaseScheduler:
         self._new_poll_processed = False
         return wait
 
-    def _record_poll(self, result: "PollResult | None") -> None:
+    def _record_poll(
+        self, result: "PollResult | None", started: dt.datetime | None = None
+    ) -> None:
         """Record a finished poll (None: the download failed) and wake the loop."""
         now = _registrar_now()
         if result is not None and result.success:
             self._hot_failures = 0
+            if started is not None and (semester := result.semester or self._semester):
+                previous = self._successful_poll_starts.get(semester, started)
+                self._successful_poll_starts[semester] = max(started, previous)
+                self._heavy.request(self._live_job)
             self._last_change_score = result.change_score
             self._new_poll_processed = True
         elif Schedule.from_settings().in_hot_zone(now):
@@ -739,6 +765,62 @@ class TwoPhaseScheduler:
             path: hashlib.sha256(path.read_bytes()).hexdigest()
             for path in root.glob("*/latest.json")
         }
+
+    def _live_candidate(self, now: dt.datetime) -> tuple[dt.datetime, str, str] | None:
+        settings = get_settings()
+        root = Path(settings.directories.data_storage)
+        eligible = []
+        for semester, polled in self._successful_poll_starts.items():
+            slots = configured_slots(semester, settings)
+            active = active_slot(slots, now)
+            if active is None:
+                continue
+            slot, opens = active
+            if (
+                slot == next(reversed(slots))
+                or polled < opens + POLL_DELAY
+                or self._live_completed.get(semester) == slot
+            ):
+                continue
+            slug = semester_to_slug(semester)
+            if not forecast_path(root, slug).is_file():
+                continue
+            try:
+                live = load_live_forecast(live_forecast_path(root, slug), semester)
+            except (OSError, ValueError):
+                logger.warning("Could not read live forecast semester=%s", semester)
+                live = None
+            if (
+                live is not None
+                and slots.get(live["asOf"]["slot"], dt.datetime.min) >= opens
+            ):
+                self._live_completed[semester] = slot
+                continue
+            eligible.append((opens + UPDATE_DELAY, semester, slot))
+        return min(eligible, default=None)
+
+    def _live_ready_in(self, now: dt.datetime) -> float | None:
+        candidate = self._live_candidate(now)
+        return (candidate[0] - now).total_seconds() if candidate else None
+
+    async def _run_live_forecast(self) -> bool:
+        now = _registrar_now()
+        candidate = self._live_candidate(now)
+        if candidate is None or candidate[0] > now:
+            return True
+        _, semester, slot = candidate
+        succeeded = await _run_seatwatch(
+            ["forecast", "live", "--semester", semester],
+            "forecast-live",
+            PRIORITIES_TIMEOUT_SECONDS,
+        )
+        if succeeded:
+            self._live_completed[semester] = slot
+            self._site_job.not_before = (
+                0.0  # publish this update without the build rest
+            )
+            self._heavy.request(self._site_job)
+        return succeeded
 
     def _cooled_down(self, last, seconds: float, now: dt.datetime) -> bool:
         return last is None or (now - last).total_seconds() >= seconds
@@ -844,12 +926,12 @@ class TwoPhaseScheduler:
 
     async def _single_poll_and_process(self) -> float:
         """Download and process the latest file once; return its change score."""
-        self._last_poll_start = _registrar_now()
+        started = self._last_poll_start = _registrar_now()
         result = None
         try:
             result = await self._process_file(await self.downloader.download())
         finally:
-            self._record_poll(result)
+            self._record_poll(result, started)
         return result.change_score
 
     async def _process_file(self, file_path: str) -> "PollResult":
@@ -888,7 +970,7 @@ class TwoPhaseScheduler:
                 except Exception:
                     logger.exception("Error processing pending poll")
                 self._in_flight.discard(download_task)
-                self._record_poll(result)
+                self._record_poll(result, poll_start_time)
                 if result is not None and result.success:
                     if result.unchanged:
                         logger.info("No registrar changes; nothing stored")

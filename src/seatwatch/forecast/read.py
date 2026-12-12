@@ -19,7 +19,8 @@ from ..priorities.rules import (
 from . import OPENING, SLOTS
 
 FORECAST_SCHEMA_VERSION = 1
-REASON_ORDER = ("history", "new", "seats", "demand", "priority", "popular")
+LIVE_SCHEMA_VERSION = 1
+REASON_ORDER = ("live", "history", "new", "seats", "demand", "priority", "popular")
 
 Verdict = Literal[
     "permission only", "not open to you", "likely open", "risky", "likely full"
@@ -143,6 +144,83 @@ def validate_forecast(value: Any, semester: str) -> dict[str, Any]:
     return value
 
 
+def live_forecast_path(root: Path, slug: str) -> Path:
+    return root / "forecasts" / f"{slug}.live.json"
+
+
+def validate_live_forecast(value: Any, semester: str) -> dict[str, Any]:
+    if (
+        not isinstance(value, dict)
+        or type(value.get("schemaVersion")) is not int
+        or value["schemaVersion"] != LIVE_SCHEMA_VERSION
+        or value.get("semester") != semester
+        or not isinstance(value.get("forecastBuiltAt"), str)
+        or not value["forecastBuiltAt"]
+        or not isinstance(value.get("courses"), dict)
+    ):
+        raise ValueError("Invalid live forecast")
+    as_of = value.get("asOf")
+    slots = (OPENING, *SLOTS)
+    if not isinstance(as_of, dict) or as_of.get("slot") not in slots[:-1]:
+        raise ValueError("Invalid live forecast slot")
+    timestamp = as_of.get("snapshotAt")
+    if (
+        not isinstance(timestamp, str)
+        or datetime.fromisoformat(timestamp).tzinfo is None
+    ):
+        raise ValueError("Invalid live forecast snapshot time")
+    later = slots[slots.index(as_of["slot"]) + 1 :]
+    for sections in value["courses"].values():
+        if not isinstance(sections, dict):
+            raise ValueError("Invalid live forecast courses")  # noqa: TRY004
+        for section in sections.values():
+            if (
+                not isinstance(section, dict)
+                or not _nonnegative_number(section.get("fill"))
+                or type(section.get("sibFull")) is not int
+                or type(section.get("siblings")) is not int
+                or not 0 <= section["sibFull"] <= section["siblings"] < 2**53
+                or section["siblings"] == 0
+                or not isinstance(section.get("p"), dict)
+                or not section["p"]
+                or not all(
+                    slot in later and _probability(p)
+                    for slot, p in section["p"].items()
+                )
+            ):
+                raise ValueError("Invalid live forecast section")
+    return value
+
+
+def load_live_forecast(path: Path, semester: str) -> dict[str, Any] | None:
+    try:
+        return validate_live_forecast(json.loads(path.read_bytes()), semester)
+    except FileNotFoundError:
+        return None
+
+
+def apply_live_forecast(
+    forecast: dict[str, Any], live: dict[str, Any] | None
+) -> dict[str, Any]:
+    if live is None or live["forecastBuiltAt"] != forecast["builtAt"]:
+        return forecast
+    for code, sections in live["courses"].items():
+        if course := forecast["courses"].get(code):
+            for sec, update in sections.items():
+                if section := course["sections"].get(sec):
+                    section["live"] = update
+                    forecast["asOf"] = live["asOf"]
+    return forecast
+
+
+def forecast_timestamp_text(forecast: dict[str, Any]) -> str:
+    if as_of := forecast.get("asOf"):
+        snapshot = datetime.fromisoformat(as_of["snapshotAt"])
+        return f"Updated {snapshot.day} {snapshot:%b %H:%M}"
+    built = datetime.fromisoformat(forecast["builtAt"])
+    return f"Forecast from {built.day} {built:%b}"
+
+
 def forecast_path(root: Path, slug: str) -> Path:
     return root / "forecasts" / f"{slug}.json"
 
@@ -157,6 +235,24 @@ def load_forecast(path: Path, semester: str) -> dict[str, Any]:
         digest = course.get("tiersDigest")
         if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{12}", digest):
             raise ValueError(f"Invalid forecast tiersDigest for {code}")
+    slots = (OPENING, *SLOTS)
+    models = forecast.get("live", {})
+    if not isinstance(models, dict):
+        raise ValueError("Invalid live forecast coefficients")  # noqa: TRY004
+    for opened, targets in models.items():
+        if opened not in slots[:-1] or not isinstance(targets, dict):
+            raise ValueError("Invalid live forecast model slot")
+        for target, weights in targets.items():
+            if (
+                target not in slots[slots.index(opened) + 1 :]
+                or not isinstance(weights, list)
+                or len(weights) != 8
+                or not all(
+                    type(weight) in (int, float) and abs(weight) < 1e12
+                    for weight in weights
+                )
+            ):
+                raise ValueError("Invalid live forecast coefficients")
     return forecast
 
 
@@ -168,6 +264,7 @@ def read_publication_forecast(
         forecast = load_forecast(path, semester)
     except FileNotFoundError:
         return None
+    forecast.pop("live", None)
     priorities = load_latest(priority_directory(root, slug))
     rules = priorities["courses"] if priorities is not None else {}
     aliases = course_aliases(rules.keys())
@@ -186,7 +283,13 @@ def read_publication_forecast(
 def slot_probability(section: dict[str, Any], slot: str | None) -> float | None:
     if slot == OPENING:
         return 0.0
-    return section["p"][SLOTS.index(slot)] if slot in SLOTS else None
+    if slot in SLOTS:
+        return (
+            section.get("live", {})
+            .get("p", {})
+            .get(slot, section["p"][SLOTS.index(slot)])
+        )
+    return None
 
 
 def verdict(
@@ -226,14 +329,11 @@ def verdict(
 
 
 def fills_by(section: dict[str, Any], thresholds: dict[str, Any]) -> str | None:
-    return next(
-        (
-            slot
-            for slot, p in zip(SLOTS, section["p"], strict=True)
-            if p >= thresholds["fillsBy"]
-        ),
-        None,
-    )
+    for slot in SLOTS:
+        p = slot_probability(section, slot)
+        if p is not None and p >= thresholds["fillsBy"]:
+            return slot
+    return None
 
 
 def fills_by_text(full_by: str | None, your_slot: str | None) -> str:
@@ -323,6 +423,11 @@ def reasons(
         if slot_result and slot_result["status"] == "round"
         else None
     )
+    if (live := prediction.get("live")) and (slot is None or slot in live["p"]):
+        percent = int(live["fill"] * 100 + 0.5)
+        wording["live"] = (
+            f"Now {percent}% full; {live['sibFull']} of {live['siblings']} sections full"
+        )
     if demand := _demand(course, slot, capacity):
         wording["demand"] = demand
     if course["changed"]:

@@ -68,12 +68,20 @@ Memory controller delegation to `user@.service` is the default on modern systemd
 
 ### Heavy work
 
-The scheduler runs the priority refresh and the site build and upload from one queue,
-one job at a time. No job starts from 20 minutes before to 10 minutes after a milestone
-in `settings.toml`, so the site can be about 30 minutes behind around a slot, plus build
-time. Both jobs are due when the scheduler starts. A failed job is retried after 10
-minutes. After a build the next one waits three times as long as that build took, at
-least 5 minutes.
+The scheduler runs one heavy job at a time. When several jobs are due, it runs the
+priority refresh first, then the live re-forecast, then the site build and upload.
+No job starts from
+20 minutes before to 10 minutes after a milestone in `settings.toml`. The priority
+refresh and site build are due at startup. A failed job is retried after 10 minutes.
+After a build the next one waits three times as long as that build took, at least
+5 minutes. The build following a live re-forecast skips this rest.
+
+The live re-forecast becomes due 30 minutes after a visible registration slot opens,
+for semesters with a frozen forecast and slots still to come. It waits for a successful
+poll started at least 20 minutes after the opening. An unchanged poll counts. After
+the next slot opens, any missed update expires. After a restart the scheduler requires
+a successful poll and checks the live file's `asOf.slot` before running again. No
+separate timer runs the job.
 
 The journal shows `Heavy job <started|finished|failed> name=… duration_s=…`, one
 `Quiet window holds heavy work …` line per window that holds work back, and a warning
@@ -81,8 +89,8 @@ when a job is still running at a milestone.
 
 Job scopes outlive a scheduler restart; the new process starts no heavy work while a
 `seatwatch-heavy-*` scope is still active. `seatwatch deploy`, `seatwatch priorities
-refresh` and, once built, `seatwatch forecast live` run by hand bypass the queue: don't
-run them near a slot or while a heavy job runs.
+refresh` and `seatwatch forecast live` bypass the queue when run by hand. Keep manual
+runs outside milestone windows and clear of other heavy jobs.
 
 ### Deploy
 
@@ -572,6 +580,14 @@ prints their SHA-256 hashes. Rebuilding requires `--replace`. At the ticket 07
 cutover, the owner copies the frozen JSON to the same relative path on the VM.
 Keep the diagnostics CSV on the laptop for scoring. Its probability columns are
 `raw`, `calibrated`, `pre_damped`, and final `p_full`.
+
+The build includes only live slot models that improve AUC and Brier in both
+independent backtests. The scheduler calls `seatwatch forecast live --semester "Spring 2027"`
+without the forecast dependency group. It scores approved pairs from the newest SQLite
+snapshot and writes `data/forecasts/spring-2027.live.json`. Each update is also archived,
+with a SHA-256 sidecar, in `data/forecasts/live/spring-2027/`. The site publishes a
+separate `forecastLive` blob and uses the frozen probabilities for pairs without an
+update. The frozen forecast stays in place throughout registration.
 
 ## Analysis
 
