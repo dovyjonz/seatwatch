@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Awaitable, Callable, MutableMapping
 from copy import deepcopy
 from html import escape
+from secrets import token_hex
 
 from telegram import (
     InlineKeyboardButton,
@@ -30,8 +31,13 @@ from ..data.snapshot_comparator import SnapshotComparator
 from ..utils import get_section_sort_key
 from ..website.share import published_course_share_url
 from .catalog import SubscriptionCatalog
-from .formatting import render_personal_digest
-from .models import BotDiagnostics, SubscriptionTarget
+from .forecasts import SubscriptionForecasts
+from .formatting import (
+    forecast_date_note,
+    render_personal_digest,
+    render_watch_forecast,
+)
+from .models import BotDiagnostics, BotProfile, SubscriptionTarget
 from .payloads import (
     decode_course_import,
     decode_target,
@@ -40,7 +46,6 @@ from .payloads import (
 )
 from .store import SubscriptionStore
 
-CatalogProvider = Callable[[], Awaitable[SubscriptionCatalog | None]]
 DiagnosticsProvider = Callable[[], Awaitable[BotDiagnostics]]
 CourseShareUrlProvider = Callable[[str, str], str | None]
 PAGE_SIZE = 6
@@ -61,7 +66,7 @@ class SubscriptionInteractions:
     def __init__(
         self,
         store: SubscriptionStore,
-        catalog: CatalogProvider,
+        forecasts: SubscriptionForecasts,
         *,
         test_user_id: int | None = None,
         diagnostics: DiagnosticsProvider | None = None,
@@ -69,7 +74,7 @@ class SubscriptionInteractions:
         app_url: str | None = None,
     ) -> None:
         self.store = store
-        self._catalog_provider = catalog
+        self.forecasts = forecasts
         self.test_user_id = test_user_id
         self._diagnostics_provider = diagnostics
         self._course_share_url = course_share_url
@@ -81,6 +86,7 @@ class SubscriptionInteractions:
         application.add_handler(CommandHandler("watch", self.watch))
         application.add_handler(CommandHandler("import", self.import_watches))
         application.add_handler(CommandHandler("watches", self.watches))
+        application.add_handler(CommandHandler("profile", self.profile))
         application.add_handler(CommandHandler("help", self.help))
         if self.test_user_id is not None:
             application.add_handler(CommandHandler("test", self.developer_diagnostics))
@@ -93,7 +99,8 @@ class SubscriptionInteractions:
         if not await self._prepare_private(update):
             return
         message = update.effective_message
-        if message is None:
+        user = update.effective_user
+        if message is None or user is None:
             return
         args = context.args or []
         if args:
@@ -105,7 +112,7 @@ class SubscriptionInteractions:
                     reply_markup=self._home_keyboard(),
                 )
                 return
-            catalog = await self._catalog_provider()
+            catalog = await self.forecasts.catalog(None)
             target = catalog.resolve_link(link) if catalog else None
             if catalog is None or target is None:
                 await message.reply_text(
@@ -120,9 +127,12 @@ class SubscriptionInteractions:
             share_url = self._course_share_url(
                 catalog.snapshot.semester, course.course_code
             )
+            lines, note = await self._watch_forecast_lines(user.id, [target], catalog)
             await message.reply_text(
                 f"{self._course_text(catalog.snapshot.semester, course, catalog.snapshot.timestamp, share_url=share_url, section_code=target.section_code)}\n\n"
-                f"Watch <code>{escape(self._target_label(target))}</code>?",
+                f"Watch <code>{escape(self._target_label(target))}</code>?"
+                + lines[target]
+                + note,
                 parse_mode=ParseMode.HTML,
                 link_preview_options=self._link_preview_options(),
                 reply_markup=InlineKeyboardMarkup(
@@ -130,7 +140,7 @@ class SubscriptionInteractions:
                 ),
             )
             return
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         semester = catalog.snapshot.semester if catalog else "not available"
         await message.reply_text(
             f"<b>SeatWatch</b>\n\n"
@@ -197,6 +207,188 @@ class SubscriptionInteractions:
             page=0,
         )
 
+    async def profile(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        if not await self._prepare_private(update):
+            return
+        message = update.effective_message
+        user = update.effective_user
+        if message is not None and user is not None:
+            await self._show_profile(message.reply_text, user.id, context.user_data)
+
+    async def _show_profile(self, send, user_id: int, user_data) -> None:
+        saved = await asyncio.to_thread(self.store.get_profile, user_id)
+        if saved is None:
+            await self._start_profile(send, user_data)
+            return
+        parts = [f"Y{saved.year}", saved.school, saved.major]
+        summary = " · ".join(part for part in parts if part)
+        catalog = await self.forecasts.catalog(None)
+        active = catalog.snapshot.semester if catalog else None
+        forecast = (
+            await asyncio.to_thread(self.forecasts.forecast, active) if active else None
+        )
+        note = "" if forecast else "\n\nVerdicts appear when a forecast is published."
+        await send(
+            f"Your registration profile\n{summary}{note}",
+            reply_markup=InlineKeyboardMarkup(
+                [
+                    [
+                        InlineKeyboardButton("Change", callback_data="profile:change"),
+                        InlineKeyboardButton("Clear", callback_data="profile:clear"),
+                    ]
+                ]
+            ),
+        )
+
+    async def _start_profile(self, send, user_data) -> None:
+        catalog = await self.forecasts.catalog(None)
+        active = catalog.snapshot.semester if catalog else None
+        programs = await asyncio.to_thread(self.forecasts.programs, active)
+        key = token_hex(4)
+        user_data["profile_picker"] = (key, tuple(programs.items()))
+        await send(
+            "What year are you in?",
+            reply_markup=InlineKeyboardMarkup(
+                [
+                    [
+                        InlineKeyboardButton(
+                            label, callback_data=f"profile:{key}:{year}:school:0"
+                        )
+                        for year, label in enumerate(("Y1", "Y2", "Y3", "Y4+"), start=1)
+                    ]
+                ]
+            ),
+        )
+
+    async def _profile_callback(self, edit, user_id: int, data: str, user_data) -> None:
+        if data == "profile:change":
+            await self._start_profile(edit, user_data)
+            return
+        if data == "profile:show":
+            await self._show_profile(edit, user_id, user_data)
+            return
+        if data == "profile:clear":
+            await edit(
+                "Clear your registration profile?",
+                reply_markup=InlineKeyboardMarkup(
+                    [
+                        [
+                            InlineKeyboardButton(
+                                "Confirm clear", callback_data="profile:clear:yes"
+                            ),
+                            InlineKeyboardButton("Back", callback_data="profile:show"),
+                        ]
+                    ]
+                ),
+            )
+            return
+        if data == "profile:clear:yes":
+            user_data.pop("profile_picker", None)
+            await asyncio.to_thread(self.store.clear_profile, user_id)
+            await edit("Registration profile cleared.")
+            return
+
+        picker = user_data.get("profile_picker")
+        match = re.fullmatch(
+            r"profile:([a-f0-9]{8}):([1-4]):(school|major|save):(-?\d{1,6})(?::(-?\d{1,6}))?",
+            data,
+            re.ASCII,
+        )
+        if picker is not None and match is not None and match[1] == picker[0]:
+            key, schools = picker
+            year, first = int(match[2]), int(match[4])
+            second = int(match[5]) if match[5] is not None else None
+            prefix = f"profile:{key}:{year}"
+            if match[3] == "school" and second is None and first >= 0:
+                if not schools:
+                    await self._save_profile(edit, user_id, BotProfile(year), user_data)
+                    return
+                await self._profile_choices(
+                    edit,
+                    "Choose your school",
+                    [school for school, _ in schools],
+                    first,
+                    f"{prefix}:school",
+                    f"{prefix}:major",
+                    f"{prefix}:save:-1:-1",
+                )
+                return
+            if match[3] == "save" and first == second == -1:
+                await self._save_profile(edit, user_id, BotProfile(year), user_data)
+                return
+            if 0 <= first < len(schools) and second is not None:
+                school, majors = schools[first]
+                if match[3] == "major" and second >= 0:
+                    await self._profile_choices(
+                        edit,
+                        "Choose your major",
+                        majors,
+                        second,
+                        f"{prefix}:major:{first}",
+                        f"{prefix}:save:{first}",
+                        f"{prefix}:save:{first}:-1",
+                        value_suffix="",
+                    )
+                    return
+                if match[3] == "save" and -1 <= second < len(majors):
+                    major = majors[second] if second >= 0 else None
+                    await self._save_profile(
+                        edit, user_id, BotProfile(year, school, major), user_data
+                    )
+                    return
+        await edit(
+            "This profile button is no longer valid. Use /profile to start again."
+        )
+
+    @staticmethod
+    async def _profile_choices(
+        send,
+        prompt,
+        labels,
+        page,
+        page_prefix,
+        value_prefix,
+        skip,
+        *,
+        value_suffix=":0",
+    ) -> None:
+        start = page * PAGE_SIZE
+        if start >= len(labels):
+            await send(
+                "This profile button is no longer valid. Use /profile to start again."
+            )
+            return
+        rows = [
+            [
+                InlineKeyboardButton(
+                    label, callback_data=f"{value_prefix}:{index}{value_suffix}"
+                )
+            ]
+            for index, label in enumerate(labels[start : start + PAGE_SIZE], start)
+        ]
+        navigation = []
+        if page:
+            navigation.append(
+                InlineKeyboardButton(
+                    "Previous", callback_data=f"{page_prefix}:{page - 1}"
+                )
+            )
+        if start + PAGE_SIZE < len(labels):
+            navigation.append(
+                InlineKeyboardButton("Next", callback_data=f"{page_prefix}:{page + 1}")
+            )
+        if navigation:
+            rows.append(navigation)
+        rows.append([InlineKeyboardButton("Skip", callback_data=skip)])
+        await send(prompt, reply_markup=InlineKeyboardMarkup(rows))
+
+    async def _save_profile(
+        self, send, user_id: int, profile: BotProfile, user_data
+    ) -> None:
+        await asyncio.to_thread(self.store.set_profile, user_id, profile)
+        user_data.pop("profile_picker", None)
+        await self._show_profile(send, user_id, user_data)
+
     async def help(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not await self._prepare_private(update):
             return
@@ -211,7 +403,8 @@ class SubscriptionInteractions:
             "You can also paste the message copied from the website."
             + (" To browse and search, open the app." if self._app_url else "")
             + "\n\n<b>My watches</b>\n"
-            "Use /watches to review watches. Data and settings is available there.",
+            "Use /watches to review watches. Data and settings is available there.\n"
+            "Use /profile to see forecasts for your registration slot.",
             parse_mode=ParseMode.HTML,
         )
 
@@ -225,7 +418,7 @@ class SubscriptionInteractions:
         user = update.effective_user
         if message is None or user is None or self.test_user_id != user.id:
             return
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         if catalog is None:
             snapshot = "No enrollment snapshot is available."
         else:
@@ -331,6 +524,10 @@ class SubscriptionInteractions:
                 parse_mode=ParseMode.HTML,
                 reply_markup=self._add_watch_keyboard(),
             )
+        elif data.startswith("profile:"):
+            await self._profile_callback(
+                query.edit_message_text, user_id, data, context.user_data
+            )
         elif data == "settings":
             await self._show_settings(query.edit_message_text)
         elif data == "clear":
@@ -399,7 +596,7 @@ class SubscriptionInteractions:
         """Add watches for exact course or section codes; browsing is in the app."""
         # Mini App-superseded multi-step search, browsing, and section pickers are
         # gone: anything that is not an exact code gets the prompt back.
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         if catalog is None:
             await send(
                 "No enrollment snapshot is available.\n\n" + self._watch_prompt(),
@@ -445,8 +642,11 @@ class SubscriptionInteractions:
                 )
                 if share_url is not None:
                     message += f'\n\n<a href="{escape(share_url, quote=True)}">View on the website</a>'
+            lines, note = await self._watch_forecast_lines(
+                user_id, [exact_target], catalog
+            )
             await send(
-                message,
+                message + lines[exact_target] + note,
                 parse_mode=ParseMode.HTML,
                 **(
                     {"link_preview_options": self._link_preview_options()}
@@ -504,11 +704,13 @@ class SubscriptionInteractions:
             )
         else:
             heading = "All requested watches were already saved."
+        lines, note = await self._watch_forecast_lines(user_id, targets, catalog)
         summary = "\n".join(
-            f"• <code>{escape(self._target_label(target))}</code>" for target in targets
+            f"• <code>{escape(self._target_label(target))}</code>{lines[target]}"
+            for target in targets
         )
         await send(
-            f"<b>{heading}</b>\n\n{summary}",
+            f"<b>{heading}</b>\n\n{summary}{note}",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
                 [[InlineKeyboardButton("My watches", callback_data="subs:0")]]
@@ -526,7 +728,7 @@ class SubscriptionInteractions:
         except ValueError:
             await edit("This button is no longer valid.")
             return
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         watched = set(await asyncio.to_thread(self.store.list_subscriptions, user_id))
         if target not in watched:
             await edit("This watch no longer exists.")
@@ -584,7 +786,7 @@ class SubscriptionInteractions:
                 "dashboard's starred-course button."
             )
             return
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         if catalog is None or semester != catalog.snapshot.semester:
             await send("This import is not for the current enrollment semester.")
             return
@@ -630,7 +832,7 @@ class SubscriptionInteractions:
             targets = [decode_target(payload) for payload in payloads]
         except ValueError:
             targets = []
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         if (
             not targets
             or catalog is None
@@ -655,7 +857,7 @@ class SubscriptionInteractions:
         )
 
     async def _simulate_change_preview(self, edit, user_id: int) -> None:
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         if catalog is None:
             await edit("No enrollment snapshot is available.")
             return
@@ -709,7 +911,7 @@ class SubscriptionInteractions:
         except ValueError:
             await edit("This button is no longer valid.")
             return
-        catalog = await self._catalog_provider()
+        catalog = await self.forecasts.catalog(None)
         if catalog is None or not catalog.resolve(target):
             await edit("That course or section is not in the latest snapshot.")
             return
@@ -729,6 +931,9 @@ class SubscriptionInteractions:
             )
         next_action = "rm" if subscribe else "sub"
         next_label = "Stop watching" if subscribe else "Watch again"
+        if subscribe:
+            lines, note = await self._watch_forecast_lines(user_id, [target], catalog)
+            message += lines[target] + note
         await edit(
             message,
             parse_mode=ParseMode.HTML,
@@ -803,18 +1008,37 @@ class SubscriptionInteractions:
         by_semester: dict[str, list[SubscriptionTarget]] = defaultdict(list)
         for target in visible:
             by_semester[target.semester].append(target)
+        catalog = await self.forecasts.catalog(None)
+        lines, note = await self._watch_forecast_lines(user_id, visible, catalog)
         sections = []
         for semester, semester_targets in by_semester.items():
             labels = "\n".join(
-                f"• <code>{escape(self._target_label(target))}</code>"
+                f"• <code>{escape(self._target_label(target))}</code>{lines[target]}"
                 for target in semester_targets
             )
             sections.append(f"<b>{escape(semester)}</b>\n{labels}")
         await send(
-            "<b>My watches</b>\n\n" + "\n\n".join(sections),
+            "<b>My watches</b>\n\n" + "\n\n".join(sections) + note,
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(keyboard),
         )
+
+    async def _watch_forecast_lines(
+        self,
+        user_id: int,
+        targets: list[SubscriptionTarget],
+        catalog: SubscriptionCatalog | None,
+    ) -> tuple[dict[SubscriptionTarget, str], str]:
+        profile = await asyncio.to_thread(self.store.get_profile, user_id)
+        forecasts = await self.forecasts.for_watches(targets, profile, catalog)
+        return {
+            target: render_watch_forecast(
+                forecasts.get(target),
+                has_profile=profile is not None,
+                has_program=bool(profile and profile.school and profile.major),
+            )
+            for target in targets
+        }, forecast_date_note(forecasts)
 
     @staticmethod
     def _target_label(target: SubscriptionTarget) -> str:

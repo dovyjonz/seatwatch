@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any, cast
 from urllib.parse import urlencode
@@ -71,13 +72,19 @@ def store(tmp_path):
 
 
 @pytest.fixture
-def client(store, current_snapshot):
+def client(store, current_snapshot, make_subscription_forecasts):
     catalog = SubscriptionCatalog(current_snapshot)
 
-    async def provide_catalog():
+    async def provide_catalog(_semester):
         return catalog
 
-    api = MiniAppApi(store, provide_catalog, BOT_TOKEN, ORIGIN)
+    api = MiniAppApi(
+        store, make_subscription_forecasts(provide_catalog), BOT_TOKEN, ORIGIN
+    )
+    return miniapp_client(api)
+
+
+def miniapp_client(api):
     application = SimpleNamespace(bot=None, update_queue=None)
     app = create_web_app(
         cast(Any, application),
@@ -95,6 +102,183 @@ def auth(**kwargs) -> dict[str, str]:
 
 
 COURSE = {"semester": "Spring 2024", "course": "CS 101"}
+PROFILE = {"year": 3, "school": "SCAI", "major": "Computer Science"}
+
+
+@pytest.mark.asyncio
+async def test_profile_round_trip_authentication_and_cors(
+    client, publish_subscription_forecast
+):
+    publish_subscription_forecast()
+    async with client:
+        path = "/miniapp/profile"
+        for method in ("GET", "PUT"):
+            denied = await client.request(
+                method, path, json=PROFILE, headers=auth(tamper=True)
+            )
+            assert denied.status_code == 401
+        assert (await client.get(path, headers=auth())).json() == {"profile": None}
+        preflight = await client.options(
+            path,
+            headers={
+                "Origin": ORIGIN,
+                "Access-Control-Request-Method": "PUT",
+                "Access-Control-Request-Headers": "authorization, content-type",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers["access-control-allow-origin"] == ORIGIN
+
+        saved = await client.put(path, json={**PROFILE, "user_id": 99}, headers=auth())
+        assert saved.json() == {"profile": {**PROFILE, "undeclared": False}}
+        assert (await client.get(path, headers=auth())).json() == saved.json()
+        assert (await client.get(path, headers=auth(user_id=99))).json() == {
+            "profile": None
+        }
+
+        for fields in ({"undeclared": True}, {"major": "Undeclared"}):
+            saved = await client.put(
+                path, json={"year": 6, "school": "SCAI", **fields}, headers=auth()
+            )
+            assert saved.json() == {
+                "profile": {
+                    "year": 6,
+                    "school": "SCAI",
+                    "major": "Undeclared",
+                    "undeclared": True,
+                }
+            }
+        skipped = await client.put(
+            path, json={"year": 1, "school": None, "major": None}, headers=auth()
+        )
+        assert skipped.json() == {
+            "profile": {"year": 1, "school": None, "major": None, "undeclared": False}
+        }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"year": 0},
+        {"year": 7},
+        {"year": True},
+        {"year": "3"},
+        {"school": []},
+        {"school": "SOE"},
+        {"school": None},
+        {"major": "Robotics"},
+        {"major": []},
+        {"undeclared": "true"},
+        {"undeclared": True},
+    ],
+)
+async def test_profile_validates_program_against_live_priorities(
+    client, publish_subscription_forecast, invalid
+):
+    publish_subscription_forecast()
+    async with client:
+        saved = await client.put(
+            "/miniapp/profile", json={**PROFILE, **invalid}, headers=auth()
+        )
+        assert saved.status_code == 400
+        assert (await client.get("/miniapp/profile", headers=auth())).json() == {
+            "profile": None
+        }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("semester", ["Spring 2024", "Fall 2023"])
+async def test_profile_programs_fall_back_to_latest_available_forecast(
+    store,
+    current_snapshot,
+    make_subscription_forecasts,
+    publish_subscription_forecast,
+    semester,
+):
+    publish_subscription_forecast(semester, with_priority=False)
+
+    async def provide_catalog(_semester):
+        return SubscriptionCatalog(current_snapshot)
+
+    forecasts = make_subscription_forecasts(
+        provide_catalog, ("Spring 2024", "Fall 2023")
+    )
+    async with miniapp_client(
+        MiniAppApi(store, forecasts, BOT_TOKEN, ORIGIN)
+    ) as client:
+        profile = {"year": 1, "school": "SOE", "major": "Robotics"}
+        saved = await client.put("/miniapp/profile", json=profile, headers=auth())
+        assert saved.json() == {"profile": {**profile, "undeclared": False}}
+
+
+@pytest.mark.asyncio
+async def test_watch_verdict_reasons_track_current_priorities_forecast_and_live_seats(
+    store,
+    current_snapshot,
+    make_subscription_forecasts,
+    publish_subscription_forecast,
+):
+    priorities = publish_subscription_forecast()
+    live_section = current_snapshot.courses["CS 101"].sections["10L"]
+    live_section.capacity = 40
+
+    async def provide_catalog(_semester):
+        return SubscriptionCatalog(current_snapshot)
+
+    forecasts = make_subscription_forecasts(provide_catalog)
+    async with miniapp_client(
+        MiniAppApi(store, forecasts, BOT_TOKEN, ORIGIN)
+    ) as client:
+        await client.put("/miniapp/profile", json=PROFILE, headers=auth())
+        await client.post(
+            "/miniapp/watches", json={**COURSE, "section": "10L"}, headers=auth()
+        )
+
+        async def watch():
+            return (await client.get("/miniapp/watches", headers=auth())).json()[
+                "watches"
+            ][0]
+
+        prediction = await watch()
+        assert (prediction["verdict"], prediction["slot"], prediction["fillsBy"]) == (
+            "likely full",
+            "P2 Y3",
+            "P1 Y2",
+        )
+        assert prediction["reasons"] == [
+            "Last Spring with Rybakova: full by P1 Y2",
+            "40 seats, down from 50 last Spring",
+            "About 420 students with earlier priority register before your slot, for 40 seats",
+        ]
+
+        document = json.loads(priorities.read_text())
+        document["courses"]["CS 101"]["tiers"][0].append(
+            {"year": 1, "school": "SCAI", "major": None, "undeclared": True}
+        )
+        priorities.write_text(json.dumps(document))
+        changed = await watch()
+        assert changed["verdict"] == "likely full"
+        assert changed["reasons"] == prediction["reasons"][:2]
+
+        path = priorities.parent.parent.parent / "forecasts/spring-2024.json"
+        document = json.loads(path.read_text())
+        document["courses"]["CS 101"]["sections"]["10L"]["p"] = [0.1] * 8
+        path.write_text(json.dumps(document))
+        assert (await watch())["verdict"] == "likely open"
+
+        live_section.enrollment = live_section.capacity
+        full = await watch()
+        assert (full["verdict"], full["fillsBy"], full["reasons"]) == (None, None, [])
+
+        live_section.enrollment = 25
+        forecasts.clock = lambda: datetime(2024, 1, 23, 6, tzinfo=UTC)
+        opened = await watch()
+        assert (opened["verdict"], opened["fillsBy"], opened["reasons"]) == (
+            None,
+            None,
+            [],
+        )
 
 
 @pytest.mark.asyncio
@@ -212,16 +396,24 @@ async def test_only_the_site_origin_may_call_the_api(client, store):
 
 
 @pytest.mark.asyncio
-async def test_user_touch_is_throttled(store, current_snapshot):
+async def test_user_touch_is_throttled(
+    store, current_snapshot, make_subscription_forecasts
+):
     touches = []
     real_touch = store.touch_user
     store.touch_user = lambda **kw: (touches.append(kw), real_touch(**kw))[1]
     now = 0.0
 
-    async def provide_catalog():
+    async def provide_catalog(_semester):
         return SubscriptionCatalog(current_snapshot)
 
-    api = MiniAppApi(store, provide_catalog, BOT_TOKEN, ORIGIN, clock=lambda: now)
+    api = MiniAppApi(
+        store,
+        make_subscription_forecasts(provide_catalog),
+        BOT_TOKEN,
+        ORIGIN,
+        clock=lambda: now,
+    )
     request = SimpleNamespace(
         headers={
             "origin": ORIGIN,

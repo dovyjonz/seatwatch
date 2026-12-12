@@ -3,6 +3,17 @@
 from dataclasses import dataclass
 
 
+@dataclass(frozen=True)
+class BotProfile:
+    year: int
+    school: str | None = None
+    major: str | None = None
+
+    @property
+    def undeclared(self) -> bool:
+        return self.major == "Undeclared"
+
+
 @dataclass(frozen=True, order=True)
 class SubscriptionTarget:
     """One semester-scoped course or section watch."""

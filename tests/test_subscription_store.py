@@ -1,11 +1,12 @@
 """Durable state for Telegram course subscriptions."""
 
+import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.models import BotProfile, SubscriptionTarget
 from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
@@ -30,6 +31,26 @@ def store(tmp_path):
         tmp_path / "subscriptions.db",
         clock=lambda: datetime(2026, 8, 24, 12, tzinfo=UTC),
     )
+
+
+def test_version_one_bot_store_keeps_rows_and_gains_profile_table(store):
+    store.touch_user(telegram_user_id=41, private_chat_id=91)
+    target = SubscriptionTarget("Spring 2024", "CS 101")
+    store.add_watch(41, target)
+    # Recreate the v1 schema by undoing its only v2 addition.
+    with closing(sqlite3.connect(store.path)) as connection:
+        connection.executescript("DROP TABLE bot_profile; PRAGMA user_version = 1;")
+
+    reopened = SubscriptionStore(store.path)
+    with closing(sqlite3.connect(store.path)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+    assert reopened.get_user(41) == store.get_user(41)
+    assert reopened.list_subscriptions(41) == [target]
+    assert reopened.get_profile(41) is None
+    reopened.set_profile(41, BotProfile(2, "SCAI", "Undeclared"))
+    assert reopened.get_profile(41) == BotProfile(2, "SCAI", "Undeclared")
+    reopened.delete_user(41)
+    assert reopened.get_profile(41) is None
 
 
 def test_user_subscription_lifecycle_is_idempotent(store):

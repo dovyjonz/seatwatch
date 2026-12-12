@@ -8,6 +8,7 @@ import sqlite3
 from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 from time import monotonic
 from typing import Any, Protocol
 from urllib.parse import urlsplit
@@ -33,9 +34,10 @@ from telegram.ext import Application, BaseUpdateProcessor, ChatMemberHandler
 from ..cli.utils import find_active_semester
 from ..config import Settings, get_settings
 from ..data.database_manager import DatabaseManager
-from ..website.config import semester_to_slug
+from ..website.config import get_configured_semesters, semester_to_slug
 from .catalog import SubscriptionCatalog
 from .dispatcher import SubscriptionDispatcher
+from .forecasts import SubscriptionForecasts
 from .interactions import SubscriptionInteractions
 from .miniapp import MiniAppApi
 from .models import BotDiagnostics
@@ -48,6 +50,7 @@ BOT_COMMANDS = [
     BotCommand("start", "Open SeatWatch"),
     BotCommand("watch", "Watch a course or section"),
     BotCommand("watches", "Manage your watches"),
+    BotCommand("profile", "Set your registration profile"),
     BotCommand("help", "Get help"),
 ]
 BOT_DIAGNOSTICS_COMMAND = BotCommand("test", "Open developer diagnostics")
@@ -167,7 +170,7 @@ def create_web_app(
             Middleware(
                 CORSMiddleware,
                 allow_origins=[site_origin],
-                allow_methods=["GET", "POST", "DELETE"],
+                allow_methods=["GET", "POST", "PUT", "DELETE"],
                 allow_headers=["Authorization", "Content-Type"],
                 max_age=600,
             )
@@ -331,8 +334,12 @@ class SubscriptionBotRuntime:
         self._catalog_lock = asyncio.Lock()
         self._clock: Callable[[], float] = monotonic
         self._semester_cache: tuple[float, str | None] | None = None
-        self._catalog_key: tuple[str, int] | None = None
-        self._catalog: SubscriptionCatalog | None = None
+        self._catalogs: dict[str, tuple[int, SubscriptionCatalog]] = {}
+        forecasts = SubscriptionForecasts(
+            Path(settings.directories.data_storage),
+            get_configured_semesters(),
+            self._latest_catalog,
+        )
         update_processor = LatencyTrackingUpdateProcessor(
             MAX_CONCURRENT_UPDATES,
             slow_update_seconds=SLOW_UPDATE_SECONDS,
@@ -349,7 +356,7 @@ class SubscriptionBotRuntime:
             self.application,
             self.webhook,
             miniapp=(
-                MiniAppApi(self.store, self._latest_catalog, token, self.site_origin)
+                MiniAppApi(self.store, forecasts, token, self.site_origin)
                 if self.app_url
                 else None
             ),
@@ -357,7 +364,7 @@ class SubscriptionBotRuntime:
         )
         SubscriptionInteractions(
             self.store,
-            self._latest_catalog,
+            forecasts,
             test_user_id=self.test_user_id,
             diagnostics=self.diagnostics.snapshot,
             app_url=self.app_url,
@@ -446,23 +453,33 @@ class SubscriptionBotRuntime:
         )
         await self.application.bot.set_chat_menu_button(menu_button=button)
 
-    async def _latest_catalog(self) -> SubscriptionCatalog | None:
+    async def _latest_catalog(
+        self, semester: str | None = None
+    ) -> SubscriptionCatalog | None:
         async with self._catalog_lock:
-            semester = await self._active_semester()
+            semester = semester or await self._active_semester()
             if not semester:
                 return None
-            snapshot_id = await asyncio.to_thread(self._latest_snapshot_id, semester)
+            try:
+                snapshot_id = await asyncio.to_thread(
+                    self._latest_snapshot_id, semester
+                )
+            except sqlite3.DatabaseError:
+                logger.warning("Enrollment catalog unavailable for %s", semester)
+                return None
             if not snapshot_id:
                 return None
-            key = (semester, snapshot_id)
-            if self._catalog_key == key:
-                return self._catalog
+            cached = self._catalogs.get(semester)
+            if cached and cached[0] == snapshot_id:
+                return cached[1]
             snapshot = await asyncio.to_thread(
                 self._load_snapshot, semester, snapshot_id
             )
-            self._catalog_key = key
-            self._catalog = SubscriptionCatalog(snapshot) if snapshot else None
-            return self._catalog
+            if snapshot is None:
+                return None
+            catalog = SubscriptionCatalog(snapshot)
+            self._catalogs[semester] = (snapshot_id, catalog)
+            return catalog
 
     async def _active_semester(self) -> str | None:
         """Find the active semester, scanning databases at most once per TTL."""
