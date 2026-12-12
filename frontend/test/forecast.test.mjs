@@ -6,11 +6,14 @@ import {
     applyLiveForecast, fillsBy, fillsByText, forecastTimestampText,
     reasons, validateForecast, validateLiveForecast, verdict,
 } from '../src/model/forecast.mjs';
+import { createPriorityLookup, registrationFor } from '../src/model/priority.mjs';
+import { courseForecast, forecastSlot } from '../src/model/registrationForecast.mjs';
 
 const vectors = JSON.parse(readFileSync(new URL('../../tests/fixtures/forecast/verdict_cases.json', import.meta.url), 'utf8'));
 const priorityVectors = JSON.parse(readFileSync(new URL('../../tests/fixtures/priorities/round_cases.json', import.meta.url), 'utf8'));
 const { thresholds } = vectors;
 const semester = 'Spring 2027';
+const now = Date.parse(vectors.now);
 
 function slotResult({ status, slot }) {
     if (!slot && !status) return null;
@@ -19,19 +22,51 @@ function slotResult({ status, slot }) {
 
 for (const entry of vectors.verdicts) {
     test(`shared verdict: ${entry.name}`, () => {
-        const result = slotResult(entry);
-        if (entry.priorityCase !== undefined) {
-            assert.deepEqual(result, priorityVectors.roundCases[entry.priorityCase].expected);
-        }
+        const { input } = priorityVectors.roundCases[entry.priorityCase];
+        const profile = entry.noProfile ? null : { ...input.profile, year: entry.profileYear ?? input.profile.year };
+        const allRounds = entry.allRounds ?? input.allRounds;
+        const slots = ['P1 Y4+', ...vectors.slots].flatMap(label => {
+            const [round, year] = label.split(' ');
+            const all = allRounds.includes(Number(round[1]));
+            if (all && year && year !== 'Y4+') return [];
+            const group = all ? 'ALL' : year;
+            const time = (all ? round : label) === entry.slot && entry.opensAt ? entry.opensAt : now + 60_000;
+            return [{ kind: 'slot', round, group, time }];
+        });
+        const lookup = createPriorityLookup(input.courses, priorityVectors.aliases);
+        const registration = registrationFor(lookup, input.courseCode, profile, slots, entry.override);
+        const { result, opensAt } = forecastSlot(registration, now);
+        assert.deepEqual(result, slotResult(entry));
         const sections = entry.missingSection ? {} : { '1L': { p: entry.probabilities } };
         const course = entry.missingCourse ? null : { sections };
-        const opensAt = entry.opensAt ? new Date(entry.opensAt) : null;
         assert.equal(
-            verdict(result, course, '1L', new Date(vectors.now), { thresholds, opensAt, liveFull: entry.liveFull }),
+            verdict(result, course, '1L', now, { thresholds, opensAt, liveFull: entry.liveFull }),
             entry.expected,
         );
     });
 }
+
+test('best outcome and latest fill use forecasted open sections of the limiting type', () => {
+    const course = { sections: {
+        '1L': { p: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] },
+        '1R': { p: [0.1, 0.1, 0.1, 0.5, 0.8, 0.8, 0.8, 0.8] },
+        '2R': { p: [0.1, 0.1, 0.1, 0.1, 0.3, 0.5, 0.6, 0.7] },
+        '3R': { p: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] },
+    } };
+    const slot = forecastSlot({
+        status: 'round', round: 2, label: 'P2 Y3', slot: { time: now + 60_000 },
+    }, now);
+    const summary = { sectionTypeNames: { L: 'Lecture', R: 'Recitation' } };
+    const sections = [
+        ['1L', 'L', 5, 20], ['1R', 'R', 5, 20], ['2R', 'R', 5, 20],
+        ['3R', 'R', 20, 20], ['4R', 'R', 5, 20],
+    ];
+    const prediction = courseForecast(vectors, course, slot, summary, { limitingType: 'Recitation', sections });
+    assert.equal(prediction.best.outcome, 'risky');
+    assert.equal(prediction.latest, 'P2 Y2');
+    assert.equal(prediction.count, 1);
+    assert.equal(prediction.total, 2);
+});
 
 for (const entry of vectors.fillsBy) {
     test(`shared fills by: ${entry.slot} / ${entry.fullBy}`, () => {

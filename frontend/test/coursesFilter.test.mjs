@@ -84,10 +84,11 @@ test('pages by 60 courses, grouping only the All courses code sort', () => {
 });
 
 test('round-trips the URL and handles omitted or invalid controls', () => {
-    const state = { d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, sort: 'gain', term: 'fall-2025', slot: 'p2' };
+    const state = { d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, sort: 'gain', term: 'fall-2025', slot: 'p2', likely: true };
     const params = serializeCoursesState(state, '?other=1&d=ANT&q=old&seats=0');
     assert.equal(params.get('other'), '1');
     assert.equal(params.get('seats'), '1');
+    assert.equal(params.get('likely'), '1');
     assert.deepEqual(parseCoursesState(params), state);
     assert.deepEqual(parseCoursesState('?level=501&sort=title&seats=yes'), defaults);
     assert.deepEqual(parseCoursesState('?d=csci'), { ...defaults, d: 'CSCI' });

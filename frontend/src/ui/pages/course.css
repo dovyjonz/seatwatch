@@ -331,6 +331,14 @@
         .course-taken { grid-area: 2 / 2; }
         .course-taken .bar { --bar-width: 100%; margin: 0; }
         .course-taken .small { display: none; }
+        .course-forecast-column, .course-forecast-cell:empty { display: none; }
+        .course-forecast-cell {
+            grid-area: 3 / 2 / auto / -1;
+            display: flex;
+            justify-content: end;
+            align-items: center;
+            gap: var(--s-2);
+        }
 
         .course-table tbody tr.course-removed {
             grid-template-columns: 2.375rem minmax(0, 1fr) auto;

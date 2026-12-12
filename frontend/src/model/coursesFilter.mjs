@@ -3,7 +3,7 @@ import { seatStatus } from './status.mjs';
 export const COURSE_LEVELS = [0, 100, 200, 300, 400, 500];
 export const COURSE_PAGE_SIZE = 60;
 
-const defaults = { d: '', q: '', level: 0, seats: false, sort: 'code', term: '', slot: '' };
+const defaults = { d: '', q: '', level: 0, seats: false, sort: 'code', term: '', slot: '', likely: false };
 const sorts = ['code', 'sections', 'trend', 'professors', 'left', 'slot', 'gain', 'status', 'watch'];
 const byCode = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
@@ -26,6 +26,7 @@ export function parseCoursesState(search) {
         sort: sorts.includes(sort?.replace(/^-/, '')) ? sort : defaults.sort,
         term: params.get('term') ?? defaults.term,
         slot: ['open', 'p1', 'p2'].includes(slot) ? slot : defaults.slot,
+        likely: params.get('likely') === '1',
     };
 }
 
@@ -33,7 +34,7 @@ export function serializeCoursesState(state, search = '') {
     const params = new URLSearchParams(search);
     for (const [key, fallback] of Object.entries(defaults)) {
         params.delete(key);
-        if ((state[key] ?? fallback) !== fallback) params.set(key, key === 'seats' ? '1' : String(state[key]));
+        if ((state[key] ?? fallback) !== fallback) params.set(key, typeof fallback === 'boolean' ? '1' : String(state[key]));
     }
     return params;
 }
@@ -67,6 +68,7 @@ export function filterCourses(courses, state, termState, isWatched = () => false
         && (!state.level || (state.level === 500 ? course.level >= 500 : course.level === state.level))
         && (!state.seats || course.left > 0)
         && matchesSlotFilter(course.registration, state.slot)
+        && (!state.likely || course.verdict === 'likely open')
         && (!query || normalize([course.code, course.title, ...course.instructors].join(' ')).includes(query)),
     );
 

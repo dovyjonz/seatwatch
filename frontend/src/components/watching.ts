@@ -1,11 +1,12 @@
-import { slotCell, type Registration } from './registerPanel';
+import { forecastExplanation, slotCell, type Forecast } from './registerPanel';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, type Profile } from '../model/profile.mjs';
 import type { loadRegistrationData } from './profileControl';
-import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
+import { loadCourseIndex, loadForecast, loadSemesterManifest } from '../manifestData.mjs';
 import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
 import { formatDelta, formatNumber } from '../model/format.mjs';
+import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
 import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import { fullByLabel, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
@@ -21,6 +22,7 @@ import { renderStatusTag } from './tags';
 type WatchStore = ReturnType<typeof createWatchStore>;
 type LoadedSemester = Awaited<ReturnType<typeof loadSemesterManifest>>;
 type SlotState = ReturnType<typeof getSlotState>;
+type RegistrationCell = (code: string, left: HTMLTableCellElement) => HTMLTableCellElement;
 
 function text<K extends keyof HTMLElementTagNameMap>(tag: K, value: string, className = '') {
     const node = document.createElement(tag);
@@ -81,7 +83,7 @@ function copyControl(semester: string, codes: string[]) {
 
 function watchingTable(
     loaded: LoadedSemester, index: Awaited<ReturnType<typeof loadCourseIndex>>,
-    state: SlotState, store: WatchStore, codes: string[], registration?: (code: string) => Registration,
+    state: SlotState, store: WatchStore, codes: string[], registration?: RegistrationCell,
 ) {
     const { summary } = loaded;
     const semester = semesterToSlug(summary.semester);
@@ -184,7 +186,7 @@ function watchingTable(
         }
 
         row.append(identity, seats, trend, left);
-        if (registration) row.append(slotCell(registration(code), left));
+        if (registration) row.append(registration(code, left));
         if (gainHeader) {
             const delta = courseGain(course);
             const gain = state.termState === 'ended' ? fullByLabel(state.slots, course.fullBy) : {
@@ -215,9 +217,19 @@ export function renderWatching(
     const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
     const overrides = readOverrides(semester);
     let profile = initialProfile;
-    const registration = lookup ? (code: string) => registrationFor(
-        lookup, code, profile, state.slots, Object.hasOwn(overrides, code) ? overrides[code] : null,
-    ) : null;
+    const registration: RegistrationCell = lookup ? (code, left) => {
+        const result = registrationFor(lookup, code, profile, state.slots,
+            Object.hasOwn(overrides, code) ? overrides[code] : null);
+        const now = Date.now();
+        const prediction = forecast?.courses[code];
+        const outcome = prediction ? courseForecast(
+            forecast, prediction, forecastSlot(result, now), summary, {
+                limitingType: summary.courses[code].limitingType,
+                sections: index.courses[code].sections,
+            },
+        )?.best.outcome : null;
+        return slotCell(result, left, outcome);
+    } : null;
     const section = document.createElement('section');
     const header = text('div', '', 'h2');
     const heading = text('h2', 'Watching');
@@ -229,6 +241,8 @@ export function renderWatching(
     host.replaceChildren(section);
 
     let index: Awaited<ReturnType<typeof loadCourseIndex>>;
+    let forecast: Forecast;
+    let explanation: HTMLElement;
     let loading = false;
     let indexFailed = false;
 
@@ -266,8 +280,18 @@ export function renderWatching(
             nodes.push(text('p', 'Loading watched courses…'));
             if (!loading) {
                 loading = true;
-                void loadCourseIndex(manifest, manifestUrl, summary).then(result => {
-                    index = result;
+                void Promise.all([
+                    loadCourseIndex(manifest, manifestUrl, summary),
+                    registration && state.termState !== 'ended'
+                        ? loadForecast(manifest, manifestUrl).catch(() => null) : null,
+                ]).then(([loadedIndex, loadedForecast]) => {
+                    index = loadedIndex;
+                    forecast = loadedForecast;
+                    if (forecast) {
+                        explanation = forecastExplanation(forecast);
+                        explanation.hidden = true;
+                        section.append(explanation);
+                    }
                 }, () => {
                     indexFailed = true;
                 }).then(render);
@@ -280,6 +304,7 @@ export function renderWatching(
         header.replaceChildren(heading, caption, ...(store.kind === 'web' && codes.length
             ? copyControl(summary.semester, codes) : []));
         content.replaceChildren(...nodes);
+        if (explanation) explanation.hidden = !content.querySelector('.forecast-tag');
         if (copyFocused) {
             (header.querySelector<HTMLButtonElement>('button') ?? heading).focus({ preventScroll: true });
         } else if (tableFocused || previousRow?.dataset.code && focusWasInWatching) {
@@ -299,8 +324,9 @@ export function renderWatching(
         if (!registration) return;
         for (const row of content.querySelectorAll<HTMLTableRowElement>('tbody tr[data-code]')) {
             row.querySelector('.registration-cell').replaceWith(
-                slotCell(registration(row.dataset.code), row.querySelector('.courses-left')),
+                registration(row.dataset.code, row.querySelector('.courses-left')),
             );
         }
+        if (explanation) explanation.hidden = !content.querySelector('.forecast-tag');
     };
 }

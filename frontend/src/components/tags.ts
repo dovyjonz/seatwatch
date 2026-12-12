@@ -3,6 +3,10 @@ import { seatStatus } from '../model/status.mjs';
 
 export function renderStatusTag(left: number, capacity: number, removed = false) {
     const { text, className } = seatStatus(left, capacity, removed);
+    return renderTag(text, className);
+}
+
+export function renderTag(text: string, className = '') {
     const tag = document.createElement('span');
     tag.className = className ? `tag ${className}` : 'tag';
     const label = document.createElement('span');

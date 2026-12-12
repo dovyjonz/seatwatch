@@ -1,6 +1,6 @@
 # 30: Forecast verdicts on the site ("Can I register?")
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 29; estimator spec tickets 01–03 (`docs/plans/registration-estimator-spec/`: the forecast blob, `forecast.mjs`, the verdict vectors)
 Size: subtle
 Touches: `components/registerPanel.ts`, `pages/course.ts`, `pages/courses.ts`, `components/watching.ts`, `model/forecast.mjs` (from estimator 03, use only), `frontend/src/ui/components.css`, tests. Hot: `components.css`, `browser-smoke.spec.mjs`.
@@ -64,3 +64,29 @@ verdict rules, thresholds, reasons and "live state wins" are unchanged (estimato
 - 2026-12-10: fixed stale Decision 8 fixture threshold (`p_full` 0.7 -> 0.8 at a round-2/3 slot, matching `forecast/verdicts.py` `VERDICT_THRESHOLDS` and estimator spec criterion 7).
 - 2026-12-10 (v8 presentation audit, Decision 24): unified panel verdict (removed redundant `Likely yes` + `likely open` double label), added relative `usually fills by` qualifier (`before/at/after your slot`) to disambiguate `risky` and Round 1 bottlenecks, added multi-section verdict spread line, and added stale-forecast note when hourly priorities update a course's tiers after `builtAt`.
 - 2026-12-10 (Claude review fixes): replaced `before/at/after` with two-state `often full by the time your slot opens` vs `usually still open at your slot, fills later`, defined spread line to count sections at the best verdict over forecasted non-full limiting-type sections, and wired the stale-forecast note + `demand` suppression to Python's `course.tiersChanged` flag.
+
+### 2026-12-12
+
+- The shared verdict vectors use rounds checked against `rules.py` and slots from
+  `priority.mjs`, including five overrides. The focused Node run passed 65 tests.
+  The Python verdict suite passed 69.
+- `make test-browser` passed all 56 tests. Coverage includes a Y3 Computer Science
+  profile, a likely-full P2 verdict, a P1 override, seats filling, an opened slot, the
+  `likely=1` filter, Watching, and the term without forecasts. A live fixture flips
+  Likely full to Likely open across all three pages and shows the snapshot timestamp.
+- Course, Courses, and Watching already use `loadForecast`, which applies the validated
+  `forecastLive` blob. The shared source link uses `forecastTimestampText`. Course-level
+  forecasts use the existing section-type mapping to match raw section codes to the
+  canonical limiting type, including Seminar in the real read model.
+- `make check` passed with 854 Python passes, six skips, and 258 Node passes.
+  `make design-shots PAGE=course` wrote before, live, and ended views in both themes
+  at 390 and 1280 px to `output/design-shots/course/`.
+- `make site-generate` and `make site-sizes` passed with the copied databases, v8
+  forecast, and archived priority list. PHIL 210 showed Risky at P2 Y2 across Course,
+  Courses, and Watching for the saved Y2 SSH Anthropology profile. The panel counted
+  four of nine sections at the best verdict. No page-width overflow appeared.
+  The 36 captures are in `output/real-shots/` as
+  `{course,courses,overview}{26,27}-{390,768,1440}-{light,dark}.png`.
+- Modern Web Guidance cross-check covered the native profile dialog and forecast
+  disclosure, native filter controls, existing sortable headers, and theme tokens.
+  The controls retain their existing form and table keyboard behavior.
