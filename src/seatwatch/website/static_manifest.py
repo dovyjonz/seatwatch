@@ -22,6 +22,7 @@ from ..forecast.read import (
     validate_forecast,
     validate_live_forecast,
 )
+from ..priorities.parse import PriorityDocument
 from .aggregates import _recap_milestones, _section_at, build_summary_aggregates
 from .course_index import build_course_index
 from .data import _parse_registrar_timestamp
@@ -33,6 +34,7 @@ from .events import (
     net_fills,
     summarise_events,
 )
+from .priorities import PRIORITIES_SCHEMA_VERSION, build_public_priorities
 
 PublicationHook = Callable[[str, str], None]
 
@@ -1299,6 +1301,7 @@ def publish_semester(
     data: dict[str, Any],
     forecast: dict[str, Any] | None = None,
     forecast_live: dict[str, Any] | None = None,
+    priorities: PriorityDocument | None = None,
     generated_at: str | None = None,
     hook: PublicationHook | None = None,
 ) -> PublicationResult:
@@ -1377,6 +1380,11 @@ def publish_semester(
                     LIVE_SCHEMA_VERSION,
                     _canonical_bytes(validated_live),
                 )
+    if priorities is not None:
+        optional_payloads["priorities"] = (
+            PRIORITIES_SCHEMA_VERSION,
+            _canonical_bytes(build_public_priorities(priorities, semester)),
+        )
     optional_hashes = {
         key: _sha256(payload) for key, (_, payload) in optional_payloads.items()
     }

@@ -12,6 +12,7 @@ _BYTES_PER_KB = 1024
 SUMMARY_BUDGET_KB = 160
 DEPARTMENT_BUDGET_KB = 175
 COURSE_INDEX_BUDGET_KB = 110
+PRIORITIES_BUDGET_KB = 150
 
 
 def _resolve_reference(source: Path, reference: str, data_root: Path) -> Path:
@@ -35,7 +36,13 @@ def main() -> int:
     data_root = (parser.parse_args().site / "data").resolve()
 
     rows: list[tuple[str, ...]] = [
-        ("Semester", "Summary KB", "Largest department KB", "Course index KB")
+        (
+            "Semester",
+            "Summary KB",
+            "Largest department KB",
+            "Course index KB",
+            "Priorities KB",
+        )
     ]
     failures = []
     for pointer_file in sorted(data_root.glob("*/manifest.json")):
@@ -55,11 +62,15 @@ def main() -> int:
         course_index_size = _blob_size(
             manifest_file, manifest.get("courseIndex"), data_root
         )
+        priorities_size = _blob_size(
+            manifest_file, manifest.get("priorities"), data_root
+        )
         cells = []
         for label, size, budget, code in (
             ("summary", summary_size, SUMMARY_BUDGET_KB, None),
             ("department", department_size, DEPARTMENT_BUDGET_KB, department_code),
             ("course index", course_index_size, COURSE_INDEX_BUDGET_KB, None),
+            ("priorities", priorities_size, PRIORITIES_BUDGET_KB, None),
         ):
             if size is None:
                 cells.append("—")

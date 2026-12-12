@@ -40,16 +40,18 @@ def test_site_sizes_reports_largest_department_and_over_budget_blob(tmp_path):
     result = subprocess.run(command, capture_output=True, text=True, check=True)
     header, row = result.stdout.splitlines()
     assert header.split("  ")[0] == "Semester"
-    assert row.split() == ["Spring", "2027", "1.0", "OK", "MATH", "2.0", "OK", "—"]
+    assert row.split() == ["Spring", "2027", "1.0", "OK", "MATH", "2.0", "OK", "—", "—"]
     assert result.stderr == ""
 
     manifest["departments"]["MATH"] = blob("large-math", 176 * 1024)
     manifest["courseIndex"] = blob("course-index", 110 * 1024 + 1)
+    manifest["priorities"] = blob("priorities", 150 * 1024 + 1)
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     assert result.returncode == 1
-    assert result.stdout.strip().endswith("110.0 OVER")
+    assert result.stdout.strip().endswith("150.0 OVER")
     assert result.stderr.splitlines() == [
         "Spring 2027 department MATH: 180,224 bytes exceeds 179,200",
         "Spring 2027 course index: 112,641 bytes exceeds 112,640",
+        "Spring 2027 priorities: 153,601 bytes exceeds 153,600",
     ]

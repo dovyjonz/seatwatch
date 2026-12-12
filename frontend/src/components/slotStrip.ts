@@ -1,6 +1,10 @@
 import '../ui/components.css';
 import { formatAstanaTime, formatCountdown, formatNumber, formatTime } from '../model/format.mjs';
-import { getSlotState, phoneMilestoneWindow, readYourSlot, saveYourSlot, slotLabel, toInstant } from '../model/slots.mjs';
+import { getSlotState, phoneMilestoneWindow, slotLabel, toInstant, yearInGroup } from '../model/slots.mjs';
+
+import { profileYear } from '../model/priority.mjs';
+import type { Profile } from '../model/profile.mjs';
+import type { createProfileControl } from './profileControl';
 
 const date = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
@@ -44,27 +48,13 @@ function renderClock(summary: SlotSummary, termState: string, now: number) {
     return clock;
 }
 
-function renderSlotPicker(slots: SlotSummary['milestones'], onChange?: (slot: string | null) => void) {
-    const label = textElement('label', 'Your slot:', 'slot-choice small');
-    const select = document.createElement('select');
-    select.append(new Option('None', ''), ...slots.map(slot => new Option(slotLabel(slot), slotLabel(slot))));
-    select.value = readYourSlot(slots) ?? '';
-    select.addEventListener('change', () => {
-        const slot = select.value || null;
-        saveYourSlot(slot, undefined);
-        onChange?.(slot);
-    });
-    label.append(select);
-    return label;
-}
-
 /** One cell per milestone, with a four-cell window on phones. */
 export function renderSlotStrip(
     summary: SlotSummary,
-    options: { isLatest: boolean; now?: number; manifestStale?: boolean; onSlotChange?: (slot: string | null) => void },
+    options: { isLatest: boolean; now?: number; manifestStale?: boolean; profileControl?: ReturnType<typeof createProfileControl> },
 ) {
     const state = getSlotState(summary, options);
-    const { milestones, slots, termState, browserMilestoneIndex, now, stale } = state;
+    const { milestones, termState, browserMilestoneIndex, now, stale } = state;
     const active = browserMilestoneIndex ?? 0;
     const { start, end } = phoneMilestoneWindow(state);
     const clockReference = termState === 'before' ? toInstant(summary.asOf) : now;
@@ -122,8 +112,8 @@ export function renderSlotStrip(
     const band = document.createElement('div');
     band.className = 'slot-band';
     const clock = renderClock(summary, termState, now);
-    clock.append(renderSlotPicker(slots, options.onSlotChange));
     band.append(clock, list);
+    if (options.profileControl) band.append(options.profileControl.stripButton, options.profileControl.dialog);
 
     const strip = document.createElement('div');
     strip.className = 'slot-strip';
@@ -133,6 +123,17 @@ export function renderSlotStrip(
         strip.append(renderStaleLine(summary.asOf, now));
     }
     return strip;
+}
+
+/** A course with priorities supplies one label, or null when there is no slot. */
+export function highlightProfileSlots(strip: HTMLElement, summary: SlotSummary, profile: Profile | null, courseSlot?: string | null) {
+    const cells = strip.querySelectorAll('.slot');
+    summary.milestones.forEach((slot, index) => {
+        const match = profile && slot.kind === 'slot' && (courseSlot === undefined
+            ? yearInGroup(profileYear(profile.year), slot.group)
+            : courseSlot === slotLabel(slot));
+        cells[index]?.classList.toggle('slot--profile', Boolean(match));
+    });
 }
 
 /** Shown under the strip in `live` when the build is behind the browser clock. */

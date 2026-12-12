@@ -1,3 +1,7 @@
+import { slotCell, type Registration } from './registerPanel';
+import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
+import { readOverrides, type Profile } from '../model/profile.mjs';
+import type { loadRegistrationData } from './profileControl';
 import { loadCourseIndex, loadSemesterManifest } from '../manifestData.mjs';
 import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
@@ -77,7 +81,7 @@ function copyControl(semester: string, codes: string[]) {
 
 function watchingTable(
     loaded: LoadedSemester, index: Awaited<ReturnType<typeof loadCourseIndex>>,
-    state: SlotState, store: WatchStore, codes: string[],
+    state: SlotState, store: WatchStore, codes: string[], registration?: (code: string) => Registration,
 ) {
     const { summary } = loaded;
     const semester = semesterToSlug(summary.semester);
@@ -100,6 +104,7 @@ function watchingTable(
     header.setAttribute('role', 'row');
     for (const [label, className, type] of [
         ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'table-wide', 'number'], ['Left', 'r', 'number'],
+        ...(registration ? [['Your slot', 'r registration-column', 'text']] : []),
         ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
     ]) {
         const cell = text('th', label === 'Remove watch' ? '' : label, className);
@@ -179,6 +184,7 @@ function watchingTable(
         }
 
         row.append(identity, seats, trend, left);
+        if (registration) row.append(slotCell(registration(code), left));
         if (gainHeader) {
             const delta = courseGain(course);
             const gain = state.termState === 'ended' ? fullByLabel(state.slots, course.fullBy) : {
@@ -200,9 +206,18 @@ function watchingTable(
     return enhanceTable(table);
 }
 
-export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state: SlotState, store: WatchStore) {
+export function renderWatching(
+    host: HTMLElement, loaded: LoadedSemester, state: SlotState, store: WatchStore,
+    priorities: Awaited<ReturnType<typeof loadRegistrationData>>['priorities'], initialProfile: Profile | null,
+) {
     const { summary, manifest, manifestUrl } = loaded;
     const semester = semesterToSlug(summary.semester);
+    const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
+    const overrides = readOverrides(semester);
+    let profile = initialProfile;
+    const registration = lookup ? (code: string) => registrationFor(
+        lookup, code, profile, state.slots, Object.hasOwn(overrides, code) ? overrides[code] : null,
+    ) : null;
     const section = document.createElement('section');
     const header = text('div', '', 'h2');
     const heading = text('h2', 'Watching');
@@ -244,7 +259,7 @@ export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state:
             empty.append(message, link);
             nodes.push(empty);
         } else if (index) {
-            nodes.push(watchingTable(loaded, index, state, store, codes));
+            nodes.push(watchingTable(loaded, index, state, store, codes, registration));
         } else if (indexFailed) {
             nodes.push(renderLoadError(summary.semester));
         } else {
@@ -279,4 +294,13 @@ export function renderWatching(host: HTMLElement, loaded: LoadedSemester, state:
 
     render();
     store.subscribe(render);
+    return (next: Profile | null) => {
+        profile = next;
+        if (!registration) return;
+        for (const row of content.querySelectorAll<HTMLTableRowElement>('tbody tr[data-code]')) {
+            row.querySelector('.registration-cell').replaceWith(
+                slotCell(registration(row.dataset.code), row.querySelector('.courses-left')),
+            );
+        }
+    };
 }

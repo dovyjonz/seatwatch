@@ -6,8 +6,12 @@ import { renderChips } from '../components/chips';
 import { renderHeatmap, type HeatmapTerm } from '../components/heatmap';
 import { renderKPIs } from '../components/kpi';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
+import { createProfileControl, loadRegistrationData } from '../components/profileControl';
+import { renderRegisterPanel } from '../components/registerPanel';
+import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
+import { readOverrides, readProfile, saveOverride, type Profile } from '../model/profile.mjs';
 import { renderSeatBar, renderSeatStrip } from '../components/seatStrip';
-import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
+import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderSparkline } from '../components/sparkline';
 import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { enhanceTable, keepSort, tableName } from '../components/table';
@@ -22,7 +26,7 @@ import { buildHeatmapTerm, buildProfessorRows, heatmapColumns, removedSections }
 import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
 import {
     fullByLabel, getSlots, getSlotState, openSlotAt,
-    slotGainHeader, slotGroupLabel, toInstant,
+    slotGainHeader, slotGroupLabel, slotLabel, toInstant,
 } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
@@ -604,12 +608,30 @@ async function renderCourse() {
     try {
         const { summary, manifest, manifestUrl: resolved, stale } = await loadSemesterManifest(manifestUrl);
         const clock = { isLatest, now: Date.now() };
+        const state = getSlotState(summary, clock);
+        const { priorities, programs } = await loadRegistrationData({ summary, manifest, manifestUrl: resolved, stale });
+        const lookup = priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
+        const overrides = readOverrides(term.value);
+        let profile = readProfile();
+        let override = Object.hasOwn(overrides, code) ? overrides[code] : null;
         let heatmap: ReturnType<typeof renderHeatmap>;
-        const strip = renderSlotStrip(summary, {
-            ...clock, manifestStale: stale, onSlotChange: slot => heatmap?.selectSlot(slot),
-        });
+        let drawRegistration: (focus?: "override" | "reset") => void;
+        const control = programs ? createProfileControl(programs, profile, (next: Profile | null) => {
+            profile = next;
+            highlightProfileSlots(strip, summary, profile, lookup ? registrationSlot() : undefined);
+            drawRegistration?.();
+            heatmap?.selectSlot(registrationSlot());
+        }) : null;
+        const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale, profileControl: control });
+        const panel = document.getElementById('course-register');
+        const registration = () => lookup ? registrationFor(lookup, code, profile, state.slots, override) : null;
+        const registrationSlot = () => {
+            const slot = registration()?.slot;
+            return slot ? slotLabel(slot) : null;
+        };
         strip.id = slotStrip.id;
         slotStrip.replaceWith(strip);
+        highlightProfileSlots(strip, summary, profile, lookup ? registrationSlot() : undefined);
 
         const course = summary.courses[code];
         if (archivedCourse || !course) {
@@ -627,7 +649,22 @@ async function renderCourse() {
         const detail: Detail = payload.courses[code];
         if (!detail) throw new Error('Course is missing from its department');
         const changes: Change[] = payload.changes.filter(change => change.course === code);
-        const state = getSlotState(summary, clock);
+        if (lookup && control && state.termState !== 'ended') {
+            drawRegistration = focus => renderRegisterPanel(
+                panel, registration(), priorities.fetchedAt, Date.now(),
+                {
+                    ...course, gone: Object.keys(detail.s).length === 0,
+                    activeSlotTime: state.slots[state.browserOpenSlotIndex ?? -1]?.time,
+                }, control.trigger, next => {
+                    override = next;
+                    saveOverride(term.value, code, next);
+                    highlightProfileSlots(strip, summary, profile, registrationSlot());
+                    heatmap?.selectSlot(registrationSlot());
+                    drawRegistration(next ? 'reset' : 'override');
+                }, focus,
+            );
+            drawRegistration();
+        }
         document.getElementById('course-title').textContent = course.title;
         document.getElementById('course-tag').replaceChildren(
             renderStatusTag(course.left, course.capacity, Object.keys(detail.s).length === 0),
@@ -667,7 +704,7 @@ async function renderCourse() {
         drawSections();
         history.update(filterChanges(chronological, filter.kinds));
         (sections.closest('.course-section-pair') ?? sections).after(filter.group, history.details);
-        heatmap = renderHeatmap(state, terms(), strip.querySelector('select').value || null);
+        heatmap = renderHeatmap(state, terms(), registrationSlot());
         if (heatmap) history.details.after(heatmap.block);
         history.revealFragment();
 

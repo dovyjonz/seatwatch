@@ -20,8 +20,10 @@ from ..data.database_manager import DatabaseManager
 from ..forecast.read import (
     live_forecast_path,
     load_live_forecast,
+    priority_directory,
     read_publication_forecast,
 )
+from ..priorities.download import load_latest
 from ..website.catalog import build_publication_catalog
 from ..website.checksums import (
     compute_semester_hash,
@@ -230,6 +232,7 @@ class WebsiteService:
                     logger.warning(
                         "Publishing without the live forecast semester=%s", semester
                     )
+            priorities = load_latest(priority_directory(data_root, slug))
             summary_payload, departments = build_frontend_payloads_v3(
                 data=data,
                 milestones=milestones,
@@ -245,6 +248,7 @@ class WebsiteService:
                 data=data,
                 forecast=forecast,
                 forecast_live=live,
+                priorities=priorities,
             )
 
         semester_preview = build_semester_preview_state(

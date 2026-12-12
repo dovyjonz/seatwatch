@@ -5,12 +5,17 @@ import {
     validateForecast,
     validateLiveForecast,
 } from './model/forecast.mjs';
+import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
 
 const MANIFEST_VERSION = 3;
 const DATA_MODEL_VERSION_V3 = 3;
 const OPTIONAL_BLOB_KEYS = ['forecast', 'forecastLive', 'priorities', 'tags'];
-const FORECAST_BLOB_VERSIONS = { forecast: FORECAST_SCHEMA_VERSION, forecastLive: LIVE_SCHEMA_VERSION };
+const OPTIONAL_SCHEMA_VERSIONS = {
+    forecast: FORECAST_SCHEMA_VERSION,
+    forecastLive: LIVE_SCHEMA_VERSION,
+    priorities: PRIORITIES_SCHEMA_VERSION,
+};
 const SUMMARY_SCHEMA_VERSION = 3;
 const DEPARTMENT_SCHEMA_VERSION = 4;
 const COURSE_INDEX_SCHEMA_VERSION = 2;
@@ -218,7 +223,7 @@ export function validateManifest(manifest) {
         const reference = requireRecord(value[key], context);
         const version = requireNonNegativeInteger(reference.schemaVersion, `${context}.schemaVersion`);
         if (version === 0) throw new Error(`${context}.schemaVersion must be positive`);
-        validateBlobReference(reference, context, FORECAST_BLOB_VERSIONS[key] ?? version);
+        validateBlobReference(reference, context, OPTIONAL_SCHEMA_VERSIONS[key] ?? version);
     }
 
     if (value.forecastLive && !value.forecast) throw new Error('manifest.forecastLive needs forecast');
@@ -801,6 +806,58 @@ export async function loadForecast(
     const [payload, live] = await Promise.all([load(reference), liveLoad]);
     return applyLiveForecast(validateForecast(payload, manifest.semester), live);
 
+}
+
+/**
+ * Load the compact publication and expand its shared rule indices.
+ * @param {any} manifest
+ * @param {string} manifestUrl
+ * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal, cryptoImpl?: Crypto }} [options]
+ */
+export async function loadPriorities(manifest, manifestUrl, { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {}) {
+    const reference = manifest.priorities;
+    if (!reference) return null;
+    const url = new URL(reference.url, manifestUrl).href;
+    const payload = requireRecord(await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl }), 'priorities');
+    requireSupportedVersion(payload.schemaVersion, PRIORITIES_SCHEMA_VERSION, 'priorities');
+    if (payload.semester !== manifest.semester || !Number.isFinite(toInstant(payload.fetchedAt))) {
+        throw new Error('Priorities must name the semester and when they were fetched');
+    }
+    const programs = requireRecord(payload.programs, 'priorities.programs');
+    for (const names of Object.values(programs)) {
+        if (!Array.isArray(names) || names.some(name => typeof name !== 'string')) {
+            throw new Error('Priorities programs must list major names by school');
+        }
+    }
+    const rules = requireArray(payload.rules, 'priorities.rules');
+    const courses = Object.fromEntries(Object.entries(requireRecord(payload.courses, 'priorities.courses')).map(
+        ([code, value]) => {
+            const entry = requireRecord(value, `priorities.courses.${code}`);
+            const tiers = requireArray(entry.tiers, 'priority tiers');
+            const rawTiers = requireArray(entry.rawTiers, 'priority tier text');
+            if (tiers.length !== 4 || rawTiers.length !== 4 || rawTiers.some(item => typeof item !== 'string')
+                || typeof entry.permission !== 'boolean') throw new Error(`Invalid priority tiers for ${code}`);
+            return [code, { ...entry, tiers: tiers.map(tier => requireArray(tier, 'priority tier').map(index => {
+                if (!isValidTimestampIndex(index, rules.length)) throw new Error(`Invalid priority rule for ${code}`);
+                return rules[index];
+            })) }];
+        },
+    ));
+    return { ...payload, courses, programs };
+}
+
+/**
+ * Find a published priorities reference without loading the semester summary.
+ * @param {string} pointerUrl
+ * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal, cryptoImpl?: Crypto }} [options]
+ */
+export async function loadPrioritiesForTerm(pointerUrl, { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {}) {
+    const options = { fetchImpl, signal, cryptoImpl };
+    const url = new URL(pointerUrl, globalThis.location.href).href;
+    const pointer = validatePointer(await fetchJson(url, { ...options, cache: 'no-cache' }));
+    const manifestUrl = new URL(pointer.current, url).href;
+    const manifest = inlineCurrentManifest(pointer) ?? validateManifest(await fetchJson(manifestUrl, options));
+    return loadPriorities(manifest, manifestUrl, options);
 }
 
 /**

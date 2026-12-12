@@ -6,7 +6,9 @@ import { renderKPIs } from '../components/kpi';
 import { startWatchPage } from '../components/miniapp';
 import { renderSectionChanges } from '../components/sectionChanges';
 import { renderSlotRecap } from '../components/slotRecap';
-import { renderLoadError, renderSlotStrip } from '../components/slotStrip';
+import { createProfileControl, loadRegistrationData } from '../components/profileControl';
+import { readProfile } from '../model/profile.mjs';
+import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
@@ -149,9 +151,19 @@ async function initOverview(top: HTMLElement) {
     const { summary } = loaded;
     const options = { isLatest: isLatest === 'true', now: Date.now(), manifestStale: loaded.stale };
     const state = getSlotState(summary, options);
-    slots.replaceChildren(renderSlotStrip(summary, options));
+    const { priorities, programs } = await loadRegistrationData(loaded);
+    const profile = readProfile();
+    const profileControl = programs ? createProfileControl(programs, profile, next => {
+        highlightProfileSlots(strip, summary, next);
+        updateWatching(next);
+    }) : null;
+    const strip = renderSlotStrip(summary, { ...options, profileControl });
+    highlightProfileSlots(strip, summary, profile);
+    slots.replaceChildren(strip);
     kpis.replaceChildren(renderOverviewKPIs(summary, state));
-    renderWatching(document.getElementById('overview-watching'), loaded, state, watchForTerm(summary));
+    const updateWatching = renderWatching(
+        document.getElementById('overview-watching'), loaded, state, watchForTerm(summary), priorities, profile,
+    );
     renderOverviewActivity(summary, state);
 
     const desktop = matchMedia('(width >= 600px)');

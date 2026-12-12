@@ -31,6 +31,15 @@
                     <fieldset id="courses-level" class="seg">
                         <legend class="visually-hidden">Level</legend>
                     </fieldset>
+                    <label class="field courses-slot-filter" hidden>
+                        <span class="lab">My slot</span>
+                        <select id="courses-slot-filter" name="slot" class="input">
+                            <option value="">Any</option>
+                            <option value="open">Open to me</option>
+                            <option value="p1">P1</option>
+                            <option value="p2">up to P2</option>
+                        </select>
+                    </label>
                     <div class="check">
                         <input id="courses-seats" type="checkbox" name="seats" value="1">
                         <label for="courses-seats">With seats</label>
@@ -50,6 +59,7 @@
                         <th scope="col" role="columnheader" class="table-wide" id="courses-spark-label">Taken by slot</th>
                         <th scope="col" role="columnheader" class="table-wide">Professors</th>
                         <th scope="col" role="columnheader" class="r" data-sort="left">Left</th>
+                        <th scope="col" role="columnheader" class="r registration-column" data-sort="slot" hidden>Your slot</th>
                         <th scope="col" role="columnheader" class="r courses-slot-column" data-sort="gain"></th>
                         <th scope="col" role="columnheader" class="r courses-stacked-label">Status</th>
                         <th scope="col" role="columnheader" class="r courses-stacked-label"><span class="visually-hidden">Watch</span></th>

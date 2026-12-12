@@ -8,6 +8,7 @@ import {
     loadCourseIndex,
     loadDepartmentPayload,
     loadForecast,
+    loadPriorities,
     loadSemesterManifest,
     validateManifest,
 } from '../src/manifestData.mjs';
@@ -983,4 +984,36 @@ test('loads and verifies the live forecast alongside its frozen forecast', async
     const fallback = await loadForecast({ ...manifest, forecastLive: corrupt }, url, options);
     assert.equal(fallback.courses.CSCI.sections['1L'].live, undefined);
     assert.deepEqual(fallback.courses.CSCI.sections['1L'].p, section.p);
+});
+
+test('the optional priorities blob verifies the digest and expands shared tier rules', async () => {
+    const manifestUrl = 'https://example.test/data/summer-2026/manifests/build.json';
+    const rule = { school: 'SCAI', major: 'Computer Science', year: 3, undeclared: false };
+    const course = { permission: false, tiers: [[], [0], [], []], rawTiers: ['', '3 year UG SCAI Computer Science', '', ''] };
+    const payload = {
+        schemaVersion: 1, semester: SEMESTER, fetchedAt: '2026-06-01T00:00:00+00:00',
+        programs: { SCAI: ['Computer Science'] }, rules: [rule], courses: { 'CSCI 101': course },
+    };
+    const manifest = v3Manifest(await artifact(emptyV3Summary(), '/summary.json'));
+    assert.equal(await loadPriorities(manifest, manifestUrl), null);
+    const blob = await artifact(payload, '../../blobs/priorities.json');
+    manifest.priorities = { schemaVersion: 1, ...blob.reference };
+    validateManifest(manifest);
+    const options = {
+        cryptoImpl: webcrypto,
+        fetchImpl: async url => {
+            assert.equal(url, 'https://example.test/data/blobs/priorities.json');
+            return bytesResponse(blob);
+        },
+    };
+    const result = await loadPriorities(manifest, manifestUrl, options);
+    assert.deepEqual(result.programs, payload.programs);
+    assert.deepEqual(result.courses['CSCI 101'], { ...course, tiers: [[], [rule], [], []] });
+    assert.throws(
+        () => validateManifest({ ...manifest, priorities: { ...manifest.priorities, schemaVersion: 2 } }),
+        UnsupportedSchemaError,
+    );
+    await assert.rejects(loadPriorities({
+        ...manifest, priorities: { ...manifest.priorities, sha256: '0'.repeat(64) },
+    }, manifestUrl, options), IntegrityError);
 });

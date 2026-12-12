@@ -1,11 +1,8 @@
-import { readStoredString, writeStoredString } from '../safeStorage.mjs';
 import { formatTime } from './format.mjs';
 
 const HOUR = 3_600_000;
 const STALE_AFTER = 3 * HOUR;
 const PHONE_SLOTS = 4;
-const SLOT_KEY = 'seatwatch.slot';
-const NO_SLOT = 'none';
 const ASTANA_OFFSET = '+05:00';
 const localTimestamp = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?$/;
 const dayName = new Intl.DateTimeFormat('en-GB', {
@@ -107,17 +104,6 @@ export function getDayWindow(summary, now = Date.now()) {
 
 export function slotLabel({ kind, label, round, group }) {
     return kind === 'deadline' ? label : `${round} ${group}`;
-}
-
-export function readYourSlot(slots, { inferredSlot = null, ...options } = {}) {
-    const allowed = slots.map(slotLabel);
-    const inferred = allowed.includes(inferredSlot) ? inferredSlot : NO_SLOT;
-    const value = readStoredString(SLOT_KEY, inferred, { ...options, allowed: [...allowed, NO_SLOT] });
-    return value === NO_SLOT ? null : value;
-}
-
-export function saveYourSlot(slot, options) {
-    return writeStoredString(SLOT_KEY, slot || NO_SLOT, options);
 }
 
 function yearNumber(text) {

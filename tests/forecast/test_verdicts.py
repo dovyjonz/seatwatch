@@ -254,7 +254,21 @@ def forecast_inputs(tmp_path, monkeypatch):
     }
     priorities = root / "priorities/spring-2027/latest.json"
     priorities.parent.mkdir(parents=True)
-    priorities.write_text(json.dumps({"courses": courses}))
+    priorities.write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "semester": SEMESTER,
+                "fetchedAt": VECTORS["now"],
+                "pdfCreatedAt": None,
+                "programs": {"SCAI": ["Computer Science"]},
+                "courses": {
+                    course_code: {**rules, "rawTiers": ["", "", "", ""]}
+                    for course_code, rules in courses.items()
+                },
+            }
+        )
+    )
 
     def course_prediction(rules):
         return {
@@ -347,7 +361,9 @@ def test_site_publishes_optional_forecast_and_refreshes_for_priority_edits(
             checksums_file=service.checksums_file, semesters=[SEMESTER]
         ) == [SEMESTER]
 
-    assert "forecast" not in generate()
+    without_forecast = generate()
+    assert "forecast" not in without_forecast
+    assert "priorities" in without_forecast
     forecast.write_bytes(saved)
     assert_needs_update()
     first_manifest = generate()
@@ -366,6 +382,10 @@ def test_site_publishes_optional_forecast_and_refreshes_for_priority_edits(
     assert_needs_update()
     modified_manifest = generate()
     assert modified_manifest["buildId"] != first_manifest["buildId"]
+    assert (
+        modified_manifest["priorities"]["sha256"]
+        != first_manifest["priorities"]["sha256"]
+    )
     modified_blob = semester_root / "manifests" / modified_manifest["forecast"]["url"]
     changed = json.loads(modified_blob.read_bytes())["courses"]
     assert changed[code]["tiersChanged"] is True
