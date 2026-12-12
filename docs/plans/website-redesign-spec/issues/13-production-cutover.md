@@ -1,7 +1,7 @@
 # 13: Production cutover
 
 Status: ready-for-human
-Blocked by: 12, 25 (round-3 audit), and the owner's explicit authorization for each step below (coordinate with estimator ticket 07 for the combined cutover)
+Blocked by: 12, the [site redesign](../../site-redesign/spec.md) go/no-go (Thu 17 Dec 12:00; on no-go, its Decision 10 revert), and the owner's explicit authorization for each step below (coordinate with estimator ticket 07 for the combined cutover)
 Size: subtle
 Touches: production only (VM checkout, site generation, the site Worker)
 Milestone: Cutover

@@ -6,15 +6,15 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | Plan | State (2026-12-12) | Next |
 | --- | --- | --- |
 | [Spring 2027 poller fixes](spring-2027-immediate-spec.md) | 4 of 4 slices built, not deployed | Rehearse and deploy before the freeze; archive the Spring 2027 requirements again before 22 Dec (owner-run) |
-| [Website redesign](website-redesign-spec/spec.md), round 3 | Rounds 1–2 and R22–32 except R25 built, not deployed | R25 via design consolidation |
-| [Design consolidation](design-consolidation/spec.md) | Ready for slice 1, includes the remaining R25 audit | Local inventory and owner review before page changes |
-| [Registration estimator](registration-estimator-spec/spec.md) | 01, 02, 03 and 10 built, not deployed | 05 and 09 |
+| [Website redesign](website-redesign-spec/spec.md), round 3 | Rounds 1–2 and R22–32 built, not deployed; R25 superseded | Ships with the site redesign at the cutover |
+| [Site redesign](site-redesign/spec.md) | Phase A (mockup) ready; migration gated on owner approval | Feature ledger and checkpoint 1, Sun 13 Dec |
+| [Registration estimator](registration-estimator-spec/spec.md) | 01–03, 05, 06, 09 and 10 built, not deployed | 07 at the cutover |
 | [Stagger heavy work on the VM](stagger-runtime-work.md) | Slices 1 and 2 built, not deployed | Ships with the Thu 17 Dec cutover; the live re-forecast is estimator 09 |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then start the period (owner-run) |
 | [Move production to the OVH VPS](ovh-vps-migration-spec.md) | Slice 3a built, not deployed; SSH hardened on the VPS | Slices 1, 2 and 4; cutover Fri 18 Dec |
 | [Roadmap ideas](future-roadmap-ideas.md) | Exploratory, after Spring 2027 | none |
 
-Start each ticket from `main` and merge it back. R25's local edits are reference material.
+Start each ticket from `main` and merge it back.
 
 **`main` is ahead of production.** It holds the unreleased redesign and estimator, so
 syncing `main` to the VM before the cutover ships them. If the poller fixes must go out
@@ -56,11 +56,11 @@ Where this differs from the specs' own build orders, follow this one.
 | 3 | Mon 14 Dec | R27, then R26 | E05, E09 |
 | 4 | Tue 15 Dec | R29 | Owner reviews R31 |
 | 5 | Wed 16 Dec | R30, then E06 and R32 | Owner reviews R33; evening: E07 step 1 (final forecast build) |
-| 6 | Thu 17 Dec | R25 via [design consolidation](design-consolidation/spec.md), subject to owner review | |
+| 6 | Sun 13 – Thu 17 Dec | [Site redesign](site-redesign/spec.md): mockup checkpoints Sun–Tue, migration Wed–Thu, owner go/no-go Thu 12:00 | |
 | 7 | Thu 17 Dec, fallback Fri 18 Dec 12:00 | R13 with E07 (owner authorizes each step) | |
 | 8 | From Fri 25 Dec | | E08 |
 
-Critical path: R23 → R24 → R27 → R29 → R30 → E06 → R25 → cutover. Start R23 and E10 first.
+Critical path: R23 → R24 → R27 → R29 → R30 → E06 → site redesign → cutover. Start R23 and E10 first.
 
 - E10 before E03: E03 requires the `thresholds` and `tiersDigest` fields that E10 adds to
   the forecast file.
@@ -70,4 +70,4 @@ Critical path: R23 → R24 → R27 → R29 → R30 → E06 → R25 → cutover. 
   for it.
 
 If days slip, drop in this order: R33, E09, R32, E06, R30, then R27's change filter. Keep
-R22, R23, R24, R26, R29 and staggering slice 1, and always run R25 on whatever landed.
+R22, R23, R24, R26, R29 and staggering slice 1, and run the [site redesign](site-redesign/spec.md) on whatever landed.

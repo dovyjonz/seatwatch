@@ -1,6 +1,6 @@
 # 25: Alignment, contrast and consistency audit (runs last)
 
-Status: needs-info. Superseded by [design consolidation](../../design-consolidation/spec.md). Awaiting inventory approval before page migration. Resolve here with slice 4. Do not run separately.
+Status: wontfix. Superseded by the [site redesign](../../site-redesign/spec.md), which replaces the styles this audit would have consolidated.
 Blocked by: 24, 26, 27, 29, 30, 32 (it audits their UI too; if 30 or 32 are dropped, run without them)
 Size: pattern
 Touches: `frontend/src/ui/*.css`, `frontend/src/ui/tokens.css`, `frontend/test/tokens.test.mjs`, `frontend/test/browser-smoke.spec.mjs`, small markup fixes in templates and components.
