@@ -176,9 +176,16 @@ The scheduler derives a `Schedule` from milestones in `settings.toml` and a smal
 down to 10 seconds, capped inside registration windows). A poll whose parsed rows
 match the previous poll's digest skips the write, compare, and publish but still
 counts as healthy and pings the heartbeat. Parsing and the SQLite write run in a
-worker thread. The website build and the wrangler upload run as child processes in
-their own memory-capped `systemd-run --user` scope at low CPU and I/O priority, so a
-build cannot starve or take down the poller.
+worker thread.
+
+Heavy work (the priority list refresh, then the site build and upload) goes through one
+queue in the scheduler, the only place that knows both the slots and the polls. It runs
+one job at a time, starts none from 20 minutes before to 10 minutes after a milestone,
+and rests after each build in proportion to its length. Polls and reports never wait for
+it. Each job runs as a child process in its own memory-capped `systemd-run --user` scope
+at low CPU and I/O priority, so it cannot starve or take down the poller. There are no
+separate timers for heavy work, and a running job is not stopped at a milestone: a build
+cut off halfway can leave files that break later builds.
 
 ## Analysis
 

@@ -3,10 +3,10 @@
 import asyncio
 import datetime as dt
 import itertools
-import selectors
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from virtual_time import VirtualTimeLoop
 
 from seatwatch.automation.scheduler import TwoPhaseScheduler
 from seatwatch.cli.commands import PollResult
@@ -16,26 +16,6 @@ pytestmark = pytest.mark.unit
 
 GATE = dt.datetime(2026, 12, 22, 9, 0)
 MINUTE = 60
-
-
-class _SkippingSelector(selectors.SelectSelector):
-    seconds = 0.0
-
-    def select(self, timeout=None):
-        self.seconds += timeout or 0.0
-        return super().select(0)
-
-
-class _VirtualTimeLoop(asyncio.SelectorEventLoop):
-    """Jumps to the next timer instead of sleeping."""
-
-    def __init__(self) -> None:
-        selector = _SkippingSelector()
-        super().__init__(selector)
-        self.skipped = selector
-
-    def time(self) -> float:
-        return self.skipped.seconds
 
 
 def simulate(make_settings, attempts, *, start=-6 * MINUTE, stop=30 * MINUTE):
@@ -102,7 +82,7 @@ def simulate(make_settings, attempts, *, start=-6 * MINUTE, stop=30 * MINUTE):
         patch("seatwatch.automation.scheduler.get_settings", return_value=settings),
         patch("seatwatch.automation.downloader.get_settings", return_value=settings),
         patch("seatwatch.automation.scheduler.TwoPhaseScheduler._log_decision"),
-        asyncio.Runner(loop_factory=_VirtualTimeLoop) as runner,
+        asyncio.Runner(loop_factory=VirtualTimeLoop) as runner,
     ):
         runner.run(run())
     return [began for began, _ in polls], peak
