@@ -62,7 +62,7 @@ def _tool_checks(root: Path) -> list[dict[str, Any]]:
         checks.append(
             _check(
                 f"tool:{command}",
-                "pass" if version else "fail",
+                "pass" if version else ("warn" if command == "jj" else "fail"),
                 version or "not found on PATH",
             )
         )

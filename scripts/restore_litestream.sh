@@ -19,7 +19,7 @@ db_path="$1"
 output="$2"
 timestamp="${3:-}"
 
-project_root="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+project_root="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ -f "$project_root/.env" ]]; then
     set -a
     # shellcheck disable=SC1091
@@ -45,6 +45,6 @@ if [[ "$db_name" == enrollment_*.db ]]; then
     : "${R2_BUCKET:?R2_BUCKET is required}"
     : "${R2_ACCOUNT_ID:?R2_ACCOUNT_ID is required}"
     exec litestream restore "${args[@]}" \
-        "s3://$R2_BUCKET/enrollment/$db_name?endpoint=https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com&region=auto"
+        "s3://$R2_BUCKET/enrollment${LITESTREAM_REPLICA_SUFFIX:-}/$db_name?endpoint=https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com&region=auto"
 fi
 exec litestream restore -config "$project_root/scripts/litestream.yml" "${args[@]}" "$db_path"

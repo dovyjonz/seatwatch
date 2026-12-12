@@ -280,6 +280,115 @@ def make_settings():
 
 
 @pytest.fixture
+def make_subscription_forecasts(tmp_path):
+    from datetime import UTC, datetime
+
+    from seatwatch.subscriptions.forecasts import SubscriptionForecasts
+
+    def build(catalog, semesters=("Spring 2024",)):
+        return SubscriptionForecasts(
+            tmp_path,
+            semesters,
+            catalog,
+            clock=lambda: datetime(2024, 1, 17, tzinfo=UTC),
+        )
+
+    return build
+
+
+@pytest.fixture
+def publish_subscription_forecast(tmp_path, monkeypatch):
+    import json
+
+    from seatwatch.forecast import SLOTS
+    from seatwatch.forecast.read import forecast_path, priority_directory
+    from seatwatch.priorities.rules import CourseRules, tiers_digest
+    from seatwatch.website.config import semester_to_slug
+
+    monkeypatch.setattr(
+        "seatwatch.subscriptions.forecasts.get_priority_milestones",
+        lambda _semester: [
+            {"priority": "2", "label": "Y3", "time": "2024-01-23T11:00:00+05:00"}
+        ],
+    )
+
+    def publish(semester="Spring 2024", *, with_priority=True, with_forecast=True):
+        programs = {"SCAI": ["Computer Science", *(f"Program {i}" for i in range(8))]}
+        rules: CourseRules = {
+            "permission": False,
+            "tiers": [
+                [],
+                [
+                    {
+                        "year": 3,
+                        "school": "SCAI",
+                        "major": "Computer Science",
+                        "undeclared": False,
+                    },
+                    {"year": 3, "school": "SCAI", "major": None, "undeclared": True},
+                ],
+                [],
+                [],
+            ],
+        }
+        slug = semester_to_slug(semester)
+        priorities = priority_directory(tmp_path, slug) / "latest.json"
+        if with_priority:
+            priorities.parent.mkdir(parents=True, exist_ok=True)
+            priorities.write_text(
+                json.dumps({"programs": programs, "courses": {"CS 101": rules}})
+            )
+        if with_forecast:
+            path = forecast_path(tmp_path, slug)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "semester": semester,
+                        "builtAt": "2024-01-16T15:00:00+05:00",
+                        "model": "fixture",
+                        "slots": SLOTS,
+                        "thresholds": {
+                            "1": [0.15, None],
+                            "2": [0.2, 0.7],
+                            "3": [0.2, 0.7],
+                            "fillsBy": 0.5,
+                        },
+                        "programs": {"SOE": ["Robotics"]},
+                        "courses": {
+                            "CS 101": {
+                                "permission": False,
+                                "changed": False,
+                                "tiersDigest": tiers_digest(rules),
+                                "p1": [0, 0, 0, 320],
+                                "p2": [0, 0, 0, 100],
+                                "sections": {
+                                    "10L": {
+                                        "p": [0.2, 0.5, 0.6, 0.7, 0.8, 0.8, 0.9, 0.9],
+                                        "reasons": [
+                                            {
+                                                "code": "history",
+                                                "term": "Spring 2023",
+                                                "match": "instructor",
+                                                "prof": "Rybakova",
+                                                "fullBy": "P1 Y2",
+                                            },
+                                            {"code": "seats", "cap": 40, "prevCap": 50},
+                                        ],
+                                    }
+                                },
+                            }
+                        },
+                    }
+                )
+            )
+        return priorities
+
+    return publish
+
+
+@pytest.fixture
 def build_summary_fixture(tmp_path):
     """Publish summary payloads from a temporary semester with real folded history."""
     from seatwatch.data.database_manager import DatabaseManager

@@ -1,6 +1,6 @@
 # 05: Bot profile, verdict lines and Mini App profile API
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 03
 Size: subtle
 Touches: `src/seatwatch/subscriptions/store.py`, `models.py`, `interactions.py`, `formatting.py`, `miniapp.py`, `tests/` (bot tests with temporary DBs)
@@ -43,3 +43,7 @@ Spec §5 (ticket 05 part), §3.4. Load `.agents/skills/seatwatch-telegram` first
 ## Comments
 
 - 2026-12-10 (cross-spec review): Decision 22 removed `tiers` from the forecast JSON, so the bot must load `data/priorities/<slug>/latest.json` alongside `data/forecasts/<slug>.json` (both cached per mtime) to compute per-course rounds/slots. Also aligned `Undeclared` representation between `bot_profile`, `/miniapp/profile`, `seatwatch.priorities.rules`, and redesign 29's `seatwatch.profile`.
+- 2026-12-11: `uv run pytest tests -k "profile or miniapp or verdict"` passed 93 tests. Criteria 9, 10, and the bot half of 13 passed. Telegram shows two reasons and the Mini App returns up to three, in spec order. The watch fixture also verified live seat and slot precedence and both mtime caches.
+- 2026-12-11: The temporary v1 database test verified that reopening creates `bot_profile` and advances to v2 while preserving its user and watch. Deleting the user cascades to the saved profile.
+- 2026-12-11: `make check-fast` passed Ruff and ty. Pytest passed 805 tests, skipped 6, and hit the documented loopback bind restriction (`PermissionError: [Errno 1] Operation not permitted`). `make check-fast` passed with that single test deselected.
+- 2026-12-11: `Y4+` in chat saves year 4. The API preserves exact years through 6 and wraps the result as `{ "profile": ... }`. Whole-course watches use the best forecast among currently open sections of a limiting type.

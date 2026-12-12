@@ -6,7 +6,7 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from .models import BotUser, Delivery, NotificationBatch, SubscriptionTarget
+from .models import BotProfile, BotUser, Delivery, NotificationBatch, SubscriptionTarget
 
 
 class SubscriptionStore:
@@ -51,6 +51,15 @@ class SubscriptionStore:
                     created_at TEXT NOT NULL,
                     last_interaction_at TEXT NOT NULL,
                     inactive_at TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS bot_profile (
+                    telegram_user_id INTEGER PRIMARY KEY
+                        REFERENCES bot_user(telegram_user_id) ON DELETE CASCADE,
+                    school TEXT,
+                    major TEXT,
+                    year INTEGER NOT NULL,
+                    updated_at TEXT NOT NULL
                 );
 
                 CREATE TABLE IF NOT EXISTS subscription (
@@ -122,7 +131,7 @@ class SubscriptionStore:
 
                 CREATE INDEX IF NOT EXISTS delivery_due
                     ON delivery(status, next_attempt_at);
-                PRAGMA user_version = 1;
+                PRAGMA user_version = 2;
                 """
             )
 
@@ -161,6 +170,40 @@ class SubscriptionStore:
                 (telegram_user_id,),
             ).fetchone()
         return self._user(row) if row else None
+
+    def get_profile(self, telegram_user_id: int) -> BotProfile | None:
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                "SELECT year, school, major FROM bot_profile WHERE telegram_user_id = ?",
+                (telegram_user_id,),
+            ).fetchone()
+        return BotProfile(row["year"], row["school"], row["major"]) if row else None
+
+    def set_profile(self, telegram_user_id: int, profile: BotProfile) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO bot_profile (telegram_user_id, year, school, major, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(telegram_user_id) DO UPDATE SET
+                    year = excluded.year, school = excluded.school,
+                    major = excluded.major, updated_at = excluded.updated_at
+                """,
+                (
+                    telegram_user_id,
+                    profile.year,
+                    profile.school,
+                    profile.major,
+                    self._now(),
+                ),
+            )
+
+    def clear_profile(self, telegram_user_id: int) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM bot_profile WHERE telegram_user_id = ?",
+                (telegram_user_id,),
+            )
 
     def deactivate_user(self, telegram_user_id: int) -> None:
         with self._transaction() as connection:
