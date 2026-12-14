@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    filterCourses, pageCourses, parseCoursesState, serializeCoursesState, switchCoursesTerm,
+    courseChoices, courseLevelOptions, filterCourses, pageCourses, parseCoursesState,
+    serializeCoursesState, setCourseChoices, switchCoursesTerm,
 } from '../src/model/coursesFilter.mjs';
 
 const defaults = parseCoursesState('');
@@ -35,6 +36,16 @@ test('combines department, level and seats filters', () => {
     assert.deepEqual(codes({ seats: true }), ['CSCI 501', 'CSCI 600']);
 });
 
+test('Level Any clears all selected levels and drops the level parameter', () => {
+    const [any] = courseLevelOptions;
+    assert.deepEqual(any, ['', 'Any']);
+    const selected = { ...defaults, ...setCourseChoices(defaults, 'level', ['100', '500']) };
+    const reset = { ...selected, ...setCourseChoices(selected, 'level', []) };
+    assert.deepEqual(courseChoices(reset, 'level'), []);
+    assert.equal(serializeCoursesState(reset, '?level=100&level=500').has('level'), false);
+    assert.deepEqual(codes(reset), codes({}));
+});
+
 test('Counts as keeps courses with that handbook tag and applies the other filters', () => {
     const handbook = {
         tags: ['Tech elective', 'Major req'],
@@ -57,7 +68,7 @@ test('sorts course, left, slot gain and Full by, keeping unknown values last', (
 
 test('reverses and persists sorts for the additional table columns before pagination', () => {
     const items = courses.map((course, index) => ({
-        ...course, capacity: 30, sections: Array(index + 1), spark: index ? [10, index * 10] : [],
+        ...course, capacity: 30, sections: Array.from({ length: index + 1 }, () => ['1L', 'L', 1, 10]), spark: index ? [10, index * 10] : [],
     }));
     const isWatched = code => code === 'PHIL 210';
     const expected = {
@@ -108,4 +119,13 @@ test('round-trips the URL and handles omitted or invalid controls', () => {
     assert.deepEqual(parseCoursesState('?level=501&sort=title&seats=yes'), defaults);
     assert.deepEqual(parseCoursesState('?d=csci'), { ...defaults, d: 'CSCI' });
     assert.equal(serializeCoursesState(defaults, params).toString(), 'other=1');
+});
+
+test('live course sort uses seats-left movement, including capacity changes', () => {
+    const rows = courses.map((course, index) => ({
+        ...course, seatsLeftDelta: [1, 4, -3, null][index],
+    }));
+    const state = { ...defaults, sort: 'gain' };
+    const sorted = filterCourses(rows, state, 'live');
+    assert.deepEqual(sorted.map(course => course.code), ['CSCI 600', 'PHIL 210', 'CSCI 501', 'CSCI 101']);
 });

@@ -6,81 +6,23 @@
 {% endblock %}
 
 {% block page_content %}
-    <div class="courses-title">
-        <h1>All courses</h1>
-        <p id="courses-as-of" class="mute">{{ semester }}</p>
-        <div id="courses-terms" class="seg" role="group" aria-label="Term">
+    <div class="pagehead cluster">
+        <h1>Courses</h1>
+        <div id="courses-terms" class="cluster" role="group" aria-label="Term">
             {% for slug, label in published_semesters %}
-            <button type="button" class="btn" data-term="{{ slug }}" aria-pressed="{{ 'true' if slug == semester_slug else 'false' }}" hidden>{{ label }}</button>
+            <button type="button" class="tab hit" data-term="{{ slug }}" aria-pressed="{{ 'true' if slug == semester_slug else 'false' }}"{% if slug != semester_slug %} hidden{% endif %}><span class="tab-label" data-label="{{ label }}"><span>{{ label }}</span></span></button>
             {% endfor %}
         </div>
     </div>
-    <div id="courses-kpis" class="skeleton" aria-hidden="true"></div>
-    <div id="courses-loading" role="status">
-        <p class="meta">Loading courses…</p>
+    <div id="courses-loading" role="status" aria-label="Courses">
+        <p class="section-caption">Loading courses.</p>
         <div class="loading-line" aria-hidden="true"></div>
     </div>
-    <div id="courses-body" class="courses-body" hidden>
+    <div id="courses-body" class="sidebar" hidden>
         <nav id="courses-departments" aria-label="Departments"></nav>
-        <section class="courses-results" aria-labelledby="courses-count">
-            <search>
-                <form id="courses-filters" action="/semesters/{{ semester_slug }}/courses/" method="get">
-                    <div class="courses-department-field field">
-                        <label for="courses-department" class="lab">Department</label>
-                        <select id="courses-department" name="d" class="input"></select>
-                    </div>
-                    <fieldset id="courses-level" class="seg">
-                        <legend class="visually-hidden">Level</legend>
-                    </fieldset>
-                    <label class="field courses-select-filter" hidden>
-                        <span class="lab">Counts as</span>
-                        <select id="courses-tag-filter" name="tag" class="input"></select>
-                    </label>
-                    <label class="field courses-select-filter" hidden>
-                        <span class="lab">My slot</span>
-                        <select id="courses-slot-filter" name="slot" class="input">
-                            <option value="">Any</option>
-                            <option value="open">Open to me</option>
-                            <option value="p1">P1</option>
-                            <option value="p2">up to P2</option>
-                        </select>
-                    </label>
-                    <div class="check" hidden>
-                        <input id="courses-likely" type="checkbox" name="likely" value="1">
-                        <label for="courses-likely">Likely open at my slot</label>
-                    </div>
-                    <div class="check">
-                        <input id="courses-seats" type="checkbox" name="seats" value="1">
-                        <label for="courses-seats">With seats</label>
-                    </div>
-                </form>
-            </search>
-            <div class="h2">
-                <h2 id="courses-count">Courses</h2>
-                <span class="lab">Sections, by type</span>
-            </div>
-            <table id="courses-table" role="table">
-                <caption class="visually-hidden">Courses and seat availability</caption>
-                <thead role="rowgroup">
-                    <tr role="row">
-                        <th scope="col" role="columnheader" data-sort="code">Course</th>
-                        <th scope="col" role="columnheader" class="courses-stacked-label">Sections</th>
-                        <th scope="col" role="columnheader" class="table-wide" id="courses-spark-label">Taken by slot</th>
-                        <th scope="col" role="columnheader" class="table-wide">Professors</th>
-                        <th scope="col" role="columnheader" class="r" data-sort="left">Left</th>
-                        <th scope="col" role="columnheader" class="r registration-column" data-sort="slot" hidden>Your slot</th>
-                        <th scope="col" role="columnheader" class="r courses-slot-column" data-sort="gain"></th>
-                        <th scope="col" role="columnheader" class="r courses-stacked-label">Status</th>
-                        <th scope="col" role="columnheader" class="r courses-stacked-label"><span class="visually-hidden">Watch</span></th>
-                    </tr>
-                </thead>
-                <tbody role="rowgroup"></tbody>
-            </table>
-            <div id="courses-empty" class="courses-empty prose" hidden>
-                <p></p>
-                <button type="button" class="btn">Clear filters</button>
-            </div>
-            <button type="button" id="courses-more" class="btn" hidden></button>
-        </section>
+        <div class="results">
+            <search id="courses-filters" class="filter-block" aria-label="Course filters"></search>
+            <div id="course-results"></div>
+        </div>
     </div>
 {% endblock %}

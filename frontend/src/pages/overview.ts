@@ -1,95 +1,17 @@
 import { currentTerm, showDataFailure } from '../components/header';
-import { renderChangeFilter } from '../components/changeFilter';
-import { filterChanges } from '../model/changeFilter.mjs';
-import { renderDepartments } from '../components/departments';
-import { renderKPIs } from '../components/kpi';
 import { startWatchPage } from '../components/miniapp';
-import { renderSectionChanges } from '../components/sectionChanges';
-import { renderSlotRecap } from '../components/slotRecap';
+import { departmentActivity, seatsCaption, sectionChanges, slotRecap } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
+import { disclosure, element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
-import { overviewRows } from '../model/eventText.mjs';
-import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { graphSchedule } from '../model/graphScale.mjs';
-import { shortSectionType } from '../model/sectionTypes.mjs';
-import { getDayWindow, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
+import { getSlotState, toInstant } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
+import type { Summary } from '../components/courseList';
 import '../ui/pages/overview.css';
-
-type Summary = Awaited<ReturnType<typeof loadSemesterManifest>>['summary'];
-
-const activityDate = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
-});
-
-function formatActivityDate(time: string) {
-    return activityDate.format(toInstant(time)).replace(',', '');
-}
-
-function renderOverviewActivity(summary: Summary, state: ReturnType<typeof getSlotState>) {
-    const semester = semesterToSlug(summary.semester);
-    const dayWindow = getDayWindow(summary, state.now);
-    const first = state.slots[0];
-    const beforeCopy = first
-        ? `Nothing yet. Priority registration opens ${formatActivityDate(first.time)}, ${formatTime(first.time)}.`
-        : 'Nothing yet.';
-    const activity = document.getElementById('overview-activity');
-    activity.replaceChildren(renderSlotRecap(summary.slotRecap, state, beforeCopy));
-    if (state.termState !== 'ended') {
-        const before = state.termState === 'before';
-        const filter = renderChangeFilter(summary.recentEvents, draw);
-        const holder = document.createElement('div');
-        function draw() {
-            const rows = before ? [] : overviewRows(filterChanges(summary.recentEvents, filter.kinds), {
-                timestamps: summary.timestamps.map(time => new Date(toInstant(time)).toISOString()),
-                now: state.now, termState: state.termState, sectionTypeNames: summary.sectionTypeNames,
-            });
-            for (const group of rows) for (const row of group.rows) {
-                row.text = row.text.replace(/^Type (\S+) → (\S+)$/, (_, from, to) =>
-                    `Type ${shortSectionType(summary, from)} → ${shortSectionType(summary, to)}`);
-            }
-            holder.replaceChildren(renderSectionChanges(dayWindow.heading, semester, rows, before ? beforeCopy : null));
-        }
-        if (!before) activity.append(filter.group);
-        activity.append(holder);
-        draw();
-    }
-    const departments = document.getElementById('overview-departments');
-    departments.hidden = state.termState === 'before';
-    if (departments.hidden) return;
-    departments.replaceChildren(renderDepartments(
-        summary, state, `/semesters/${encodeURIComponent(semester)}/courses/`,
-    ));
-}
-
-function renderOverviewKPIs(summary: Summary, state: ReturnType<typeof getSlotState>) {
-    const { enrolled, capacity, sections, fullSections } = summary.totals;
-    const percent = capacity ? Math.round(100 * enrolled / capacity) : 0;
-    const slot = state.slots[state.buildOpenSlotIndex ?? -1];
-    const gainLabel = state.termState === 'live' ? slotGainHeader(state)?.label : undefined;
-    const seatsGain = gainLabel && slot.totalsAt ? formatDelta(enrolled - slot.totalsAt.enrolled) : '';
-    const fullGain = gainLabel && slot.fullSectionsAt != null ? fullSections - slot.fullSectionsAt : null;
-    const ended = state.termState === 'ended';
-
-    return renderKPIs([
-        {
-            label: 'Seats left',
-            value: capacity - enrolled,
-            caption: `${formatNumber(percent)}% taken${ended ? ' at end' : ''}`
-                + (seatsGain ? `, ${seatsGain} in ${gainLabel}` : ''),
-            tone: seatsGain ? 'up' : 'mute',
-        },
-        {
-            label: 'Sections full',
-            value: `${formatNumber(fullSections)} of ${formatNumber(sections)}`,
-            caption: ended ? 'at end' : fullGain === null ? undefined : `${formatDelta(fullGain) || '0'} in ${gainLabel}`,
-            tone: fullGain ? 'fl' : 'mute',
-        },
-    ], 'stack');
-}
 
 function graphData(summary: Summary) {
     const timestamps: string[] = summary.semesterHistory.timestamps;
@@ -105,7 +27,7 @@ function renderOverviewGraph(
     el: HTMLElement, summary: Summary, state: ReturnType<typeof getSlotState>, previous?: Summary,
 ) {
     const { milestones, termEnd, taken, capacity } = graphData(summary);
-    fillGraphLegend(el.previousElementSibling.querySelector('.lab'), {
+    fillGraphLegend(el.closest('section').querySelector('.graph-legend'), {
         taken: state.termState !== 'before', prevName: previous?.semester,
     });
     el.replaceChildren();
@@ -120,12 +42,12 @@ function renderOverviewGraph(
     });
 }
 
-async function initOverview(top: HTMLElement) {
+async function initOverview() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage();
     const { semester, isLatest } = document.body.dataset;
+    const root = document.getElementById('overview-content');
     const slots = document.getElementById('overview-slots');
-    const kpis = document.getElementById('overview-kpis');
-    const graph = document.getElementById('overview-graph');
+    const loading = document.getElementById('overview-loading');
 
     let loaded: Awaited<ReturnType<typeof loadSemesterManifest>>;
     try {
@@ -134,59 +56,75 @@ async function initOverview(top: HTMLElement) {
     } catch {
         slots.hidden = true;
         showDataFailure();
-        top.classList.add('overview-top--error');
-        const heading = document.querySelector('main h1');
-        heading.classList.remove('visually-hidden');
-        heading.textContent = semester;
-        top.append(renderLoadError(semester));
+        loading.replaceWith(renderLoadError(semester));
         return;
     }
 
-    const { summary } = loaded;
+    const summary = loaded.summary as Summary;
+    const term = semesterToSlug(summary.semester);
     const options = { isLatest: isLatest === 'true', now: Date.now(), manifestStale: loaded.stale };
     const state = getSlotState(summary, options);
     const [{ priorities, programs, entryYears }, profile] = await Promise.all([loadRegistrationData(loaded), loadProfile()]);
+    const strip = renderSlotStrip(summary, options);
+    const watching = renderWatching(loaded, state, watchForTerm(summary), priorities, profile);
     createProfileControl(programs ?? {}, profile, next => {
         highlightProfileSlots(strip, summary, next);
-        updateWatching(next);
+        watching.updateProfile(next);
     }, profileApi, undefined, entryYears);
-    const strip = renderSlotStrip(summary, options);
     highlightProfileSlots(strip, summary, profile);
     slots.replaceWith(strip);
+
+    const graph = element('div', '', 'overview-graph-plot');
+    graph.id = 'overview-graph';
+    graph.append(element('div', '', 'loading-line'));
+    const legend = element('p', '', 'graph-legend meta');
+    const recap = slotRecap(summary, state);
+    const slotDelta = summary.slotRecap.at(-1)?.seatsLeftDelta;
+    const graphSection = pageSection('seats-by-slot', 'Seats taken by slot',
+        element('p', seatsCaption({ ...summary.totals, seatsLeftDelta: slotDelta }, state), 'meta section-caption'),
+        legend, graph);
     const latest = currentTerm();
     if (isLatest === 'false' && latest && latest.label !== summary.semester) {
-        const notice = document.createElement('p');
-        notice.className = 'state-message';
-        notice.textContent = `Archived semester. Showing ${summary.semester} at close. `;
-        const link = document.createElement('a');
-        link.className = 'action hit';
+        const notice = element('p', `Archived semester. Showing ${summary.semester} at close. `, 'state-message');
+        notice.id = 'archived-semester';
+        const link = element('a', 'Open current registration', 'action hit');
         link.href = `/semesters/${latest.slug}/`;
-        link.textContent = 'Open current registration';
         notice.append(link);
-        top.before(notice);
+        root.append(notice);
     }
-    kpis.replaceChildren(renderOverviewKPIs(summary, state));
-    const updateWatching = renderWatching(
-        document.getElementById('overview-watching'), loaded, state, watchForTerm(summary), priorities, profile,
-    );
-    renderOverviewActivity(summary, state);
+    if (state.termState === 'before') root.append(watching.section, graphSection, recap, sectionChanges(summary, state, term));
+    else if (state.termState === 'live') {
+        root.append(recap, sectionChanges(summary, state, term), graphSection, watching.section, departmentActivity(summary, state, term));
+    } else {
+        const switcher = element('div', '', 'switcher');
+        switcher.append(graphSection, recap);
+        root.append(switcher, watching.section, departmentActivity(summary, state, term));
+    }
+    loading.remove();
 
     const previousUrl = document.body.dataset.previousManifestUrl;
     let previous: Summary | undefined;
-    if (previousUrl && state.termState !== 'before') {
+    if (previousUrl) {
         try {
-            previous = (await loadSemesterManifest(previousUrl)).summary;
+            previous = (await loadSemesterManifest(previousUrl)).summary as Summary;
         } catch {
-            graph.closest('section').classList.add('overview-graph--error');
             graph.replaceChildren(renderLoadError(summary.semester));
             return;
         }
     }
-    const desktop = matchMedia('(width >= 600px)');
-    const drawGraph = () => renderOverviewGraph(graph, summary, state, previous);
-    if (desktop.matches) drawGraph();
-    else desktop.addEventListener('change', drawGraph, { once: true });
+    // B4 replaces this render call with the shared registration graph.
+    renderOverviewGraph(graph, summary, state, previous);
+    const observationTable = graph.querySelector<HTMLTableElement>('table.graph-visually-hidden');
+    if (observationTable) {
+        observationTable.className = 'grid-table graph-observations';
+        const label = element('span', observationTable.caption.textContent, 'sr-only');
+        observationTable.caption.replaceChildren(label);
+        for (const row of observationTable.rows) {
+            for (const cell of Array.from(row.cells).slice(1)) cell.classList.add('num');
+        }
+        graph.after(disclosure('Graph data', 'chart-data', observationTable));
+    }
+    graph.querySelector('.graph-visually-hidden')?.classList.add('sr-only');
 }
 
-const top = document.getElementById('overview-top');
-if (top) void initOverview(top);
+void initOverview();

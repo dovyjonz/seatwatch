@@ -1,6 +1,10 @@
+import { toInstant } from './slots.mjs';
 import { seatStatus } from './status.mjs';
 
-export const COURSE_LEVELS = [0, 100, 200, 300, 400, 500];
+const courseLevels = [0, 100, 200, 300, 400, 500];
+/** @type {[value: string, label: string][]} */
+export const courseLevelOptions = courseLevels.map(level =>
+    level === 0 ? ['', 'Any'] : [String(level), level === 500 ? '500+' : String(level)]);
 export const COURSE_PAGE_SIZE = 60;
 
 const defaults = {
@@ -23,11 +27,11 @@ export function parseCoursesState(search) {
     return {
         d: params.get('d')?.trim().toUpperCase() ?? defaults.d,
         q: params.get('q') ?? defaults.q,
-        level: COURSE_LEVELS.includes(level) ? level : defaults.level,
+        level: courseLevels.includes(level) ? level : defaults.level,
         seats: params.get('seats') === '1',
         sort: sorts.includes(sort?.replace(/^-/, '')) ? sort : defaults.sort,
         term: params.get('term') ?? defaults.term,
-        slot: ['open', 'p1', 'p2'].includes(slot) ? slot : defaults.slot,
+        slot: ['open', 'p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
         likely: params.get('likely') === '1',
         tag: params.get('tag') ?? defaults.tag,
         tagProgram: params.get('tagProgram') ?? defaults.tagProgram,
@@ -61,7 +65,25 @@ export function courseSortDirection(sort, termState) {
 function matchesSlotFilter(registration, filter) {
     if (!filter) return true;
     if (filter === 'open') return registration?.status !== 'notListed';
-    return registration?.status === 'round' && registration.round <= (filter === 'p1' ? 1 : 2);
+    return registration?.status === 'round' && registration.round <= (filter === 'p1' ? 1 : filter === 'p2' ? 2 : 3);
+}
+
+export function courseChoices(state, key) {
+    const extra = state.multiple?.[key] ?? [];
+    const first = state[key] ? [String(state[key])] : [];
+    const likely = key === 'verdict' && state.likely ? ['likely open'] : [];
+    return [...new Set([...likely, ...first, ...extra])];
+}
+
+export function setCourseChoices(state, key, values) {
+    const [first = '', ...more] = values;
+    const multiple = { ...state.multiple, [key]: more };
+    if (key === 'verdict') {
+        const likely = values.includes('likely open');
+        const others = values.filter(value => value !== 'likely open');
+        return { likely, verdict: others[0] ?? '', multiple: { ...multiple, verdict: others.slice(1) } };
+    }
+    return { [key]: key === 'level' ? Number(first) : first, multiple };
 }
 
 /**
@@ -70,14 +92,18 @@ function matchesSlotFilter(registration, filter) {
  */
 export function filterCourses(courses, state, termState, isWatched = () => false, handbook = null) {
     const query = normalize(state.q);
-    const tagIndex = handbook?.tags.indexOf(state.tag) ?? -1;
+    const levels = courseChoices(state, 'level').map(Number);
+    const slots = courseChoices(state, 'slot');
+    const verdicts = courseChoices(state, 'verdict');
+    const tags = courseChoices(state, 'tag');
+    const tagIndexes = tags.map(tag => handbook?.tags.indexOf(tag) ?? -1);
     const rows = courses.filter(course =>
         (!state.d || course.department === state.d)
-        && (!state.level || (state.level === 500 ? course.level >= 500 : course.level === state.level))
+        && (!levels.length || levels.some(level => level === 500 ? course.level >= 500 : course.level === level))
         && (!state.seats || course.left > 0)
-        && matchesSlotFilter(course.registration, state.slot)
-        && (!state.likely || course.verdict === 'likely open')
-        && (!state.tag || handbook?.courses[course.code]?.includes(tagIndex))
+        && (!slots.length || slots.some(slot => matchesSlotFilter(course.registration, slot)))
+        && (!verdicts.length || verdicts.includes(course.verdict))
+        && (!tags.length || tagIndexes.some(index => handbook?.courses[course.code]?.includes(index)))
         && (!query || normalize([course.code, course.title, ...course.instructors].join(' ')).includes(query)),
     );
 
@@ -86,14 +112,15 @@ export function filterCourses(courses, state, termState, isWatched = () => false
     function sortValue(course) {
         switch (column) {
             case 'code': return course.code;
-            case 'sections': return course.sections.length;
-            case 'trend': return course.spark.at(-1);
+            case 'sections': return course.sections.filter(([, , enrolled, capacity]) => enrolled < capacity).length;
+            case 'trend': return course.spark.findLast(value => value !== null);
             case 'professors': return course.instructors.join(', ');
             case 'left': return course.left;
-            case 'slot': return course.registration?.round
+            case 'slot': return course.registration?.slot ? toInstant(course.registration.slot.time)
+                : course.registration?.round
                 ?? ({ permission: 4, notListed: 5, unknown: 6 }[course.registration?.status]);
             case 'gain': return termState === 'before' ? undefined
-                : termState === 'ended' ? (course.fullBy >= 0 ? course.fullBy : undefined) : courseGain(course) ?? undefined;
+                : termState === 'ended' ? (course.fullBy >= 0 ? course.fullBy : undefined) : (Object.hasOwn(course, 'seatsLeftDelta') ? course.seatsLeftDelta : courseGain(course)) ?? undefined;
             case 'status': return seatStatus(course.left, course.capacity).text;
             case 'watch': return Number(isWatched(course.code));
             default: return undefined;

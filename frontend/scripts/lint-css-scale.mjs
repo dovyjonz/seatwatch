@@ -5,7 +5,7 @@ import postcss from 'postcss';
 
 const frontend = join(import.meta.dirname, '..');
 const kit = 'src/ui/kit.css';
-const files = ['src/ui/tokens.css', 'src/ui/base.css', kit];
+const files = ['src/ui/tokens.css', 'src/ui/base.css', kit, 'src/ui/pages/overview.css', 'src/ui/pages/courses.css'];
 export const FONT_SIZES = [13, 15, 17, 22, 24, 26, 28];
 const weights = ['normal', '400', '600'];
 const motion = ['transform', 'opacity'];

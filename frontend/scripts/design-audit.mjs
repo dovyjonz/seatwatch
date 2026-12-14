@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { measureRules } from './design-audit-rules.mjs';
 
-export const MIGRATED_PAGES = ['404'];
+export const MIGRATED_PAGES = ['404', 'overview', 'courses'];
 const headerSelector = '.site-header, header.top, body > header';
 const stripSelector = '#slot-shell, .slot-strip, [data-slot-strip]';
 const shell = `${headerSelector}, ${stripSelector}`;
@@ -293,7 +293,7 @@ function measure({ checks, focus = false, scope, mode }) {
     const scale = [13, 15, 17, 22, 24, 26, 28];
     const siblingGroups = new Map();
     function checkClip(element, style) {
-        if (element.hasAttribute('title') && element.classList.contains('profs')) return;
+        if (element.hasAttribute('title') && element.matches('.profs, .course-name, .prof-match')) return;
         const { scrollWidth, clientWidth, scrollHeight, clientHeight } = element;
         const clippedX = scrollWidth > clientWidth + 1 && (clips(style.overflowX) || style.textOverflow === 'ellipsis');
         const clippedY = scrollHeight > clientHeight + 1 && clips(style.overflowY);
@@ -301,6 +301,8 @@ function measure({ checks, focus = false, scope, mode }) {
     }
 
     function checkCopy(element, ownText) {
+        // Registrar names and reader queries are content, not interface copy.
+        if (element.closest('.course-name, .prof-match, [data-search-copy]')) return;
         for (const text of ownText) {
             const dots = (text.match(/·/g) ?? []).length;
             const spacedCountdowns = (text.match(/\d+ (d|h|m)\b/g) ?? []).length;
@@ -427,7 +429,7 @@ function measure({ checks, focus = false, scope, mode }) {
     function tableWidth() {
         if (!enabled.has('table-width')) return;
         if (innerWidth < 768) return;
-        for (const table of query('.section table')) {
+        for (const table of query('.section table:not(.sr-only, .visually-hidden)')) {
             // Rule 30 allows the Every slot matrix to scroll within its tablet wrapper.
             const surface = innerWidth === 768 && table.matches('.heat-every')
                 ? table.closest('.heat-scroll')
@@ -554,6 +556,8 @@ async function inspectHitTargets(page, mode, scope) {
         for (const target of document.querySelectorAll(selector)) {
             if (scope && !target.closest(scope)) continue;
             if (target.matches(':disabled, .visually-hidden, .sr-only') || target.closest('.visually-hidden, .sr-only')) continue;
+            // The wrapping label is the clickable target for a native checkbox.
+            if (target.matches('label input[type=checkbox]')) continue;
             if (target.matches('a') && getComputedStyle(target).display === 'inline' && target.closest('p')) continue;
             if (!target.checkVisibility({ contentVisibilityAuto: true }) ||
                 target.closest('.bar details:not([open]) > .profile-body')) continue;

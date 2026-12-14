@@ -109,11 +109,9 @@ def test_courses_shell_uses_its_entry_and_clean_route(tmp_path):
     assert 'href="/assets/header-test.css"' in html
     assert 'data-term="summer-2026"' in html
     assert 'id="global-search"' in html
-    assert "<h1>All courses</h1>" in html
-    assert (
-        '<caption class="visually-hidden">Courses and seat availability</caption>'
-        in html
-    )
+    assert "<h1>Courses</h1>" in html
+    assert 'aria-label="Course filters"' in html
+    assert 'id="course-results"' in html
 
 
 @pytest.mark.parametrize(
@@ -158,9 +156,9 @@ def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_pat
     assert 'rel="modulepreload" href="/assets/shell-test.js"' in html
     assert 'src="/assets/overview-test.js"' in html
     assert 'data-manifest-url="/data/fall-2026/manifest.json"' in html
-    assert '<h1 class="visually-hidden">Fall 2026 registration</h1>' in html
-    assert "<h2>So far</h2>" in html
-    assert "<h2>Seats taken by slot</h2>" in html
+    assert '<h1 class="sr-only">Fall 2026 overview</h1>' in html
+    assert 'id="overview-loading"' in html
+    assert 'id="overview-content"' in html
     assert 'id="overview-slots"' in html
     assert 'id="courseGrid"' not in html
     assert 'data-preview-hash="obLD1OX2"' in html

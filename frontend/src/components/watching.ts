@@ -1,383 +1,181 @@
-import { forecastExplanation, slotCell, verdictTag, type Forecast } from './registerPanel';
-import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
-import { readOverrides, type Profile } from '../model/profile.mjs';
-import type { loadRegistrationData } from './profileControl';
 import { loadCourseIndex, loadForecast, loadSemesterManifest } from '../manifestData.mjs';
-import { courseGain } from '../model/coursesFilter.mjs';
 import { watchRow } from '../model/eventText.mjs';
-import { formatDelta, formatNumber } from '../model/format.mjs';
-import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
-import { compareSections, limitingTypeLabel, shortSectionType } from '../model/sectionTypes.mjs';
-import { fullByLabel, getSlotState, slotGainHeader, toInstant } from '../model/slots.mjs';
-import type { createWatchStore } from '../model/watchStore.mjs';
-import { buildTelegramImportText, telegramImportPresentation } from '../telegramImport.mjs';
-import { courseToSlug, semesterToSlug } from '../urlSlugs.mjs';
-import { renderChips } from './chips';
-import { renderSeatStrip } from './seatStrip';
+import { formatNumber } from '../model/format.mjs';
+import type { Profile } from '../model/profile.mjs';
+import { toInstant } from '../model/slots.mjs';
+import { buildTelegramImportText } from '../telegramImport.mjs';
+import { semesterToSlug } from '../urlSlugs.mjs';
+import { textButton } from './controls';
+import {
+    courseListData, listForecastSource, listLegend, listRegistration, renderCourseList,
+    type Column, type Forecast, type ListCourse, type SlotState, type Summary, type WatchStore,
+} from './courseList';
+import type { loadRegistrationData } from './profileControl';
+import { disclosure, element, pageSection } from './sectionLayout';
 import { renderLoadError } from './slotStrip';
-import { renderSparkline } from './sparkline';
-import { enhanceTable, keepSort } from './table';
-import { renderStatusTag } from './tags';
-
-type WatchStore = ReturnType<typeof createWatchStore>;
-type LoadedSemester = Awaited<ReturnType<typeof loadSemesterManifest>>;
-type SlotState = ReturnType<typeof getSlotState>;
-type RegistrationCell = (code: string, left: HTMLTableCellElement) => HTMLTableCellElement;
-
-function text<K extends keyof HTMLElementTagNameMap>(tag: K, value: string, className = '') {
-    const node = document.createElement(tag);
-    node.textContent = value;
-    if (className) node.className = className;
-    return node;
-}
-
-function button(label: string) {
-    const control = text('button', label, 'btn');
-    control.type = 'button';
-    return control;
-}
-
-let lastCopyMessage = '';
-
-function copyControl(semester: string, codes: string[]) {
-    const source = text('pre', buildTelegramImportText(semester, codes));
-    source.id = 'watching-import';
-    source.hidden = true;
-    const control = button(telegramImportPresentation(codes.length).label);
-    control.setAttribute('command', '--copy');
-    control.setAttribute('commandfor', source.id);
-    const feedback = text('span', '', 'caption');
-    feedback.setAttribute('aria-hidden', 'true');
-    const status = document.getElementById('status');
-    let timeout: ReturnType<typeof setTimeout>;
-
-    async function copy() {
-        let message = 'Copied';
-        try {
-            await navigator.clipboard.writeText(source.textContent);
-        } catch {
-            message = 'Copy failed';
-        }
-        clearTimeout(timeout);
-        feedback.textContent = message;
-        const announcement = message === lastCopyMessage ? `${message}\u00a0` : message;
-        lastCopyMessage = announcement;
-        status.textContent = announcement;
-        timeout = setTimeout(() => {
-            feedback.textContent = '';
-            if (status.textContent === announcement) status.textContent = '';
-        }, 2000);
-    }
-
-    if ('commandForElement' in HTMLButtonElement.prototype) {
-        source.addEventListener('command', event => {
-            if ((event as CommandEvent).command === '--copy') void copy();
-        });
-    } else {
-        control.addEventListener('click', event => {
-            if (!event.defaultPrevented) void copy();
-        });
-    }
-    return [control, feedback, source];
-}
-
-function watchForecastCell(forecasts: NonNullable<ReturnType<WatchStore['details']>>['forecasts']) {
-    const cell = text('td', '', 'watching-forecast');
-    cell.setAttribute('role', 'cell');
-    cell.dataset.value = forecasts?.[0]?.slot ?? '';
-    for (const { id, section, verdict, slot, fillsBy, reasons, forecastTimestamp } of forecasts ?? []) {
-        const item = text('div', '', 'watching-forecast-item');
-        if (section || forecasts.length > 1) item.append(text('span', section || 'Course', 'caption mute'));
-        if (slot) item.append(text('span', slot, 'small'));
-        if (verdict) item.append(verdictTag(verdict));
-        if (fillsBy) item.append(text('p', `Usually fills by ${fillsBy}`, 'caption mute'));
-        if (reasons?.length) {
-            const details = document.createElement('details');
-            details.dataset.watchForecast = id;
-            const list = text('ul', '', 'caption');
-            list.append(...reasons.map(reason => text('li', reason)));
-            details.append(text('summary', forecastTimestamp || 'Why this verdict?', 'caption mute'), list);
-            item.append(details);
-        }
-        cell.append(item);
-    }
-    return cell;
-}
-
-function watchingTable(
-    loaded: LoadedSemester, index: Awaited<ReturnType<typeof loadCourseIndex>>,
-    state: SlotState, store: WatchStore, codes: string[], registration: RegistrationCell, previous?: HTMLTableElement,
-) {
-    const { summary } = loaded;
-    const semester = semesterToSlug(summary.semester);
-    const gainHeader = slotGainHeader(state);
-    const showWatchForecasts = store.kind === 'miniapp'
-        && codes.some(code => store.details(code)?.forecasts.length);
-    const chipContext = {
-        timestamps: index.timestamps.map(time => new Date(toInstant(time)).toISOString()),
-        sectionTypeNames: summary.sectionTypeNames,
-        termState: state.termState,
-        now: state.now,
-    };
-
-    const table = document.createElement('table');
-    // Share the Courses table's responsive grid and cell layout.
-    table.className = 't--reflow watching-table';
-    table.setAttribute('role', 'table');
-    table.createCaption().replaceChildren(text('span', 'Watched courses', 'visually-hidden'));
-    const head = table.createTHead();
-    head.setAttribute('role', 'rowgroup');
-    const header = head.insertRow();
-    header.setAttribute('role', 'row');
-    for (const [label, className, type] of [
-        ['Course', '', 'text'], ['Sections', '', 'number'], ['Taken by slot', 'table-wide', 'number'], ['Left', 'r', 'number'],
-        ...(registration || store.kind === 'miniapp'
-            ? [['Your slot', registration ? 'r registration-column' : 'registration-column', 'text']] : []),
-        ...(gainHeader ? [[gainHeader.label, 'r', 'number']] : []), ['Status', 'r', 'text'], ['Remove watch', 'r', 'number'],
-    ]) {
-        const cell = text('th', label === 'Remove watch' ? '' : label, className);
-        if (!cell.textContent) cell.append(text('span', label, 'visually-hidden'));
-        cell.scope = 'col';
-        cell.dataset.type = type;
-        cell.hidden = label === 'Your slot' && !registration && !showWatchForecasts;
-        cell.setAttribute('role', 'columnheader');
-        header.append(cell);
-    }
-    const body = table.createTBody();
-    body.setAttribute('role', 'rowgroup');
-
-    for (const code of codes) {
-        const course = summary.courses[code];
-        const { sections, spark, capDeltas, chips } = index.courses[code];
-        const details = store.details(code);
-        const row = body.insertRow();
-        row.className = 'courses-row';
-        row.dataset.code = code;
-        row.setAttribute('role', 'row');
-        const identity = text('th', '', 'table-identity');
-        identity.scope = 'row';
-        identity.dataset.value = code;
-        identity.setAttribute('role', 'rowheader');
-        const link = text('a', code, 'table-code big');
-        link.href = `/courses/${semester}/${encodeURIComponent(courseToSlug(code))}/`;
-        const title = text('span', course.title, 'courses-course-title table-ellipsis mute');
-        title.title = course.title;
-        identity.append(link, title);
-        if (details?.sections.length) {
-            identity.append(text('p', `Watching sections ${details.sections.toSorted((a, b) => compareSections(a, b)).join(', ')}`, 'caption mute'));
-        }
-
-        const [note] = watchRow(chips.slice(0, 1), chipContext);
-        const change = chips[0];
-        if (note && change?.kind === 'typeChanged') {
-            const type = shortSectionType(summary, change.section.replace(/^\d+/, ''));
-            note.text = `${change.related ?? change.section} now ${type}`;
-        }
-        const typed = sections.map(([code, type, enrolled, capacity]) => ({ code, type, enrolled, capacity }));
-        const open = typed.filter(section => section.enrolled < section.capacity).length;
-        const strip = renderSeatStrip(typed, summary);
-        const count = text('p', `${formatNumber(open)} of ${formatNumber(typed.length)} open`, 'caption mute watching-wide');
-        function cell(className: string, ...nodes: Node[]) {
-            const td = text('td', '', className);
-            td.setAttribute('role', 'cell');
-            td.append(...nodes);
-            return td;
-        }
-        const seats = cell('courses-sections', strip, count);
-        seats.dataset.value = String(typed.length);
-        if (note) {
-            const wideNote = renderChips([note]);
-            wideNote.classList.add('watching-wide');
-            identity.append(wideNote);
-            const phoneNote = renderChips([note]);
-            phoneNote.classList.add('watching-phone');
-            seats.append(phoneNote);
-        }
-        const trend = cell('table-wide');
-        trend.dataset.value = String(spark.at(-1) ?? '');
-        renderSparkline(trend, { values: spark });
-        if (spark.length) {
-            const graphic = trend.firstElementChild;
-            graphic.removeAttribute('aria-hidden');
-            graphic.setAttribute('role', 'img');
-            graphic.setAttribute('aria-label', `Percent taken: ${spark.join('%, ')}%`);
-        }
-        const left = cell('r courses-left table-row-second', text('span', formatNumber(course.left), 'big'));
-        left.dataset.value = String(course.left);
-        const limit = limitingTypeLabel(summary, course);
-        if (limit) left.append(text('span', limit, 'lim'));
-        if (capDeltas.length) {
-            const net = capDeltas.reduce((total, delta) => total + delta, 0);
-            left.append(text('span', `cap ${capDeltas.map(formatDelta).join(' ')}`,
-                `lim courses-cap-delta ${net < 0 ? 'fl' : net > 0 ? 'up' : 'mute'}`));
-        }
-
-        row.append(identity, seats, trend, left);
-        if (registration) row.append(registration(code, left));
-        if (store.kind === 'miniapp') {
-            const watchForecast = watchForecastCell(details?.forecasts);
-            watchForecast.hidden = !showWatchForecasts;
-            row.append(watchForecast);
-        }
-        if (gainHeader) {
-            const delta = courseGain(course);
-            const gain = state.termState === 'ended' ? fullByLabel(state.slots, course.fullBy) : {
-                text: delta === null ? '' : formatDelta(delta), className: delta < 0 ? 'fl' : 'up',
-            };
-            const gainCell = cell('r table-row-second-secondary', text('span', gain.text, gain.className));
-            gainCell.dataset.value = String((state.termState === 'ended'
-                ? (course.fullBy >= 0 ? course.fullBy : null) : delta) ?? '');
-            row.append(gainCell);
-        }
-        const remove = button('×');
-        const suffix = details?.count > 1 ? ` (${formatNumber(details.count)} watches)` : '';
-        remove.setAttribute('aria-label', `Stop watching ${code}${suffix}`);
-        remove.addEventListener('click', () => void store.remove(code));
-        const removeCell = cell('r courses-watch', remove);
-        removeCell.dataset.value = String(details?.count ?? 1);
-        row.append(cell('r table-row-third', renderStatusTag(course.left, course.capacity, !typed.length)), removeCell);
-    }
-    if (previous && store.kind === 'miniapp') {
-        const previousCodes = [...previous.tBodies[0].rows].map(row => row.dataset.code).sort();
-        if (previousCodes.length === codes.length && previousCodes.every((code, i) => code === codes[i])) {
-            keepSort(previous, table);
-        }
-    }
-    return enhanceTable(table);
-}
 
 export function renderWatching(
-    host: HTMLElement, loaded: LoadedSemester, state: SlotState, store: WatchStore,
-    priorities: Awaited<ReturnType<typeof loadRegistrationData>>['priorities'], initialProfile: Profile | null,
+    loaded: Awaited<ReturnType<typeof loadSemesterManifest>>, state: SlotState, store: WatchStore,
+    priorities: Awaited<ReturnType<typeof loadRegistrationData>>['priorities'], profile: Profile | null,
 ) {
-    const { summary, manifest, manifestUrl } = loaded;
-    const semester = semesterToSlug(summary.semester);
-    const lookup = store.kind === 'web' && priorities ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
-    const overrides = lookup ? readOverrides(semester) : null;
-    let profile = initialProfile;
-    const registration: RegistrationCell = lookup ? (code, left) => {
-        const result = registrationFor(lookup, code, profile, state.slots,
-            Object.hasOwn(overrides, code) ? overrides[code] : null);
-        const now = Date.now();
-        const prediction = forecast?.courses[code];
-        const outcome = prediction ? courseForecast(
-            forecast, prediction, forecastSlot(result, now), summary, {
-                limitingType: summary.courses[code].limitingType,
-                sections: index.courses[code].sections,
-            },
-        )?.best.outcome : null;
-        return slotCell(result, left, outcome);
-    } : null;
-    const section = document.createElement('section');
-    const header = text('div', '', 'h2');
-    const heading = text('h2', 'Watching');
+    const summary = loaded.summary as Summary;
+    const term = semesterToSlug(summary.semester);
+    const content = element('div', '', 'watch-content');
+    const section = pageSection('watching', 'Watching', content);
+    const heading = section.querySelector('h2');
     heading.tabIndex = -1;
-    const caption = text('span', store.kind === 'web' ? 'Saved in this browser' : 'Alerts go to Telegram', 'lab');
-    const content = text('div', '');
-    header.append(heading, caption);
-    section.append(header, content);
-    host.replaceChildren(section);
 
-    let index: Awaited<ReturnType<typeof loadCourseIndex>>;
+    let courses: ListCourse[];
     let forecast: Forecast;
-    let explanation: HTMLElement;
-    let loading = false;
-    let indexFailed = false;
+    let timestamps: string[];
+    let pending = false;
+    let failure = false;
+    let sort: Column = 'code';
+    let direction = 'ascending';
+    let rowListeners: AbortController;
+
+    function importControls(bookmarks: string[]) {
+        const copy = textButton('Copy watch list');
+        const feedback = element('span', '', 'meta');
+        feedback.dataset.copyResult = '';
+        feedback.setAttribute('role', 'status');
+        const actions = element('p', '', 'cluster');
+        actions.append(copy, feedback);
+        const body = element('div', '', 'profile-body import-steps');
+        body.append(element('p', 'Copy your watch list, paste it into the SeatWatch bot, then select Confirm import in Telegram.'), actions);
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(buildTelegramImportText(summary.semester, bookmarks));
+                feedback.textContent = 'Copied';
+            } catch {
+                feedback.textContent = 'Copy failed';
+            }
+        });
+        const details = disclosure('Import in Telegram', '', body);
+        details.open = Boolean(content.querySelector('.watch-actions details[open]'));
+        const wrapper = element('div', '', 'cluster watch-actions');
+        wrapper.append(details);
+        return wrapper;
+    }
+
+    function loadIndex() {
+        pending = true;
+        void Promise.all([
+            loadCourseIndex(loaded.manifest, loaded.manifestUrl, summary),
+            priorities && state.termState !== 'ended'
+                ? loadForecast(loaded.manifest, loaded.manifestUrl).catch(() => null) : null,
+        ]).then(([index, source]) => {
+            courses = courseListData(summary, index);
+            forecast = source;
+            timestamps = index.timestamps.map(time => new Date(toInstant(time)).toISOString());
+        }, () => {
+            failure = true;
+        }).then(render);
+    }
 
     function render() {
         const focused = document.activeElement;
-        const previousRow = focused?.closest('tr');
-        const previousHeader = store.kind === 'miniapp' && focused?.closest<HTMLTableCellElement>('th[scope="col"]');
-        const previousPosition = previousRow?.sectionRowIndex ?? 0;
-        const openedForecasts = new Set([...content.querySelectorAll<HTMLDetailsElement>('details[open][data-watch-forecast]')]
-            .map(node => node.dataset.watchForecast));
-        const focusedForecast = focused?.closest<HTMLDetailsElement>('details[data-watch-forecast]')?.dataset.watchForecast;
-        const codes = store.list();
+        const focusInside = content.contains(focused);
+        const focusedRow = focused?.closest<HTMLTableRowElement>('tr[data-course-row]');
+        const rowPosition = focusedRow?.sectionRowIndex ?? 0;
+        const focusedSort = focused instanceof HTMLElement && focused.dataset.courseSort;
+        const openWhy = new Set(Array.from(content.querySelectorAll<HTMLDetailsElement>('.mini-watch-why[open]'),
+            details => details.dataset.watchForecast));
         const nodes: Node[] = [];
-        if (store.error) nodes.push(text('p', store.error));
+        const codes = new Set(store.list());
+        const registrationVisible = Boolean(priorities && state.termState !== 'ended');
+        if (store.error) nodes.push(element('p', store.error));
+        rowListeners?.abort();
+        rowListeners = new AbortController();
         if (!store.loaded) {
-            if (!store.error) nodes.push(text('p', 'Loading Telegram watches…'));
+            if (!store.error) nodes.push(element('p', 'Loading Telegram watches…'));
         } else if (store.kind === 'miniapp' && store.activeSemester !== summary.semester) {
             if (store.activeSemester) {
-                const link = text('a', store.activeSemester);
+                const link = element('a', store.activeSemester, 'hit action');
                 link.href = `/semesters/${semesterToSlug(store.activeSemester)}/`;
-                const message = text('p', 'Your Telegram watches are for ');
+                const message = element('p', 'Your Telegram watches are for ');
                 message.append(link, '.');
                 nodes.push(message);
             } else {
-                nodes.push(text('p', 'Telegram watches are unavailable until registration data is available.'));
+                nodes.push(element('p', 'Telegram watches are unavailable until registration data is available.'));
             }
-        } else if (!codes.length) {
-            const link = text('a', 'Courses', 'btn');
-            link.href = `/semesters/${semester}/courses/`;
-            const message = text('p', "You're not watching any courses. Use Watch on a course to follow it here.", 'small mute');
-            const empty = text('div', '', 'watching-empty prose');
-            empty.append(message, link);
-            nodes.push(empty);
-        } else if (index) {
-            nodes.push(watchingTable(loaded, index, state, store, codes, registration, content.querySelector('table')));
-        } else if (indexFailed) {
-            nodes.push(renderLoadError(summary.semester));
+        } else if (!codes.size) {
+            const link = element('a', 'Courses', 'hit action');
+            link.href = `/semesters/${term}/courses/`;
+            const message = element('p', 'Star a course on ');
+            message.append(link, ' to watch it here.');
+            nodes.push(message);
+        } else if (!courses) {
+            nodes.push(failure ? renderLoadError(summary.semester) : element('p', 'Loading watched courses…'));
+            if (!failure && !pending) loadIndex();
         } else {
-            nodes.push(text('p', 'Loading watched courses…'));
-            if (!loading) {
-                loading = true;
-                void Promise.all([
-                    loadCourseIndex(manifest, manifestUrl, summary),
-                    registration && state.termState !== 'ended'
-                        ? loadForecast(manifest, manifestUrl).catch(() => null) : null,
-                ]).then(([loadedIndex, loadedForecast]) => {
-                    index = loadedIndex;
-                    forecast = loadedForecast;
-                    if (forecast) {
-                        explanation = forecastExplanation(forecast);
-                        explanation.hidden = true;
-                        section.append(explanation);
-                    }
-                }, () => {
-                    indexFailed = true;
-                }).then(render);
+            const entries = courses.filter(course => codes.has(course.code));
+            const withRegistration = listRegistration(summary, state, term, priorities, forecast);
+            for (const course of entries) {
+                const details = store.details(course.code);
+                withRegistration(course, profile, store.kind === 'miniapp' && !store.hasTarget(course.code) && details?.sections.length === 1
+                    ? details.sections[0] : undefined);
             }
-        }
+            const sections = entries.reduce((total, course) => total + (store.details(course.code)?.sections.length ?? 0), 0);
+            const caption = element('div', '', 'cluster section-caption watch-caption');
+            caption.append(element('p', `${formatNumber(entries.length)} ${entries.length === 1 ? 'course' : 'courses'}, ${formatNumber(sections)} ${sections === 1 ? 'section' : 'sections'} watched.`, 'meta'));
+            const bookmarks = entries.filter(course => store.hasTarget(course.code)).map(course => course.code);
+            if (store.kind === 'web' && bookmarks.length) caption.append(importControls(bookmarks));
 
-        const focusWasInWatching = section.contains(focused);
-        const copyFocused = focusWasInWatching && focused.matches('[command="--copy"]');
-        const tableFocused = focusWasInWatching && focused.matches('.table-wrap');
-        header.replaceChildren(heading, caption, ...(store.kind === 'web' && codes.length
-            ? copyControl(summary.semester, codes) : []));
+            const values = (course: ListCourse) => ({
+                code: course.code, watching: store.details(course.code)?.sections.join(', ') || 'All',
+                slot: course.registration?.slot ? toInstant(course.registration.slot.time) : null,
+                left: course.left, gain: state.termState === 'ended' ? (course.fullBy < 0 ? null : course.fullBy) : course.seatsLeftDelta,
+                watch: store.details(course.code)?.count, trend: course.spark.findLast(value => value !== null),
+                sections: course.sections.filter(([, , enrolled, capacity]) => enrolled < capacity).length,
+            })[sort];
+            const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+            entries.sort((a, b) => {
+                const first = values(a);
+                const second = values(b);
+                if (first == null || second == null) return Number(first == null) - Number(second == null) || collator.compare(a.code, b.code);
+                return (direction === 'ascending' ? 1 : -1) * (typeof first === 'number' && typeof second === 'number'
+                    ? first - second : collator.compare(String(first), String(second))) || collator.compare(a.code, b.code);
+            });
+            const options = {
+                summary, state, term, watch: store, forecast, priorities: registrationVisible,
+                groups: [{ department: '', rows: entries }], watching: true, sort, direction, signal: rowListeners.signal,
+                onSort(column: Column, label: string) {
+                    direction = sort === column && direction === 'ascending' ? 'descending' : 'ascending';
+                    sort = column;
+                    render();
+                    document.getElementById('status').textContent = `Sorted by ${label}, ${direction}.`;
+                },
+                notes: (course: ListCourse) => watchRow(course.chips, {
+                    timestamps, now: state.now, termState: state.termState, sectionTypeNames: summary.sectionTypeNames,
+                }).map(note => note.text),
+            };
+            const table = renderCourseList(options);
+            for (const details of table.querySelectorAll<HTMLDetailsElement>('.mini-watch-why')) {
+                details.open = openWhy.has(details.dataset.watchForecast);
+            }
+            nodes.push(caption, table, listLegend(options));
+            if (entries.some(course => course.prediction) && forecast) nodes.push(listForecastSource(forecast));
+        }
         content.replaceChildren(...nodes);
-        for (const detail of content.querySelectorAll<HTMLDetailsElement>('details[data-watch-forecast]')) {
-            detail.open = openedForecasts.has(detail.dataset.watchForecast);
-        }
-        if (explanation) explanation.hidden = !content.querySelector('.forecast-tag');
-        if (copyFocused) {
-            (header.querySelector<HTMLButtonElement>('button') ?? heading).focus({ preventScroll: true });
-        } else if (focusWasInWatching && previousHeader) {
-            const table = content.querySelector('table');
-            const header = table?.tHead.rows[0].cells[previousHeader.cellIndex];
-            (header && !header.hidden ? header.querySelector('button') : heading).focus({ preventScroll: true });
-        } else if (tableFocused || previousRow?.dataset.code && focusWasInWatching) {
-            const rows = [...content.querySelectorAll<HTMLTableRowElement>('tbody tr')];
-            const row = rows.find(row => row.dataset.code === previousRow?.dataset.code)
-                ?? rows[Math.min(previousPosition, rows.length - 1)];
-            const replacement = tableFocused ? content.querySelector<HTMLElement>('.table-wrap')
-                : (focusedForecast && row?.querySelector<HTMLElement>(
-                    `details[data-watch-forecast="${CSS.escape(focusedForecast)}"] summary`,
-                )) || row?.querySelector<HTMLElement>(focused.matches('button') ? 'button' : 'a');
-            (replacement ?? heading).focus({ preventScroll: true });
-        }
+        if (!focusInside || content.contains(focused)) return;
+        const rows = Array.from(content.querySelectorAll<HTMLTableRowElement>('tr[data-course-row]'));
+        const next = focusedRow && (rows.find(row => row.dataset.courseRow === focusedRow.dataset.courseRow)
+            ?? rows[Math.min(rowPosition, rows.length - 1)]);
+        const replacement = focusedSort ? content.querySelector<HTMLElement>(`[data-course-sort="${CSS.escape(focusedSort)}"]`)
+            : next ? next.querySelector<HTMLElement>(focused.matches('summary') ? '.mini-watch-why summary'
+                : focused.matches('button') ? 'button' : 'a')
+                : content.querySelector<HTMLElement>(focused.matches('.watch-actions summary') ? '.watch-actions summary' : '.watch-actions button');
+        (replacement ?? heading).focus({ preventScroll: true });
     }
 
-    render();
     store.subscribe(render);
-    return (next: Profile | null) => {
-        profile = next;
-        if (!registration) return;
-        for (const row of content.querySelectorAll<HTMLTableRowElement>('tbody tr[data-code]')) {
-            row.querySelector('.registration-cell').replaceWith(
-                registration(row.dataset.code, row.querySelector('.courses-left')),
-            );
-        }
-        if (explanation) explanation.hidden = !content.querySelector('.forecast-tag');
+    render();
+    return {
+        section,
+        updateProfile(next: Profile | null) {
+            profile = next;
+            if (courses) render();
+        },
     };
 }

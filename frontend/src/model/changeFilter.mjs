@@ -17,18 +17,20 @@ export function changeKind(change) {
         default: return null;
     }
 }
+const movementKinds = ['seatsTaken', 'seatsReleased'];
+
 export function defaultChangeKinds() {
     return changeKinds.map(([kind]) => kind).filter(kind => kind !== 'professorAssigned');
 }
-export function loadChangeKinds(storage) {
+export function loadChangeKinds(storage, includeMovements = false) {
     try {
-        const value = JSON.parse(storage.getItem(key));
-        if (Array.isArray(value) && value.every(kind => changeKinds.some(([known]) => kind === known))) return value;
+        const value = JSON.parse(storage.getItem(includeMovements ? `${key}.overview` : key));
+        if (Array.isArray(value) && value.every(kind => movementKinds.includes(kind) || changeKinds.some(([known]) => kind === known))) return value;
     } catch { /* Storage may be unavailable or invalid. */ }
-    return defaultChangeKinds();
+    return includeMovements ? [...defaultChangeKinds(), ...movementKinds] : defaultChangeKinds();
 }
-export function saveChangeKinds(storage, kinds) {
-    try { storage.setItem(key, JSON.stringify(kinds)); } catch { /* Storage may be unavailable. */ }
+export function saveChangeKinds(storage, kinds, includeMovements = false) {
+    try { storage.setItem(includeMovements ? `${key}.overview` : key, JSON.stringify(kinds)); } catch { /* Storage may be unavailable. */ }
 }
 export function countChangeKinds(changes) {
     const counts = Object.fromEntries(changeKinds.map(([kind]) => [kind, 0]));

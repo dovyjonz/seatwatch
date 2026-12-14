@@ -7,24 +7,10 @@
 {% endblock %}
 
 {% block page_content %}
-    <h1 class="visually-hidden">{{ semester }} registration</h1>
-    <div class="overview-top" id="overview-top">
-        <section class="overview-kpis">
-            <div class="h2"><h2>So far</h2></div>
-            <div id="overview-kpis">
-                <div class="skeleton" aria-hidden="true"></div>
-            </div>
-        </section>
-        <section class="overview-graph">
-            <div class="h2"><h2>Seats taken by slot</h2><span class="lab">All courses</span></div>
-            <div class="overview-graph-plot" id="overview-graph">
-                <div class="skeleton" aria-hidden="true"></div>
-            </div>
-        </section>
+    <h1 class="sr-only">{{ semester }} overview</h1>
+    <div id="overview-loading" role="status">
+        <p class="meta">Loading registration data…</p>
+        <div class="loading-line" aria-hidden="true"></div>
     </div>
-    <div class="overview-middle">
-        <div id="overview-watching"></div>
-        <div id="overview-activity"></div>
-    </div>
-    <div id="overview-departments"></div>
+    <div class="stack" id="overview-content"></div>
 {% endblock %}
