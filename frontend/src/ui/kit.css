@@ -223,6 +223,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .verdict-options button { min-block-size: var(--target); }
 
 .section-list { table-layout: fixed; }
+[data-frame=mini] .section-list:not(.heat-every) { table-layout: auto; }
 .section-list .section-code { inline-size: var(--section-code-width); }
 .section-list .section-seats { inline-size: 80px; }
 .section-list .taken-bar { display: block; height: 4px; background: var(--bar-track); }
@@ -232,6 +233,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .section-list .section-watch { inline-size: var(--target); }
 .section-list :is(th, td).section-watch { padding-inline: 0; }
 .section-list .section-watch .star { block-size: var(--target); }
+.section-list .section-watch .star:focus-visible, .heat-mark:focus-visible { outline-offset: -2px; }
 @container surface (width >= 600px) { .heat-every .section-status { inline-size: 104px; } .heat-every .heat-prof { inline-size: 12rem; } }
 .section-list th:not(.num) .sort-arrow { inset-inline-start: auto; inset-inline-end: calc(var(--s1) / 2); }
 .section-list th:not(.num) .sort-label { display: block; padding-inline-end: calc(var(--s2) + var(--s1) / 2); }
@@ -268,6 +270,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .heat-every { min-inline-size: 0; }
   .heat-every .heat-slot { inline-size: 52px; }
   .section-list .heat-prof { display: none; }
+  .section-list:not(.heat-every) { table-layout: auto; }
   .section-list .section-seats { inline-size: 59px; }
   .section-list .section-status { inline-size: 81px; }
   .section-list .section-history { inline-size: 64px; }
@@ -316,10 +319,14 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   background: var(--paper); padding-inline: calc(var(--s1) / 4); pointer-events: none;
 }
 .chart-rounds { font: var(--t-meta); color: var(--muted); display: grid; margin-inline-start: var(--axis); text-align: center; }
-.chart-rounds time { display: block; }
-@container surface (width < 600px) { .chart-rounds > :last-child { padding-inline-start: var(--s1); } }
+.chart-rounds time { display: block; white-space: nowrap; }
+@container surface (width < 600px) {
+  .chart-rounds { --deadline-width: max-content; }
+  .chart-rounds > :has(time) { padding-inline: calc(var(--s1) / 2); }
+}
 .chart-now { stroke: var(--hl-mark); stroke-width: 2; }
 .chart-end { stroke: var(--muted); stroke-width: 1; }
+.chart-event { stroke: var(--muted); stroke-dasharray: 3 3; pointer-events: stroke; }
 .key-line.now { border-color: var(--hl-mark); }
 .key-line { block-size: 0; border-block-start: 2px solid var(--ink); }
 .key-line.prior { border-block-start: 2px dashed var(--muted); }
@@ -329,7 +336,6 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-data { margin-block-start: var(--s2); }
 .chart-data[open] > summary { margin-block-end: var(--s2); }
 .chart-data .grid-table td { height: auto; }
-.chart-rounds { overflow-wrap: anywhere; }
 .chart-data .grid-table :is(td, th) { padding-block: var(--s1); }
 .chart-data .grid-table td:nth-child(2) { white-space: nowrap; }
 @container surface (width >= 600px) {

@@ -6,7 +6,7 @@ type VerdictDetail = { label: string; content: Node };
 export function renderVerdictBlock({
     verdict, tone, time, caption, details,
 }: {
-    verdict: string; tone?: TagTone; time?: HTMLTimeElement; caption?: string; details?: readonly VerdictDetail[];
+    verdict: string; tone?: TagTone; time?: HTMLTimeElement; caption?: string | Node; details?: readonly VerdictDetail[];
 }) {
     const block = document.createElement('section');
     block.className = 'verdict';
@@ -21,7 +21,7 @@ export function renderVerdictBlock({
     if (caption) {
         const note = document.createElement('p');
         note.className = 'meta';
-        note.textContent = caption;
+        note.append(caption);
         block.append(note);
     }
     if (details?.length) {

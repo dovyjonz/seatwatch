@@ -56,7 +56,11 @@ export function formatAstanaTime(value, now = Date.now()) {
 
 export function formatCountdown(milliseconds) {
     const minutes = Math.max(0, Math.ceil(milliseconds / 60_000));
-    return `in ${formatDuration(minutes)}`;
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    const units = days ? [`${formatNumber(days)}d`, hours % 24 && `${hours % 24}h`]
+        : hours ? [`${hours}h`, minutes % 60 && `${minutes % 60}m`] : [`${minutes}m`];
+    return `in ${units.filter(Boolean).join(' ')}`;
 }
 
 export function formatDuration(minutes) {

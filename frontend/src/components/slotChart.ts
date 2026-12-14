@@ -15,6 +15,7 @@ type ChartSeries = {
 type Options = {
     slots: readonly Slot[];
     views: readonly ChartSeries[];
+    defaultView?: string;
     currentTerm: string;
     priorTerm?: string;
     currentSlot?: number;
@@ -22,10 +23,13 @@ type Options = {
     ended?: boolean;
     annotatePrior?: boolean;
     caption?: string;
+    cutoff?: number;
+    events?: readonly { t: number; label: string; count?: number }[];
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
+const monthDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', day: 'numeric', month: 'short' });
 let chartCount = 0;
 
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, fields: Record<string, number | string>) {
@@ -43,14 +47,17 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 
 /** The equal-width milestone chart shared by Overview and Course. */
 export function renderSlotChart({
-    slots, views, currentTerm, priorTerm, currentSlot, readerSlot, ended, annotatePrior, caption,
+    slots, views, defaultView, currentTerm, priorTerm, currentSlot, readerSlot, ended, annotatePrior, caption, cutoff, events = [],
 }: Options) {
     const root = element('section', 'section');
+    const id = `slot-chart-${++chartCount}`;
     const head = element('div', 'shead');
     const heading = element('h2', '', 'Seats taken by slot');
+    heading.id = `${id}-title`;
+    root.setAttribute('aria-labelledby', heading.id);
     head.append(heading);
     root.append(head);
-    const initial = views[0];
+    const initial = views.find(view => view.label === defaultView) ?? views[0];
     if (!slots.length || !initial) {
         root.append(element('p', 'section-caption', 'No seat history recorded.'));
         return root;
@@ -62,7 +69,7 @@ export function renderSlotChart({
     const share = textButton('Share', 'tab hit');
     const seats = textButton('Seats', 'tab hit');
     const panel = element('div', 'chart-panel');
-    panel.id = `slot-chart-${++chartCount}`;
+    panel.id = id;
     panel.setAttribute('role', 'tabpanel');
     for (const [index, tab] of [share, seats].entries()) {
         tab.id = `${panel.id}-tab-${index}`;
@@ -106,11 +113,13 @@ export function renderSlotChart({
         if (slot.round && previous?.label === slot.round) previous.count++;
         else rowGroups.push({ label: slot.round ?? slot.label, time: slot.round ? undefined : slot.time, count: 1 });
     }
-    columnLabels.style.gridTemplateColumns = rowGroups.map(({ count }) => `${count}fr`).join(' ');
+    columnLabels.style.gridTemplateColumns = rowGroups.map(({ count, time }) => time
+        ? 'minmax(var(--deadline-width, 0px), 1fr)' : `${count}fr`).join(' ');
     for (const { label, time } of rowGroups) {
+        // As in the mockup: a deadline column reads its label, then its date on the next line.
         const item = element('span', '', label);
         if (time) {
-            const stamp = element('time', '', formatTime(toInstant(time)));
+            const stamp = element('time', '', monthDay.format(toInstant(time)));
             stamp.dateTime = time;
             item.append(stamp);
         }
@@ -126,20 +135,56 @@ export function renderSlotChart({
         class: 'chart-selection', y: 0, width: 100, height: 100, visibility: 'hidden', 'aria-hidden': 'true',
     });
     const grid = svg('g', { 'aria-hidden': 'true' });
-    for (const y of [0, 50, 100]) grid.append(svg('line', { class: 'chart-guide', x1: 0, x2: width, y1: y, y2: y }));
+    for (const y of [0, 50, 100]) grid.append(svg('line', { class: 'chart-guide', 'data-decor': '', x1: 0, x2: width, y1: y, y2: y }));
     for (const [index, slot] of slots.entries()) {
-        const boundary = index > 0 && slot.round !== slots[index - 1].round;
+        const boundary = index > 0 && (!slot.round || slot.round !== slots[index - 1].round);
         grid.append(svg('line', {
-            class: boundary ? 'chart-guide major' : 'chart-guide',
+            class: boundary ? 'chart-guide major' : 'chart-guide', 'data-decor': '',
             x1: index * 100, x2: index * 100, y1: 0, y2: 100,
         }));
     }
     const series = svg('g', { class: 'chart-series', 'aria-hidden': 'true' });
     const marks = svg('g', { 'aria-hidden': 'true' });
-    graphic.append(marks, selection, grid, series);
+    const eventLayer = svg('g', { class: 'chart-events' });
+    graphic.append(marks, selection, grid, series, eventLayer);
+    const times = slots.map(slot => toInstant(slot.time));
+    function plotPosition(time: number) {
+        const index = times.findLastIndex(start => start <= time);
+        if (index < 0) return 0;
+        const start = times[index];
+        const end = times[index + 1];
+        return 100 * (index + (end ? (time - start) / (end - start) : 0));
+    }
+    function drawEvents(pixelWidth: number) {
+        eventLayer.replaceChildren();
+        const placed: { x: number; label: string; count: number }[] = [];
+        for (const event of events) {
+            const x = plotPosition(event.t);
+            const last = placed.at(-1);
+            if (last && (x - last.x) * pixelWidth / width < 8) {
+                last.count += event.count ?? 1;
+                last.label = `${formatNumber(last.count)} changes`;
+            } else placed.push({ x, label: event.label, count: event.count ?? 1 });
+        }
+        for (const { x, label } of placed) {
+            const line = svg('line', { x1: x, x2: x, y1: 0, y2: 100, class: 'chart-event' });
+            const title = svg('title', {});
+            title.textContent = label;
+            line.append(title);
+            eventLayer.append(line);
+        }
+    }
+    if (events.length) {
+        // Observe the plot so the merge distance follows its rendered width.
+        const resize = new ResizeObserver(([entry]) => {
+            if (graphic.isConnected) drawEvents(entry.contentRect.width);
+            else resize.disconnect();
+        });
+        resize.observe(graphic);
+    }
     if (currentSlot !== undefined || ended) {
-        const x = ended ? width : (currentSlot + 1) * 100;
-        graphic.append(svg('line', { class: ended ? 'chart-end' : 'chart-now', x1: x, x2: x, y1: 0, y2: 100,
+        const x = cutoff !== undefined ? plotPosition(cutoff) : ended ? width : (currentSlot + 1) * 100;
+        graphic.append(svg('line', { class: ended ? 'chart-end' : 'chart-now', ...(ended ? {} : { 'data-now': '' }), x1: x, x2: x, y1: 0, y2: 100,
             'aria-hidden': 'true' }));
     }
     const points = element('div', 'chart-points');
@@ -147,16 +192,19 @@ export function renderSlotChart({
     plot.append(graphic, points);
     frame.append(axis, plot);
     const legend = element('figcaption', 'legend meta cluster chart-legend');
+    const legendSeries = element('span', 'legend-series cluster');
     figure.append(readout, frame, columnLabels, legend);
 
     const details = element('details', 'chart-data');
-    const summary = element('summary', 'tbtn', 'Graph data');
+    const summary = element('summary', 'tbtn hit', 'Graph data');
     summary.append(chevron());
     const table = element('table', 'grid-table');
     table.createCaption().textContent = 'Seats taken and capacity at the end of each slot';
     table.caption.className = 'sr-only';
     const instruction = element('p', 'meta', 'Use the arrow keys to read each slot. A dash means no seat count is available.');
-    details.append(summary, instruction, table);
+    const chartData = element('div');
+    chartData.append(instruction, table);
+    details.append(summary, chartData);
     panel.append(figure, details);
     root.append(panel);
 
@@ -177,10 +225,18 @@ export function renderSlotChart({
         selection.setAttribute('x', String(index * 100));
         const slot = slots[index];
         const summary = element('span');
-        summary.append(element('strong', '', slot.label), ` ${formatTime(toInstant(slot.time))}`);
+        summary.append(element('strong', '', slot.label),
+            ` ${slot.round ? '' : `${monthDay.format(toInstant(slot.time))} `}${formatTime(toInstant(slot.time))}`);
         const current = view.current.length ? view.current[index] : view.prior[index];
-        readout.replaceChildren(summary, ` · ${pointText(current)}`);
-        if (priorTerm && view.current.length) readout.append(` · ${priorTerm}: ${pointText(view.prior[index])}`);
+        const prior = view.prior[index];
+        const caption = !current && !slot.round && !ended ? 'Scheduled'
+            : current ? pointText(current) : ended ? 'No seat count recorded' : 'No seat count yet';
+        readout.replaceChildren(summary, ` · ${caption}`);
+        if (priorTerm && view.prior.some(Boolean)) {
+            const actual = useSeats ? formatNumber(prior?.taken ?? 0)
+                : prior ? percent.format(prior.taken / prior.capacity) : '';
+            readout.append(`, ${priorTerm}${view.current.length ? ` ${prior ? actual : 'no seat count recorded'}` : ''}`);
+        }
         if (view.unavailable?.[index]) readout.append(' · Registration unavailable.');
     }
 
@@ -196,7 +252,8 @@ export function renderSlotChart({
         axis.replaceChildren(...[maximum, maximum / 2, 0].map(value =>
             element('span', '', useSeats ? formatNumber(value) : percent.format(value))));
         series.replaceChildren();
-        legend.replaceChildren();
+        legendSeries.replaceChildren();
+        legend.replaceChildren(legendSeries);
         points.replaceChildren();
 
         function line(className: string, d: string, label: string, keyClass = '') {
@@ -206,7 +263,7 @@ export function renderSlotChart({
             const sample = element('i', `key-line ${keyClass}`);
             sample.setAttribute('aria-hidden', 'true');
             key.append(sample, ` ${label}`);
-            legend.append(key);
+            legendSeries.append(key);
         }
         line(`prior-line${current ? ' replay' : ''}`, prior, priorTerm ?? 'Prior term', 'prior');
         line('current-line', current, currentTerm);
@@ -255,7 +312,7 @@ export function renderSlotChart({
         table.tHead?.remove();
         table.tBodies[0]?.remove();
         const header = table.createTHead().insertRow();
-        for (const [index, title] of ['Slot', 'Time', 'Taken', 'Capacity', ...(view.current.length && priorTerm ? [priorTerm] : [])].entries()) {
+        for (const [index, title] of ['Slot', 'Time', 'Taken', 'Capacity', ...(view.current.length && priorTerm && view.prior.some(Boolean) ? [priorTerm] : [])].entries()) {
             const cell = element('th', index >= 2 ? 'num' : '', title);
             cell.scope = 'col';
             header.append(cell);
@@ -311,7 +368,9 @@ export function renderSlotChart({
         const last = slots.length - 1;
         const keys = {
             ArrowLeft: selected < 0 ? last : Math.max(0, selected - 1),
+            ArrowUp: selected < 0 ? last : Math.max(0, selected - 1),
             ArrowRight: Math.min(last, selected + 1),
+            ArrowDown: Math.min(last, selected + 1),
             Home: 0, End: last, Escape: -1,
         };
         if (!Object.hasOwn(keys, event.key)) return;

@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { measureRules } from './design-audit-rules.mjs';
 
-export const MIGRATED_PAGES = ['404', 'overview', 'courses'];
+export const MIGRATED_PAGES = ['404', 'overview', 'courses', 'course'];
 const headerSelector = '.site-header, header.top, body > header';
 const stripSelector = '#slot-shell, .slot-strip, [data-slot-strip]';
 const shell = `${headerSelector}, ${stripSelector}`;

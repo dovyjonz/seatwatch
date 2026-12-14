@@ -72,3 +72,56 @@ test('an incomplete profile from the bot gives no round instead of not listed', 
     ]) assert.equal(lookup('MATH', profile).status, null);
     assert.equal(lookup('MATH', { year: 2, school: 'SCAI', major: 'Physics', undeclared: false }).status, 'notListed');
 });
+
+test('priority grid groups cohorts by their rounds in each year and marks the reader', async () => {
+    const { priorityGrid } = await import('../src/model/priority.mjs');
+    const rule = (school, major, year, undeclared = false) => ({ school, major, year, undeclared });
+    const course = {
+        permission: false,
+        tiers: [
+            [rule('SSH', 'Anthropology', null), rule('SSH', null, null, true), rule('SSH', null, 5)],
+            [rule('SSH', null, 1), rule('SSH', null, 2), rule('GSB', 'Economics', 1), rule('GSB', null, 1)],
+            [rule('GSB', null, null), rule('SSH', null, null), rule('SCAI', null, null)],
+            [],
+        ],
+        rawTiers: ['…', '…', 'GSB, SCAI, SSH', ''],
+    };
+    const grid = priorityGrid(course, {}, { school: 'SSH', major: 'Sociology', year: 2 });
+    assert.deepEqual(grid.years, [5, 4, 3, 2, 1]);
+    assert.deepEqual(grid.rows.map(row => [row.label, row.rounds]), [
+        ['Anthropology, Undeclared SSH', [1, 1, 1, 1, 1]],
+        ['Other SSH', [1, 3, 3, 2, 2]],
+        // GSB Economics has the same rounds as GSB, so it is folded into the school row.
+        ['GSB', [3, 3, 3, 3, 2]],
+        ['SCAI', [3, 3, 3, 3, 3]],
+    ]);
+    assert.equal(grid.rows[grid.yours].label, 'Other SSH');
+    assert.equal(priorityGrid(course, {}, { school: 'SoM', major: 'Nursing', year: 1 }).yours, null);
+    assert.equal(priorityGrid({ tiers: [[], [], [], []], rawTiers: ['', '', '', ''] }, {}), null);
+});
+
+test('priority grid resolves legacy reader schools and a bare major’s school', async () => {
+    const { priorityGrid } = await import('../src/model/priority.mjs');
+    const rule = (school, major, year = null) => ({ school, major, year, undeclared: false });
+    const course = { tiers: [
+        [rule(null, 'Chemistry'), rule('SCAI', 'Computer Science', 3), rule('SOE', 'Geology')],
+        [rule('SSH', null)],
+    ] };
+    const aliases = { schools: { SEDS: { 'Computer Science': 'SCAI' }, SMG: { Geology: 'SOE' } } };
+    const programs = { SSH: ['Chemistry', 'Anthropology'] };
+    const grid = priorityGrid(course, aliases, { school: 'SEDS', major: 'Computer Science', year: 2 }, programs);
+    assert.deepEqual(grid.rows[grid.yours].rounds, [null, null, 1, null, null]);
+    assert.ok(grid.rows.some(row => row.label === 'Other SSH'));
+    const chemistry = priorityGrid(course, aliases, { school: 'SSH', major: 'Chemistry', year: 3 }, programs);
+    assert.ok(chemistry.rows[chemistry.yours].label.includes('Chemistry'));
+    const geology = priorityGrid(course, aliases, { school: 'SMG', major: 'Geology', year: 3 }, programs);
+    assert.ok(geology.rows[geology.yours].label.includes('Geology'));
+});
+
+test('priority grid gives Year 5 its own tier when the registrar lists it (explicit Y5 wins)', async () => {
+    const { priorityGrid } = await import('../src/model/priority.mjs');
+    const cee = year => ({ school: 'SOE', major: 'Civil and Environmental Engineering', year, undeclared: false });
+    const grid = priorityGrid({ tiers: [[cee(3)], [cee(4)], [cee(5)], []] }, {},
+        { school: 'SOE', major: 'Civil and Environmental Engineering', year: 5 });
+    assert.deepEqual(grid.rows[grid.yours].rounds, [3, 2, 1, null, null]);
+});

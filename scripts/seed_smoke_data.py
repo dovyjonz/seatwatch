@@ -193,7 +193,7 @@ def _common_courses(semester: str, step: int) -> dict[str, Course]:
         "KAZ 100": _course(
             "KAZ 100",
             {"001": _section("001", "Lecture", enrollment)},
-            f"Semester identity fixture ({semester})",
+            f"Kazakh Language I ({semester})",
         ),
     }
 
@@ -324,7 +324,7 @@ def _courses_for_semester(semester: str, step: int) -> dict[str, Course]:
                 "ANT 110": _course(
                     "ANT 110",
                     {"001": _section("001", "Lecture", 20)},
-                    "Ordinary full-course fixture",
+                    "Social and Cultural Anthropology",
                 ),
                 "ANT 111": _course(
                     "ANT 111",

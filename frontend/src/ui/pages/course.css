@@ -1,360 +1,80 @@
-@import "../layout.css";
-
-@layer tokens, base, components, pages;
-
 @layer pages {
-    .course-slot-skeleton { --skeleton-height: 5.5rem; }
-    .course-kpi-skeleton { --skeleton-height: 6rem; }
-    .course-table-skeleton { --skeleton-height: 12rem; }
-    .course-graph-space { min-block-size: 17rem; }
+  .page--course {
+    display: grid; gap: var(--s8); align-content: start; max-inline-size: 1200px;
+    margin-inline: auto; padding: var(--s8) var(--gutters) var(--s12);
+  }
+  .page--course > * { min-inline-size: 0; }
+  .course-head > .crumb { display: flex; align-items: center; gap: var(--s2); }
+  .course-head .crumb a { font: var(--t-body); }
+  .course-head .pagehead { align-items: baseline; justify-content: space-between; }
+  .course-head .pagehead > div:first-child { min-inline-size: 0; }
+  .course-title { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s2); font: var(--t-page); }
+  .course-title .course-code { font-weight: 600; white-space: nowrap; }
+  .course-title .course-name { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+  .course-title .kit-tag { font: var(--t-body); font-weight: 600; }
+  .course-counts { gap: var(--s1) var(--s2); }
+  .course-counts .count-tag { background: var(--bar-track); color: var(--ink); padding-inline: var(--s2); white-space: normal; }
+  .course-watch::after { content: "☆" / ""; order: -1; }
+  .course-watch[aria-pressed=true]::after { content: "★" / ""; }
+  .course-loading .skeleton { min-block-size: 340px; margin-block-start: var(--s2); background: var(--bar-track); }
+  .page--course .verdict-time { white-space: normal; }
+  .page--course .verdict-detail > div > * + * { margin-block-start: var(--s2); }
+  .section-tabs { gap: var(--s1) var(--s4); }
+  .page--course .section-caption p + p { margin-block-start: var(--s1); }
+  .page--course .section-list .kit-tag[data-tone], .page--course .section-caption .kit-tag { font-weight: 600; }
+  [data-frame=mini] .page--course .section-list .heat-prof { display: none; }
+  .page--course .section-list :is(.heat-code, .heat-timing) { white-space: nowrap; }
+  .page--course .section-list .section-watch .hit::before { inset: 0; }
+  .page--course .section-list .section-chips { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
+  .section-change.up { color: var(--ink); }
+  .section-change.dn { color: var(--ink); }
+  .heat-cell[data-active][data-observed] { box-shadow: inset 0 0 0 1px currentColor; }
+  .heat-cell .heat-mark { color: inherit; font: inherit; position: relative; }
+  .heat-professor-mark .heat-mark::after, .heat-added-mark .heat-mark::after, .heat-cut-mark .heat-mark::after {
+    content: ""; position: absolute; inset-inline-end: var(--s1); inset-block-start: var(--s1);
+    inline-size: var(--s1); block-size: var(--s1); background: currentColor;
+  }
+  .heat-professor-mark .heat-mark::after { border-radius: 50%; }
+  .heat-cut-mark .heat-mark::after { block-size: 2px; }
+  .heat-other-term:empty, .heat-event-readout:empty { display: none; }
+  .change-log { margin-block-start: var(--s2); }
+  .change-log h3 { font: var(--t-meta); font-weight: 600; margin-block: var(--s2) var(--s1); }
+  .change-list { list-style: none; padding: 0; }
+  .change-list li {
+    display: grid; grid-template-columns: 72px minmax(0, 1fr) auto;
+    align-items: baseline; column-gap: var(--s2); padding-block: var(--s1);
+    border-block-end: 1px solid var(--rule); scroll-margin-block: var(--s2);
+  }
+  .change-list time { text-align: end; }
+  .change-list .hit { display: inline-flex; min-inline-size: 44px; }
+  .change-more { margin-block-start: var(--s1); }
+  .change-filters:not(:empty) { margin-block-end: var(--s2); }
+  .page--course .prof-list .prof-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page--course .prof-list .prof-prior { inline-size: 154px; }
+  .page--course .prof-list .hit { display: block; }
+  .page--course .prof-list td:last-child { white-space: normal; }
+  .page--course .prof-list .kit-tag { white-space: normal; }
 
-    .course-graph-types { margin-block-start: var(--s-2); }
-    .course-graph-ended-removal :is(.graph-now, .graph-now-label) { display: none; }
-
-    .course-changes > summary {
-        cursor: pointer;
-        min-block-size: 44px;
-        padding-block: var(--s-2);
-        border-block-end: 1.5px solid var(--ink);
-        font: 600 1.4375rem/1.15 var(--font-serif);
+  @container surface (width < 600px) {
+    .page--course {
+      --gutters: var(--s4); --section-code-width: 72px;
+      --t-page: 600 22px/28px "IBM Plex Sans", sans-serif;
+      --t-verdict: 600 24px/28px "IBM Plex Sans", sans-serif;
     }
+    .course-head .pagehead { row-gap: var(--s2); }
+    .course-actions { gap: var(--s2); --target: 44px; }
+    .change-list li { grid-template-columns: 47px minmax(0, 1fr) auto; }
+    .page--course .prof-list .prof-prior { inline-size: 90px; }
+  }
+}
 
-    .course-changes > p { margin-block: var(--s-4) var(--s-1); }
-    .course-changes-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .course-changes-list li {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: var(--s-1) var(--s-3);
-        padding-block: var(--s-2);
-        border-block-end: 1px solid var(--rule);
-        overflow-wrap: anywhere;
-    }
-
-    .course-changes-list time { margin-inline-start: auto; }
-
-    .course-intro {
-        display: grid;
-        gap: var(--s-3);
-    }
-
-    #course-handbook-tags:not([hidden]) {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--s-1) var(--s-2);
-    }
-
-    .course-breadcrumb, .course-title-row, .course-title-row h1, .course-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-    }
-
-    .course-breadcrumb { gap: var(--s-1); }
-    .course-breadcrumb a {
-        display: inline-flex;
-        align-items: center;
-        min-block-size: 24px;
-    }
-
-    .course-title-row, .course-actions { gap: var(--s-5); }
-    .course-title-row h1 {
-        gap: var(--s-4);
-        overflow-wrap: anywhere;
-    }
-
-    .course-actions { margin-inline-start: auto; }
-    #course-watch:empty, #course-tag:empty { display: none; }
-    #course-unavailable a, .course-table a { text-decoration: underline; }
-    #course-sections { container: course-sections / inline-size; }
-    .course-phone-caption, .course-phone-label { display: none; }
-
-    .course-table { --table-min: 640px; }
-
-    .course-table th[scope="row"] {
-        position: sticky;
-        inset-inline-start: 0;
-        background: var(--paper);
-        color: var(--ink);
-    }
-
-    .course-section-code {
-        font-size: 1.0625rem;
-        letter-spacing: normal;
-        text-transform: none;
-        white-space: nowrap;
-    }
-
-    .course-professor { max-inline-size: 24rem; }
-    .course-taken .bar { margin-inline-end: var(--s-3); }
-    .course-taken { white-space: nowrap; }
-    .course-table .course-removed { color: var(--ink-2); }
-    .course-table .course-removed th { color: inherit; }
-    .course-table .course-removed s { text-decoration-color: var(--ink-3); }
-
-    .course-table a.chg {
-        display: inline-flex;
-        align-items: center;
-        min-block-size: 24px;
-        min-inline-size: 24px;
-    }
-
-    .course-section-pair {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: start;
-        gap: var(--s-6) var(--gutter);
-    }
-
-    .course-section-pair > #course-sections { flex: 999 1 40rem; min-inline-size: 0; }
-    .course-professors { flex: 1 1 22rem; min-inline-size: 0; }
-    .course-professors .t { --table-min: 19rem; }
-    .course-professors thead th { vertical-align: bottom; }
-    .course-professors thead th:last-child { min-inline-size: 4rem; white-space: normal; }
-    .course-professors caption {
-        caption-side: bottom;
-        padding-block-start: var(--s-1);
-        text-align: start;
-        color: var(--ink-2);
-    }
-    .course-professors .tl { display: none; }
-    .course-professor-heading {
-        color: var(--ink);
-        font: inherit;
-        letter-spacing: normal;
-        text-transform: none;
-    }
-    .course-professor-heading { max-inline-size: 10rem; }
-    .course-professor-heading a { align-content: center; min-block-size: 24px; }
-    .course-professors .r { white-space: nowrap; }
-    .course-professors [scope="row"] {
-        position: sticky;
-        inset-inline-start: 0;
-        background: var(--paper);
-    }
-
-    .heat-layout {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: start;
-        gap: var(--s-5) var(--gutter);
-        padding-block-start: var(--s-3);
-    }
-
-    .heat-main { flex: 999 1 45rem; min-inline-size: 0; }
-    .heat-other-term { margin-block: var(--s-2) 0; font-size: 0.8125rem; }
-    .heat {
-        --heat-code-width: 2.875rem;
-        border-collapse: separate;
-        border-spacing: var(--s-0);
-        table-layout: fixed;
-        min-inline-size: 43.75rem;
-        inline-size: 100%;
-        font-size: 0.8125rem;
-    }
-
-    .heat .heat-section-code { inline-size: var(--heat-code-width); }
-    .heat .heat-professor-col { inline-size: 9.375rem; }
-    .heat :is(th[scope="row"], .heat-section-code) {
-        position: sticky;
-        inset-inline-start: 0;
-        z-index: 1;
-        background: var(--paper);
-        overflow-wrap: anywhere;
-    }
-
-    .heat th.code { color: var(--ink); letter-spacing: normal; }
-    .heat .heat-removals { padding-block: var(--s-0); font-size: 0.75rem; }
-    .heat .heat-count, .heat .heat-count-label { padding-block-start: var(--s-1); }
-    .heat .heat-count-label { font-size: 0.6875rem; }
-    .heat .heat-count { font: 600 0.8125rem/1.2 var(--font-condensed); }
-    .heat-slot-header.heat-selected { background: var(--accent); color: var(--accent-ink); }
-    .heat-slot-label {
-        inline-size: 100%;
-        min-block-size: 24px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        letter-spacing: inherit;
-        text-align: inherit;
-        text-transform: inherit;
-        cursor: pointer;
-    }
-
-    .heat-cell, .heat-swatch {
-        box-shadow: var(--heat-person, inset 0 0 transparent), var(--heat-gain, inset 0 0 transparent),
-            var(--heat-loss, inset 0 0 transparent);
-    }
-
-    .heat-cell { block-size: 24px; }
-    .heat :is(.heat-cell, .heat-slot-header, .heat-count):last-child { padding-inline-end: var(--s-2); }
-    .heat-available {
-        background: var(--tint);
-        background: color-mix(in srgb, var(--ink) var(--heat-fill), var(--paper));
-    }
-    .heat-empty, .heat-filling { background: var(--tint); }
-    .heat-empty { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
-    .heat-filling { background: color-mix(in srgb, var(--ink) 36%, var(--paper)); }
-    .heat-professor-mark { --heat-person: inset 4px 0 var(--accent); }
-    .heat-added { --heat-gain: inset 0 -3px var(--up), inset 0 -4px var(--paper); }
-    .heat-cut { --heat-loss: inset 0 -3px var(--down), inset 0 -4px var(--paper); }
-    .heat-added.heat-cut { --heat-loss: inset 0 -6px var(--down), inset 0 -7px var(--paper); }
-    .heat-full { background: var(--down); color: var(--paper); }
-    .heat .heat-cell.heat-selected { outline: 2px solid var(--ink); outline-offset: -1px; }
-
-    .heat-event-trigger {
-        display: block;
-        min-block-size: 24px;
-        min-inline-size: 24px;
-        inline-size: 100%;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        text-align: inherit;
-        cursor: pointer;
-    }
-
-    .heat-event-trigger:focus-visible { position: relative; outline-offset: -2px; }
-    .heat-panel {
-        flex: 1 1 13.75rem;
-        min-inline-size: 0;
-        display: grid;
-        gap: var(--s-4);
-        padding-block-start: var(--s-3);
-        border-block-start: 2px solid var(--ink);
-    }
-
-    .heat-answer-panel:not([hidden]) { display: grid; gap: var(--s-1); }
-    .heat-panel h3 { margin: 0; }
-    .heat-answer-panel .lab { color: var(--ink); }
-    .heat-answer-panel b { font: 600 1.875rem/1 var(--font-sans); }
-    .heat-event { min-block-size: 3em; overflow-wrap: anywhere; }
-    .heat-legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--s-2) var(--s-3);
-        color: var(--ink-2);
-        font-size: 0.75rem;
-        list-style: none;
-        padding: 0;
-    }
-
-    .heat-legend li { display: flex; align-items: center; gap: var(--s-1); }
-    .heat-swatch { inline-size: 14px; block-size: 14px; border: 1px solid var(--rule); }
-
-    @media (width >= 600px) {
-        .heat-phone { display: none; }
-
-        .heat :is(.heat-count-label, .heat-removals) {
-            padding-inline-start: calc(var(--heat-code-width) + var(--s-0));
-        }
-
-    }
-
-    @media (forced-colors: active) {
-        .heat-event-trigger { border-block-end: 1px solid ButtonText; }
-    }
-
-    @media (pointer: coarse), (width < 600px) {
-        .course-breadcrumb a, .course-table a.chg, .course-professor-heading a { min-block-size: 44px; }
-        .course-table a.chg { min-inline-size: 44px; }
-        .heat-event-trigger { min-block-size: var(--control-min); }
-    }
-
-    @media (width < 600px) {
-        .course-title-row h1 { gap: var(--s-3); }
-        .course-actions {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: var(--s-2);
-            inline-size: 100%;
-        }
-
-        .course-terms {
-            display: grid;
-            grid-column: span 2;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: var(--s-2);
-        }
-
-        .course-terms:has(> :only-child) {
-            grid-column: span 1;
-            grid-template-columns: minmax(0, 1fr);
-        }
-        .course-terms .btn + .btn { margin: 0; }
-        .course-actions .btn {
-            inline-size: 100%;
-            min-inline-size: 0;
-            padding-inline: var(--s-1);
-            overflow-wrap: anywhere;
-        }
-
-        .course-graph-space, .page--course .kf:nth-child(n + 3) { display: none; }
-        .course-professors, .heat .heat-desktop, .heat-desktop { display: none; }
-        .heat-table-wrap { overflow: visible; }
-        .heat .heat-count { font-size: 0.6875rem; letter-spacing: -0.02em; }
-        .heat .heat-count, .heat .heat-cell { padding-inline-start: 0; }
-        .heat :is(th, td), .heat .thb { padding-inline: var(--s-0); }
-        .heat tbody .heat-cell { padding-block: 0; }
-        .heat .heat-section-code .thb { gap: 0; padding-inline: 0; font-size: 0.6875rem; letter-spacing: normal; }
-        .heat { --heat-code-width: 2.125rem; min-inline-size: 0; font-size: 0.75rem; }
-        .heat-slot-label span { display: block; }
-        .heat-slot-header {
-            font: 600 0.6875rem/1.1 var(--font-condensed);
-            letter-spacing: normal;
-            text-transform: none;
-        }
-
-        .heat-slot-label span { font-weight: 400; }
-        .heat-professor-mark { --heat-person: inset 3px 0 var(--accent); }
-        .heat-swatch { inline-size: 12px; block-size: 12px; }
-        .heat .heat-count-label { color: transparent; font-size: 0; }
-        .heat :is(.heat-cell, .heat-slot-header, .heat-count):last-child { padding-inline-end: var(--s-0); }
-        .course-heatmap .seg { margin-block-start: var(--s-2); }
-        .heat-panel { flex-basis: 100%; }
-    }
-
-    @container course-sections (inline-size < 552px) {
-        .course-phone-caption, .course-phone-label { display: inline; }
-        .course-heading-end, .course-table tbody :is(.course-spark, .course-gain) { display: none; }
-        .course-table tbody tr {
-            grid-template-columns: 2.375rem minmax(0, 1fr) auto minmax(2.375rem, auto);
-            column-gap: var(--s-10);
-        }
-
-        .course-table th[scope="row"] { position: static; }
-        .course-section-code { grid-area: 1 / 1 / span 2; }
-        .course-professor { grid-area: 1 / 2; }
-        .course-row-status { grid-area: 1 / 3 / span 2; }
-        .course-left { grid-area: 1 / 4 / span 2; }
-        .course-taken { grid-area: 2 / 2; }
-        .course-taken .bar { --bar-width: 100%; margin: 0; }
-        .course-taken .small { display: none; }
-        .course-forecast-column, .course-forecast-cell:empty { display: none; }
-        .course-forecast-cell {
-            grid-area: 3 / 2 / auto / -1;
-            display: flex;
-            justify-content: end;
-            align-items: center;
-            gap: var(--s-2);
-        }
-
-        .course-table tbody tr.course-removed {
-            grid-template-columns: 2.375rem minmax(0, 1fr) auto;
-        }
-
-        .course-removed .course-removal-note { grid-area: 1 / 3; }
-        .course-removed .course-left,
-        .course-removed .course-row-status { display: none; }
-    }
+@layer kit {
+  .page--course .priority-grid tbody th { font-weight: 400; overflow-wrap: anywhere; padding-block: var(--s1); }
+  .page--course .priority-grid .yours th, .priority-grid .hl { font-weight: 600; }
+  .page--course .priority-grid .you { margin-inline-start: var(--s2); }
+  .page--course .priority-grid :is(th, td):not(:first-child) {
+    inline-size: clamp(28px, 9cqi, 48px); padding-inline: var(--s1); text-align: center;
+  }
+  .page--course .priority-grid caption { caption-side: bottom; text-align: start; padding-block-start: var(--s2); }
+  .page--course .verdict .links .chevron { transition: none; }
 }
