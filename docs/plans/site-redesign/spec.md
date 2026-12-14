@@ -372,6 +372,8 @@ widths and in both themes. Record the merge commit of each B slice in Comments (
   - the shared components: table row, section bar (today `seatStrip.ts`), sparkline, step graph,
     heatmap, verdict block (today `registerPanel.ts`), Watch toggle, tags and controls
   - header, nav, search, theme switch, profile and the slot strip
+  - profile entry year: derived from Year, with an override that persists with the profile
+    (browser and Telegram) and wins for Counts as (owner, 14 Dec: academic leave and the like)
   - 404, loading, asset-failure and wrong-semester states
   - fonts: Plex Sans only (Latin, Latin-ext, Cyrillic and Cyrillic-ext for Kazakh letters,
     two weights). Drop EB Garamond and
@@ -628,4 +630,5 @@ Phase B:
   every Mini App page (rule 36 as written); (2) restore Overview's change-kind filter chips
   (row 61); (3) Department activity and Course Sections by slot head their change column
   "In {current slot}" like the Courses lists; (4) B1 builds the 12 rule checks the phase A
-  audit lacks. Mockup fixes for findings 12–26 are pending (`run/brief-gateg-mockup.md`).
+  audit lacks; (5) the profile entry year is derived from Year but overridable, for students on
+  academic leave (ledger row 36). Mockup fixes for findings 12–26 are pending (`run/brief-gateg-mockup.md`).

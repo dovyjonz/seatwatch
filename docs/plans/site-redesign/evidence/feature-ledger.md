@@ -69,7 +69,7 @@ The header carries navigation, search, profile and theme on each route. Only dep
 | # | feature | today (file:line) | data source | new home (page, section) | depth | phase(s) | status | source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 35 | Profile trigger with year/program, year only, Undeclared or setup prompt | `frontend/src/components/profileControl.ts:226`, `frontend/src/model/profile.mjs:63` | seatwatch.profile and Mini App profile API | Header, profile | 0 | before/during/after | moved | 07, 20, 29, E06 |
-| 36 | Year Y1 to Y5+, major by school, Undeclared and relevant entry year | `frontend/src/components/profileControl.ts:57` | priorities.py programs and handbook year mapping | Header, profile dialog | 1 | before/during/after | kept | 29, E06 |
+| 36 | Year Y1 to Y5+, major by school, Undeclared and relevant entry year (derived from Year, overridable for academic leave; owner 14 Dec) | `frontend/src/components/profileControl.ts:57` | priorities.py programs and handbook year mapping | Header, profile dialog | 1 | before/during/after | kept | 29, E06 |
 | 37 | Program list falls back to latest term with programs | `frontend/src/components/profileControl.ts:16` | priorities.py programs | Header, profile dialog | 1 | before/during/after | kept | code |
 | 38 | Profile storage and purpose note, browser or Telegram | `frontend/src/components/profileControl.ts:97` | Store kind | Header, profile dialog | 1 | before/during/after | kept | 29, E06 |
 | 39 | Save, Clear, Cancel, Saving message and disabled close while saving | `frontend/src/components/profileControl.ts:111` | Local profile or PUT /miniapp/profile, Clear sends null | Header, profile dialog | 1 | before/during/after | kept | 29, E06 |
