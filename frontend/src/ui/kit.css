@@ -1,4 +1,4 @@
-/* controls: .tab .tbtn .star .pick .select .search .sort-header .slotline .brand .filter-chip .watch-control .action */
+/* controls: .tab .tbtn .star .pick .select .search .sort-header .slotline .brand .filter-chip .watch-control .action .slot-toggle .slot-action .tab-label */
 
 @layer kit {
 .section { min-inline-size: 0; }

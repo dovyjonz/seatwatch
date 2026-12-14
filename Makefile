@@ -13,7 +13,7 @@ RUNTIME_ENV = PATH="$(PATH)"
 UV = $(RUNTIME_ENV) uv
 NPM = $(RUNTIME_ENV) npm
 
-.PHONY: help bootstrap check-fast check test-browser design-shots site-generate site-sizes worker-check work-status deploy-vm clean
+.PHONY: help bootstrap check-fast check test-browser design-audit design-shots site-generate site-sizes worker-check work-status deploy-vm clean
 
 help:
 	@printf '%s\n' \
@@ -22,6 +22,7 @@ help:
 		'  check-fast      Run Ruff format check, Ruff lint, ty, and pytest' \
 		'  check           Run check-fast plus frontend lint, typecheck, unit tests, and build' \
 		'  test-browser    Run Chromium smoke tests against generated output' \
+		'  design-audit   Audit generated pages (SITE=<directory>)' \
 		'  design-shots    Capture fixture pages (PAGE=overview|courses|course, default all)' \
 		'  site-generate   Build the dashboard and generate the site (frontend/public)' \
 		'  site-sizes      Report generated site data sizes and check budgets' \
@@ -62,6 +63,10 @@ test-browser:
 	SEATWATCH_SITE_DIR=../output/generated-site-smoke/site \
 		PLAYWRIGHT_HTML_OUTPUT_DIR="$(CURDIR)/output/playwright/report" \
 		$(NPM) --prefix frontend run test:e2e -- --output ../output/playwright/test-results
+
+design-audit:
+	@test -n "$(SITE)" || { echo "usage: make design-audit SITE=<directory>"; exit 2; }
+	@$(RUNTIME_ENV) node frontend/scripts/design-audit.mjs "$(SITE)" --out "$(or $(OUT),output/design-audit)"
 
 design-shots:
 	@$(RUNTIME_ENV) node frontend/scripts/design-shots.mjs $(PAGE)

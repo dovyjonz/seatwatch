@@ -1,0 +1,2 @@
+@keyframes grow { to { width: 100px; } }
+p { animation: grow 160ms; }
