@@ -631,4 +631,11 @@ Phase B:
   (row 61); (3) Department activity and Course Sections by slot head their change column
   "In {current slot}" like the Courses lists; (4) B1 builds the 12 rule checks the phase A
   audit lacks; (5) the profile entry year is derived from Year but overridable, for students on
-  academic leave (ledger row 36). Mockup fixes for findings 12–26 are pending (`run/brief-gateg-mockup.md`).
+  academic leave (ledger row 36). Mockup findings 12–26 fixed
+  (`run/brief-gateg-mockup.md`, Codex): header search on every Mini App page; full sections
+  say Full, never "Slot ahead"; "In P2 Y3" on Department activity and Sections by slot;
+  Overview change-kind chips restored and Department activity in the Mini App; profile Entry
+  year (derived, with an override) and storage note; plus the clipping, wrapping, label and
+  caption fixes. Audit 0 findings on 192 frames; a2shot 274 shots pass. Frames and states
+  regenerated (53 states; 4 new: entry year override, Mini App change chips and Department
+  activity).
