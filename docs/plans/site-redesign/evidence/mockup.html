@@ -1646,7 +1646,7 @@ function refreshResults(keepTable = false, announcement = "") {
   const query = filters.query.trim();
   const normalizedQuery = normalize(query);
   const entries = Object.entries(courseData(term)).filter(([code, course]) => matchesCourseFilters(code, course, term, normalizedQuery));
-  const subject = filters.dept === "All" ? "" : ` in ${departmentName(filters.dept)}`;
+  const subject = filters.dept === "All" ? "" : ` in ${esc(departmentName(filters.dept))}`;
   const title = `${fmt(entries.length)} ${entries.length === 1 ? "course" : "courses"}${subject}`;
   const sections = entries.flatMap(([, course]) => course.sections);
   const { left, cap, full } = counts(sections, term);
