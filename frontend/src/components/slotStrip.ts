@@ -94,8 +94,14 @@ function timetable(milestones: readonly Milestone[], active: number | null, ende
         row.append(heading);
         const firstDay = shortDay(round.entries[0].slot.time);
         const single = round.entries.length === 1;
+        let column = 0;
         for (const { slot, index } of round.entries) {
             const cell = row.insertCell();
+            // A merged group such as "Y3+" spans every column up to its own year ("Y4+", "Y3").
+            const target = slot.group?.endsWith('+') ? groups.indexOf(slot.group.slice(0, -1)) : -1;
+            if (!single && target > column) cell.colSpan = target - column + 1;
+            const expected = groups[column];
+            column += cell.colSpan;
             const you = fillCell(cell, index, active, ended);
             const laterDay = firstDay !== shortDay(slot.time);
             const label = formatTime(toInstant(slot.time));
@@ -103,11 +109,10 @@ function timetable(milestones: readonly Milestone[], active: number | null, ende
             const when = time(slot.time, date + label);
             when.title = `${slotLabel(slot)}, ${shortDay(slot.time)} ${label}`;
             when.setAttribute('aria-label', when.title);
-            const expected = groups[cell.cellIndex - 1];
             if (!single && !laterDay && slot.group && slot.group !== expected) cell.append(`${slot.group} `);
             cell.append(when, you);
         }
-        if (round.entries.length < groups.length) row.insertCell().colSpan = groups.length - round.entries.length;
+        if (column < groups.length) row.insertCell().colSpan = groups.length - column;
     }
     const result = node('div', '', 'slot-body');
     result.append(desktop, mobile);
