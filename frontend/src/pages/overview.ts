@@ -1,4 +1,4 @@
-import '../components/header';
+import { currentTerm, showDataFailure } from '../components/header';
 import { renderChangeFilter } from '../components/changeFilter';
 import { filterChanges } from '../model/changeFilter.mjs';
 import { renderDepartments } from '../components/departments';
@@ -101,19 +101,10 @@ function graphData(summary: Summary) {
     };
 }
 
-async function loadPreviousSummary(url: string) {
-    try {
-        return (await loadSemesterManifest(url)).summary;
-    } catch {
-        // The current term remains usable if its comparison is unavailable.
-        return undefined;
-    }
-}
-
-async function renderOverviewGraph(el: HTMLElement, summary: Summary, state: ReturnType<typeof getSlotState>) {
+function renderOverviewGraph(
+    el: HTMLElement, summary: Summary, state: ReturnType<typeof getSlotState>, previous?: Summary,
+) {
     const { milestones, termEnd, taken, capacity } = graphData(summary);
-    const previousUrl = document.body.dataset.previousManifestUrl;
-    const previous = previousUrl && state.termState !== 'before' ? await loadPreviousSummary(previousUrl) : undefined;
     fillGraphLegend(el.previousElementSibling.querySelector('.lab'), {
         taken: state.termState !== 'before', prevName: previous?.semester,
     });
@@ -141,8 +132,12 @@ async function initOverview(top: HTMLElement) {
         loaded = await loadSemesterManifest(getManifestUrl(document));
         if (!loaded.summary.asOf) throw new Error('Missing semester observation');
     } catch {
-        slots.classList.add('overview-slots--error');
+        slots.hidden = true;
+        showDataFailure();
         top.classList.add('overview-top--error');
+        const heading = document.querySelector('main h1');
+        heading.classList.remove('visually-hidden');
+        heading.textContent = semester;
         top.append(renderLoadError(semester));
         return;
     }
@@ -150,23 +145,47 @@ async function initOverview(top: HTMLElement) {
     const { summary } = loaded;
     const options = { isLatest: isLatest === 'true', now: Date.now(), manifestStale: loaded.stale };
     const state = getSlotState(summary, options);
-    const [{ priorities, programs }, profile] = await Promise.all([loadRegistrationData(loaded), loadProfile()]);
-    const profileControl = programs ? createProfileControl(programs, profile, next => {
+    const [{ priorities, programs, entryYears }, profile] = await Promise.all([loadRegistrationData(loaded), loadProfile()]);
+    createProfileControl(programs ?? {}, profile, next => {
         highlightProfileSlots(strip, summary, next);
         updateWatching(next);
-    }, profileApi) : null;
-    const strip = renderSlotStrip(summary, { ...options, profileControl });
+    }, profileApi, undefined, entryYears);
+    const strip = renderSlotStrip(summary, options);
     highlightProfileSlots(strip, summary, profile);
-    slots.replaceChildren(strip);
+    slots.replaceWith(strip);
+    const latest = currentTerm();
+    if (isLatest === 'false' && latest && latest.label !== summary.semester) {
+        const notice = document.createElement('p');
+        notice.className = 'state-message';
+        notice.textContent = `Archived semester. Showing ${summary.semester} at close. `;
+        const link = document.createElement('a');
+        link.className = 'action hit';
+        link.href = `/semesters/${latest.slug}/`;
+        link.textContent = 'Open current registration';
+        notice.append(link);
+        top.before(notice);
+    }
     kpis.replaceChildren(renderOverviewKPIs(summary, state));
     const updateWatching = renderWatching(
         document.getElementById('overview-watching'), loaded, state, watchForTerm(summary), priorities, profile,
     );
     renderOverviewActivity(summary, state);
 
+    const previousUrl = document.body.dataset.previousManifestUrl;
+    let previous: Summary | undefined;
+    if (previousUrl && state.termState !== 'before') {
+        try {
+            previous = (await loadSemesterManifest(previousUrl)).summary;
+        } catch {
+            graph.closest('section').classList.add('overview-graph--error');
+            graph.replaceChildren(renderLoadError(summary.semester));
+            return;
+        }
+    }
     const desktop = matchMedia('(width >= 600px)');
-    if (desktop.matches) await renderOverviewGraph(graph, summary, state);
-    else desktop.addEventListener('change', () => void renderOverviewGraph(graph, summary, state), { once: true });
+    const drawGraph = () => renderOverviewGraph(graph, summary, state, previous);
+    if (desktop.matches) drawGraph();
+    else desktop.addEventListener('change', drawGraph, { once: true });
 }
 
 const top = document.getElementById('overview-top');

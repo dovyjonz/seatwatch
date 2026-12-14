@@ -13,28 +13,6 @@
 
     .h2 > h2 { text-box: trim-both cap alphabetic; }
 
-    .slot-band {
-        display: flex;
-        border-block: 2px solid var(--ink);
-        border-block-end-width: 1px;
-    }
-
-    .slot-clock {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        align-content: center;
-        gap: var(--s-0) var(--s-3);
-        padding: var(--s-1) var(--s-5) var(--s-2) 0;
-    }
-
-    .slot-term { flex-basis: 100%; }
-    .slot-date { color: var(--ink-2); }
-    .slot--profile {
-        outline: 2px solid var(--ink);
-        outline-offset: -2px;
-    }
-
     .profile-link:not([hidden]) {
         display: inline-flex;
         align-items: center;
@@ -50,46 +28,7 @@
         cursor: pointer;
     }
 
-    .slot-band > .profile-link {
-        max-inline-size: 9rem;
-        padding-inline: var(--s-3);
-        border-inline-start: 1px solid var(--rule);
-        overflow-wrap: anywhere;
-    }
-
-    .profile-dialog {
-        box-sizing: border-box;
-        inline-size: min(26rem, calc(100% - 2rem));
-        max-block-size: calc(100% - 2rem);
-        padding: var(--s-5);
-        border: 1px solid var(--ink);
-        background: var(--paper);
-        color: var(--ink);
-    }
-
-    .profile-dialog:modal { overscroll-behavior: contain; }
-    .profile-dialog::backdrop {
-        background: rgb(0 0 0 / 55%);
-        overflow: hidden;
-        overscroll-behavior: contain;
-    }
-
-    .profile-dialog form, .register-status, .register-controls {
-        display: grid;
-        justify-items: start;
-        align-content: start;
-        gap: var(--s-2);
-        min-inline-size: 0;
-    }
-
-    .profile-dialog form { gap: var(--s-4); }
-
-    .profile-dialog .field { inline-size: 100%; min-inline-size: 0; }
-    .profile-dialog select { inline-size: 100%; min-inline-size: 0; }
-    .profile-dialog .profile-years { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
-    .profile-dialog .profile-years legend { margin-block-end: var(--s-1); }
-    .profile-dialog [hidden] { display: none; }
-    .profile-actions, .register-actions { display: flex; align-items: center; gap: var(--s-3); }
+    .register-actions { display: flex; align-items: center; gap: var(--s-3); }
 
     .register-panel:not([hidden]) {
         display: grid;
@@ -147,40 +86,6 @@
     .watching-forecast-item + .watching-forecast-item { margin-block-start: var(--s-2); }
     .watching-forecast-item > span + span { margin-inline-start: var(--s-2); }
     .watching-forecast-item ul { margin: 0; padding-inline-start: var(--s-4); }
-
-    .slots {
-        flex: 1 1 0;
-        min-inline-size: 0;
-        display: grid;
-        grid-auto-columns: minmax(0, 1fr);
-        grid-auto-flow: column;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .slot {
-        display: flex;
-        flex-direction: column;
-        padding: var(--s-1) var(--s-1) var(--s-2) var(--s-10);
-        border-inline-start: 1px solid var(--rule);
-        font-size: 0.8125rem;
-        line-height: 1.25;
-        overflow-wrap: anywhere;
-    }
-
-    .slot.done, .slot-round { color: var(--ink-2); }
-
-    .slot.now {
-        color: var(--accent-ink);
-        background: var(--accent);
-        border-inline-start-color: var(--accent);
-    }
-
-    .slot.now .slot-round { color: inherit; }
-    .slot.slot--boundary { border-inline-start-color: var(--ink); }
-    .slot-time { font-size: 0.9375rem; font-weight: 600; }
-    .slot-state { font: 400 0.75rem/1.25 var(--font-condensed); }
 
     .table-wrap {
         /* Contain absolutely positioned (visually hidden) cell text in the scroller. */
@@ -579,15 +484,6 @@
     }
 
     .skeleton { min-block-size: var(--skeleton-height, var(--s-8)); background: var(--tint); }
-    .load-error {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--s-3) var(--s-4);
-        padding: var(--s-4);
-        border: 1px solid var(--rule);
-    }
-    .stale { margin-block-start: var(--s-1); }
 
     @media (hover: hover) {
         .thb:hover { color: var(--ink); }
@@ -602,43 +498,20 @@
     }
 
     @media (width >= 600px) {
-        .slot-time-phone { display: none; }
     }
 
     /* Eleven milestones need the full width on a tablet, so the clock gets its own row. */
     @media (600px <= width < 1024px) {
-        .slot-band { display: block; }
-        .slot-clock { align-items: baseline; padding-inline-end: 0; border-block-end: 1px solid var(--rule); }
-        .slot-term { flex-basis: auto; }
-        .slot { padding-inline: var(--s-2) 0; }
-        .slot:first-child { border-inline-start: 0; }
-        .slot-time { font-size: 0.8125rem; }
     }
 
     @media (width >= 1200px) {
-        .slot-band:has(> .profile-link) .slot { padding-inline: var(--s-2) var(--s-1); }
-        .slot-band:has(> .profile-link) .slot-time { white-space: nowrap; font-size: 0.8125rem; }
     }
 
     @media (width < 1200px) {
-        .slot-band:has(> .profile-link) { flex-wrap: wrap; }
-        .slot-band > .profile-link {
-            justify-content: end;
-            inline-size: 100%;
-            max-inline-size: none;
-            border-inline-start: 0;
-            border-block-start: 1px solid var(--rule);
-            min-block-size: max(28px, var(--control-min));
-            padding-inline: 0;
-        }
     }
 
     @media (width < 600px) {
         .register-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
-        .slot-term, .slot-date, .slot--off-phone, .slot-time-wide { display: none; }
-        .slot-clock { flex: 0 0 5.5rem; padding-inline-end: var(--s-10); }
-        .slot { padding-inline-start: var(--s-2); }
-        .slot-time { font-size: 0.8125rem; }
         .grps { --seat-height: 12px; --seat-width: 6px; }
         .grps--kpi { --seat-height: 28px; --seat-width: 7px; }
         .bar { block-size: 5px; }

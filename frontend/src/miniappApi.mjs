@@ -1,3 +1,4 @@
+import { isEntryYear } from './model/profile.mjs';
 // Telegram Mini App launch data and authenticated requests.
 
 export function isTelegramLaunch(hash) {
@@ -55,9 +56,11 @@ function decodeProfile(profile) {
     if (!profile || !Number.isInteger(profile.year) || profile.year < 1 || profile.year > 6
         || (profile.school !== null && (typeof profile.school !== 'string' || !profile.school))
         || (profile.major !== null && (typeof profile.major !== 'string' || !profile.major || !profile.school))
+        || (profile.entryYear !== undefined && !isEntryYear(profile.entryYear))
         || profile.undeclared !== (profile.major === 'Undeclared')) return undefined;
-    const { year, school, major, undeclared } = profile;
-    return { year, school, major: undeclared ? null : major, undeclared };
+    const { year, school, major, undeclared, entryYear } = profile;
+    return { year, school, major: undeclared ? null : major, undeclared,
+        ...(entryYear === undefined ? {} : { entryYear }) };
 }
 
 export function createMiniAppRequest(apiUrl, session, fetchImpl = fetch) {

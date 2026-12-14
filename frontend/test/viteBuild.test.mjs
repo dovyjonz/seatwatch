@@ -55,9 +55,11 @@ test('standalone build preserves bundles referenced by generated HTML', async t 
             assert.ok(manifest[key]?.file, key);
         }
     }
-    for (const family of ['ibm-plex-sans', 'ibm-plex-sans-condensed', 'eb-garamond']) {
-        assert.ok(Object.keys(manifest).some(key => (
-            new RegExp(`/${family}-(?:latin|latin-ext|cyrillic)-.*\\.woff2$`).test(key)
-        )), family);
+    const fonts = Object.keys(manifest).filter(key => key.endsWith('.woff2'));
+    assert.equal(fonts.length, 8);
+    for (const subset of ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext']) {
+        for (const weight of [400, 600]) {
+            assert.ok(fonts.some(key => key.endsWith(`/ibm-plex-sans-${subset}-${weight}-normal.woff2`)));
+        }
     }
 });

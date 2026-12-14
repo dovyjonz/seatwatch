@@ -1,11 +1,6 @@
 {% extends "base.html.jinja" %}
 
 {% block page_content %}
-    <h1>Page not found.</h1>
-    {% if semester_slug %}
-    <ul>
-        <li><a href="/semesters/{{ semester_slug }}/">Overview</a></li>
-        <li><a href="/semesters/{{ semester_slug }}/courses/">Courses</a></li>
-    </ul>
-    {% endif %}
+    <h1>Page not found</h1>
+    <p>There is no page at this address.{% if semester_slug %} <a class="action hit" href="/semesters/{{ semester_slug }}/">Open Overview</a>{% endif %}</p>
 {% endblock %}

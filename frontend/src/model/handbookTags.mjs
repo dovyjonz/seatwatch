@@ -15,7 +15,7 @@ export const TAGS_SCHEMA_VERSION = 1;
  */
 export function profileHandbook(data, profile) {
     if (!data || !profile?.major) return null;
-    const year = data.profileYears[Math.min(profile.year, 5) - 1];
+    const year = profile.entryYear ?? data.profileYears[Math.min(profile.year, 5) - 1];
     const majors = data.profileMap[year];
     return majors && Object.hasOwn(majors, profile.major) ? data.programs[year][majors[profile.major]] : null;
 }

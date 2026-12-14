@@ -136,6 +136,22 @@ async def test_profile_round_trip_authentication_and_cors(
             "profile": None
         }
 
+        invalid = await client.put(
+            path, json={**PROFILE, "entryYear": True}, headers=auth()
+        )
+        assert invalid.status_code == 400
+        override = await client.put(
+            path, json={**PROFILE, "entryYear": 2023}, headers=auth()
+        )
+        assert override.json() == {
+            "profile": {**PROFILE, "undeclared": False, "entryYear": 2023}
+        }
+        assert (await client.get(path, headers=auth())).json() == override.json()
+        reset = await client.put(
+            path, json={**PROFILE, "entryYear": None}, headers=auth()
+        )
+        assert reset.json() == saved.json()
+
         for fields in ({"undeclared": True}, {"major": "Undeclared"}):
             saved = await client.put(
                 path, json={"year": 6, "school": "SCAI", **fields}, headers=auth()

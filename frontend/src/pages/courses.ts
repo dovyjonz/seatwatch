@@ -1,5 +1,6 @@
-import '../components/header';
+import { showDataFailure } from '../components/header';
 import '../ui/pages/courses.css';
+import { textButton } from '../components/controls';
 import { renderKPIs } from '../components/kpi';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
@@ -109,7 +110,7 @@ function renderCourseKPIs(summary: Summary, { slots, termState, buildOpenSlotInd
 
 function startCourses() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
-    const routeTerm = document.querySelector<HTMLElement>('.site-header').dataset.semester;
+    const routeTerm = document.querySelector<HTMLElement>('.top').dataset.semester;
     const termPicker = document.getElementById('courses-terms');
     const terms = [...termPicker.querySelectorAll<HTMLButtonElement>('button')]
         .sort((a, b) => compareSemesters(a.textContent, b.textContent));
@@ -127,7 +128,15 @@ function startCourses() {
     const departmentNav = document.querySelector<HTMLElement>('#courses-departments');
     const form = document.querySelector<HTMLFormElement>('#courses-filters');
     const departmentSelect = document.querySelector<HTMLSelectElement>('#courses-department');
-    const query = document.querySelector<HTMLInputElement>('#courses-query');
+    const query = document.querySelector<HTMLInputElement>('#global-search');
+    const searchChip = textButton('', 'tbtn hit action filter-chip');
+    searchChip.hidden = true;
+    searchChip.addEventListener('click', () => {
+        query.value = '';
+        updateFilters({ q: '' });
+        query.focus();
+    });
+    form.after(searchChip);
     const seats = document.querySelector<HTMLInputElement>('#courses-seats');
     const slotFilter = document.querySelector<HTMLSelectElement>('#courses-slot-filter');
     const slotField = slotFilter.closest<HTMLElement>('.field');
@@ -293,6 +302,9 @@ function startCourses() {
     function renderResults(sortLabel?: string) {
         clearTimeout(announcement);
         writeUrl();
+        searchChip.hidden = !state.q;
+        searchChip.textContent = `Search: ${state.q} ×`;
+        searchChip.setAttribute('aria-label', `Clear search: ${state.q}`);
         departmentSelect.value = state.d;
         slotFilter.value = state.slot;
         tagFilter.value = state.tag;
@@ -354,10 +366,15 @@ function startCourses() {
     function updateFilters(filters: Partial<typeof state>) {
         Object.assign(state, filters);
         shown = COURSE_PAGE_SIZE;
-        renderResults();
+        if (slotState) renderResults();
+        else writeUrl();
     }
 
     form.addEventListener('submit', event => {
+        event.preventDefault();
+        updateFilters({ q: query.value });
+    });
+    query.form.addEventListener('submit', event => {
         event.preventDefault();
         updateFilters({ q: query.value });
     });
@@ -399,19 +416,19 @@ function startCourses() {
         asOf.textContent = termName;
         for (const block of [slotStrip, kpis]) {
             block.replaceChildren();
-            block.classList.add('skeleton');
+            block.classList.add(block === slotStrip ? 'slot-skeleton' : 'skeleton');
             block.setAttribute('aria-hidden', 'true');
         }
         content.hidden = true;
         loading.hidden = false;
-        loading.classList.add('skeleton');
-        loading.replaceChildren(text('span', 'Loading courses', 'visually-hidden'));
+        showDataFailure(false);
+        loading.replaceChildren(text('p', 'Loading courses…', 'meta'), text('div', '', 'loading-line'));
         const pointerUrl = state.term ? `/data/${selectedTerm}/manifest.json` : getManifestUrl(document);
 
         try {
             const loaded = await loadSemesterManifest(pointerUrl, { signal });
             const nextSlotState = getSlotState(loaded.summary, { isLatest });
-            const [index, { priorities, programs }, forecast, initialProfile, tags] = await Promise.all([
+            const [index, { priorities, programs, entryYears }, forecast, initialProfile, tags] = await Promise.all([
                 loadCourseIndex(loaded.manifest, loaded.manifestUrl, loaded.summary, { signal }),
                 loadRegistrationData(loaded, signal),
                 nextSlotState.termState === 'ended' ? null
@@ -498,7 +515,7 @@ function startCourses() {
                     }
                 }
             }
-            const profileControl = programs ? createProfileControl(programs, profile, next => {
+            const profileControl = createProfileControl(programs ?? {}, profile, next => {
                 const previousTag = state.tag;
                 profile = next;
                 if (!profile) scope = undefined;
@@ -507,7 +524,7 @@ function startCourses() {
                 applyRegistration();
                 if (state.tag !== previousTag) shown = COURSE_PAGE_SIZE;
                 renderResults();
-            }, profileApi, signal) : null;
+            }, profileApi, signal, entryYears);
             tagField.hidden = !profileControl || !tagScopes.size;
             syncHandbook();
             tagFilter.addEventListener('change', () => {
@@ -528,14 +545,14 @@ function startCourses() {
                 } : null);
             }, { signal });
             const strip = renderSlotStrip(summary, {
-                isLatest, now: slotState.now, manifestStale: loaded.stale, profileControl,
+                isLatest, now: slotState.now, manifestStale: loaded.stale,
             });
             highlightProfileSlots(strip, summary, profile);
             applyRegistration();
             slotStrip.replaceChildren(strip);
             kpis.replaceChildren(renderCourseKPIs(summary, slotState));
             for (const block of [slotStrip, kpis]) {
-                block.classList.remove('skeleton');
+                block.classList.remove('skeleton', 'slot-skeleton');
                 block.removeAttribute('aria-hidden');
             }
 
@@ -554,7 +571,9 @@ function startCourses() {
             content.hidden = false;
         } catch {
             if (signal.aborted) return;
-            loading.classList.remove('skeleton');
+            slotStrip.replaceChildren();
+            slotStrip.classList.remove('slot-skeleton');
+            showDataFailure();
             loading.replaceChildren(renderLoadError(termName));
         }
     }

@@ -1,157 +1,210 @@
-import '../ui/components.css';
-import { formatAstanaTime, formatCountdown, formatNumber, formatTime } from '../model/format.mjs';
-import { getSlotState, phoneMilestoneWindow, slotLabel, toInstant, yearInGroup } from '../model/slots.mjs';
-
+import { formatAstanaTime, formatCountdown, formatTime } from '../model/format.mjs';
+import { getSlotState, slotLabel, toInstant, yearInGroup } from '../model/slots.mjs';
 import { profileYear } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
-import type { createProfileControl } from './profileControl';
+import { chevron, textButton } from './controls';
+import { updateHeaderTerm } from './header';
 
-const date = new Intl.DateTimeFormat('en-GB', {
+const day = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
 });
+const compactDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Almaty', day: 'numeric', month: 'numeric',
+});
 
+type Milestone = { kind: 'slot' | 'deadline'; time: string; round: string | null; group: string | null; label: string };
 type SlotSummary = {
     semester: string;
     asOf: string;
     openSlotIndex: number | null;
     termEnd: string | null;
-    milestones: readonly {
-        kind: 'slot' | 'deadline';
-        time: string;
-        round: string | null;
-        group: string | null;
-        label: string;
-    }[];
-    slotRecap: readonly { slotIndex: number; filled: number }[];
-    totals: { fullSections: number };
+    milestones: readonly Milestone[];
 };
 
-function textElement<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, className: string) {
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
     const element = document.createElement(tag);
     element.className = className;
     element.textContent = text;
     return element;
 }
 
-function renderClock(summary: SlotSummary, termState: string, now: number) {
-    const clock = document.createElement('div');
-    clock.className = 'slot-clock';
-    // Before the first slot there is nothing live to count down to, so show the data time.
-    const clockTime = termState === 'before' ? toInstant(summary.asOf) : now;
-    clock.append(
-        textElement('span', summary.semester, 'lab slot-term'),
-        textElement('span', termState === 'ended' ? 'Ended' : formatTime(clockTime), 'clock'),
-    );
-    if (termState !== 'ended') {
-        clock.append(textElement('span', date.format(clockTime).replace(',', ''), 'small slot-date'));
-    }
-    return clock;
+function shortDay(value: string) {
+    return day.format(toInstant(value)).replace(',', '');
 }
 
-/** One cell per milestone, with a four-cell window on phones. */
+function time(value: string, text = formatTime(toInstant(value))) {
+    const element = node('time', text);
+    element.dateTime = value;
+    return element;
+}
+
+function fillCell(cell: HTMLElement, index: number, active: number | null, ended: boolean) {
+    cell.dataset.milestone = String(index);
+    if (ended || (active !== null && index < active)) cell.classList.add('past');
+    if (!ended && active === index) cell.setAttribute('aria-current', 'step');
+    const you = node('span', ' You', 'slot-you');
+    you.hidden = true;
+    return you;
+}
+
+function timetable(milestones: readonly Milestone[], active: number | null, ended: boolean) {
+    const desktop = node('ol', '', 'slot-desktop');
+    desktop.setAttribute('role', 'list');
+    desktop.setAttribute('aria-label', 'All slots');
+    desktop.style.setProperty('--milestone-count', String(milestones.length));
+
+    const rounds: { group: string; label: string; entries: { slot: Milestone; index: number }[] }[] = [];
+    let previousLabel = '';
+    for (const [index, slot] of milestones.entries()) {
+        const group = slot.kind === 'slot' ? slot.round : slot.label;
+        const label = `${group} ${shortDay(slot.time)}`;
+        const previous = rounds.at(-1);
+        if (group === previous?.group) previous.entries.push({ slot, index });
+        else rounds.push({ group, label, entries: [{ slot, index }] });
+
+        const cell = node('li');
+        const you = fillCell(cell, index, active, ended);
+        const timeLine = node('span', slot.group ? `${slot.group} ` : '', 'slot-time');
+        timeLine.append(time(slot.time), you);
+        cell.append(node('span', label === previousLabel ? '' : label, 'slot-date'), timeLine);
+        desktop.append(cell);
+        previousLabel = label;
+    }
+
+    const mobile = node('table', '', 'slot-mobile grid-table');
+    mobile.setAttribute('aria-label', 'All slots');
+    const groups = rounds.find(round => round.entries.length === Math.max(...rounds.map(row => row.entries.length)))
+        ?.entries.map(({ slot }) => slot.group) ?? [];
+    const head = mobile.createTHead().insertRow();
+    const lead = node('th');
+    lead.className = 'first-slot-col';
+    lead.scope = 'col';
+    lead.append(node('span', 'Priority', 'sr-only'));
+    head.append(lead);
+    for (const group of groups) {
+        const th = node('th', group ?? 'Time');
+        th.scope = 'col';
+        head.append(th);
+    }
+    const body = mobile.createTBody();
+    for (const round of rounds) {
+        const row = body.insertRow();
+        const heading = node('th', round.label);
+        heading.scope = 'row';
+        row.append(heading);
+        const firstDay = shortDay(round.entries[0].slot.time);
+        const single = round.entries.length === 1;
+        for (const { slot, index } of round.entries) {
+            const cell = row.insertCell();
+            const you = fillCell(cell, index, active, ended);
+            const laterDay = firstDay !== shortDay(slot.time);
+            const label = formatTime(toInstant(slot.time));
+            const date = laterDay ? `${compactDate.format(toInstant(slot.time))} ` : '';
+            const when = time(slot.time, date + label);
+            when.title = `${slotLabel(slot)}, ${shortDay(slot.time)} ${label}`;
+            when.setAttribute('aria-label', when.title);
+            const expected = groups[cell.cellIndex - 1];
+            if (!single && !laterDay && slot.group && slot.group !== expected) cell.append(`${slot.group} `);
+            cell.append(when, you);
+        }
+        if (round.entries.length < groups.length) row.insertCell().colSpan = groups.length - round.entries.length;
+    }
+    const result = node('div', '', 'slot-body');
+    result.append(desktop, mobile);
+    return result;
+}
+
 export function renderSlotStrip(
     summary: SlotSummary,
-    options: { isLatest: boolean; now?: number; manifestStale?: boolean; profileControl?: ReturnType<typeof createProfileControl> },
+    options: { isLatest: boolean; now?: number; manifestStale?: boolean },
 ) {
     const state = getSlotState(summary, options);
     const { milestones, termState, browserMilestoneIndex, now, stale } = state;
-    const active = browserMilestoneIndex ?? 0;
-    const { start, end } = phoneMilestoneWindow(state);
-    const clockReference = termState === 'before' ? toInstant(summary.asOf) : now;
-    const filledBySlot = new Map(summary.slotRecap.map(recap => [recap.slotIndex, recap.filled]));
-
-    const list = document.createElement('ol');
-    list.className = 'slots';
-    // Safari drops list semantics from unstyled lists.
-    list.setAttribute('role', 'list');
-    list.setAttribute('aria-label', 'Registration milestones');
-
-    let slotIndex = -1;
-    for (const [index, slot] of milestones.entries()) {
-        const previous = milestones[index - 1];
-        const isSlot = slot.kind === 'slot';
-        if (isSlot) slotIndex++;
-        const cell = document.createElement('li');
-        cell.className = 'slot';
-        if (index < start || index >= end) cell.classList.add('slot--off-phone');
-        if (isSlot && previous && previous.round !== slot.round) cell.classList.add('slot--boundary');
-        // The day name shows only on the first slot of a new day.
-        const desktopLabel = formatAstanaTime(slot.time, toInstant(previous?.time ?? slot.time));
-        const time = textElement('time', desktopLabel, 'slot-time');
-        time.dateTime = slot.time;
-        // The phone window can start mid-day, so its first cell names the day unless it is the clock's day.
-        const phoneLabel = index === start ? formatAstanaTime(slot.time, clockReference) : desktopLabel;
-        if (phoneLabel !== desktopLabel) {
-            time.replaceChildren(
-                textElement('span', desktopLabel, 'slot-time-wide'),
-                textElement('span', phoneLabel, 'slot-time-phone'),
-            );
-        }
-        const label = textElement('span', isSlot ? `${slot.group} ` : slot.label, 'slot-group');
-        if (isSlot) label.append(textElement('span', slot.round, 'slot-round'));
-
-        let text = '';
-        const done = termState === 'ended' || index < active;
-        if (done) {
-            cell.classList.add('done');
-            const filled = isSlot ? filledBySlot.get(slotIndex) : undefined;
-            // Slots that opened after the build have no recap yet.
-            if (filled !== undefined) text = `${formatNumber(filled)} full`;
-        } else if (index === active) {
-            cell.classList.add('now');
-            cell.setAttribute('aria-current', 'step');
-            if (browserMilestoneIndex === null) text = formatCountdown(toInstant(slot.time) - now);
-            else if (isSlot) text = `open, ${formatNumber(summary.totals.fullSections)} full`;
-        } else if (browserMilestoneIndex !== null && index === active + 1) {
-            text = formatCountdown(toInstant(slot.time) - now);
-        }
-        cell.append(time, label, textElement('span', text, 'slot-state'));
-        list.append(cell);
-    }
-
-    const band = document.createElement('div');
-    band.className = 'slot-band';
-    const clock = renderClock(summary, termState, now);
-    band.append(clock, list);
-    if (options.profileControl) band.append(options.profileControl.stripButton, options.profileControl.dialog);
-
-    const strip = document.createElement('div');
-    strip.className = 'slot-strip';
+    const strip = node('div', '', 'registration-strip');
     strip.dataset.termState = termState;
-    strip.append(band);
-    if (termState === 'live' && (stale || options.manifestStale)) {
-        strip.append(renderStaleLine(summary.asOf, now));
+    updateHeaderTerm(summary.semester);
+
+    const details = node('details', '', 'slot-toggle');
+    details.open = document.querySelector<HTMLElement>('.top').dataset.page === 'overview'
+        && document.documentElement.dataset.frame !== 'mini' && matchMedia('(width >= 600px)').matches;
+    const heading = node('summary', '', 'slotline');
+    const line = node('span', '', 'slot-text');
+    const action = node('span', 'All slots', 'slot-action');
+    action.append(chevron());
+    const stamp = node('span', `Data from ${shortDay(summary.asOf)} ${formatTime(toInstant(summary.asOf))}, Astana time`, 'stamp meta');
+    heading.append(line, action, stamp);
+    details.append(heading);
+    strip.append(details);
+
+    if (milestones.length) details.append(timetable(milestones, browserMilestoneIndex, termState === 'ended'));
+    else {
+        const empty = node('p', 'No published slots for this semester.', 'meta slot-stale');
+        details.append(empty);
     }
+
+    if (termState === 'live' && (stale || options.manifestStale)) {
+        strip.append(node('p', `Data as of ${formatAstanaTime(summary.asOf, now)}. Seats update here when the registrar file changes.`, 'slot-stale meta'));
+    }
+    updateSlotLine(strip, summary, state, -1);
     return strip;
 }
 
-/** A course with priorities supplies one label, or null when there is no slot. */
+function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnType<typeof getSlotState>, yours: number) {
+    const { termState, now, milestones, browserMilestoneIndex } = state;
+    const line = strip.querySelector('.slot-text');
+    const dateTime = document.createElement('strong');
+    line.replaceChildren();
+    if (termState === 'ended') {
+        line.append('Registration closed');
+        const close = summary.termEnd ?? milestones.at(-1)?.time;
+        if (close) {
+            dateTime.append(time(close, `${shortDay(close)} ${formatTime(toInstant(close))}`));
+            line.append(dateTime);
+        }
+    } else if (termState === 'before') {
+        const opening = milestones[yours] ?? milestones[0];
+        if (!opening) {
+            line.append('Registration dates pending');
+            return;
+        }
+        dateTime.append(time(opening.time, `${shortDay(opening.time)} ${formatTime(toInstant(opening.time))}`));
+        const countdown = node('span', formatCountdown(toInstant(opening.time) - now));
+        if (yours >= 0) countdown.dataset.you = '';
+        line.append(yours >= 0 ? 'Your slot' : 'First slot', dateTime, countdown);
+    } else {
+        const active = milestones[browserMilestoneIndex];
+        const next = milestones[browserMilestoneIndex + 1];
+        if (active) dateTime.textContent = `${slotLabel(active)} ${active.kind === 'slot' ? 'open now' : 'now'}`;
+        line.append(dateTime);
+        if (next) line.append(node('span', `closes ${formatAstanaTime(next.time, toInstant(active.time))}`));
+    }
+}
+
+/** A course supplies an exact slot label, or null when its reader has no slot. */
 export function highlightProfileSlots(strip: HTMLElement, summary: SlotSummary, profile: Profile | null, courseSlot?: string | null) {
-    const cells = strip.querySelectorAll('.slot');
-    summary.milestones.forEach((slot, index) => {
-        const match = profile && slot.kind === 'slot' && (courseSlot === undefined
-            ? yearInGroup(profileYear(profile.year), slot.group)
-            : courseSlot === slotLabel(slot));
-        cells[index]?.classList.toggle('slot--profile', Boolean(match));
-    });
+    const ended = strip.dataset.termState === 'ended';
+    const cells = [...strip.querySelectorAll<HTMLElement>('[data-milestone]')];
+    const yours = !profile || ended ? -1 : summary.milestones.findIndex(slot => slot.kind === 'slot' && (
+        courseSlot === undefined ? yearInGroup(profileYear(profile.year), slot.group) : courseSlot === slotLabel(slot)
+    ));
+    for (const cell of cells) {
+        const active = Number(cell.dataset.milestone) === yours;
+        cell.toggleAttribute('data-you', active);
+        cell.classList.toggle('highlight', active);
+        cell.querySelector<HTMLElement>('.slot-you').hidden = !active;
+    }
+    if (strip.dataset.termState === 'before') {
+        updateSlotLine(strip, summary, getSlotState(summary), yours);
+    }
 }
 
-/** Shown under the strip in `live` when the build is behind the browser clock. */
-function renderStaleLine(asOf: string, now = Date.now()) {
-    const text = `Data as of ${formatAstanaTime(asOf, now)}. Seats update here when the registrar file changes.`;
-    return textElement('p', text, 'stale caption');
-}
-
-/** Load error block; the message also goes to the page's `#status` live region. */
 export function renderLoadError(semester: string) {
-    const message = `Couldn't load ${semester} data. Reload the page to try again.`;
-    const block = document.createElement('div');
-    block.className = 'load-error';
-    const reload = textElement('button', 'Reload', 'btn');
-    reload.type = 'button';
+    const message = 'Registration data could not load.';
+    const block = node('div', '', 'state-message cluster');
+    const reload = textButton('Reload');
     reload.addEventListener('click', () => location.reload());
-    block.append(textElement('p', message, 'small'), reload);
+    block.append(node('p', message), reload);
     const status = document.getElementById('status');
-    if (status) status.textContent = message;
+    if (status) status.textContent = `${semester}. ${message}`;
     return block;
 }

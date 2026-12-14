@@ -108,7 +108,7 @@ def test_courses_shell_uses_its_entry_and_clean_route(tmp_path):
     assert 'href="/assets/courses-test.css"' in html
     assert 'href="/assets/header-test.css"' in html
     assert 'data-term="summer-2026"' in html
-    assert 'id="site-search"' not in html
+    assert 'id="global-search"' in html
     assert "<h1>All courses</h1>" in html
     assert (
         '<caption class="visually-hidden">Courses and seat availability</caption>'
@@ -213,7 +213,7 @@ def test_course_shell_uses_its_own_entry_and_clean_canonical(tmp_path):
     assert "modalOverlay" not in html
     assert 'href="/semesters/fall-2026/courses/?d=ANT"' in html
     assert 'value="fall-2025" aria-pressed="false"' in html
-    assert 'value="summer-2026"' not in html
+    assert 'name="term" value="summer-2026"' not in html
     assert 'href="/assets/course-test.css"' in html
     assert 'href="/assets/shared-test.css"' in html
     assert 'rel="modulepreload" href="/assets/shared-test.js"' in html
@@ -234,7 +234,7 @@ def test_removed_course_shell_keeps_preview_and_links_to_courses(tmp_path):
     assert 'data-page-archived="true"' in html
     assert 'data-preview-hash="obLD1OX2"' in html
     assert 'content="https://seatwatch.fyi/courses/fall-2026/ant-140/"' in html
-    assert 'id="course-unavailable" class="prose">' in html
+    assert 'id="course-unavailable" class="state-message">' in html
     assert "ANT 140 isn't offered in Fall 2026." in html
     assert 'href="/semesters/fall-2026/courses/">Browse Courses</a>' in html
     assert html.count('name="term" value=') == 1
@@ -313,9 +313,9 @@ def test_not_found_page_uses_latest_routes_and_is_only_allowed_at_root(tmp_path)
     )
 
     assert '<main id="main-content" class="page page--not-found"' in html
-    assert "<h1>Page not found.</h1>" in html
-    assert '<a href="/semesters/fall-2026/">Overview</a>' in html
-    assert '<a href="/semesters/fall-2026/courses/">Courses</a>' in html
+    assert "<h1>Page not found</h1>" in html
+    assert 'href="/semesters/fall-2026/">Open Overview</a>' in html
+    assert 'href="/semesters/fall-2026/courses/"' in html
 
     (tmp_path / "404.html").write_text(html)
     service = WebsiteService(output_dir=tmp_path)
@@ -328,7 +328,7 @@ def test_not_found_page_without_published_semesters(tmp_path):
     html = build_not_found_page([], manifest_path=manifest(tmp_path))
 
     assert '<main id="main-content" class="page page--not-found"' in html
-    assert "<h1>Page not found.</h1>" in html
+    assert "<h1>Page not found</h1>" in html
     assert "/semesters/" not in html
     assert "data-manifest-url" not in html
 

@@ -176,7 +176,7 @@ function watchingTable(
         const typed = sections.map(([code, type, enrolled, capacity]) => ({ code, type, enrolled, capacity }));
         const open = typed.filter(section => section.enrolled < section.capacity).length;
         const strip = renderSeatStrip(typed, summary);
-        const count = text('p', `${formatNumber(open)} of ${formatNumber(typed.length)} open`, 'caption mute slot-time-wide');
+        const count = text('p', `${formatNumber(open)} of ${formatNumber(typed.length)} open`, 'caption mute watching-wide');
         function cell(className: string, ...nodes: Node[]) {
             const td = text('td', '', className);
             td.setAttribute('role', 'cell');
@@ -187,10 +187,10 @@ function watchingTable(
         seats.dataset.value = String(typed.length);
         if (note) {
             const wideNote = renderChips([note]);
-            wideNote.classList.add('slot-time-wide');
+            wideNote.classList.add('watching-wide');
             identity.append(wideNote);
             const phoneNote = renderChips([note]);
-            phoneNote.classList.add('slot-time-phone');
+            phoneNote.classList.add('watching-phone');
             seats.append(phoneNote);
         }
         const trend = cell('table-wide');

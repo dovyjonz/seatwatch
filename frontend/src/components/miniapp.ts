@@ -1,4 +1,4 @@
-import { createMiniAppRequest, errorMessage, isTelegramLaunch, normalizeApiUrl, telegramHexColor } from '../miniappApi.mjs';
+import { createMiniAppRequest, errorMessage, isTelegramLaunch, normalizeApiUrl } from '../miniappApi.mjs';
 import {
     consumeMiniAppNavigation, markMiniAppNavigation, readMiniAppSession, saveMiniAppSession,
 } from '../model/miniappSession.mjs';
@@ -62,6 +62,7 @@ function startMiniApp(showBack: boolean) {
     const canGoBack = showBack && history.state?.seatwatchMiniAppBack === true;
 
     const root = document.documentElement;
+    root.dataset.frame = 'mini';
     if (session.colorScheme) applyTheme(session.colorScheme);
     const chrome = loadTelegramScript().then(() => {
         const webApp = (window as Window & { Telegram?: { WebApp: WebApp } }).Telegram?.WebApp;
@@ -72,11 +73,10 @@ function startMiniApp(showBack: boolean) {
             applyTheme(webApp.colorScheme);
             session.colorScheme = webApp.colorScheme;
             saveMiniAppSession(session);
-            const paper = telegramHexColor(getComputedStyle(root).getPropertyValue('--paper'));
-            if (paper) {
-                webApp.setHeaderColor?.(paper);
-                webApp.setBackgroundColor?.(paper);
-            }
+            // Telegram's chrome accepts hex. Match the frame tokens in tokens.css.
+            const paper = webApp.colorScheme === 'dark' ? '#212121' : '#ffffff';
+            webApp.setHeaderColor?.(paper);
+            webApp.setBackgroundColor?.(paper);
         }
 
         function applyBackButton() {
@@ -150,8 +150,8 @@ export function startWatchPage(showBack = false) {
     return { watchForTerm, loadProfile, profileApi };
 }
 
-export function renderPageWatchToggle(store: ReturnType<typeof createWatchStore>, code: string, signal?: AbortSignal) {
-    const toggle = renderWatchToggle(store, code, signal);
+export function renderPageWatchToggle(store: ReturnType<typeof createWatchStore>, code: string, signal?: AbortSignal, section?: string) {
+    const toggle = renderWatchToggle(store, code, signal, section);
     if (store.kind === 'miniapp') {
         const update = () => { toggle.hidden = !store.canWatch(code); };
         const unsubscribe = store.subscribe(update);

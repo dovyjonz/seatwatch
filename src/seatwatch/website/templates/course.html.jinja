@@ -2,8 +2,11 @@
 
 {% block body_attrs %}{{ super() }} data-initial-course="{{ initial_course }}" data-preview-hash="{{ preview_hash }}" data-page-archived="{{ 'true' if archived else 'false' }}" data-preview-state-url="{{ preview_state_url }}"{% if previous_manifest_url %} data-previous-manifest-url="{{ previous_manifest_url }}"{% endif %}{% endblock %}
 
+{% block slot_shell %}
+    <div class="wrap slot-shell" id="slot-shell"><div class="slot-skeleton" id="course-slot-strip" aria-hidden="true"></div></div>
+{% endblock %}
+
 {% block page_content %}
-    <div id="course-slot-strip" class="skeleton course-slot-skeleton" aria-hidden="true"></div>
 
     <div class="course-intro">
         <nav class="course-breadcrumb lab" aria-label="Breadcrumb">
@@ -31,7 +34,7 @@
         <div id="course-handbook-tags" hidden></div>
     </div>
 
-    <p id="course-unavailable" class="prose"{% if not course_removed %} hidden{% endif %}>
+    <p id="course-unavailable" class="state-message"{% if not course_removed %} hidden{% endif %}>
         <span>{{ initial_course }} isn't offered in {{ semester }}.</span>
         <a href="/semesters/{{ semester_slug }}/courses/">Browse Courses</a>
     </p>

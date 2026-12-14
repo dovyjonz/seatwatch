@@ -1,11 +1,10 @@
-import { loadPriorities, loadPrioritiesForTerm, type loadSemesterManifest } from '../manifestData.mjs';
+import { loadHandbookTags, loadPriorities, loadPrioritiesForTerm, type loadSemesterManifest } from '../manifestData.mjs';
 import { errorMessage } from '../miniappApi.mjs';
-import { compareSemesters } from '../model/format.mjs';
-import { profileLabel, saveProfile, type Profile } from '../model/profile.mjs';
-import { semesterToSlug } from '../urlSlugs.mjs';
+import { derivedEntryYear, profileLabel, saveProfile, type Profile } from '../model/profile.mjs';
+import { selectControl, textButton } from './controls';
+import { publishedTerms } from './header';
 
 type Loaded = Awaited<ReturnType<typeof loadSemesterManifest>>;
-type Priorities = Awaited<ReturnType<typeof loadPriorities>>;
 type HandbookChoice = { year: string; program: string };
 type HandbookBrowser = {
     programs: Record<string, string[]>;
@@ -15,72 +14,66 @@ type HandbookBrowser = {
 
 export async function loadRegistrationData(loaded: Loaded, signal?: AbortSignal) {
     const priorities = await loadPriorities(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null);
-    const terms = [...document.querySelectorAll<HTMLAnchorElement>('.site-term a')]
-        .map(link => link.textContent)
-        .sort((a, b) => compareSemesters(b, a));
-    for (const term of terms) {
+    const terms = publishedTerms().reverse();
+    const latest = terms[0];
+    const handbook = latest && latest.label !== loaded.summary.semester
+        ? null : await loadHandbookTags(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null);
+    const entryYears = Object.keys(handbook?.programs ?? {}).map(Number);
+    for (const { slug, label } of terms) {
         if (signal?.aborted) break;
-        const candidate: Priorities = term === loaded.summary.semester ? priorities
-            : await loadPrioritiesForTerm(`/data/${semesterToSlug(term)}/manifest.json`, { signal }).catch(() => null);
-        if (candidate) return { priorities, programs: candidate.programs as Record<string, string[]> };
+        const candidate = label === loaded.summary.semester ? priorities
+            : await loadPrioritiesForTerm(`/data/${slug}/manifest.json`, { signal }).catch(() => null);
+        if (candidate) return { priorities, programs: candidate.programs as Record<string, string[]>, entryYears };
     }
-    return { priorities, programs: priorities?.programs as Record<string, string[]> ?? null };
+    return { priorities, programs: priorities?.programs as Record<string, string[]> ?? null, entryYears };
 }
 
-function button(label: string, className: string) {
-    const node = document.createElement('button');
-    node.type = 'button';
-    node.className = className;
-    node.textContent = label;
-    return node;
+function profileField(label: string, select: HTMLSelectElement, id: string) {
+    const field = document.createElement('div');
+    field.className = 'profile-field';
+    const name = document.createElement('label');
+    name.className = 'muted';
+    name.textContent = label;
+    name.htmlFor = select.id = id;
+    field.append(name, selectControl(select));
+    return { field, name };
 }
 
 export function createProfileControl(
     programs: Record<string, string[]>, initial: Profile | null, onChange: (profile: Profile | null) => void,
     api?: { load(): Promise<Profile | null>; save(profile: Profile | null): Promise<Profile | null> },
     signal?: AbortSignal,
+    entryYears: number[] = [],
 ) {
+    const menu = document.querySelector<HTMLDetailsElement>('#profile');
+    const trigger = menu.querySelector('summary');
+    const body = menu.querySelector('.profile-body');
+    const browser = document.createElement('dialog');
+    browser.className = 'profile-browse';
+    browser.setAttribute('aria-labelledby', 'handbook-browser-title');
+    document.body.append(browser);
+    signal?.addEventListener('abort', () => browser.remove(), { once: true });
+
     let profile = initial;
-    let year = profile?.year ?? null;
-    let saving = false;
-    let opener: HTMLElement;
-    let stripButton: HTMLButtonElement;
+    let savePending = false;
+    let opener: HTMLElement = trigger;
     let handbook: HandbookBrowser | null = null;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'profile-dialog';
-    dialog.setAttribute('aria-labelledby', 'profile-title');
+    let override: number | undefined;
 
     const form = document.createElement('form');
-    form.method = 'dialog';
+    form.className = 'profile-form';
     const title = document.createElement('h2');
-    title.id = 'profile-title';
-    title.textContent = 'Your year and major';
-    const years = document.createElement('fieldset');
-    years.className = 'seg profile-years';
-    const legend = document.createElement('legend');
-    legend.className = 'lab';
-    legend.textContent = 'Year';
-    years.append(legend);
-    const options = [1, 2, 3, 4, 5].map(value => {
-        const control = button(value === 5 ? 'Y5+' : `Y${value}`, 'btn');
-        control.addEventListener('click', () => {
-            year = value;
-            sync();
-        });
-        years.append(control);
-        return control;
-    });
+    title.id = 'handbook-browser-title';
+    title.textContent = 'Browse another program';
+    const year = document.createElement('select');
+    year.append(...[1, 2, 3, 4, 5].map(value => new Option(`Year ${value}${value === 5 ? '+' : ''}`, String(value))));
+    const years = profileField('Year', year, 'profile-year').field;
 
-    const label = document.createElement('label');
-    label.className = 'field';
-    const majorLabel = document.createElement('span');
-    majorLabel.className = 'lab';
-    majorLabel.textContent = 'Major';
     const major = document.createElement('select');
-    major.className = 'input';
     major.required = true;
-    major.append(new Option('Select your major', ''));
-    const choice = (school: string, name: string | null) => JSON.stringify([school, name]);
+    const majorField = profileField('Major', major, 'profile-major');
+    const choice = (school: string, name: string | null, undeclared = name === null) => JSON.stringify([school, name, undeclared]);
+    const profileOptions: (HTMLOptionElement | HTMLOptGroupElement)[] = [new Option('Select your major', '')];
     for (const [school, majors] of Object.entries(programs)) {
         const group = document.createElement('optgroup');
         group.label = school;
@@ -88,54 +81,92 @@ export function createProfileControl(
             group.append(new Option(name, choice(school, name)));
         }
         group.append(new Option('Undeclared', choice(school, null)));
-        major.append(group);
+        profileOptions.push(group);
     }
-    label.append(majorLabel, major);
+
+    const entry = document.createElement('select');
+    const entryField = profileField('Entry year', entry, 'profile-entry-year').field;
+    const entrySummary = document.createElement('div');
+    entrySummary.className = 'cluster entry-year-summary';
+    const entryLabel = document.createElement('span');
+    entryLabel.className = 'meta';
+    entryLabel.setAttribute('role', 'status');
+    const editEntry = textButton('Change');
+    const resetEntry = textButton('Use derived year');
+    entrySummary.append(entryLabel, editEntry, resetEntry);
+    const term = publishedTerms().at(-1)?.label ?? document.body.dataset.semester;
+    const academicYear = derivedEntryYear(term, 1);
+    const choices = entryYears.length ? entryYears
+        : Array.from({ length: 10 }, (_, index) => academicYear - index);
 
     const note = document.createElement('p');
-    note.className = 'caption mute';
+    note.className = 'meta';
+    note.setAttribute('role', 'status');
     const noteText = 'Used for your slot per course and the handbook tags. '
         + (api ? 'Saved to your Telegram bot profile.' : 'Saved in this browser.');
-    const profileOptions = [...major.children];
-    const entryField = document.createElement('label');
-    entryField.className = 'field';
-    entryField.hidden = true;
-    const entryLabel = document.createElement('span');
-    entryLabel.className = 'lab';
-    entryLabel.textContent = 'Entry year';
-    const entryYear = document.createElement('select');
-    entryYear.className = 'input';
-    entryField.append(entryLabel, entryYear);
-    note.textContent = noteText;
-    if (api) note.setAttribute('role', 'status');
     const actions = document.createElement('div');
-    actions.className = 'profile-actions';
-    const save = button('Save', 'btn');
+    actions.className = 'cluster profile-actions';
+    const save = textButton('Save profile');
     save.type = 'submit';
-    const clear = button('Clear', 'profile-link');
-    const cancel = button('Cancel', 'profile-link');
+    const clear = textButton('Clear');
+    const cancel = textButton('Cancel');
     actions.append(save, clear, cancel);
+    form.append(title, years, majorField.field, entrySummary, entryField, note, actions);
 
     function sync() {
-        options.forEach((option, i) => {
-            option.setAttribute('aria-pressed', String(i + 1 === Math.min(year ?? 0, 5)));
-            option.disabled = saving;
-        });
-        major.disabled = clear.disabled = cancel.disabled = saving;
-        save.disabled = saving || (!handbook && !year) || !major.value;
+        const busy = savePending;
+        save.disabled = busy || !major.value;
+        year.disabled = major.disabled = entry.disabled = clear.disabled = cancel.disabled =
+            editEntry.disabled = resetEntry.disabled = busy;
+        if (busy) menu.setAttribute('aria-busy', 'true');
+        else menu.removeAttribute('aria-busy');
         clear.hidden = handbook ? !handbook.selected : !profile;
     }
 
-    function updateProfile(next: Profile | null) {
-        profile = next;
-        stripButton.textContent = profileLabel(profile);
-        onChange(next);
+    function updateEntry() {
+        const selectedYear = Number(year.value);
+        const yearLabel = selectedYear === 5 ? 'Y5+' : `Y${selectedYear}`;
+        entrySummary.hidden = !major.value || JSON.parse(major.value)[2];
+        entryLabel.textContent = override === undefined
+            ? `Entry year ${derivedEntryYear(term, selectedYear)}, from ${yearLabel}`
+            : `Entry year ${override}, set by you`;
+        resetEntry.textContent = `Use ${yearLabel}’s`;
+        resetEntry.hidden = override === undefined;
+        editEntry.hidden = override !== undefined;
+        entryField.hidden = true;
+        sync();
     }
+
+    function showSummary() {
+        const label = document.createElement('p');
+        if (profile) {
+            const [year, programme] = profileLabel(profile).split(' · ');
+            if (programme) {
+                const major = document.createElement('strong');
+                major.textContent = programme;
+                label.append(major, document.createElement('br'));
+            }
+            label.append(`Year ${year.slice(1)}`);
+        } else label.textContent = 'No profile selected.';
+        const edit = textButton(profile ? 'Edit profile' : 'Set profile');
+        edit.addEventListener('click', () => open(edit));
+        body.replaceChildren(label, edit);
+    }
+
+    function close() {
+        if (handbook) browser.close();
+        else {
+            menu.open = false;
+            showSummary();
+            (opener.isConnected && !menu.contains(opener) ? opener : trigger).focus({ preventScroll: true });
+        }
+    }
+
     async function apply(next: Profile | null) {
-        if (saving) return;
+        if (savePending) return;
         if (api) {
             const submitter = next ? save : clear;
-            saving = true;
+            savePending = true;
             note.textContent = 'Saving…';
             sync();
             try {
@@ -144,104 +175,135 @@ export function createProfileControl(
                 note.textContent = failure instanceof Error ? failure.message : errorMessage(undefined, '/profile', 'PUT');
                 return;
             } finally {
-                saving = false;
+                savePending = false;
                 sync();
                 submitter.focus();
             }
         } else {
             saveProfile(next);
         }
-        dialog.close();
-        updateProfile(next);
+        profile = next;
+        close();
+        onChange(next);
     }
-    major.addEventListener('change', sync);
+
     function selectHandbookYear(program = '') {
-        major.replaceChildren(
-            new Option('Select a program', ''),
-            ...handbook.programs[entryYear.value].map(name => new Option(name, name)),
-        );
+        major.replaceChildren(new Option('Select a program', ''),
+            ...handbook.programs[entry.value].map(name => new Option(name, name)));
         major.value = program;
         if (!major.value) major.selectedIndex = 0;
         sync();
     }
-    entryYear.addEventListener('change', () => selectHandbookYear(major.value));
+
+    editEntry.addEventListener('click', () => {
+        entry.value = '';
+        entryField.hidden = false;
+        entry.focus();
+    });
+    resetEntry.addEventListener('click', () => {
+        override = undefined;
+        updateEntry();
+        editEntry.focus();
+    });
+    year.addEventListener('change', updateEntry);
+    major.addEventListener('change', () => handbook ? sync() : updateEntry());
+    entry.addEventListener('change', () => {
+        if (handbook) selectHandbookYear(major.value);
+        else {
+            override = Number(entry.value);
+            updateEntry();
+            resetEntry.focus();
+        }
+    });
     clear.addEventListener('click', () => {
         if (handbook) {
-            dialog.close();
+            close();
             handbook.onSelect(null);
         } else void apply(null);
     });
-    cancel.addEventListener('click', () => dialog.close());
+    cancel.addEventListener('click', close);
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (save.disabled) return;
         if (handbook) {
-            dialog.close();
-            handbook.onSelect({ year: entryYear.value, program: major.value });
+            close();
+            handbook.onSelect({ year: entry.value, program: major.value });
             return;
         }
-        const [school, name, undeclared = name === null] = JSON.parse(major.value);
-        void apply({ year, school, major: name, undeclared });
+        const [school, name, undeclared] = JSON.parse(major.value);
+        void apply({ year: Number(year.value) === 5 && profile?.year === 6 ? 6 : Number(year.value),
+            school, major: name, undeclared, ...(!name || override === undefined ? {} : { entryYear: override }) });
     });
-    dialog.addEventListener('cancel', event => {
-        if (saving) event.preventDefault();
+    browser.addEventListener('close', () => {
+        (opener.isConnected ? opener : trigger).focus({ preventScroll: true });
     });
-    dialog.addEventListener('close', () => {
-        (opener.isConnected ? opener : stripButton).focus({ preventScroll: true });
-    });
-    form.append(title, years, entryField, label, note, actions);
-    dialog.append(form);
+    trigger.addEventListener('click', event => {
+        if (savePending) event.preventDefault();
+        else if (!menu.open) showSummary();
+    }, { signal });
 
     function open(control: HTMLElement, browsing: HandbookBrowser | null = null) {
         opener = control;
         handbook = browsing;
-        title.textContent = browsing ? 'Browse another program' : 'Your year and major';
-        majorLabel.textContent = browsing ? 'Program' : 'Major';
+        title.hidden = !browsing;
+        majorField.name.textContent = browsing ? 'Program' : 'Major';
         years.hidden = Boolean(browsing);
         entryField.hidden = !browsing;
+        entrySummary.hidden = Boolean(browsing);
         note.textContent = browsing ? 'Changes apply to the Counts as filter.' : noteText;
-        save.textContent = browsing ? 'Apply' : 'Save';
+        save.textContent = browsing ? 'Apply' : 'Save profile';
         clear.textContent = browsing ? 'Use my profile' : 'Clear';
         if (browsing) {
-            const years = Object.keys(browsing.programs).sort((a, b) => Number(b) - Number(a));
-            entryYear.replaceChildren(...years.map(year => new Option(year, year)));
-            if (browsing.selected) entryYear.value = browsing.selected.year;
+            const choices = Object.keys(browsing.programs).sort((a, b) => Number(b) - Number(a));
+            entry.replaceChildren(...choices.map(value => new Option(value, value)));
+            if (browsing.selected) entry.value = browsing.selected.year;
             selectHandbookYear(browsing.selected?.program);
+            browser.append(form);
+            browser.showModal();
+            entry.focus();
         } else {
             major.replaceChildren(...profileOptions);
-            year = profile?.year ?? null;
-            major.value = profile ? choice(profile.school, profile.major) : '';
-            if (api && profile && (!major.value || !profile.major && !profile.undeclared)) {
+            year.value = String(Math.min(profile?.year ?? 3, 5));
+            major.value = profile ? choice(profile.school, profile.major, profile.undeclared) : '';
+            if (profile && !major.value) {
                 const option = new Option(profile.major ?? profile.school ?? 'No school or major',
-                    JSON.stringify([profile.school, profile.major, profile.undeclared]));
+                    choice(profile.school, profile.major, profile.undeclared));
                 major.append(option);
                 major.value = option.value;
             }
-            sync();
+            override = profile?.entryYear;
+            const years = [...new Set([...choices, ...(override === undefined ? [] : [override])])].sort((a, b) => b - a);
+            const placeholder = new Option('Select entry year', '');
+            placeholder.disabled = true;
+            entry.replaceChildren(placeholder, ...years.map(value => new Option(String(value), String(value))));
+            updateEntry();
+            body.replaceChildren(form);
+            menu.open = true;
+            year.focus();
         }
-        dialog.showModal();
-        (browsing ? entryYear : options[Math.min(year ?? 1, 5) - 1]).focus();
     }
 
-    function trigger() {
-        const control = button(profileLabel(profile), 'profile-link');
-        control.setAttribute('aria-haspopup', 'dialog');
-        control.addEventListener('click', () => open(control));
-        return control;
-    }
-
-    stripButton = trigger();
+    showSummary();
     if (api) {
         window.addEventListener('pageshow', async event => {
-            if (!event.persisted || dialog.open) return;
+            if (!event.persisted || menu.open || browser.open) return;
             try {
                 const next = await api.load();
-                if (!signal?.aborted && !saving && JSON.stringify(next) !== JSON.stringify(profile)) updateProfile(next);
+                if (!signal?.aborted && !savePending && JSON.stringify(next) !== JSON.stringify(profile)) {
+                    profile = next;
+                    showSummary();
+                    onChange(next);
+                }
             } catch (failure) {
                 if (!signal?.aborted) document.getElementById('status').textContent = failure instanceof Error
                     ? failure.message : errorMessage(undefined, '/profile', 'GET');
             }
         }, { signal });
     }
-    return { dialog, stripButton, trigger, open };
+    function profileButton() {
+        const button = textButton(profileLabel(profile));
+        button.addEventListener('click', () => open(button));
+        return button;
+    }
+    return { open, trigger: profileButton };
 }
