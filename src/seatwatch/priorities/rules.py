@@ -192,7 +192,13 @@ def normalize_rule(
 
 
 def matches_rule(
-    rule: Rule, school: str, major: str | None, year: int, *, undeclared: bool = False
+    rule: Rule,
+    school: str,
+    major: str | None,
+    year: int,
+    *,
+    undeclared: bool = False,
+    year_four_covers_five: bool = True,
 ) -> bool:
     """Match a rule against a profile or a census (school, major, year) cell."""
     undeclared = undeclared or (major or "").strip().casefold() == "undeclared"
@@ -214,9 +220,44 @@ def matches_rule(
         and (
             rule_year is None
             or rule_year == min(year, 5)
-            or (rule_year == 4 and year >= 4)
+            or (rule_year == 4 and year >= 4 and year_four_covers_five)
         )
     )
+
+
+def first_matching_tier(
+    tiers: list[list[Rule]],
+    school: str,
+    major: str | None,
+    year: int,
+    *,
+    undeclared: bool = False,
+) -> int | None:
+    """Return the 1-based tier that first lists this cohort, or None.
+
+    A year-4 rule covers year 5+ only when no rule in the course names year 5
+    for the same cohort: an explicit year-5 rule wins.
+    """
+    covers = year < 5 or not any(
+        rule["year"] == 5
+        and matches_rule(rule, school, major, year, undeclared=undeclared)
+        for tier in tiers
+        for rule in tier
+    )
+    for index, tier in enumerate(tiers, start=1):
+        if any(
+            matches_rule(
+                rule,
+                school,
+                major,
+                year,
+                undeclared=undeclared,
+                year_four_covers_five=covers,
+            )
+            for rule in tier
+        ):
+            return index
+    return None
 
 
 def course_round(
@@ -227,23 +268,20 @@ def course_round(
         return {"status": "unknown", "round": None, "slot": None}
 
     year = profile["year"]
-    for index, tier in enumerate(course["tiers"], start=1):
-        if any(
-            matches_rule(
-                rule,
-                profile["school"],
-                profile["major"],
-                year,
-                undeclared=profile["undeclared"],
-            )
-            for rule in tier
-        ):
-            round_number = min(index, 3)
-            group = "Y4+" if year >= 4 else f"Y{year}"
-            slot = f"P{round_number}"
-            if round_number not in all_rounds:
-                slot = f"{slot} {group}"
-            return {"status": "round", "round": round_number, "slot": slot}
+    index = first_matching_tier(
+        course["tiers"],
+        profile["school"],
+        profile["major"],
+        year,
+        undeclared=profile["undeclared"],
+    )
+    if index is not None:
+        round_number = min(index, 3)
+        group = "Y4+" if year >= 4 else f"Y{year}"
+        slot = f"P{round_number}"
+        if round_number not in all_rounds:
+            slot = f"{slot} {group}"
+        return {"status": "round", "round": round_number, "slot": slot}
 
     return {
         "status": "permission" if course["permission"] else "notListed",
