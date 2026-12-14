@@ -8,6 +8,7 @@ import { updateHeaderTerm } from './header';
 const day = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
 });
+const monthDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', day: 'numeric', month: 'short' });
 const compactDate = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', day: 'numeric', month: 'numeric',
 });
@@ -57,7 +58,8 @@ function timetable(milestones: readonly Milestone[], active: number | null, ende
     let previousLabel = '';
     for (const [index, slot] of milestones.entries()) {
         const group = slot.kind === 'slot' ? slot.round : slot.label;
-        const label = `${group} ${shortDay(slot.time)}`;
+        // Deadlines drop the weekday so "Drop 26 Aug" fits one strip column.
+        const label = `${group} ${slot.kind === 'slot' ? shortDay(slot.time) : monthDay.format(toInstant(slot.time))}`;
         const previous = rounds.at(-1);
         if (group === previous?.group) previous.entries.push({ slot, index });
         else rounds.push({ group, label, entries: [{ slot, index }] });
