@@ -116,9 +116,10 @@ class TestSemesterHashInputs:
             "DEPARTMENT_SCHEMA_VERSION",
             "MANIFEST_VERSION",
             "COURSE_INDEX_SCHEMA_VERSION",
+            "PUBLICATION_REVISION",
         ],
     )
-    def test_schema_version_changes_hash(self, database, monkeypatch, version):
+    def test_publication_version_changes_hash(self, database, monkeypatch, version):
         before = self.hash(database)
         monkeypatch.setattr(
             static_manifest, version, getattr(static_manifest, version) + 1

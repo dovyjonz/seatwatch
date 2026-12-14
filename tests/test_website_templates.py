@@ -3,6 +3,8 @@ import hashlib
 import json
 from unittest.mock import patch
 
+import pytest
+
 from seatwatch.config import get_settings
 from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.config import content_security_policy
@@ -112,6 +114,30 @@ def test_courses_shell_uses_its_entry_and_clean_route(tmp_path):
         '<caption class="visually-hidden">Courses and seat availability</caption>'
         in html
     )
+
+
+@pytest.mark.parametrize(
+    ("previous", "expected"), [("Fall 2025", True), ("Fall 2024", False)]
+)
+def test_course_shells_link_only_the_same_term_one_year_earlier(
+    tmp_path, previous, expected
+):
+    semesters = ["Spring 2027", "Fall 2026", "Spring 2026", previous]
+    path = manifest(tmp_path)
+    course = build_semester_page(
+        {},
+        [],
+        "Fall 2026",
+        semesters=semesters,
+        manifest_path=path,
+        course_state=course_state(),
+    )
+    courses = build_courses_page("Fall 2026", semesters=semesters, manifest_path=path)
+    for html in (course, courses):
+        assert (
+            'data-previous-manifest-url="/data/fall-2025/manifest.json"' in html
+        ) is expected
+        assert 'data-previous-manifest-url="/data/fall-2024/manifest.json"' not in html
 
 
 def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_path):

@@ -6,7 +6,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..availability import calculate_availability
-from .aggregates import _section_at, _spark_times
+from .aggregates import _recap_milestones, _section_at, _spark_times
 from .data import _parse_registrar_timestamp, _SectionRun
 
 _CHIP_LIMIT = 3
@@ -44,6 +44,14 @@ def _historical_sections(
     }
 
 
+def _seats_left_at(runs: dict[str, list[_SectionRun]], index: int) -> int:
+    return sum(
+        max(0, state.capacity - state.enrollment)
+        for history in runs.values()
+        if (state := _section_at(history, index)) is not None
+    )
+
+
 def build_course_index(
     *,
     summary: dict[str, Any],
@@ -53,7 +61,7 @@ def build_course_index(
     generated_at: str,
     schema_version: int,
 ) -> dict[str, Any]:
-    """Emit rows in sections, spark, capDeltas, chips, level order."""
+    """Emit sections, spark, capDeltas, chips, level and seatsLeftDelta."""
     parse = _parse_registrar_timestamp
     as_of = parse(summary["asOf"]) if summary["asOf"] else None
     window = summary["dayWindow"]
@@ -70,6 +78,22 @@ def build_course_index(
     dates = [parse(timestamp) for timestamp in snapshot_timestamps]
     indices = [bisect_right(dates, time) - 1 for time in samples]
     day_first = bisect_left(dates, day_start) if day_start is not None else len(dates)
+    recap_start = recap_end = -1
+    if as_of is not None and summary["slotRecap"]:
+        latest = summary["slotRecap"][-1]
+        if latest["seatsLeftDelta"] is not None:
+            start = _recap_milestones(milestones)[latest["slotIndex"]]["time"]
+            close = next(
+                (
+                    parse(item["time"])
+                    for item in milestones
+                    if item["label"] == "Close"
+                ),
+                as_of,
+            )
+            end = min(as_of, close)
+            recap_start = bisect_right(dates, min(parse(start), end)) - 1
+            recap_end = bisect_right(dates, end) - 1
 
     courses = {}
     chip_times = {}
@@ -135,6 +159,9 @@ def build_course_index(
                 [delta for _, _, delta in deltas],
                 chips,
                 level,
+                _seats_left_at(runs, recap_end) - _seats_left_at(runs, recap_start)
+                if runs and recap_start >= 0
+                else None,
             ]
 
     return {

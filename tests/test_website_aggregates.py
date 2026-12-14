@@ -125,8 +125,8 @@ def test_summary_totals_and_slot_baselines(build_summary_fixture, archived):
     ]
     assert [m["fullSectionsAt"] for m in summary["milestones"]] == [1, 2, *([None] * 9)]
     assert summary["slotRecap"] == [
-        {"slotIndex": 0, "taken": 3, "filled": 1},
-        {"slotIndex": 1, "taken": 3, "filled": 0},
+        {"slotIndex": 0, "taken": 3, "filled": 1, "seatsLeftDelta": -3},
+        {"slotIndex": 1, "taken": 3, "filled": 0, "seatsLeftDelta": -3},
     ]
     assert summary["dayWindow"] == {
         "start": "2026-12-22T08:00:00+05:00",
@@ -151,6 +151,7 @@ def test_summary_totals_and_slot_baselines(build_summary_fixture, archived):
         "fullSections": 2,
         "atDayStart": 24,
         "atSlotStart": 27,
+        "seatsLeftDelta": -2,
     }
     assert department["spark"] == [96, 104]
     assert summary["departments"]["PHIL"]["spark"] == [20, 30]
@@ -185,6 +186,7 @@ def test_summary_missing_slot_baseline(build_summary_fixture):
         "slotIndex": 0,
         "taken": 1,
         "filled": 1,
+        "seatsLeftDelta": None,
     }
     assert summary["departments"]["MATH"]["atDayStart"] is None
 

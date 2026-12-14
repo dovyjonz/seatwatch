@@ -261,7 +261,9 @@ def test_recent_events_use_the_day_window_and_cap():
         )
         for index in range(-1, 154)
     ]
-    result = summarise_events(changes, {"start": TIMES[0], "end": end.isoformat()})
+    result = summarise_events(
+        changes, {"start": TIMES[0], "end": end.isoformat()}, {}, [], []
+    )
     recent = result["recentEvents"]
     assert [event["value"] for event in recent] == list(range(152, 2, -1))
     assert [result["timestamps"][event["t"]] for event in recent] == [
@@ -275,5 +277,42 @@ def test_recent_events_include_the_start_boundary():
     result = summarise_events(
         [((start - timedelta(minutes=1)).isoformat(), change), (TIMES[0], change)],
         {"start": TIMES[0], "end": TIMES[1]},
+        {},
+        [],
+        [],
     )
-    assert result == {"timestamps": [TIMES[0]], "recentEvents": [{"t": 0, **change}]}
+    assert result == {
+        "timestamps": [TIMES[0]],
+        "recentEvents": [{"t": 0, **change}],
+        "seatMovements": [],
+    }
+
+
+def test_recent_seat_movements_net_per_slot_and_keep_structural_changes():
+    times = [datetime.fromisoformat(TIMES[0]) + timedelta(minutes=i) for i in range(6)]
+    times = [time.isoformat() for time in times]
+    runs = _runs(
+        [
+            {"1L": (4, 10), "2L": (4, 10), "3L": (9, 10)},
+            {"1L": (5, 10), "2L": (5, 10), "3L": (9, 9)},
+            {"1L": (4, 10), "2L": (6, 10)},
+            {"1L": (4, 10), "2L": (8, 10)},
+            {"1L": (4, 10), "2L": (7, 10), "3L": (3, 9)},
+            {"1L": (4, 10), "2L": (7, 10), "3L": (3, 9)},
+        ]
+    )
+    structural = {"course": COURSE, "section": "3L", "kind": "capCut", "value": -1}
+    result = summarise_events(
+        [(times[1], structural)],
+        {"start": times[1], "end": times[-1]},
+        {COURSE: runs},
+        times,
+        [{"kind": "slot", "time": times[index]} for index in (0, 3)],
+    )
+    assert result["timestamps"] == [times[index] for index in (1, 3, 4)]
+    assert result["recentEvents"] == [{"t": 0, **structural}]
+    assert result["seatMovements"] == [
+        [2, 1, COURSE, "2L", 1, 3],
+        [1, 0, COURSE, "2L", -4, 2],
+        [0, 0, COURSE, "3L", -1, 0],
+    ]

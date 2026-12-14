@@ -365,6 +365,7 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         "departments",
         "timestamps",
         "recentEvents",
+        "seatMovements",
     }
     assert all(
         not {"history", "averageHistory", "sectionHistory", "events", "sn"}

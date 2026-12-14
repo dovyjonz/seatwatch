@@ -1,9 +1,28 @@
 import { errorMessage } from '../miniappApi.mjs';
-import { readStoredString, readStoredStringArray, writeStoredJson } from '../safeStorage.mjs';
+import { readStoredString, writeStoredJson } from '../safeStorage.mjs';
 
 const WATCH_KEY = 'courseBookmarks';
 
+function validSection(section) {
+    return typeof section === 'string' && section === section.trim();
+}
+
+function readBrowserWatches(options) {
+    const raw = readStoredString(WATCH_KEY, null, options);
+    if (raw === null) return null;
+    try {
+        const entries = JSON.parse(raw);
+        return Array.isArray(entries) ? entries.filter(entry =>
+            typeof entry === 'string' || (entry && typeof entry.semester === 'string'
+                && typeof entry.course === 'string' && validSection(entry.section))) : [];
+    } catch {
+        return [];
+    }
+}
+
 /**
+ * has/remove with just a course operate on all its targets; hasTarget and
+ * add use an exact target. Pass an empty section to remove only the course watch.
  * @param {{ semester?: string, courses: Record<string, unknown> }} summary
  * @param {{storage?: Storage, request?: ReturnType<typeof import('../miniappApi.mjs').createMiniAppRequest>,
  *          reportError?: (message: string) => void}} [options]
@@ -26,21 +45,37 @@ export function createWatchStore(summary, options = {}) {
 
 function browserStore(summary, options, notify) {
     const codes = new Set(Object.keys(summary.courses));
-    let watched = new Set(readStoredStringArray(WATCH_KEY, options));
+    let watched = readBrowserWatches(options) ?? [];
 
-    function list() {
-        return [...watched].filter(code => codes.has(code)).sort();
+    function courseInTerm(entry) {
+        if (typeof entry === 'string') return entry;
+        return entry.semester === summary.semester ? entry.course : null;
     }
 
-    function has(code) {
-        return codes.has(code) && watched.has(code);
+    function sectionOf(entry) {
+        return typeof entry === 'string' ? '' : entry.section;
     }
 
-    function setWatched(code, active) {
-        if (!codes.has(code) || has(code) === active) return false;
-        if (active) watched.add(code);
-        else watched.delete(code);
-        writeStoredJson(WATCH_KEY, [...watched], options);
+    function canWatch(code, section = '') {
+        return codes.has(code) && validSection(section) && (!section || Boolean(summary.semester));
+    }
+
+    function matches(entry, code, section) {
+        return courseInTerm(entry) === code && (section === undefined || sectionOf(entry) === section);
+    }
+
+    function has(code, section = undefined) {
+        return canWatch(code, section) && watched.some(entry => matches(entry, code, section));
+    }
+
+    function setWatched(code, section, active) {
+        if (!canWatch(code, section) || has(code, section) === active) return false;
+        if (active) {
+            watched.push(summary.semester ? { semester: summary.semester, course: code, section } : code);
+        } else {
+            watched = watched.filter(entry => !matches(entry, code, section));
+        }
+        writeStoredJson(WATCH_KEY, watched, options);
         notify();
         return true;
     }
@@ -50,15 +85,21 @@ function browserStore(summary, options, notify) {
         activeSemester: summary.semester,
         loaded: true,
         error: '',
-        list,
+        list: () => [...new Set(watched.map(courseInTerm).filter(code => codes.has(code)))].sort(),
         has,
-        canWatch: code => codes.has(code),
-        details: () => undefined,
-        add: code => setWatched(code, true),
-        remove: code => setWatched(code, false),
+        hasTarget: (code, section = '') => has(code, section),
+        canWatch,
+        details(code) {
+            if (!has(code)) return undefined;
+            const targets = new Set(watched.filter(entry => matches(entry, code)).map(sectionOf));
+            return { count: targets.size, sections: [...targets].filter(Boolean), forecasts: [] };
+        },
+        add: (code, section = '') => setWatched(code, section, true),
+        remove: (code, section = undefined) => setWatched(code, section, false),
         refresh() {
-            if (readStoredString(WATCH_KEY, null, options) === null) return;
-            watched = new Set(readStoredStringArray(WATCH_KEY, options));
+            const saved = readBrowserWatches(options);
+            if (saved === null) return;
+            watched = saved;
             notify();
         },
     };
@@ -79,12 +120,13 @@ function miniAppStore(summary, request, reportError, notify) {
             watch.semester === activeSemester && codes.has(watch.course)), watch => watch.course);
     }
 
-    function canWatch(code) {
-        return loaded && activeSemester === summary.semester && codes.has(code);
+    function canWatch(code, section = '') {
+        return loaded && activeSemester === summary.semester && codes.has(code) && validSection(section);
     }
 
-    function has(code) {
-        return canWatch(code) && grouped.has(code);
+    function has(code, section = undefined) {
+        const targets = canWatch(code, section) ? grouped.get(code) : undefined;
+        return Boolean(targets?.some(target => section === undefined || target.section === section));
     }
 
     // Serialize GET and mutations so each response starts from the previous one.
@@ -123,6 +165,7 @@ function miniAppStore(summary, request, reportError, notify) {
         get error() { return error; },
         list: () => activeSemester === summary.semester ? [...grouped.keys()].sort() : [],
         has,
+        hasTarget: (code, section = '') => has(code, section),
         canWatch,
         details(code) {
             if (!has(code)) return undefined;
@@ -133,14 +176,17 @@ function miniAppStore(summary, request, reportError, notify) {
                 forecasts: watches.filter(watch => watch.verdict || watch.slot || watch.fillsBy),
             };
         },
-        add: code => enqueue(async () => {
-            if (!canWatch(code) || has(code)) return false;
-            apply(await request('POST', '/watches', { semester: summary.semester, course: code }));
+        add: (code, section = '') => enqueue(async () => {
+            if (!canWatch(code, section) || has(code, section)) return false;
+            const target = { semester: summary.semester, course: code };
+            if (section) target.section = section;
+            apply(await request('POST', '/watches', target));
             return true;
         }),
-        remove: code => enqueue(async () => {
-            if (!has(code)) return false;
-            for (const { id } of grouped.get(code)) {
+        remove: (code, section = undefined) => enqueue(async () => {
+            if (!has(code, section)) return false;
+            const targets = grouped.get(code);
+            for (const { id } of targets.filter(target => section === undefined || target.section === section)) {
                 apply(await request('DELETE', `/watches/${encodeURIComponent(id)}`));
             }
             return true;

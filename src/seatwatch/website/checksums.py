@@ -86,6 +86,7 @@ def compute_semester_hash(
         f"{static_manifest.DEPARTMENT_SCHEMA_VERSION}:"
         f"{static_manifest.MANIFEST_VERSION}:"
         f"{static_manifest.COURSE_INDEX_SCHEMA_VERSION}:"
+        f"{static_manifest.PUBLICATION_REVISION}:"
         f"{_file_hash(forecast_path(data_root, slug))}:"
         f"{priorities_hash}:"
         f"{_file_hash(live_forecast_path(data_root, slug))}"

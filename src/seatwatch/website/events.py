@@ -1,13 +1,13 @@
 """Classify registrar changes for the static read model."""
 
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from itertools import pairwise
 from typing import Any
 
 from ..data.instructor_normalization import instructor_identity, normalize_instructors
-from .aggregates import _section_at
+from .aggregates import _recap_milestones, _section_at
 from .data import _parse_registrar_timestamp, _SectionRun
 
 CHANGE_KINDS = frozenset(
@@ -273,9 +273,60 @@ def net_fills(
     return changes
 
 
+def _recent_seat_movements(
+    section_runs: dict[str, dict[str, list[_SectionRun]]],
+    snapshot_timestamps: list[str],
+    milestones: list[dict[str, Any]],
+    day_window: dict[str, str | None],
+) -> list[tuple[str, tuple[int, str, str, int, int]]]:
+    """Net observed changes while a section exists, before filtering to today."""
+    start_text, end_text = day_window["start"], day_window["end"]
+    if start_text is None or end_text is None:
+        return []
+    start, end = map(_parse_registrar_timestamp, (start_text, end_text))
+    slots = [
+        _parse_registrar_timestamp(item["time"])
+        for item in _recap_milestones(milestones)
+    ]
+    dates = [_parse_registrar_timestamp(time) for time in snapshot_timestamps]
+    slot_by_observation = [bisect_left(slots, time) - 1 for time in dates]
+    first_slot = bisect_left(slots, start) - 1
+    first = bisect_right(dates, slots[first_slot]) if first_slot >= 0 else 1
+    stop = bisect_right(dates, end)
+    changes = []
+    for course, runs in section_runs.items():
+        for section, history in runs.items():
+            totals: dict[int, tuple[int, int, int]] = {}
+            index = bisect_left(history, first, key=lambda run: run.first)
+            for offset in range(max(1, index), len(history)):
+                previous, run = history[offset - 1], history[offset]
+                if run.first >= stop:
+                    break
+                if previous.last + 1 != run.first:
+                    continue
+                old, new = previous.state, run.state
+                before = max(0, old.capacity - old.enrollment)
+                after = max(0, new.capacity - new.enrollment)
+                if after == before:
+                    continue
+                slot = slot_by_observation[run.first]
+                total, _, _ = totals.get(slot, (0, 0, 0))
+                totals[slot] = (total + after - before, run.first, after)
+            for slot, (delta, last, left) in totals.items():
+                if not delta or dates[last] < start:
+                    continue
+                changes.append(
+                    (dates[last].isoformat(), (slot, course, section, delta, left))
+                )
+    return sorted(changes, key=lambda item: item[0], reverse=True)
+
+
 def summarise_events(
     changes: list[TimedChange],
     day_window: dict[str, str | None],
+    section_runs: dict[str, dict[str, list[_SectionRun]]],
+    snapshot_timestamps: list[str],
+    milestones: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Index recent events against the summary's shared timestamps."""
     recent: list[tuple[str, dict[str, Any]]] = []
@@ -295,9 +346,13 @@ def summarise_events(
             )[:RECENT_EVENT_LIMIT]
         ]
 
-    timestamps = sorted({time for time, _ in recent})
+    movements = _recent_seat_movements(
+        section_runs, snapshot_timestamps, milestones, day_window
+    )
+    timestamps = sorted({time for time, _ in recent} | {time for time, _ in movements})
     indices = {time: index for index, time in enumerate(timestamps)}
     return {
         "timestamps": timestamps,
         "recentEvents": [{"t": indices[time], **change} for time, change in recent],
+        "seatMovements": [[indices[time], *change] for time, change in movements],
     }

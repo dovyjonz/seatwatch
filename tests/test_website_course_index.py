@@ -121,7 +121,7 @@ def test_live_course_index_shape_and_chip_limit(tmp_path):
     assert index["schemaVersion"] == 2
     assert index["semester"] == _SEMESTER
     assert index["generatedAt"] == manifest["generatedAt"]
-    sections, spark, deltas, chips, level = index["courses"][_CODE]
+    sections, spark, deltas, chips, level, seats_left_delta = index["courses"][_CODE]
     assert sections == [["1B", "B", 4, 5], ["1L", "L", 3, 10], ["3L", "L", 10, 10]]
     assert spark == [80]
     assert deltas == [2, -2, 1, -1]
@@ -136,6 +136,7 @@ def test_live_course_index_shape_and_chip_limit(tmp_path):
         "2026-12-22T09:30:00+05:00",
     ]
     assert level == 500
+    assert seats_left_delta == -9
 
     chips.append(chips[-1])
     with pytest.raises(ValueError, match="at most three events"):
@@ -177,20 +178,20 @@ def test_department_wire_distinguishes_a_late_section_from_full(tmp_path, archiv
 @pytest.mark.parametrize(
     ("deadlines", "seats", "spark", "department_spark", "recap"),
     [
-        (None, [1, 1], [80, 100], [68, 72], [(0, 9, 1), (1, 1, 1)]),
+        (None, [1, 1], [80, 100], [68, 72], [(0, 9, 1, -9), (1, 1, 1, -1)]),
         (
             "future",
             [1, 1, 1, None],
             [80, 80, 100],
             [68, 68, 72],
-            [(0, 9, 1), (1, 0, 1), (2, 1, 1)],
+            [(0, 9, 1, -9), (1, 0, 1, 0), (2, 1, 1, -1)],
         ),
         (
             "past",
             [1, 1, 1, 0],
             [80, 80, 100, 60],
             [68, 68, 72, 64],
-            [(0, 9, 1), (1, 0, 1), (2, 1, 1)],
+            [(0, 9, 1, -9), (1, 0, 1, 0), (2, 1, 1, -1)],
         ),
     ],
 )
@@ -206,13 +207,19 @@ def test_deadline_heatmap_recap_and_sparkline_windows(
     summary = json.loads((root / manifest["summary"]["url"]).read_bytes())
     assert summary["departments"]["MATH"]["spark"] == department_spark
     assert summary["slotRecap"] == [
-        {"slotIndex": slot, "taken": taken, "filled": filled}
-        for slot, taken, filled in recap
+        {"slotIndex": slot, "taken": taken, "filled": filled, "seatsLeftDelta": left}
+        for slot, taken, filled, left in recap
     ]
+    assert (
+        index["courses"][_CODE][5]
+        == summary["departments"]["MATH"]["seatsLeftDelta"]
+        == -1
+    )
 
 
 def test_course_index_has_no_spark_points_before_first_slot(tmp_path):
     root, manifest, index = _publish_index(tmp_path, before=True)
     assert index["courses"][_CODE][1] == []
+    assert index["courses"][_CODE][5] is None
     summary = json.loads((root / manifest["summary"]["url"]).read_bytes())
     assert summary["departments"]["MATH"]["spark"] == []
