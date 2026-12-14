@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit self-test</title>
+<style>
+  :root { background: white; color: black; font: 400 16px Plex, sans-serif; }
+  #overflow { width: 430px; height: 4px; }
+  #clip { width: 45px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .overlap { position: relative; height: 30px; }
+  .overlap div { position: absolute; top: 0; left: 0; }
+  .overlap div + div { left: 14px; }
+  .focus-box { width: max-content; overflow: hidden; }
+  #focus { display: block; color: black; background: white; border: 0; font: inherit; }
+  #focus:focus-visible { outline: 2px solid; outline-offset: 2px; }
+  #contrast { color: color-mix(in oklch, black 25%, white); }
+  #type-case { text-transform: uppercase; letter-spacing: 1px; }
+  #fonts { font-family: serif; font-weight: 500; }
+  #type-scale span:nth-child(1) { font-size: 10px; }
+  #type-scale span:nth-child(2) { font-size: 12px; }
+  #type-scale span:nth-child(3) { font-size: 14px; }
+  #type-scale span:nth-child(4) { font-size: 18px; }
+  #type-scale span:nth-child(5) { font-size: 24px; }
+</style>
+<div id="overflow"></div>
+<div id="clip">Deliberately clipped text</div>
+<div class="overlap"><div>First mark</div><div>Second mark</div></div>
+<div class="focus-box"><button id="focus">Tab here</button></div>
+<p id="contrast">Low contrast</p>
+<p id="type-case">Uppercase with tracking</p>
+<p id="fonts">Unapproved family and weight</p>
+<p id="copy">Time · next · in 9 d</p>
+<p id="type-scale"><span>Ten</span> <span>Twelve</span> <span>Fourteen</span> <span>Eighteen</span> <span>Twenty-four</span></p>
+<style>
+  :root { --hl: gold; --open: green; --section-gap: 32px; --inline-gap: 8px; }
+  .site-header { height: 170px; }
+  #control-size { font-size: 24px; height: 42px; }
+  #rhythm-a { margin-bottom: 2px; }
+  #rhythm-a .shead { margin-bottom: 2px; border-bottom: 1px solid; }
+  #one-line { width: 55px; }
+  #gaps { display: flex; gap: 18px; }
+  #align td { text-align: right; padding-right: 18px; }
+  #boxes { border: 2px solid; }
+  #underline { text-decoration: underline; }
+  #action-style { text-decoration: none; }
+  #marks { background: var(--hl); width: max-content; }
+  #rules { border-collapse: separate; border-spacing: 7px 0; }
+  #rules td:first-child { border-bottom: 1px solid; }
+  .section table { width: 180px; }
+  #table-align-second { width: 220px; }
+  #row-height-worst { height: 130px; }
+  #motion { transition: width 1s; }
+  @keyframes widen { to { width: 90px; } }
+  #motion { animation: widen 100s; }
+  .heat-scroll { overflow: auto; width: 100px; }
+  .heat-scroll > div { width: 250px; }
+  .search input { width: 24px; height: 24px; }
+  #hit-target { display: block; width: 22px; height: 22px; padding: 0; }
+</style>
+<header class="site-header">Too much phone chrome</header>
+<button id="control-size">Oversized text</button>
+<section class="section" id="rhythm-a"><div class="shead"><h2>Section A</h2></div><p>First content</p></section>
+<section class="section"><div class="shead" id="one-line"><h2>Wrapped section heading</h2></div><p>Next section</p></section>
+<div id="gaps" data-audit-gap><span>One</span><span>Two</span></div>
+<table id="align"><thead><tr><th>Number</th></tr></thead><tbody><tr><td>9</td></tr></tbody></table>
+<button id="boxes">Boxed</button>
+<a id="underline" href="#boxes">Underlined navigation</a>
+<button class="action" id="action-style">Command without underline</button>
+<details id="disclosure"><summary>Missing chevron</summary><p>Hidden content</p></details>
+<p id="marks">Unrelated yellow</p>
+<table id="rules"><tbody><tr><td>First</td><td>Unruled</td></tr></tbody></table>
+<table id="empty"><thead><tr><th>Empty table</th></tr></thead><tbody></tbody></table>
+<section class="section">
+  <div class="shead"><h2>Wide section</h2></div>
+  <table class="grid-table"><thead><tr><th style="width: 34px">Wrapped header</th><th>Value</th></tr></thead>
+    <tbody><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr><tr id="row-height-worst"><td>E</td><td>F</td></tr></tbody>
+  </table>
+  <table id="table-align-second"><thead><tr><th>Wrapped header</th><th>Value</th></tr></thead><tbody><tr><td>A</td><td>B</td></tr></tbody></table>
+</section>
+<div class="heat-scroll"><div>Too wide at 1440</div></div>
+<label class="search">Search <input type="search"></label>
+<button id="hit-target">×</button>
+<div id="motion">Layout animation</div>
+</html>

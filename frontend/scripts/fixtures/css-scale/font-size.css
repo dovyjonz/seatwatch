@@ -1,0 +1,2 @@
+:root { --off-scale: 16px; }
+p { font-size: var(--off-scale); }

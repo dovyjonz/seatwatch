@@ -17,9 +17,7 @@
         "build": "vite build"
     },
     "dependencies": {
-        "@fontsource/eb-garamond": "^5.3.1",
-        "@fontsource/ibm-plex-sans": "^5.3.1",
-        "@fontsource/ibm-plex-sans-condensed": "^5.3.1"
+        "@fontsource/ibm-plex-sans": "^5.3.1"
     },
     "overrides": {
         "sharp": "0.35.5",

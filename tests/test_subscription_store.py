@@ -43,7 +43,7 @@ def test_version_one_bot_store_keeps_rows_and_gains_profile_table(store):
 
     reopened = SubscriptionStore(store.path)
     with closing(sqlite3.connect(store.path)) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+        assert connection.execute("PRAGMA user_version").fetchone() == (3,)
     assert reopened.get_user(41) == store.get_user(41)
     assert reopened.list_subscriptions(41) == [target]
     assert reopened.get_profile(41) is None
@@ -187,3 +187,23 @@ def test_store_connections_use_normal_synchronous(tmp_path):
     with closing(store._connect()) as connection:
         assert connection.execute("PRAGMA synchronous").fetchone()[0] == 1
         assert connection.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+
+
+def test_version_two_bot_store_upgrades_and_persists_entry_year(store):
+    store.touch_user(telegram_user_id=41, private_chat_id=91)
+    original = BotProfile(3, "SCAI", "Computer Science")
+    store.set_profile(41, original)
+    with closing(sqlite3.connect(store.path)) as connection:
+        connection.executescript(
+            "ALTER TABLE bot_profile DROP COLUMN entry_year; PRAGMA user_version = 2;"
+        )
+
+    upgraded = SubscriptionStore(store.path)
+    assert upgraded.get_profile(41) == original
+    override = BotProfile(3, "SCAI", "Computer Science", 2023)
+    upgraded.set_profile(41, override)
+    assert SubscriptionStore(store.path).get_profile(41) == override
+    upgraded.set_profile(41, original)
+    assert upgraded.get_profile(41) == original
+    upgraded.clear_profile(41)
+    assert upgraded.get_profile(41) is None

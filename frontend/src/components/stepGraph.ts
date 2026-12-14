@@ -316,15 +316,15 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
 
         const taken = series.taken.filter(([t]) => t <= now).map(([t, value]) => [xAt(t), value] as const);
         const capacity = series.capacity.filter(([t]) => t <= now).map(([t, value]) => [xAt(t), value] as const);
-        if (termState !== 'before') path(stepPath(taken, nowX, yAt, true), 'graph-area');
         for (const segment of previous?.segments ?? []) {
             path(stepPath(segment, segment.at(-1)[0], yAt, false, reserveStroke), 'graph-previous');
         }
+        if (termState !== 'before') path(stepPath(taken, nowX, yAt, true), 'graph-area');
         if (termState !== 'before') path(stepPath(taken, nowX, yAt, false, reserveStroke), 'graph-taken');
         path(stepPath(capacity, nowX, yAt, false, reserveStroke), 'graph-capacity');
 
         const nowLabels: SVGTextElement[] = [];
-        if (open >= 0) nowLabels.push(text(nowX, 57, 'OPEN NOW', 'graph-emphasis graph-open-label'));
+        if (open >= 0) nowLabels.push(text(nowX, 57, 'Open now', 'graph-emphasis graph-open-label'));
         const markers = mergeGraphMarkers(visibleEvents.map(event => ({ ...event, x: xAt(event.t) })), plotEnd - axis);
         const eventLabels: SVGTextElement[] = [];
         for (const marker of markers) {
@@ -390,9 +390,22 @@ export function renderStepGraph(el: HTMLElement, options: GraphOptions) {
         }
 
         const rules = milestones.map((_, index) => columnX(index));
-        const nowMeasurements = nowLabels.map(measure);
-        const widest = Math.max(...nowMeasurements.map(({ box, advance }) => Math.max(box.width, advance)));
         const nearDeadline = milestones[current]?.kind === 'deadline' || milestones[current + 1]?.kind === 'deadline';
+        const labelWidth = columnWidth - 10;
+        if (nearDeadline && labelWidth >= 56) {
+            for (const label of nowLabels) {
+                if (label.getComputedTextLength() > labelWidth) {
+                    label.setAttribute('textLength', String(labelWidth));
+                    label.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+                }
+            }
+        }
+        const nowMeasurements = nowLabels.map(label => {
+            const measured = measure(label);
+            const fitted = label.getAttribute('textLength');
+            return fitted ? { ...measured, advance: Number(fitted) } : measured;
+        });
+        const widest = Math.max(...nowMeasurements.map(({ box, advance }) => Math.max(box.width, advance)));
         const nowPlacement = graphLabelAnchor(nowX, widest, plotEnd, rules, nearDeadline ? 'end' : 'start');
         const positions = eventLabels.map<{ label: SVGTextElement; box: Box; x: number; anchor: string }>(label => ({
             label, box: label.getBBox(), x: Number(label.getAttribute('x')), anchor: label.getAttribute('text-anchor'),

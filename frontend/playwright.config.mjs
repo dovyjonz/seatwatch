@@ -4,7 +4,7 @@ const siteDirectory = process.env.SEATWATCH_SITE_DIR || 'public';
 
 export default defineConfig({
     testDir: './test',
-    testMatch: 'browser-smoke.spec.mjs',
+    testMatch: ['browser-smoke.spec.mjs', 'design-audit.spec.mjs'],
     forbidOnly: Boolean(process.env.CI),
     retries: 0,
     reporter: [

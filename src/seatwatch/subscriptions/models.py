@@ -8,6 +8,7 @@ class BotProfile:
     year: int
     school: str | None = None
     major: str | None = None
+    entry_year: int | None = None
 
     @property
     def undeclared(self) -> bool:

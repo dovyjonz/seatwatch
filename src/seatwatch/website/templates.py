@@ -93,7 +93,7 @@ def _get_asset_info(
                 if asset.endswith(".woff2") and asset.startswith(
                     (
                         "ibm-plex-sans-latin-400-normal-",
-                        "ibm-plex-sans-condensed-latin-600-normal-",
+                        "ibm-plex-sans-latin-600-normal-",
                     )
                 ):
                     fonts[asset] = None
@@ -304,6 +304,7 @@ def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
         css_files=styles,
         modulepreloads=modules,
         font_preloads=fonts,
+        miniapp_api_url=get_settings().website.miniapp_api_url,
     )
 
 

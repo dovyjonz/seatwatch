@@ -1,4 +1,4 @@
-import '../components/header';
+import { publishedTerms, showDataFailure } from '../components/header';
 import '../ui/pages/course.css';
 import { renderChangeFilter } from '../components/changeFilter';
 import { filterChanges } from '../model/changeFilter.mjs';
@@ -425,7 +425,7 @@ function renderAllChanges(sections: HTMLElement, context: ReturnType<typeof cour
 
 async function loadPreviousCourse(code: string, semester: string) {
     const [season, year] = semester.split(' ');
-    const previous = [...document.querySelectorAll('.site-term a')].map(link => link.textContent.trim())
+    const previous = publishedTerms().map(({ label }) => label)
         .findLast(label => label.startsWith(`${season} `) && Number(label.split(' ')[1]) < Number(year));
     if (!previous) return;
     try {
@@ -634,7 +634,7 @@ async function renderCourse() {
         const { summary, manifest, manifestUrl: resolved, stale } = await loadSemesterManifest(manifestUrl);
         const clock = { isLatest, now: Date.now() };
         const state = getSlotState(summary, clock);
-        const [{ priorities, programs }, initialProfile, tags] = await Promise.all([
+        const [{ priorities, programs, entryYears }, initialProfile, tags] = await Promise.all([
             loadRegistrationData({ summary, manifest, manifestUrl: resolved, stale }), loadProfile(),
             archivedCourse ? null : loadHandbookTags(manifest, resolved).catch(() => null),
         ]);
@@ -652,14 +652,14 @@ async function renderCourse() {
                 ...labels.map(label => renderTag(label)),
             );
         }
-        const control = programs ? createProfileControl(programs, profile, (next: Profile | null) => {
+        const control = createProfileControl(programs ?? {}, profile, (next: Profile | null) => {
             profile = next;
             drawHandbookTags();
             highlightProfileSlots(strip, summary, profile, lookup ? registrationSlot() : undefined);
             drawRegistration?.();
             heatmap?.selectSlot(registrationSlot());
-        }, profileApi) : null;
-        const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale, profileControl: control });
+        }, profileApi, undefined, entryYears);
+        const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale });
         const panel = document.getElementById('course-register');
         const registration = () => lookup ? registrationFor(lookup, code, profile, state.slots, override) : null;
         const registrationSlot = () => {
@@ -698,7 +698,7 @@ async function renderCourse() {
         const predict = forecastCourse ? (name: string, section: Section) => (
             sectionForecast(forecast, forecastCourse, readerSlot, { code: name, enrolled: section.ce, capacity: section.cc })
         ) : undefined;
-        if (lookup && control && state.termState !== 'ended') {
+        if (lookup && state.termState !== 'ended') {
             drawRegistration = focus => {
                 const result = registration();
                 forecastTime = Date.now();
@@ -781,7 +781,8 @@ async function renderCourse() {
         if (desktop.matches) showGraph();
         else desktop.addEventListener('change', showGraph, { once: true });
     } catch {
-        slotStrip.hidden = true;
+        document.getElementById('slot-shell').hidden = true;
+        showDataFailure();
         for (const node of [kpis, sections, graph]) node.hidden = true;
         error.append(renderLoadError(term.textContent.trim()));
         error.hidden = false;

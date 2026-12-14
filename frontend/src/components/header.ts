@@ -1,17 +1,59 @@
 import '../ui/tokens.css';
 import '../ui/base.css';
-import '../ui/layout.css';
-import '../ui/components.css';
+import '../ui/kit.css';
+import { searchCourses } from '../courseSearch.mjs';
 import { compareSemesters } from '../model/format.mjs';
 import { markMiniAppNavigation } from '../model/miniappSession.mjs';
 import { readStoredString, writeStoredString } from '../safeStorage.mjs';
 import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
 import { applyTheme } from './theme';
 
-function initTheme(header: HTMLElement) {
+export function publishedTerms() {
+    const template = document.querySelector<HTMLTemplateElement>('#published-terms');
+    return [...(template?.content.querySelectorAll('option') ?? [])]
+        .map(option => ({ slug: encodeURIComponent(option.value), label: option.textContent }))
+        .sort((a, b) => compareSemesters(a.label, b.label));
+}
+
+export function currentTerm() {
+    return publishedTerms().at(-1);
+}
+
+export function showDataFailure(failed = true) {
+    const form = document.querySelector<HTMLFormElement>('.chrome-bar .search');
+    if (form) form.hidden = failed;
+    if (failed) showProfileUnavailable();
+}
+
+function showProfileUnavailable() {
+    const status = document.querySelector('#profile .profile-body > [role="status"]');
+    if (status) status.textContent = 'Profile options could not load.';
+}
+
+async function initNotFoundProfile() {
+    const manifestUrl = getManifestUrl(document);
+    if (!manifestUrl) return;
+    try {
+        const [{ startWatchPage }, { loadSemesterManifest }, { loadRegistrationData, createProfileControl }] =
+            await Promise.all([import('./miniapp'), import('../manifestData.mjs'), import('./profileControl')]);
+        const { loadProfile, profileApi } = startWatchPage(true);
+        const [loaded, profile] = await Promise.all([loadSemesterManifest(manifestUrl), loadProfile()]);
+        const { programs, entryYears } = await loadRegistrationData(loaded);
+        createProfileControl(programs ?? {}, profile, () => {}, profileApi, undefined, entryYears);
+    } catch {
+        showProfileUnavailable();
+    }
+}
+
+export function updateHeaderTerm(semester: string) {
+    const label = document.querySelector('.header-term');
+    if (label) label.textContent = semester;
+}
+
+function initTheme(menu: HTMLDetailsElement) {
     const root = document.documentElement;
     if (!root.dataset.siteTheme) return;
-    const buttons = header.querySelectorAll<HTMLButtonElement>('.site-theme button');
+    const buttons = menu.querySelectorAll('button');
     const key = 'seatwatch.theme';
     const allowed = ['system', 'light', 'dark'];
     const update = (theme: string) => {
@@ -23,8 +65,11 @@ function initTheme(header: HTMLElement) {
     sync();
     for (const button of buttons) {
         button.addEventListener('click', () => {
+            const summary = menu.querySelector('summary');
             writeStoredString(key, button.value);
             update(button.value);
+            menu.open = false;
+            summary.focus();
         });
     }
     window.addEventListener('storage', event => {
@@ -35,56 +80,154 @@ function initTheme(header: HTMLElement) {
     });
 }
 
-function normalizeCode(code: string): string {
-    return code.trim().replace(/\s+/g, ' ').toUpperCase();
-}
+function initSearch(header: HTMLElement) {
+    const input = header.querySelector<HTMLInputElement>('#global-search');
+    const form = input?.form;
+    if (!input || !form) return;
 
-function initHeader(header: HTMLElement) {
-    initTheme(header);
-    const term = header.querySelector<HTMLDetailsElement>('.site-term');
-    const terms = term?.querySelector('ul');
-    if (terms) terms.append(...[...terms.children].sort((a, b) => compareSemesters(a.textContent, b.textContent)));
-    term?.addEventListener('focusout', event => {
-        if (event.relatedTarget instanceof Node && !term.contains(event.relatedTarget)) {
-            term.open = false;
+    if (header.dataset.page === 'courses') {
+        input.value = new URLSearchParams(location.search).get('q') ?? '';
+        return;
+    }
+    const manifestUrl = getManifestUrl(document);
+    if (!manifestUrl) return;
+
+    const results = document.createElement('ul');
+    results.id = 'header-search-options';
+    results.className = 'profile-body search-options';
+    results.setAttribute('role', 'listbox');
+    results.setAttribute('aria-label', 'Matching courses');
+    results.hidden = true;
+    form.append(results);
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', results.id);
+    input.setAttribute('aria-expanded', 'false');
+
+    const data = () => import('../manifestData.mjs');
+    const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toUpperCase();
+    let lookup: Promise<{ code: string; title: string; instructors: string[] }[]> | undefined;
+    let matches: ReturnType<typeof searchCourses> = [];
+    let selected = -1;
+    let revision = 0;
+    let delay: ReturnType<typeof setTimeout>;
+
+    function mark(index: number) {
+        selected = index;
+        [...results.children].forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
+        if (index < 0) input.removeAttribute('aria-activedescendant');
+        else input.setAttribute('aria-activedescendant', results.children[index].id);
+    }
+
+    function close() {
+        revision++;
+        clearTimeout(delay);
+        results.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        mark(-1);
+    }
+
+    function openCourse(code: string) {
+        const destination = new URL(`/courses/${header.dataset.semester}/${courseToSlug(code)}/`, form.action);
+        close();
+        markMiniAppNavigation(destination);
+        location.assign(destination);
+    }
+
+    input.addEventListener('input', () => {
+        close();
+        if (input.value.trim().length < 2) return;
+        const current = revision;
+        delay = setTimeout(async () => {
+            lookup ??= data().then(async ({ loadSemesterManifest }) => {
+                const { summary } = await loadSemesterManifest(manifestUrl);
+                return Object.values(summary.courses) as { code: string; title: string; instructors: string[] }[];
+            }).catch(error => {
+                lookup = undefined;
+                throw error;
+            });
+            try {
+                const courses = await lookup;
+                if (current !== revision || document.activeElement !== input) return;
+                matches = searchCourses(courses, input.value).slice(0, 6);
+                results.replaceChildren(...matches.map(({ code, reason }, i) => {
+                    const option = document.createElement('li');
+                    option.id = `header-course-option-${i}`;
+                    option.setAttribute('role', 'option');
+                    option.setAttribute('aria-selected', 'false');
+                    option.textContent = reason && reason !== code ? `${code} · ${reason}` : code;
+                    option.addEventListener('pointerdown', event => event.preventDefault());
+                    option.addEventListener('click', () => openCourse(code));
+                    return option;
+                }));
+                results.hidden = matches.length === 0;
+                input.setAttribute('aria-expanded', String(!results.hidden));
+            } catch {
+                close();
+            }
+        }, 100);
+    });
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !results.hidden) {
+            event.preventDefault();
+            close();
         }
+        if (results.hidden || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+        event.preventDefault();
+        const next = selected < 0 ? (event.key === 'ArrowDown' ? 0 : matches.length - 1)
+            : (selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
+        mark(next);
     });
 
-    const form = header.querySelector<HTMLFormElement>('.site-search');
-    const input = form?.querySelector<HTMLInputElement>('input[type="search"]');
-    const manifestUrl = getManifestUrl(document);
-    if (!form || !input || !manifestUrl) return;
-
-    let lookup: AbortController | undefined;
     form.addEventListener('submit', async event => {
-        lookup?.abort();
-        const code = normalizeCode(input.value);
-        if (!code) return;
-
         event.preventDefault();
+        const value = input.value;
+        const current = selected;
+        if (current >= 0 && !results.hidden) {
+            openCourse(matches[current].code);
+            return;
+        }
+        close();
+        if (!value.trim()) return;
         const searchUrl = new URL(form.action);
-        searchUrl.searchParams.set(input.name, input.value);
-        lookup = new AbortController();
-        const { signal } = lookup;
-        let destination = searchUrl;
+        searchUrl.searchParams.set(input.name, value);
+        const requested = revision;
         try {
-            const { loadSemesterManifest } = await import('../manifestData.mjs');
-            const { summary } = await loadSemesterManifest(manifestUrl, { signal });
-            const exactCode = Object.keys(summary.courses).find(key => normalizeCode(key) === code);
-            if (exactCode) {
-                const semester = encodeURIComponent(header.dataset.semester);
-                const course = encodeURIComponent(courseToSlug(exactCode));
-                destination = new URL(`/courses/${semester}/${course}/`, searchUrl);
+            const { loadSemesterManifest } = await data();
+            const { summary } = await loadSemesterManifest(manifestUrl);
+            const exact = Object.keys(summary.courses).find(code => normalize(code) === normalize(value));
+            if (requested !== revision) return;
+            if (exact) {
+                openCourse(exact);
+                return;
             }
         } catch {
-            // The regular search route also handles a failed course lookup.
+            // Search is still available on the Courses route when the lookup fails.
         }
-        if (!signal.aborted) {
-            markMiniAppNavigation(destination);
-            location.assign(destination);
-        }
+        if (requested !== revision) return;
+        markMiniAppNavigation(searchUrl);
+        location.assign(searchUrl);
     });
 }
 
-const header = document.querySelector<HTMLElement>('.site-header');
-if (header) initHeader(header);
+const header = document.querySelector<HTMLElement>('.top');
+if (header) {
+    const theme = header.querySelector<HTMLDetailsElement>('#theme');
+    if (theme) initTheme(theme);
+    initSearch(header);
+    if (header.dataset.page === 'not-found') void initNotFoundProfile();
+    for (const menu of header.querySelectorAll<HTMLDetailsElement>('details[name="header-panel"]')) {
+        const summary = menu.querySelector('summary');
+        menu.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && menu.open && !menu.hasAttribute('aria-busy')) {
+                menu.open = false;
+                summary.focus();
+            }
+        });
+        menu.addEventListener('focusout', event => {
+            if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)
+                && !menu.hasAttribute('aria-busy')) menu.open = false;
+        });
+    }
+}

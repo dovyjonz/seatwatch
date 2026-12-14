@@ -2,11 +2,12 @@
 
 {% block body_attrs %} data-manifest-url="{{ manifest_filename }}" data-semester="{{ semester }}"{% if preview_hash %} data-preview-hash="{{ preview_hash }}"{% endif %} data-page-archived="{{ 'true' if archived else 'false' }}" data-is-latest="{{ 'true' if is_latest else 'false' }}"{% if previous_manifest_url %} data-previous-manifest-url="{{ previous_manifest_url }}"{% endif %}{% endblock %}
 
+{% block slot_shell %}
+    <div class="wrap slot-shell" id="slot-shell"><div class="slot-skeleton" id="overview-slots" aria-hidden="true"></div></div>
+{% endblock %}
+
 {% block page_content %}
     <h1 class="visually-hidden">{{ semester }} registration</h1>
-    <div class="overview-slots" id="overview-slots">
-        <div class="skeleton" aria-hidden="true"></div>
-    </div>
     <div class="overview-top" id="overview-top">
         <section class="overview-kpis">
             <div class="h2"><h2>So far</h2></div>

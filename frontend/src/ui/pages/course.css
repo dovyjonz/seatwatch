@@ -1,3 +1,5 @@
+@import "../layout.css";
+
 @layer tokens, base, components, pages;
 
 @layer pages {
@@ -14,7 +16,7 @@
         min-block-size: 44px;
         padding-block: var(--s-2);
         border-block-end: 1.5px solid var(--ink);
-        font: 500 1.4375rem/1.15 var(--font-serif);
+        font: 600 1.4375rem/1.15 var(--font-serif);
     }
 
     .course-changes > p { margin-block: var(--s-4) var(--s-1); }
@@ -235,7 +237,7 @@
     .heat-answer-panel:not([hidden]) { display: grid; gap: var(--s-1); }
     .heat-panel h3 { margin: 0; }
     .heat-answer-panel .lab { color: var(--ink); }
-    .heat-answer-panel b { font: 500 1.875rem/1 var(--font-sans); }
+    .heat-answer-panel b { font: 600 1.875rem/1 var(--font-sans); }
     .heat-event { min-block-size: 3em; overflow-wrap: anywhere; }
     .heat-legend {
         display: flex;

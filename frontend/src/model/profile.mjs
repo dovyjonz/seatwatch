@@ -4,7 +4,16 @@ const PROFILE_KEY = 'seatwatch.profile';
 const OVERRIDES_KEY = 'seatwatch.overrides';
 export const OVERRIDE_VALUES = ['P1', 'P2', 'P3', 'permission', 'notListed'];
 
-/** @typedef {{year: number, school: string | null, major: string | null, undeclared: boolean}} Profile */
+/** @typedef {{year: number, school: string | null, major: string | null, undeclared: boolean, entryYear?: number}} Profile */
+
+export function isEntryYear(value) {
+    return Number.isInteger(value) && value >= 1900 && value <= 9999;
+}
+
+export function derivedEntryYear(semester, year) {
+    const [season, calendarYear] = semester.split(' ');
+    return Number(calendarYear) - Number(season !== 'Fall') - (Math.min(year, 5) - 1);
+}
 
 function readJson(key, options) {
     try {
@@ -26,6 +35,9 @@ export function readProfile(options) {
         || typeof value.undeclared !== 'boolean'
         || (value.undeclared && (!value.school || value.major !== null))
         || (value.major !== null && (!value.school || typeof value.major !== 'string' || !value.major))) return null;
+    if (value.entryYear !== undefined && !isEntryYear(value.entryYear)) {
+        delete value.entryYear;
+    }
     return value;
 }
 

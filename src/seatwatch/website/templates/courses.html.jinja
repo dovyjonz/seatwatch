@@ -1,9 +1,11 @@
 {% extends "base.html.jinja" %}
 
 {% block body_attrs %}{{ super() }}{% if previous_manifest_url %} data-previous-manifest-url="{{ previous_manifest_url }}"{% endif %}{% endblock %}
+{% block slot_shell %}
+    <div class="wrap slot-shell" id="slot-shell"><div class="slot-skeleton" id="courses-slots" aria-hidden="true"></div></div>
+{% endblock %}
 
 {% block page_content %}
-    <div id="courses-slots" class="skeleton" aria-hidden="true"></div>
     <div class="courses-title">
         <h1>All courses</h1>
         <p id="courses-as-of" class="mute">{{ semester }}</p>
@@ -14,8 +16,9 @@
         </div>
     </div>
     <div id="courses-kpis" class="skeleton" aria-hidden="true"></div>
-    <div id="courses-loading" class="skeleton">
-        <span class="visually-hidden">Loading courses</span>
+    <div id="courses-loading" role="status">
+        <p class="meta">Loading courses…</p>
+        <div class="loading-line" aria-hidden="true"></div>
     </div>
     <div id="courses-body" class="courses-body" hidden>
         <nav id="courses-departments" aria-label="Departments"></nav>
@@ -25,10 +28,6 @@
                     <div class="courses-department-field field">
                         <label for="courses-department" class="lab">Department</label>
                         <select id="courses-department" name="d" class="input"></select>
-                    </div>
-                    <div class="courses-query">
-                        <label for="courses-query" class="visually-hidden">Filter courses</label>
-                        <input id="courses-query" class="input" type="search" name="q" placeholder="Filter by code, title or professor" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false">
                     </div>
                     <fieldset id="courses-level" class="seg">
                         <legend class="visually-hidden">Level</legend>

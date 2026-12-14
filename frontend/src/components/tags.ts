@@ -14,3 +14,13 @@ export function renderTag(text: string, className = '') {
     tag.append(label);
     return tag;
 }
+
+export type TagTone = 'open' | 'risky' | 'full';
+
+export function renderKitTag(text: string, tone?: TagTone) {
+    const tag = document.createElement('span');
+    tag.textContent = text;
+    tag.className = 'kit-tag';
+    if (tone) tag.dataset.tone = tone;
+    return tag;
+}

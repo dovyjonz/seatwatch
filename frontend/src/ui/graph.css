@@ -8,7 +8,7 @@
         display: block;
         width: 100%;
         fill: var(--ink);
-        font: 400 12px "IBM Plex Sans Condensed", Arial, sans-serif;
+        font: var(--t-meta);
         font-variant-numeric: tabular-nums;
         touch-action: pan-y pinch-zoom;
     }
@@ -68,7 +68,6 @@
     .graph-left { font-size: 15px; }
     .graph-future { fill: var(--tint); }
     .graph-open { fill: var(--accent); fill-opacity: 0.2; }
-    .graph-open-label { letter-spacing: 0.04em; }
     .graph-unavailable { fill: var(--down-tint); }
     .graph-grid { stroke: var(--rule); }
     .graph-divider { stroke: var(--rule-strong); stroke-width: 0.75; }
@@ -78,7 +77,7 @@
     .graph-scrub { pointer-events: none; }
     .graph-tick { stroke: var(--ink-3); }
     .graph-area { fill: var(--ink); fill-opacity: 0.08; }
-    .graph-taken, .graph-capacity, .graph-previous, .graph-sparkline-line {
+    .graph-taken, .graph-capacity, .graph-previous {
         fill: none;
         stroke-linejoin: round;
     }
@@ -111,17 +110,6 @@
     .graph-legend-taken { --legend-stroke: 3px; --legend-ink: var(--ink); }
     .graph-legend-capacity { --legend-stroke: 2px; --legend-ink: var(--down); }
     .graph-legend-previous { --legend-stroke: 1.5px; --legend-ink: var(--ink-3); }
-
-    .graph-sparkline { display: block; }
-    .graph-sparkline-row { overflow: visible; }
-    .graph-sparkline-line {
-        stroke: var(--ink);
-        stroke-width: 1.25;
-        vector-effect: non-scaling-stroke;
-    }
-    .graph-sparkline-tick { stroke: var(--rule); }
-    .graph-sparkline-end { fill: var(--ink); }
-    .graph-sparkline-full { fill: var(--down); }
 
     @media (width < 600px) {
         .step-graph-surface, .step-graph-readout { display: none; }

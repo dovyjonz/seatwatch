@@ -1,15 +1,6 @@
+@import "../layout.css";
+
 @layer pages {
-    .overview-slots {
-        --overview-slot-height: 5.5rem;
-        /* The stale notice can use the existing gap before the top row. */
-        min-block-size: calc(var(--overview-slot-height) + var(--section-gap));
-        margin-block-end: calc(-1 * var(--section-gap));
-        padding-block-end: var(--s-1);
-    }
-
-    .overview-slots .slot-band,
-    .overview-slots > .skeleton { min-block-size: var(--overview-slot-height); }
-
     .overview-top {
         display: grid;
         grid-template-columns: var(--sidebar) minmax(0, 1fr);
@@ -30,11 +21,11 @@
 
     .overview-graph-plot > .skeleton { min-block-size: inherit; }
 
-    .overview-slots--error > .skeleton,
     .overview-top--error > section { visibility: hidden; }
 
-    .overview-top > .load-error { grid-area: 1 / 1 / 2 / -1; }
-    .overview-top > .load-error p { text-wrap: pretty; }
+    .overview-top > .state-message { grid-area: 1 / 1 / 2 / -1; }
+    .overview-top > .state-message p { text-wrap: pretty; }
+    .overview-graph--error .overview-graph-plot { min-block-size: 0; }
 
     .overview-middle {
         display: grid;
@@ -100,7 +91,7 @@
         font: 600 1rem/1.25 var(--font-condensed);
     }
 
-    .overview-changes td.r { font-weight: 500; }
+    .overview-changes td.r { font-weight: 600; }
     .overview-changes .dn { color: var(--down); }
     .overview-changes .mu { color: var(--ink-2); }
 
@@ -157,16 +148,16 @@
     }
 
     @media (600px <= width < 1024px) {
-        .overview-slots { --overview-slot-height: 9rem; }
     }
 
     @media (width < 600px) {
         #overview-watching .h2 > .lab:has(+ .btn) { display: none; }
         #overview-watching .h2 > .btn { margin-inline-start: auto; }
         .overview-top { grid-template-columns: minmax(0, 1fr); }
+        .overview-graph--error { grid-area: auto; }
         .overview-kpis { min-block-size: 6.25rem; }
         .overview-kpis .skeleton { min-block-size: 6.25rem; }
-        .overview-kpis .h2, .overview-graph, #overview-activity,
+        .overview-kpis .h2, .overview-graph:not(.overview-graph--error), #overview-activity,
         .overview-middle:has(> #overview-watching:empty) { display: none; }
 
         .overview-kpis .kfs {
@@ -180,5 +171,14 @@
             padding-block-start: var(--s-10);
             border-block-end: 0;
         }
+    }
+}
+
+@layer pages {
+    @media (width < 600px) {
+        .watching-wide { display: none; }
+    }
+    @media (width >= 600px) {
+        .watching-phone { display: none; }
     }
 }

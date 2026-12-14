@@ -180,3 +180,10 @@ export function buildProfessorRows(detail, prior, timestamps, summary, slots) {
             : { text: '—', className: 'mute', title: `Didn't teach it in ${summary.semester}` },
     })).sort((a, b) => b.left - a.left || sectionOrder.compare(a.name, b.name));
 }
+
+/** A neutral sequential fill with a text-color flip past 55% taken. */
+export function heatmapFillTone(fraction) {
+    const fill = Math.max(0, Math.min(1, fraction));
+    if (fill > 0.55) return { share: 73 + (fill - 0.55) / 0.45 * 17, inverse: true };
+    return { share: fill / 0.55 * 34, inverse: false };
+}

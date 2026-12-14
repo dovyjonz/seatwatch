@@ -59,6 +59,7 @@ class SubscriptionStore:
                     school TEXT,
                     major TEXT,
                     year INTEGER NOT NULL,
+                    entry_year INTEGER,
                     updated_at TEXT NOT NULL
                 );
 
@@ -131,9 +132,19 @@ class SubscriptionStore:
 
                 CREATE INDEX IF NOT EXISTS delivery_due
                     ON delivery(status, next_attempt_at);
-                PRAGMA user_version = 2;
                 """
             )
+
+        with self._transaction() as connection:
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(bot_profile)")
+            }
+            if "entry_year" not in columns:
+                connection.execute(
+                    "ALTER TABLE bot_profile ADD COLUMN entry_year INTEGER"
+                )
+            connection.execute("PRAGMA user_version = 3")
 
     def _now(self) -> str:
         return self._clock().astimezone(UTC).isoformat()
@@ -174,26 +185,32 @@ class SubscriptionStore:
     def get_profile(self, telegram_user_id: int) -> BotProfile | None:
         with closing(self._connect()) as connection:
             row = connection.execute(
-                "SELECT year, school, major FROM bot_profile WHERE telegram_user_id = ?",
+                "SELECT year, school, major, entry_year FROM bot_profile WHERE telegram_user_id = ?",
                 (telegram_user_id,),
             ).fetchone()
-        return BotProfile(row["year"], row["school"], row["major"]) if row else None
+        return (
+            BotProfile(row["year"], row["school"], row["major"], row["entry_year"])
+            if row
+            else None
+        )
 
     def set_profile(self, telegram_user_id: int, profile: BotProfile) -> None:
         with self._transaction() as connection:
             connection.execute(
                 """
-                INSERT INTO bot_profile (telegram_user_id, year, school, major, updated_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO bot_profile (telegram_user_id, year, school, major, entry_year, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(telegram_user_id) DO UPDATE SET
                     year = excluded.year, school = excluded.school,
-                    major = excluded.major, updated_at = excluded.updated_at
+                    major = excluded.major, entry_year = excluded.entry_year,
+                    updated_at = excluded.updated_at
                 """,
                 (
                     telegram_user_id,
                     profile.year,
                     profile.school,
                     profile.major,
+                    profile.entry_year,
                     self._now(),
                 ),
             )

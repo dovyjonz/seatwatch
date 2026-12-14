@@ -13,7 +13,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import timedelta
 from urllib.parse import parse_qsl
 
@@ -132,9 +132,16 @@ class MiniAppApi:
 
     @staticmethod
     def _profile_response(profile: BotProfile | None) -> JSONResponse:
-        value = (
-            {**asdict(profile), "undeclared": profile.undeclared} if profile else None
-        )
+        value = None
+        if profile:
+            value = {
+                "year": profile.year,
+                "school": profile.school,
+                "major": profile.major,
+                "undeclared": profile.undeclared,
+            }
+            if profile.entry_year is not None:
+                value["entryYear"] = profile.entry_year
         return JSONResponse({"profile": value}, headers=NO_STORE)
 
     async def get_profile(self, request: Request) -> JSONResponse:
@@ -159,6 +166,11 @@ class MiniAppApi:
             return _error(400, "Expected a registration profile")
         year, school, major = (body.get(key) for key in ("year", "school", "major"))
         undeclared = body.get("undeclared", False)
+        entry_year = body.get("entryYear")
+        if entry_year is not None and (
+            type(entry_year) is not int or not 1900 <= entry_year <= 9999
+        ):
+            return _error(400, "Invalid entry year")
         if type(year) is not int or not 1 <= year <= 6:
             return _error(400, "Expected a year from 1 to 6")
         if (
@@ -177,7 +189,7 @@ class MiniAppApi:
             major is not None and (school is None or major not in programs[school])
         ):
             return _error(400, "Invalid school or major")
-        profile = BotProfile(year, school, major)
+        profile = BotProfile(year, school, major, entry_year)
         await asyncio.to_thread(self.store.set_profile, user_id, profile)
         return self._profile_response(profile)
 

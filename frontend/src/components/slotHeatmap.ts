@@ -1,0 +1,238 @@
+import { formatNumber } from '../model/format.mjs';
+import { heatmapFillTone } from '../model/heatmap.mjs';
+import { chevron, textButton } from './controls';
+
+type Observation = { label: string; fill: number | null; unavailableReason?: string };
+type HeatmapRow = {
+    section: string;
+    professor: string;
+    enrolled: number | null;
+    capacity: number;
+    status: Node;
+    statusValue: number | null;
+    timing: string;
+    timingValue: number | null;
+    observations: readonly Observation[];
+};
+type Options = {
+    label: string;
+    groups: readonly { label: string; rows: readonly HeatmapRow[] }[];
+    columns: readonly { label: string; count: string; answer: string }[];
+    timingHeading: string;
+    activeColumn?: number;
+    readerColumn?: number;
+    watch?: (section: string) => HTMLButtonElement;
+    removals?: readonly string[];
+};
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+}
+
+/** Sections by slot's table or matrix, with the same leading columns in both views. */
+export function renderSlotHeatmap({ label, groups, columns, timingHeading, activeColumn = 0,
+    readerColumn, watch, removals }: Options) {
+    const matrix = columns.length > 0;
+    const region = element('div');
+    const scroller = element('div', 'heat-scroll');
+    scroller.setAttribute('role', 'region');
+    scroller.setAttribute('aria-label', label);
+    scroller.tabIndex = 0;
+    const table = element('table', `grid-table section-list${matrix ? ' heat heat-every' : ''}`);
+    table.setAttribute('aria-label', label);
+
+    const colgroup = element('colgroup');
+    const columnClasses = ['section-code heat-code', 'heat-prof', 'section-seats heat-seats',
+        'section-status heat-status', 'section-history heat-timing', ...(watch ? ['section-watch'] : [])];
+    for (const className of columnClasses) colgroup.append(element('col', className));
+    if (matrix) {
+        const slots = element('col', 'heat-slot');
+        slots.span = columns.length;
+        colgroup.append(slots);
+    }
+    table.append(colgroup);
+    const colSpan = columnClasses.length + columns.length;
+    const headers = table.createTHead().insertRow();
+    const leadColumns = [
+        { title: 'Section', className: 'heat-code', key: 'section' },
+        { title: 'Professor', className: 'heat-prof fill', key: 'professor' },
+        { title: 'Seats', className: 'num heat-seats', key: 'enrolled' },
+        { title: 'Status', className: 'heat-status', key: 'statusValue' },
+        { title: timingHeading, className: 'num heat-timing', key: 'timingValue' },
+    ] as const;
+
+    const readout = element('p', 'meta heat-readout');
+    readout.setAttribute('role', 'status');
+    function select(index: number) {
+        activeColumn = index;
+        for (const cell of table.querySelectorAll<HTMLTableCellElement>('[data-column]')) {
+            const active = Number(cell.dataset.column) === index;
+            cell.toggleAttribute('data-active', active);
+            cell.querySelector('button')?.setAttribute('aria-pressed', String(active));
+        }
+        readout.textContent = columns[index]?.answer ?? '';
+    }
+
+    const sections: { body: HTMLTableSectionElement; rows: { node: HTMLTableRowElement; data: HeatmapRow }[];
+        refresh(): void }[] = [];
+    const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+    for (const { title, className, key } of leadColumns) {
+        const cell = element('th', className);
+        cell.scope = 'col';
+        const button = textButton('', 'sort-header');
+        button.setAttribute('aria-description', 'Sortable');
+        const label = element('span', 'sort-label', title);
+        const arrow = element('span', 'sort-arrow', '↑');
+        arrow.setAttribute('aria-hidden', 'true');
+        label.append(arrow);
+        button.append(label);
+        if (key === 'section') cell.setAttribute('aria-sort', 'ascending');
+        button.addEventListener('click', () => {
+            const ascending = cell.getAttribute('aria-sort') !== 'ascending';
+            for (const header of headers.cells) header.removeAttribute('aria-sort');
+            cell.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+            for (const group of sections) {
+                group.rows.sort((a, b) => {
+                    const left = a.data[key];
+                    const right = b.data[key];
+                    if (left === null || right === null) return Number(left === null) - Number(right === null);
+                    const order = typeof left === 'string' ? collator.compare(left, String(right)) : left - Number(right);
+                    return ascending ? order : -order;
+                });
+                for (const row of group.rows) group.body.append(row.node);
+                group.refresh();
+            }
+        });
+        cell.append(button);
+        headers.append(cell);
+    }
+    if (watch) {
+        const cell = element('th', 'section-watch');
+        cell.scope = 'col';
+        cell.append(element('span', 'sr-only', 'Watch'));
+        headers.append(cell);
+    }
+    for (const [index, column] of columns.entries()) {
+        const cell = element('th', 'heat-cell');
+        cell.scope = 'col';
+        cell.dataset.column = String(index);
+        if (readerColumn === index) {
+            cell.dataset.you = '';
+            cell.classList.add('highlight');
+        }
+        const button = textButton(column.label, 'hit');
+        button.addEventListener('click', () => select(index));
+        cell.append(button);
+        headers.append(cell);
+    }
+
+    for (const group of groups) {
+        const body = table.createTBody();
+        const groupRow = body.insertRow();
+        groupRow.className = 'heat-group';
+        const groupLabel = element('th');
+        groupLabel.scope = 'rowgroup';
+        groupLabel.colSpan = colSpan;
+        groupLabel.append(element('span', '', group.label));
+        groupRow.append(groupLabel);
+        const rows = group.rows.toSorted((a, b) => collator.compare(a.section, b.section)).map(data => {
+            const row = body.insertRow();
+            const code = element('th', 'heat-code', data.section);
+            code.scope = 'row';
+
+            const instructor = element('td', 'heat-prof');
+            const name = element('span', 'prof-name', data.professor || 'Instructor pending');
+            name.title = name.textContent;
+            instructor.append(name);
+            const count = element('td', 'num heat-seats');
+            if (data.enrolled === null) count.textContent = '—';
+            else {
+                const bar = element('span', 'taken-bar');
+                const fill = element('b');
+                bar.setAttribute('aria-hidden', 'true');
+                bar.style.setProperty('--share', `${data.capacity ? Math.min(100, 100 * data.enrolled / data.capacity) : 0}%`);
+                bar.append(fill);
+                count.append(bar, `${formatNumber(data.enrolled)}/${formatNumber(data.capacity)}`);
+            }
+            const status = element('td', 'heat-status');
+            status.append(data.status);
+            const timing = element('td', 'num heat-timing', data.timing);
+            row.append(code, instructor, count, status, timing);
+            if (watch) {
+                const cell = element('td', 'section-watch');
+                cell.append(watch(data.section));
+                row.append(cell);
+            }
+            for (const [index] of columns.entries()) {
+                const observation = data.observations[index];
+                const cell = element('td', 'heat-cell', observation?.label ?? '—');
+                cell.dataset.column = String(index);
+                if (observation?.unavailableReason) cell.title = observation.unavailableReason;
+                if (observation?.fill != null) {
+                    const { share, inverse } = heatmapFillTone(observation.fill);
+                    cell.style.setProperty('--cell-bg', `color-mix(in oklch, var(--ink) ${share}%, var(--paper))`);
+                    cell.style.setProperty('--cell-ink', inverse ? 'var(--paper)' : 'var(--ink)');
+                }
+                row.append(cell);
+            }
+            return { node: row, data };
+        });
+
+        const shown = rows.length > 6 ? 5 : rows.length;
+        if (shown === rows.length) {
+            sections.push({ body, rows, refresh() {} });
+            continue;
+        }
+        const disclosure = body.insertRow();
+        disclosure.className = 'section-more';
+        const cell = disclosure.insertCell();
+        cell.colSpan = colSpan;
+        const more = textButton('', 'tbtn hit');
+        let expanded = false;
+        function refresh() {
+            rows[shown].node.before(disclosure);
+            for (const [index, { node }] of rows.entries()) node.hidden = !expanded && index >= shown;
+            more.textContent = expanded ? `Show fewer ${group.label.toLowerCase()}`
+                : `${rows.length - shown} more ${group.label.toLowerCase()}`;
+            more.append(chevron());
+            more.setAttribute('aria-expanded', String(expanded));
+        }
+        more.addEventListener('click', () => {
+            expanded = !expanded;
+            refresh();
+        });
+        cell.append(more);
+        sections.push({ body, rows, refresh });
+        refresh();
+    }
+    if (!groups.length) {
+        const message = table.createTBody().insertRow().insertCell();
+        message.colSpan = colSpan;
+        message.textContent = 'No section history recorded.';
+    }
+    if (matrix) {
+        const footer = table.createTFoot().insertRow();
+        const lead = element('th', 'heat-code', 'With seats');
+        lead.scope = 'row';
+        footer.append(lead);
+        for (const className of columnClasses.slice(1)) footer.append(element('td', className));
+        for (const [index, column] of columns.entries()) {
+            const cell = element('td', 'heat-cell', column.count);
+            cell.dataset.column = String(index);
+            footer.append(cell);
+        }
+        select(activeColumn);
+    }
+    scroller.append(table);
+    region.append(scroller);
+    if (matrix) region.append(readout);
+    if (removals?.length) {
+        const list = element('ul', 'heat-removals meta');
+        for (const removal of removals) list.append(element('li', '', removal));
+        region.append(list);
+    }
+    return { element: region, selectColumn: select };
+}
