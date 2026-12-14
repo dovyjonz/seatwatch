@@ -1,7 +1,8 @@
 # Site redesign: spec
 
-Status: ready-for-agent (phase A). Phase B (migration) is needs-info until the owner approves
-the mockup at gate G. Target: ships with the Thu 17 Dec cutover (R13).
+Status: phase A done (checkpoint 3 approved 14 Dec; gate G evidence in `evidence/`). Phase B
+(migration) is ready-for-agent, not split. Target: redesign go/no-go Mon 21 Dec 12:00, its own
+cutover before registration opens Tue 22 Dec 09:00 (Decision 1).
 Source: owner-approved direction `mockup.html` (12 Dec 2026) and the handoff
 `~/Code/seatwatch/.scratch/round3/redesign/handoff.md`, both untracked in the main checkout.
 Owner feedback: T3 threads "Dashboard Design Consolidation" and "Round 3 Design
@@ -35,9 +36,9 @@ at a time. Phase B rebuilds the frontend's styles and components fresh from the 
 mockup, page by page, and deletes the old CSS. That CSS is `frontend/src/ui/*.css` and
 `ui/pages/*.css`, about 2,050 lines.
 
-The mockup today covers four screens before opening (Overview, Courses, ANT 140 and
-PHYS 162), with real data in `redesign/data/`. Some of its copy is hand-written, and it has
-known kinks (§3, A4).
+The approved mockup (`evidence/mockup.html`, gate G) covers Overview, Courses, ANT 140 and
+PHYS 162 before, during and after registration, the Mini App and the unhappy states, with real
+data in `evidence/data/`. Its copy is traced to read-model fields in the ledger (A4).
 
 ## 2. Rules
 
@@ -68,8 +69,11 @@ known kinks (§3, A4).
   `frontend/test/design-audit.spec.mjs`. B2–B4 touch only their page file, page template
   and page stylesheet. If one needs a shared change, it lands as its own small PR first.
   B2–B4 edit `browser-smoke.spec.mjs` and merge in order B2, B3, B4, rebasing each on the last.
-- **Other production work.** The OVH VPS cutover is Fri 18 Dec. The redesign's fallback
-  window (Fri 18 Dec 12:00) must not overlap it; the owner orders the two.
+- **Other production work.** E07 cuts over Thu 17 Dec on the current site and the OVH VPS
+  cutover is Fri 18 Dec; both finish before the redesign's Mon 21 Dec deploy. The code
+  freeze starts Mon 21 Dec evening for this redesign only (owner, 14 Dec), so B slices may
+  merge Sat–Sun. Deploy the
+  redesign well outside a milestone window (P1 opens Tue 22 Dec 09:00).
 - **Skills.** Load each skill below before the work it covers, and tell every delegate in its
   brief which ones to load. If a skill is unavailable or does not fit, say so in the PR or at
   the checkpoint instead of working around it.
@@ -283,7 +287,7 @@ Then fill in both references' audit tables and the `design-rules.md` checklist i
 Gemini runs an independent rendered audit of the same frames: crops of every component,
 both themes. Fix everything both find before the checkpoint.
 
-**Gate G (docs PR, merged on its own).** Copy these into `evidence/`:
+**Gate G (docs PR, merged on its own). Done 14 Dec.** Copy these into `evidence/`:
 
 - the approved `mockup.html` and `data/`
 - `feature-ledger.md`
@@ -295,7 +299,53 @@ both themes. Fix everything both find before the checkpoint.
 Record the approved variants in §5. Update phase B below with the frames and any read-model
 fields the mockup needs that do not exist yet. Set B1–B5 to ready-for-agent.
 
-### Phase B: migration (needs-info until gate G)
+What landed (`evidence/`, see its `README.md`):
+
+- `mockup.html` and `data/` (fonts and the JSON the mockup embeds), `feature-ledger.md`
+  (with the A4 copy trace), `design-rules.md` (rules 1–36 and their exceptions).
+- `audit/run.mjs` (the audit B1 moves into the repo), `audit/selftest.html`, and the A5 audit
+  tables: `tells-audit.md`, `motivated-move-audit.md`, `rules-checklist.md`,
+  `review-animations.md`, `gemini-audit.md`.
+- `frames/`: 96 reference frames, `<screen>-<phase>-<web|mini>-<width>-<theme>.webp`, for
+  Overview, Courses, ANT 140 and PHYS 162 in each phase at 390, 768 and 1440 (web) and 390
+  (Mini App), light and dark, with demo data. The worst-case frames are not stored:
+  regenerate them with `node evidence/audit/run.mjs evidence/mockup.html --out <dir>`
+  (the audit reports 0 findings on all 192 frames).
+- `states/`: 49 shots of the unhappy and edge states (404, data and asset errors, loading,
+  wrong semester, empty results, no profile, profile form, missing history, new course,
+  permission only, all full, no priorities, not on the priority list, unavailable band,
+  Mini App Back and Why, worst-case text). The mockup renders any of them with
+  `?state=<name>`.
+
+### Phase B: migration (ready-for-agent)
+
+Phase B ships whole, not split (owner, 14 Dec). The current site's structure does not bind
+it: modules, templates, components and page organisation may be refactored, merged, renamed
+or reorganised wherever the mockup is simpler to build that way (owner, 14 Dec). What must
+still hold: every ledger row, the URL contract (deep links, `?term=`, filter round-trip), the
+Mini App API, the bot's links and the Worker's routes.
+
+Read-model fields the mockup needs that the site lacks today (listed under §6's exception):
+
+- **Prior-year term on Courses and Course.** Each viewed term compares with the same term a
+  year earlier (Spring 2027 forecast with Spring 2026; Spring 2026 with Spring 2025). New
+  professor and Seats changed filters, the Course page's prior-term tab, graph prior line,
+  Professors and the forecast "N more seats than <term>" caption need the prior term's
+  sections, capacities and professors. Courses loads no prior data today (`courses.ts:414`,
+  `course_index.py:99`): publish it (a `previous_manifest_url` or prior fields in the course
+  index), keeping gaps where observations are missing.
+- **Handbook tags and course tiers** per term and cohort, replacing the mockup's fixtures.
+- **Netted seat movement per slot** for Overview's Section changes and the Course Changes log
+  (rule 35). Course can compute it from `detail.s[].h`; Overview needs snapshot deltas from
+  `aggregates.py`/`events.py` if `recentEvents` cannot net them.
+- **Section watches** in `watchStore.mjs` and the watch toggle (the Mini App API already takes a
+  `section`).
+- **Forecast in the Mini App** Watching view (one course verdict plus Why).
+
+The phase B sizing scout (14 Dec, Gemini) put this at 9–11.5 agent-days, about 5.5–7 on the
+critical path. The biggest risks: the prior-term data above, B1's breadth (shared components
+plus section watches), and B4's Sections by slot merge with about 45–50 `browser-smoke` tests
+to rewrite.
 
 Build new tokens and components fresh from the mockup and delete the old styles as each
 consumer moves. Add no compatibility layer. Before asking for review, audit each PR's
@@ -347,20 +397,21 @@ The owner needs to be available for one checkpoint a day. Times are Almaty time.
 | --- | --- | --- |
 | Sun 13 Dec | A0, A1 → checkpoint 1 | confirmed ledger and rules |
 | Mon 14 Dec | A2 and A3 → checkpoint 2 | approved layout and tokens |
-| Tue 15 Dec, by 12:00 | A4, A5 → checkpoint 3; gate G PR | approved mockup, phase B ready |
-| Tue 15 Dec, afternoon | B1 | new foundation on `main` |
-| Wed 16 Dec | B2, B3 and B4 in parallel (E07 step 1 runs in the evening) | migrated pages on `main` |
-| Thu 17 Dec, by 12:00 | B5; owner reviews the built site against the gate G frames | go/no-go for the cutover |
-| Thu 17 Dec (fallback Fri 18 Dec 12:00) | R13 with E07, each step authorised by the owner | redesign in production |
+| Mon 14 Dec | A4, A5 → checkpoint 3 (approved); gate G PR | approved mockup, phase B ready |
+| Tue 15 – Wed 16 Dec | B1 | new foundation on `main` |
+| Thu 17 – Sat 19 Dec | B2, B3 and B4 in parallel (E07 cuts over Thu 17 on the current site) | migrated pages on `main` |
+| Sun 20 Dec | B5; full design audit and ledger check | built site ready for review |
+| Mon 21 Dec, by 12:00 | Owner reviews the built site against the gate G frames | go/no-go for the redesign |
+| Mon 21 Dec, afternoon (fallback the same evening) | R13 redesign deploy, each step authorised by the owner | redesign in production before P1 opens Tue 22 Dec 09:00 |
 
-Phase A must not slip past Tue 15 Dec 12:00. If it does, the owner chooses between cutting
-phase A's scope (for example approving "after close" with fewer states) and Decision 10.
+If B1 has not merged by Thu 17 Dec 12:00, the lead tells the owner the same day, with
+what is left and Decision 10 as the fallback.
 
 ## 5. Decisions
 
 | # | Question | Choice |
 | --- | --- | --- |
-| 1 | When does the redesign ship? | Before the Thu 17 Dec cutover, in full. **Owner, 12 Dec 2026** ("the parts are all here") |
+| 1 | When does the redesign ship? | In full, not split. Its own go/no-go Mon 21 Dec 12:00 and deploy that day; E07 still cuts over Thu 17 Dec on the current site. **Owner, 14 Dec 2026** (was: Thu 17 Dec combined cutover, 12 Dec) |
 | 2 | What does this spec cover? | The whole plan, with migration gated on mockup approval; the spec is updated in place at gate G. **Owner, 12 Dec 2026** |
 | 3 | Who designs? | Opus 5.5 leads the design layers; Gemini runs independent rendered audits. *Assumed* for phase B: Opus for B1 and B4, Sol medium for B2, B3 and B5 cleanup, with an Opus review of each UI PR. |
 | 4 | Install third-party skills? | Yes: `emilkowalski/skills`. **Owner, 12 Dec 2026** |
@@ -369,10 +420,13 @@ phase A's scope (for example approving "after close" with fewer states) and Deci
 | 7 | Feature drops | None without the owner's explicit approval, recorded in the ledger and in Comments. **Owner, 12 Dec 2026** |
 | 8 | Course verdict definition | The estimator's own (Decision 24 (3)) and the forecast file's `thresholds`, used everywhere. *Assumed*: the owner already approved it in the estimator spec, and one definition avoids a third. |
 | 9 | Where phase A artefacts live | In `.scratch/round3/redesign/` during iteration; copied into `evidence/` at gate G. *Assumed*: a docs PR per change would cost a day. |
-| 10 | Fallback if the built site is not approved by Fri 18 Dec 09:00 | Revert the B slices' merge commits on `main` in one PR (`git revert -m 1`, newest first), so `main` is the current feature-complete site plus any unrelated work (R33, docs). Cut over from that. Re-apply the redesign after the freeze (from Sun 24 Jan) by reverting the revert. *Assumed*: a half-migrated site must not ship, and `main` must stay deployable through the freeze. |
+| 10 | Fallback if the built site is not approved by Mon 21 Dec 12:00 | Revert the B slices' merge commits on `main` in one PR (`git revert -m 1`, newest first), so `main` is the current feature-complete site plus any unrelated work (R33, docs, E07). Production keeps the current site through registration. Re-apply the redesign after the freeze (from Sun 24 Jan) by reverting the revert. *Assumed*: a half-migrated site must not ship, and `main` must stay deployable through the freeze. (Date moved from Fri 18 Dec with Decision 1, 14 Dec.) |
 | 11 | Typeface | IBM Plex Sans only. The serif and condensed faces go. **Owner, 12 Dec 2026** (approved `mockup.html` over `mockup-serif.html`) |
 | 12 | Old CSS | Replace it, don't consolidate it. *Assumed*: consolidating is what the rejected rounds did. |
 | 13 | The design-consolidation spec and R25 | Closed by the PR that adds this spec: the folder is deleted and R25 is marked wontfix. *Assumed*: the handoff guardrail. |
+| 14 | Checkpoint 2 variants | V1 search: one box, the header search; on Courses it filters the list with a 'Search: q' chip (owner 14 Dec, superseding 'keep both', rule 36). V2: sparklines stay on phones. V3: graph labels, no separate last-spring recap before opening. V4: Course page in ledger order. V5: table and heatmap are two views of Sections by slot. V6: Watching during registration is the same table with live seats left and the change in the current slot. **Owner, 13–14 Dec 2026** |
+| 15 | Comparisons between terms | Each viewed term compares with the same term a year earlier, and labels derive from the viewed term. Course lists show no prior-term column: their sparkline is the viewed term's own Seats taken (none in the forecast view), and the change column is headed by the current slot ('In P2 Y3'). **Owner, 14 Dec 2026** |
+| 16 | Phase B structure | Not split; the current site's code and page structure may be refactored or reorganised freely (§3 Phase B). **Owner, 14 Dec 2026** |
 
 ## 6. Out of scope
 
@@ -461,3 +515,68 @@ Phase B:
   - The three standard checkpoint screens are named.
   - The mockup's fonts are made self-contained.
 - 2026-12-12: Added design references mapped to the layers they inform (owner request).
+- 2026-12-13: Checkpoint 1 (owner approved). Shown: `feature-ledger.md` (248 rows, seed items 6/6,
+  Done-when items 140/140), homes, depths and the page order per phase for Overview, Courses,
+  Course and the Mini App; `design-rules.md` (26 rules; the owner confirmed every inferred reason).
+  Decisions: KPI bands fold into section-head captions; Course sections table and heatmap merge
+  into "Sections by slot"; search (one field or both) and phone sparklines are A2 variants; add a
+  "You" marker, a phone "All slots" disclosure and a strip data timestamp; asset failure shares the
+  data-failure message and Reload; no section-type filter (not a current feature); Departments sits
+  in a disclosure during and after, without restoring the 8 Dec heading; no dev gallery; one label
+  set across web and Telegram; 2021–24 handbook tags stay with R33. Only drop: condensed and serif
+  faces (Decision 11). B1 must also ship Plex cyrillic-ext (Kazakh letters).
+- 2026-12-13: Checkpoint 2 (owner, partial). Shown: `checkpoint-2.html` (V1–V6, Overview, Courses
+  ECON, PHYS 162; 12 Dec vs A2/A3; during/after; dark; Mini App). Decisions: V1 = both searches stay;
+  V2 = keep sparklines on phones; V4 = ledger order; V5 = both (table and heatmap as views of Sections
+  by slot); rule 27 reason confirmed. Rule 14 revised (no underline at rest; selection by weight),
+  new rules 28 (grid rows share columns) and 29 (graphs interactive, capacity on demand). Owner wants
+  more Courses filters: restore the current ones (My slot, Likely open at my slot, Level 500+,
+  Counts as). Open: V3 answer "3", V6 (explained: Overview/Mini App Watching during registration),
+  whether to add filters beyond today's, graph change events (owner unsure).
+- 2026-12-13 (cont.): V6 = 1. Owner: "there can't be too many filters" — add filters beyond today's (section type, verdict at your slot, watched only, new professor, seats changed). Owner asked which site features the mockup lacks and whether intentionally; audit in run/missing-features.md.
+- 2026-12-13 (cont.): V3 = 2 (graph labels, no separate recap before opening). All variants decided.
+- 2026-12-13 (owner, after the missing-features scout): previous features need not all be ported, but every one left out needs a motivated reason. Behaviour-only rows (sorting, URL round-trip, theme sync, ?term=) stay in the product and the mockup draws only their affordance. Row 15: headings stay left-aligned (centring dropped). Owner likes the mockup's look. Lead triage of the 127 class-D rows: run/d-triage.md (owner approved all 14 drops and every other triage decision 13 Dec).
+- 2026-12-13 15:01 (owner): "section type is a useless filter though" -> Section type filter removed (row 98 dropped).
+- 2026-12-13 (owner, screenshot): Sections by slot table "awkwardly thin, especially as others are wide. same with graph data" -> rule 30 tables fill their section. Same screenshot: caption "Percent shows share of seats taken at your slot." shows with no percent in the table (copy bug).
+- 2026-12-13 (owner): approved layout plan v2 (run/layout-plan.md, after Gemini review) and dropping row 51 sort on Slots so far (chronological list; sorting breaks its meaning).
+- 2026-12-13 (owner): "tables to be as consistent within the section as possible (cells same height, column headers aligned, etc.)" -> rule 31 + audit check table-align.
+- 2026-12-13 (owner, round-0 review, 4 screenshots): (1) "sections by slot professor still jumps to the left-right": the Professor column starts at a different x between courses/tabs (Section column sized to content) -> rule 31 extends across screens: fixed Section column width site-wide. (2) The big verdict line under the graph ("Opens at P3", "Lab: 20 left, Few left") — "not sure what's the purpose of these" -> verdict must lead the page in P4 block form with its context (round C), not float as a large orphan line under the graph. (3) Changes "looks very bare-bones" -> round C Changes needs the full log treatment (rows 201–204), designed, not a single sentence. (4) Spare width: "use your best judgement" (lead decides).
+- 2026-12-13 (owner, Courses filters): "feels a bit random, vertical distances misaligned". Approved lead proposal: labelled filter grid (fixed label column, one row height 32px web / 44px phone, one control type per row: Level | At your slot | Show (checkbox toggles: With seats, Watched only, New professor) | More filters (My slot, Counts as, Seats changed; selects sized to value, note under them)). "Likely open at my slot" merged into "At your slot: Likely open" (duplicate, not a dropped feature). "With seats" stays in the main rows.
+- 2026-12-13 (owner): Level filter must allow combinations (e.g. 100 and 200). Lead: Level and At your slot rows become multi-select toggle groups (aria-pressed per option, "Any" = none selected and clears the row; active chips list each value). Phase B note: filter URL takes lists (e.g. ?level=100,200), ledger row 105 round-trip.
+- 2026-12-13 (owner, screenshot of Seats left "80 left Capacity +20" / "5 left, Few left"): "this reads funny". Lead fix (after filter round, lead): status() few-left wording "Only 5 left" (risky token, word kept for colour-blind); capacity delta moves to a second meta line in the cell: "20 more seats than last spring" / "N fewer".
+- 2026-12-13 (owner, filter grid review): "Counts as is weird to click, same with seats changed"; "on mobile too much empty space"; "on desktop maybe put more filters to the right instead for balanced view". Lead: My slot / Counts as / Seats changed become multi-select option rows like Level (My slot P1|P2|P3; Seats changed More seats|Fewer seats); phone keeps label beside options (~6rem label column); wide desktop shows the extra filters as an always-visible right column aligned row-for-row with the main rows, disclosure only below ~900px. Brief run/brief-filters2.md.
+- 2026-12-13 (owner): "counts as can be long too" -> Counts as becomes a type-ahead multi-select (input + suggestions, chips), not an option row. Worker steered mid-run.
+- 2026-12-13 (owner): "Programme or requirement is unclickable" -> lead fixed (.search::before hit layer covered the input; now pointer-events:none, wrapper is a label). Owner: "phone like half the screen is taken by the search parameters" -> proposed: on phone show only Filter courses + active chips + one "Filters, N on" disclosure holding all rows (Department included); desktop unchanged.
+- 2026-12-13 (owner): approved the phone "Filters, N on" disclosure (Department chip on phone, labels above options, verdict detail as a full-width line under the course); built by lead same day.
+- 2026-12-13 (owner): Counts as selections show only once, in the active chips row; inline chips under the input removed on desktop and phone (lead).
+- 2026-12-13 (owner, screenshot of Every slot rows 1L, 1PLb, 1R, 2L…): "make sure that every table uses sensible sort, not just alphanumerical" -> rule 32 (type groups then natural number for sections; per-table default orders).
+- 2026-12-13 (owner): "what does this even mean: Spring 2026 replay after P2 Y3" -> mockup scaffolding leaked into copy; removed in C1 with all other visible "replay" wording; audit copy check now flags replay/fixture/scenario outside the mockup switcher.
+- 2026-12-13 (owner, 3 screenshots of Sections by slot): "a bit confusing that in this section everything changes between tables (groupings, Other, etc.)" -> rule 33 (one structure across phases/tabs/states; real type names, Other only for unnamed codes).
+- 2026-12-13 (owner, Courses screenshot): "X more seats than last spring is a bit closer to the next row than to its green text" -> lead: rows with that second line get 8px block padding, line pulled 2px up to its number (Watching + Courses). Audit 0.
+- 2026-12-13 (owner, 2 screenshots after C1): "i mean they still differ" (Sections by slot: per-type tables with repeated headers vs one table with group rows and a slot line) -> one form everywhere: single table, header once, type group rows, two-line caption; stronger structural check (triage item 0).
+- 2026-12-13 (owner, C1 review): C1 approved apart from triage item 0. Sections by slot last column goes back to plan row 163: "Slot gain" during registration, "Full by" before/after (same column slot; C1's single "Timing" header reverted).
+- 2026-12-13 (owner, Every slot 1440): "make the professors column a bit wider? there is plenty of horizontal space"; "this is applicable to all tables, try to make rows with minimal vertical height (if it is appropriate)" -> lead widened Professor (12rem) and narrowed Status (104px) in Every slot >= 600px; new rule 34 (one-line rows when width allows), sitewide sweep folded into C2.
+- 2026-12-13 (owner): graph legend had "Spring 2026 history" and "Spring 2026" -> the comparison term is named "Spring 2025" everywhere (live term stays Spring 2026). Folded into C2 item 0.
+- 2026-12-13 (owner, C2 review): (1) "End at Close is confusing" -> removed from the graph legend after close. (2) Worried about enrolment "brownian motion" spam in Changes -> rule 35 (net per section per slot, zero-net omitted, 5 per slot then "N more", one note line); mockup log capped. (3) Rule 34 "too strict, now it looks crowded" -> revised: course lists keep 6px cell padding (rows 36 -> 45px at 1440). (4) Professor search should show in results -> rows matched by professor show "Taught by <name>" under the title.
+- 2026-12-14 (owner, D1 review): (1) no way to edit a chosen profile -> the Profile menu shows the summary plus Edit (Set profile when empty); the form has Save profile, Clear, Cancel (rows 35, 39, 40), same in the Mini App. (2) data/asset error "Reload" did not read as an action -> rule 14 exception: an action inside a sentence underlines at rest. (3) Watching PHYS 162 Seats left showed a bare "20" -> Seats left always uses the status form ("Lab: 20 left"), Courses and Watching alike. (4) Mini App Watching PHYS 162 had one verdict + Why per watched section -> one course-level verdict + Why, with "Watching 1R, 2L" as one line under it. Built by lead.
+- 2026-12-14 (owner, screenshot of the profile form): "looks very broken"; "edit does not look like something you can click" -> lead: form uses the site's borderless select with chevron (as in Courses filters), fields capped to the panel width; menu panels (Profile, Theme, Import) get a full 1px border; Edit profile / Save profile / Clear / Cancel underline at rest (rule 14 exception widened to menu actions).
+- 2026-12-14 (owner): profile form "distant and not clickable" -> lead: .select::before hit layer blocked every select (pointer-events none, sitewide); profile form is label | select on one row. Owner asked to check all controls: lead swept every visible control (390/1440, web/mini, b/d/a, demo/worst, 6 screens) with elementFromPoint; no other blocked control (closed phone filters are correctly out of tab order).
+- 2026-12-14 (owner, 3 decisions via question card): (1) section watches: star per section row in Sections by slot, web + Mini App; Watching shows "Watching 1R, 2L" inline, never as an extra line (today only via bot /watch or Mini App API). (2) Courses group rows count courses: "Economics, 12 courses" before; "3 of 12 courses full" during/after ("sections full is meaningless"). (3) Long text clamped in tables (titles 1 line >=600px, 2 below; professor names 1 line; full text in title attribute and on Course page/Professors); then break-ui pass over all worst-case distortions. Brief run/brief-rD1b.md.
+- 2026-12-14 (owner, three gemfix questions): N2 sortable table headers keep 13 px (rule 4 exception); N5 phone course-list titles stay one clamped line (rule 34 note); S7 each term compares with the same term a year earlier and the filter note names the pair.
+- 2026-12-14 (owner): "Spring 2027 compares with Spring 2026, obviously". Supersedes the 13 Dec entry that named the comparison term "Spring 2025" everywhere: every comparison beside the Spring 2027 forecast (Seats vs column and header, capacity tooltip, history sparkline, New professor and Seats changed filters, the Course page's prior-term tab, Professors, the graph's prior line) uses Spring 2026; the Spring 2026 view compares with Spring 2025. Labels derive from the viewed term (`priorTerm()`), never hard-coded. Phase B: the site needs the prior-year term's data for each viewed term (see phaseB-scout risk 1: courses.ts:414, course_index.py:99).
+- 2026-12-14 (owner): phase B is not split; the owner expects to finish all of it before cutover. Stated risk: the phase B scout (Gemini Hydrogen, run/phaseB-scout.md) sized it at 9–11.5 agent-days with a 5.5–7 day critical path, against the spec's 2.5; the biggest risks are prior-term data for New professor / Seats changed / Seats vs, the shared components plus section watches in B1, and the Sections by slot merge with about 45–50 browser-smoke tests to rewrite in B4.
+- 2026-12-14 (owner): "seats vs isn't that important to display it everywhere … drop it from the courses list … maybe keep in the course page" -> the Seats vs column and phone line are gone from Courses and Watching; the Course page's forecast Sections by slot caption says "N more/fewer seats than <prior term>". The Seats changed filter stays.
+- 2026-12-14 (owner): CHECKPOINT 2 APPROVED (as checkpoint 2b: layout and both themes; V1–V6 decided earlier).
+- 2026-12-14 (owner, A5 reference audits audit/tells-audit.md, audit/motivated-move-audit.md, audit/rules-checklist.md): (1) Every slot table at 768 may scroll sideways inside its wrapper -> rule 30 exception, "allow". (2) Sections by slot phase-specific last column (Slot gain / Full by, C1) and Every slot per-slot columns -> recorded as rule 33 exception (lead rec, owner "your recommendation"). (3) Mini App Watching keeps the three-line row; forecast detail moves into Why (lead rec, owner "your recommendation"). Remaining audit open items (numeric header alignment, Every slot selection line, crumb/title spacing, hit areas, Changes overflow names its slot, chart band 3:1 edge) are fixes, no owner decision.
+- 2026-12-14 (A4 copy trace, run/copytrace-report.md): 127 copy-trace rows in feature-ledger.md, 18 untraced copy groups fixed in the mockup; all known kinks resolved. Phase B data dependencies (not owner choices): publish a Spring 2025 comparison read model for the Spring 2026 view, keeping gaps where observations are missing; replace the mockup's handbook and priority fixtures with term- and cohort-specific tags and published course tiers.
+- 2026-12-14 (owner): "Edit profile is underlined, while other buttons like this are not. Create and apply a unified style" -> rule 14 unified: commands (act now, no chevron) underline at rest via textButton()/.action everywhere; expanders and disclosures carry a chevron and no underline ("Show N more" now has one); selection and navigation use weight, glyph or hover underline. New audit check action-style.
+- 2026-12-14 (owner, CP3 review): (1) footer sentences looked double-spaced (flex gap between sentence spans) -> sentence-only legends are running text; keys with swatches keep item gaps. (2) "Use priority instead of round where it is appropriate" -> visible copy says Priority (How the forecast works "Priority 3 uses …", slot strip row header, "Set your priority"); P1/P2/P3 labels stay. Phase B: same wording in registerPanel and forecast copy. (3) "no animation" on Why / no chevron rotation -> in-place disclosures (Why, How the forecast works, Not right?, Graph data, N more) fade in 4 px on pointer open (160 ms, transform+opacity, one-shot, not on re-render, immediate for keyboard/reduced motion/forced colours); re-rendered verdict-note chevrons turn via one-shot keyframes. (4) Theme panel "a tad too large" -> no gap between options (32 px desktop / 44 px touch rows). (5) OPEN: header search and Courses filter search both hold a query ("filters from two searches overlap") -> lead rec pending owner answer.
+- 2026-12-14 (owner): one search box = the header search ("i would agree, but make sure it is understood by people to use that one"); supersedes checkpoint 2 V1 (keep both). Courses filter field removed; on Courses the header search filters the list, with its own placeholder, a 'Search: q' chip, a caption naming the query and an empty state (rule 36).
+- 2026-12-14 (owner, CP3 APPROVED "apart from" two Courses/Watching list points): (1) "Seats left change" column too wide, then "too vertical" when wrapped, then "not clear change compared to what" -> column moved beside Seats left, header names the current slot ("In P2 Y3", from slotName(CURRENT_AT)), matching the summary line "-85 seats left in P2 Y3"; legend says "In P2 Y3 shows how seats left changed since that slot opened"; phone line "-44 seats left in P2 Y3". (2) list sparkline of the previous term ("Spring 2025" column) "may be confusing" -> the column is now "Seats taken" for the viewed term itself (during: up to the latest update, dot = latest; after: whole registration); the Spring 2027 forecast list has no such column (no data yet). The prior-term comparison stays on the Course page graph and Sections by slot tab, where it is labelled. Backup run/mockup-pre-cp3fix.html.
+- 2026-12-14: Gate G. Checkpoint 3 approved; the evidence above (mockup, data, ledger, rules,
+  audit script and tables, 96 reference frames and 49 state shots as WebP) is in `evidence/`.
+  Owner: phase B not split; the site's current structure may be refactored or reorganised.
+  Owner chose the redesign's own go/no-go Mon 21 Dec 12:00, with E07 still cutting over
+  Thu 17 Dec (Decisions 1, 10, 16). The code freeze starts Mon 21 Dec evening instead of
+  Sat 19 Dec, for the redesign only. `run/…` paths in these comments name untracked scratch files
+  in the main checkout's `.scratch/round3/redesign/`.
