@@ -154,6 +154,25 @@ def test_shared_verdict(case):
     )
 
 
+@pytest.mark.parametrize(
+    "case", VECTORS["courseVerdicts"], ids=lambda case: case["code"]
+)
+def test_shared_spring_course_verdict(case):
+    assert case["semester"] == SEMESTER
+    section = case["section"]
+    assert (
+        verdict(
+            _slot_result(case),
+            {"sections": {section: {"p": case["probabilities"]}}},
+            section,
+            datetime.fromisoformat(VECTORS["now"]),
+            False,
+            thresholds=VECTORS["thresholds"],
+        )
+        == case["expected"]
+    )
+
+
 @pytest.mark.parametrize("case", VECTORS["fillsBy"])
 def test_shared_fills_by(case):
     full_by = fills_by({"p": case["probabilities"]}, VECTORS["thresholds"])

@@ -74,7 +74,7 @@ function watchApi(initial, fail = () => false) {
         async request(method, path, body) {
             calls.push([method, path, body]);
             if (fail(path)) throw new Error('Could not update your watches. Try again.');
-            if (method === 'POST') watches = [...watches, target('added', body.course)];
+            if (method === 'POST') watches = [...watches, target(body.section || 'added', body.course, body.section)];
             if (method === 'DELETE') {
                 const id = decodeURIComponent(path.slice('/watches/'.length));
                 watches = watches.filter(watch => watch.id !== id);
@@ -118,6 +118,53 @@ test('Mini App watches group course and section targets and remove all their IDs
         ['DELETE', '/watches/phil%2F2L', undefined],
         ['DELETE', '/watches/phil', undefined],
         ['POST', '/watches', { semester: activeSemester, course: 'WCS 200' }],
+    ]);
+});
+
+test('browser course and section targets coexist, persist and stay in their term', () => {
+    const storage = memoryStorage({ courseBookmarks: '["PHIL 210"]' });
+    const store = createWatchStore(current, { storage });
+    assert.equal(store.hasTarget('PHIL 210'), true);
+    assert.equal(store.add('PHIL 210', '1L'), true);
+    assert.equal(store.add('PHIL 210', '1L'), false);
+    assert.equal(store.add('NOPE 100', '1L'), false);
+    assert.equal(store.add('MATH 161', '2L'), true);
+    assert.equal(store.add('MATH 161'), true);
+    assert.deepEqual(store.list(), ['MATH 161', 'PHIL 210']);
+    assert.deepEqual(store.details('PHIL 210'), { count: 2, sections: ['1L'], forecasts: [] });
+
+    const older = createWatchStore({ ...current, semester: 'Spring 2026' }, { storage });
+    assert.deepEqual(older.list(), ['PHIL 210']);
+    assert.equal(older.hasTarget('PHIL 210', '1L'), false);
+    assert.equal(older.add('PHIL 210', '1L'), true);
+
+    const reloaded = createWatchStore(current, { storage });
+    assert.equal(reloaded.remove('MATH 161', ''), true);
+    assert.equal(reloaded.hasTarget('MATH 161'), false);
+    assert.equal(reloaded.has('MATH 161'), true);
+    assert.equal(reloaded.remove('PHIL 210', '1L'), true);
+    assert.equal(reloaded.hasTarget('PHIL 210'), true);
+    older.refresh();
+    assert.equal(older.hasTarget('PHIL 210', '1L'), true);
+});
+
+test('Mini App mutates exact section targets and deduplicates queued requests', async () => {
+    const { request, calls } = watchApi([target('phil', 'PHIL 210'), target('2L', 'PHIL 210', '2L')]);
+    const store = createWatchStore(current, { request });
+    const first = store.add('PHIL 210', '1L');
+    const duplicate = store.add('PHIL 210', '1L');
+    assert.equal(await first, true);
+    assert.equal(await duplicate, false);
+    assert.equal(await store.remove('PHIL 210', '1L'), true);
+    assert.equal(store.hasTarget('PHIL 210'), true);
+    assert.equal(store.hasTarget('PHIL 210', '2L'), true);
+    assert.equal(await store.remove('PHIL 210', ''), true);
+    assert.deepEqual(store.details('PHIL 210'), { count: 1, sections: ['2L'], forecasts: [] });
+    assert.deepEqual(calls, [
+        ['GET', '/watches', undefined],
+        ['POST', '/watches', { semester: activeSemester, course: 'PHIL 210', section: '1L' }],
+        ['DELETE', '/watches/1L', undefined],
+        ['DELETE', '/watches/phil', undefined],
     ]);
 });
 

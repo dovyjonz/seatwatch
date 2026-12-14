@@ -46,6 +46,18 @@ for (const entry of vectors.verdicts) {
     });
 }
 
+for (const entry of vectors.courseVerdicts) {
+    test(`shared Spring 2027 course verdict: ${entry.code}`, () => {
+        assert.equal(entry.semester, semester);
+        const slot = { result: slotResult(entry), opensAt: now + 60_000, opened: false, now };
+        const forecast = { slots: vectors.slots, thresholds };
+        const course = { sections: { [entry.section]: { p: entry.probabilities } } };
+        const seats = { limitingType: entry.type, sections: [[entry.section, entry.type, 0, entry.capacity]] };
+        const result = courseForecast(forecast, course, slot, { sectionTypeNames: {} }, seats);
+        assert.equal(result.best.outcome, entry.expected);
+    });
+}
+
 test('best outcome and latest fill use forecasted open sections of the limiting type', () => {
     const course = { sections: {
         '1L': { p: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] },

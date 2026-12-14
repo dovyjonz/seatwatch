@@ -28,10 +28,17 @@ class _Seats:
     capacity: int = 0
     sections: int = 0
     full_sections: int = 0
+    left: int = 0
 
     @classmethod
     def section(cls, enrolled: int, capacity: int) -> "_Seats":
-        return cls(enrolled, capacity, 1, int(enrolled >= capacity))
+        return cls(
+            enrolled,
+            capacity,
+            1,
+            int(enrolled >= capacity),
+            max(0, capacity - enrolled),
+        )
 
     def __add__(self, other: "_Seats") -> "_Seats":
         return _Seats(
@@ -39,6 +46,7 @@ class _Seats:
             self.capacity + other.capacity,
             self.sections + other.sections,
             self.full_sections + other.full_sections,
+            self.left + other.left,
         )
 
     def __sub__(self, other: "_Seats") -> "_Seats":
@@ -47,6 +55,7 @@ class _Seats:
             self.capacity - other.capacity,
             self.sections - other.sections,
             self.full_sections - other.full_sections,
+            self.left - other.left,
         )
 
     def counts(self) -> dict[str, int]:
@@ -136,10 +145,14 @@ def _slot_recap(
     recap = []
     for index, end in enumerate(observed_slot_ends):
         start = min(end, max(slots[index], first_observation))
+        delta = _at(semester, end) - _at(semester, start)
         recap.append(
             {
                 "slotIndex": index,
-                "taken": _at(semester, end).enrolled - _at(semester, start).enrolled,
+                "taken": delta.enrolled,
+                "seatsLeftDelta": delta.left
+                if slots[index] >= first_observation
+                else None,
                 "filled": filled[index],
             }
         )
@@ -322,6 +335,7 @@ def build_summary_aggregates(
             last_counts = counts
 
     sample_times = _spark_times(milestone_times, term_end, as_of)
+    recap_start = recap_starts[len(recap_ends) - 1] if recap_ends else None
     departments = {}
     for code, current in department_current.items():
         timeline = _timeline(department_deltas[code])
@@ -332,6 +346,10 @@ def build_summary_aggregates(
             else None,
             "atSlotStart": _at(timeline, open_slot_start).enrolled
             if open_slot_start is not None and covered(open_slot_start)
+            else None,
+            "seatsLeftDelta": _at(timeline, recap_ends[-1]).left
+            - _at(timeline, recap_start).left
+            if recap_start is not None and covered(recap_start)
             else None,
             "spark": _spark(timeline, sample_times),
         }

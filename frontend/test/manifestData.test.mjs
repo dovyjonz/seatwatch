@@ -144,7 +144,7 @@ test('startup fetches pointer, current manifest, and verified summary only', asy
     );
 
     assert.equal(loaded.stale, false);
-    assert.deepEqual(loaded.summary, emptyV3Summary());
+    assert.deepEqual(loaded.summary, { ...emptyV3Summary(), seatMovements: [] });
     assert.deepEqual(requests.map(item => item.url), [
         'https://example.test/data/summer-2026/manifest.json',
         'https://example.test/data/summer-2026/manifests/current.json',
@@ -350,13 +350,14 @@ test('summary hash success and schema validation are enforced', async () => {
     summary.asOf = time;
     summary.openSlotIndex = 0;
     summary.termEnd = '2026-06-06T17:30:00+05:00';
-    summary.slotRecap = [{ slotIndex: 0, taken: 0, filled: 0 }];
+    summary.slotRecap = [{ slotIndex: 0, taken: 0, filled: 0, seatsLeftDelta: 2 }];
     summary.semesterHistory = { timestamps: [time], runs: [[0, 5, 10]] };
     summary.timestamps = [time];
     summary.recentEvents = [{ t: 0, course: 'CSCI 101', section: '1L', kind: 'capRaised', value: 2 }];
+    summary.seatMovements = [[0, 0, 'CSCI 101', '1L', 2, 5]];
     summary.departments.CSCI = {
         enrolled: 5, capacity: 10, sections: 1, fullSections: 0,
-        atDayStart: null, atSlotStart: 5, spark: [50],
+        atDayStart: null, atSlotStart: 5, spark: [50], seatsLeftDelta: 2,
     };
     summary.departments.MATH = { ...summary.departments.CSCI, spark: [50] };
     const availability = { status: 'full', compact: 'FULL', sentence: '0 seats open; 10/10 enrolled.' };
@@ -394,13 +395,18 @@ test('summary hash success and schema validation are enforced', async () => {
         'https://example.test/data/summer-2026/manifest.json',
         { fetchImpl, cryptoImpl: webcrypto },
     );
-    assert.deepEqual(loaded.summary, { ...summary, courses: { 'CSCI 101': course } });
+    assert.deepEqual(loaded.summary, {
+        ...summary, courses: { 'CSCI 101': course },
+        seatMovements: [{ t: 0, slotIndex: 0, course: 'CSCI 101', section: '1L', kind: 'seatsReleased', seatsLeftDelta: 2, left: 5 }],
+    });
 
     for (const [invalidFields, error] of [
         [{ courses: { 'CSCI 101': course } }, /must be an array/],
         [{ courses: { 'CSCI 101': courseRow.slice(0, -1) } }, /must contain 14 fields/],
         [{ courses: { 'CSCI 101': courseRow.with(6, null) } }, /fullSectionCount/],
         [{ slotRecap: [{ slotIndex: 0, takenRest: 0, takenFirst5m: 0, filled: 0 }] }, /slotIndex, taken and filled/],
+        [{ slotRecap: [{ ...summary.slotRecap[0], seatsLeftDelta: '2' }] }, /seatsLeftDelta/],
+        [{ seatMovements: [summary.seatMovements[0].with(4, 0)] }, /invalid seat movement/],
         [{ reopenSummary: { seats: 0, sections: 0 } }, /unsupported fields/],
         [{ recentEvents: [{ ...summary.recentEvents[0], kind: 'reopened' }] }, /kind is unsupported/],
         [{ departments: { CSCI: { ...summary.departments.CSCI, spark: Array(24).fill(50) } } }, /per opened milestone/],
@@ -870,7 +876,7 @@ test('the lazy course index loader verifies and decodes positional course rows',
         semester: SEMESTER,
         generatedAt: '2026-06-01T00:00:00+00:00',
         timestamps: ['2026-06-01T00:00:00+00:00'],
-        courses: { 'CSCI 101': [sections, spark, capDeltas, chips, 100] },
+        courses: { 'CSCI 101': [sections, spark, capDeltas, chips, 100, -3] },
     };
     const term = {
         asOf: '2026-06-01T00:00:00+00:00',
@@ -890,8 +896,19 @@ test('the lazy course index loader verifies and decodes positional course rows',
     };
     assert.deepEqual(await loadCourseIndex(manifest, manifestUrl, term, options), {
         ...payload,
-        courses: { 'CSCI 101': { sections, spark, capDeltas, chips, level: 100 } },
+        courses: { 'CSCI 101': { sections, spark, capDeltas, chips, level: 100, seatsLeftDelta: -3 } },
     });
+    const oldPayload = await artifact({
+        ...payload,
+        courses: { 'CSCI 101': [sections, spark, capDeltas, chips, 100] },
+    }, blob.reference.url);
+    const oldIndex = await loadCourseIndex(
+        { ...manifest, courseIndex: { schemaVersion: 2, ...oldPayload.reference } },
+        manifestUrl,
+        term,
+        { ...options, fetchImpl: async () => bytesResponse(oldPayload) },
+    );
+    assert.equal(oldIndex.courses['CSCI 101'].seatsLeftDelta, null);
     await assert.rejects(
         loadCourseIndex(manifest, manifestUrl, { ...term, asOf: null }, options),
         /per opened milestone/,

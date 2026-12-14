@@ -1,7 +1,7 @@
 # Site redesign: spec
 
 Status: phase A done (checkpoint 3 approved 14 Dec; gate G evidence in `evidence/`). Phase B
-(migration) is ready-for-agent, not split. Target: redesign go/no-go Mon 21 Dec 12:00, its own
+(migration) in progress, not split: B0 built 14 Dec; B1 in progress. Target: redesign go/no-go Mon 21 Dec 12:00, its own
 cutover before registration opens Tue 22 Dec 09:00 (Decision 1).
 Source: owner-approved direction `mockup.html` (12 Dec 2026) and the handoff
 `~/Code/seatwatch/.scratch/round3/redesign/handoff.md`, both untracked in the main checkout.
@@ -639,3 +639,11 @@ Phase B:
   caption fixes. Audit 0 findings on 192 frames; a2shot 274 shots pass. Frames and states
   regenerated (53 states; 4 new: entry year override, Mini App change chips and Department
   activity).
+- 2026-12-14 (lead): B0 built. Published fields added: `summary.slotRecap[].seatsLeftDelta`,
+  `summary.departments[code].seatsLeftDelta`, course-index `seatsLeftDelta` (row index 5) and
+  `summary.seatMovements` (per-slot netted rows); Courses and Course pass
+  `data-previous-manifest-url` only when the same term a year earlier is published. New models
+  `priorTerm.mjs` and `seatMovement.mjs`; `watchStore.mjs` takes section targets. Handbook tags
+  and tiers needed no new fields. The publication revision changed, so the next generation
+  rebuilds archived terms (sizes checked on all six within budget). Merge commit: recorded
+  after merge.

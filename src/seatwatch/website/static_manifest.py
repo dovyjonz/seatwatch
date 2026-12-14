@@ -45,6 +45,8 @@ DATA_MODEL_VERSION_V3 = 3
 SUMMARY_SCHEMA_VERSION = 3
 DEPARTMENT_SCHEMA_VERSION = 4
 COURSE_INDEX_SCHEMA_VERSION = 2
+# Republish existing terms when compatible changes add fields to these schemas.
+PUBLICATION_REVISION = 1
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
@@ -68,6 +70,7 @@ _SUMMARY_FIELDS = {
     "departments",
     "timestamps",
     "recentEvents",
+    "seatMovements",
 }
 _CHANGE_FIELDS = {
     "t",
@@ -740,8 +743,11 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
         if recap["slotIndex"] >= recap_count:
             raise ValueError(f"{field}.slotIndex is outside the recap milestone list")
         _require_fields(recap, field, int, "taken")
-        if len(recap) != 3:
-            raise ValueError(f"{field} must contain slotIndex, taken and filled")
+        _require_fields(recap, field, int, "seatsLeftDelta", nullable=True)
+        if len(recap) != 4:
+            raise ValueError(
+                f"{field} must contain slotIndex, taken, filled and seatsLeftDelta"
+            )
 
     spark_count = _opened_milestone_count(summary)
     for code, department in _mapping(
@@ -759,6 +765,7 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
             minimum=0,
         )
         _validate_spark(department.get("spark"), spark_count, f"{field}.spark")
+        _require_fields(department, field, int, "seatsLeftDelta", nullable=True)
 
 
 def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
@@ -823,6 +830,29 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
     if any(not isinstance(time, str) for time in timestamps):
         raise TypeError("summary.timestamps must contain strings")
     _validate_changes(recent, len(timestamps), "summary.recentEvents")
+    movements = _list(summary.get("seatMovements"), "summary.seatMovements")
+    recap_count = len(_recap_milestones(milestones))
+    for index, value in enumerate(movements):
+        field = f"summary.seatMovements[{index}]"
+        row = _list(value, field)
+        if len(row) != 6:
+            raise ValueError(f"{field} must be a six-field seat movement row")
+        time, slot, course, section, delta, left = row
+        if (
+            not isinstance(course, str)
+            or not course
+            or not isinstance(section, str)
+            or not section
+            or type(time) is not int
+            or not 0 <= time < len(timestamps)
+            or type(slot) is not int
+            or not -1 <= slot < recap_count
+            or type(delta) is not int
+            or not delta
+            or type(left) is not int
+            or left < 0
+        ):
+            raise ValueError(f"{field} contains an invalid seat movement")
     courses = _mapping(summary.get("courses"), "summary.courses")
     for code, value in courses.items():
         field = f"summary.courses.{code}"
@@ -1239,7 +1269,13 @@ def build_frontend_payloads_v3(
         "milestones": summary_milestones,
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
         **aggregates,
-        **summarise_events(overview_changes, aggregates["dayWindow"]),
+        **summarise_events(
+            overview_changes,
+            aggregates["dayWindow"],
+            section_runs,
+            snapshot_timestamps,
+            summary_milestones,
+        ),
     }
     # publish_semester validates both payloads before anything is written.
     return summary, departments
@@ -1263,9 +1299,9 @@ def _validate_course_index(
     for code, value in _mapping(payload.get("courses"), "course index.courses").items():
         context = f"course index.courses.{code}"
         row = _list(value, context)
-        if not code or len(row) != 5:
-            raise ValueError(f"{context} must be a five-field course row")
-        sections, spark, deltas, chips, level = row
+        if not code or len(row) != 6:
+            raise ValueError(f"{context} must be a six-field course row")
+        sections, spark, deltas, chips, level, seats_left_delta = row
         for section in _list(sections, f"{context}.sections"):
             if (
                 not isinstance(section, list)
@@ -1289,6 +1325,8 @@ def _validate_course_index(
             )
         if type(level) is not int or level < 0 or level % 100:
             raise ValueError(f"{context}.level must be a non-negative multiple of 100")
+        if seats_left_delta is not None and type(seats_left_delta) is not int:
+            raise ValueError(f"{context}.seatsLeftDelta must be an integer or null")
 
 
 def publish_semester(

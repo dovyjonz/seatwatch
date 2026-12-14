@@ -7,6 +7,7 @@ import {
 } from './model/forecast.mjs';
 import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
 import { TAGS_SCHEMA_VERSION } from './model/handbookTags.mjs';
+import { seatMovementKind } from './model/seatMovement.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
 
 const MANIFEST_VERSION = 3;
@@ -33,8 +34,9 @@ const SUMMARY_FIELDS = new Set([
     'schemaVersion', 'kind', 'semester', 'lastReportTime', 'snapshotCount',
     'currentSnapshot', 'milestones', 'courses', 'asOf', 'openSlotIndex', 'termEnd',
     'sectionTypeNames', 'totals', 'semesterHistory', 'slotRecap', 'dayWindow',
-    'departments', 'timestamps', 'recentEvents',
+    'departments', 'timestamps', 'recentEvents', 'seatMovements',
 ]);
+const RECAP_FIELDS = new Set(['slotIndex', 'taken', 'filled', 'seatsLeftDelta']);
 // Wire order for summary.courses rows. Keep in sync with static_manifest.py.
 const SUMMARY_COURSE_FIELDS = [
     'department', 'title', 'instructors', 'averageFill', 'isFilled',
@@ -268,6 +270,13 @@ function validateDepartmentTotals(value, context, sparkCount) {
         if (department[field] !== null) requireNonNegativeInteger(department[field], `${context}.${field}`);
     }
     validateSpark(department.spark, `${context}.spark`, sparkCount);
+    validateSeatsLeftDelta(department.seatsLeftDelta, context);
+}
+
+function validateSeatsLeftDelta(value, context) {
+    if (value !== undefined && value !== null && !Number.isInteger(value)) {
+        throw new Error(`${context}.seatsLeftDelta must be an integer or null`);
+    }
 }
 
 function validateSummaryAggregates(summary, slotCount) {
@@ -303,9 +312,10 @@ function validateSummaryAggregates(summary, slotCount) {
             throw new Error(`${context}.slotIndex is outside the recap milestone list`);
         }
         requireNonNegativeInteger(recap.filled, `${context}.filled`);
-        if (!Number.isInteger(recap.taken) || Object.keys(recap).length !== 3) {
-            throw new Error(`${context} must contain slotIndex, taken and filled`);
+        if (!Number.isInteger(recap.taken) || Object.keys(recap).some(field => !RECAP_FIELDS.has(field))) {
+            throw new Error(`${context} must contain slotIndex, taken and filled with optional seatsLeftDelta`);
         }
+        validateSeatsLeftDelta(recap.seatsLeftDelta, context);
     }
     const sparkCount = openedMilestoneCount(summary);
     for (const [code, value] of Object.entries(requireRecord(summary.departments, 'summary.departments'))) {
@@ -373,13 +383,30 @@ function validateV3Summary(summary, semester) {
     const timestamps = requireArray(summary.timestamps, 'summary.timestamps');
     for (const time of timestamps) requireText(time, 'summary.timestamps entry');
     validateChanges(recent, timestamps.length, 'summary.recentEvents');
+    const recapCount = recapMilestones(summary.milestones).length;
+    const seatMovements = (Object.hasOwn(summary, 'seatMovements')
+        ? requireArray(summary.seatMovements, 'summary.seatMovements') : []).map((value, index) => {
+        const field = `summary.seatMovements[${index}]`;
+        const row = requireArray(value, field);
+        if (row.length !== 6) throw new Error(`${field} must be a six-field seat movement row`);
+        const [t, slotIndex, course, section, seatsLeftDelta, left] = row;
+        requireString(course, `${field}.course`);
+        requireString(section, `${field}.section`);
+        requireNonNegativeInteger(left, `${field}.left`);
+        if (!isValidTimestampIndex(t, timestamps.length)
+            || !Number.isInteger(slotIndex) || slotIndex < -1 || slotIndex >= recapCount
+            || !Number.isInteger(seatsLeftDelta) || seatsLeftDelta === 0) {
+            throw new Error(`${field} contains an invalid seat movement`);
+        }
+        return { t, slotIndex, course, section, seatsLeftDelta, left, kind: seatMovementKind(seatsLeftDelta, left) };
+    });
 
     const courseRows = Object.entries(requireRecord(summary.courses, 'summary.courses'));
     const courses = Object.fromEntries(courseRows.map(([code, row]) => {
         requireString(code, 'summary course code');
         return [code, decodeSummaryCourse(code, row, slotCount)];
     }));
-    return { ...summary, courses };
+    return { ...summary, courses, seatMovements };
 }
 
 function validateTimestampIndex(value, timestampCount, context) {
@@ -435,10 +462,10 @@ function decodeCourseIndex(payload, manifest, sparkCount) {
     const courses = Object.fromEntries(
         Object.entries(requireRecord(index.courses, 'course index.courses')).map(([code, row]) => {
             const field = `course index.courses.${code}`;
-            if (!code || requireArray(row, field).length !== 5) {
-                throw new Error(`${field} must be a five-field course row`);
+            if (!code || ![5, 6].includes(requireArray(row, field).length)) {
+                throw new Error(`${field} must be a five- or six-field course row`);
             }
-            const [sections, spark, capDeltas, chips, level] = row;
+            const [sections, spark, capDeltas, chips, level, seatsLeftDelta = null] = row;
             for (const section of requireArray(sections, `${field}.sections`)) {
                 if (requireArray(section, `${field} section`).length !== 4) {
                     throw new Error(`${field} contains an invalid section row`);
@@ -459,7 +486,8 @@ function decodeCourseIndex(payload, manifest, sparkCount) {
             }
             requireNonNegativeInteger(level, `${field}.level`);
             if (level % 100 !== 0) throw new Error(`${field}.level must be a multiple of 100`);
-            return [code, { sections, spark, capDeltas, chips, level }];
+            validateSeatsLeftDelta(seatsLeftDelta, field);
+            return [code, { sections, spark, capDeltas, chips, level, seatsLeftDelta }];
         }),
     );
     return { ...index, courses };

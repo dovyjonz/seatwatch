@@ -16,7 +16,6 @@ from .config import (
     WEB_ANALYTICS_TOKEN,
     content_security_policy,
     get_configured_semesters,
-    semester_sort_key,
     semester_to_slug,
 )
 
@@ -41,6 +40,14 @@ env = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
+
+
+def _prior_year_term(semester: str, published: list[str]) -> tuple[str, str] | None:
+    season, _, year = semester.partition(" ")
+    if not year.isdecimal():
+        return None
+    previous = f"{season} {int(year) - 1}"
+    return (semester_to_slug(previous), previous) if previous in published else None
 
 
 def _format_astana_timestamp(value: str | None) -> str | None:
@@ -147,6 +154,7 @@ def build_semester_page(
     sem_slug = semester_to_slug(semester)
     manifest_filename = f"/data/{sem_slug}/manifest.json"
     canonical_url = f"{BASE_URL}/semesters/{sem_slug}/"
+    published = semesters if semesters is not None else get_configured_semesters()
     page_context: dict[str, Any]
     if course_state:
         if shell is None:
@@ -173,18 +181,7 @@ def build_semester_page(
             f"{course_state['hash']}.png"
         )
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
-        published = semesters if semesters is not None else get_configured_semesters()
-        season, _ = semester.split()
-        previous = max(
-            (
-                label
-                for label in published
-                if label.startswith(f"{season} ")
-                and semester_sort_key(label) < semester_sort_key(semester)
-            ),
-            key=semester_sort_key,
-            default=None,
-        )
+        previous = _prior_year_term(semester, published)
         department = course_state.get("course", {}).get("department") or ""
         page_context |= {
             "design_page": "course",
@@ -193,7 +190,8 @@ def build_semester_page(
                 (semester_to_slug(label), label) for label in published
             ],
             "is_latest": not published or semester == published[0],
-            "previous_term": (semester_to_slug(previous), previous)
+            "previous_term": previous,
+            "previous_manifest_url": f"/data/{previous[0]}/manifest.json"
             if previous
             else None,
             "course_title": course_title,
@@ -204,7 +202,6 @@ def build_semester_page(
             "font_preloads": shell.font_preloads,
         }
     else:
-        published = semesters if semesters is not None else get_configured_semesters()
         season, _, _ = semester.partition(" ")
         previous = next(
             (
@@ -318,6 +315,7 @@ def build_courses_page(
 ) -> str:
     """Render the Courses route with its own Vite entry and shared header."""
     slug = semester_to_slug(semester)
+    previous = _prior_year_term(semester, semesters)
     js, styles, modules, fonts = _get_asset_info(COURSES_ENTRY, manifest_path)
     return env.get_template("courses.html.jinja").render(
         design_page="courses",
@@ -327,6 +325,9 @@ def build_courses_page(
         semester_slug=slug,
         published_semesters=[(semester_to_slug(label), label) for label in semesters],
         manifest_filename=f"/data/{slug}/manifest.json",
+        previous_manifest_url=(
+            f"/data/{previous[0]}/manifest.json" if previous else None
+        ),
         canonical_url=f"{BASE_URL}/semesters/{slug}/courses/",
         js_file=js,
         css_files=styles,
