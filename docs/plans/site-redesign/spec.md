@@ -1,7 +1,7 @@
 # Site redesign: spec
 
 Status: phase A done (checkpoint 3 approved 14 Dec; gate G evidence in `evidence/`). Phase B
-(migration) in progress, not split: B0 built 14 Dec; B1 built 14 Dec. Target: redesign go/no-go Mon 21 Dec 12:00, its own
+(migration) in progress, not split: B0 built 14 Dec; B1 built 14 Dec (merged ad59f885); B2+B3 built 14 Dec. Target: redesign go/no-go Mon 21 Dec 12:00, its own
 cutover before registration opens Tue 22 Dec 09:00 (Decision 1).
 Source: owner-approved direction `mockup.html` (12 Dec 2026) and the handoff
 `~/Code/seatwatch/.scratch/round3/redesign/handoff.md`, both untracked in the main checkout.
@@ -659,3 +659,5 @@ Phase B:
   (Entry year override): deploying it needs the owner's authorization. Rendered cross-family
   review (Gemini) found 3 issues, all fixed.
 - 2026-12-14 (owner, priority grid review: CEE 301 lists P1 Y3, P2 Y4, P3 Y5 but Year 5 got P2): "Explicit Y5 wins" -> a year-4 rule covers year 5+ only when no rule in the course names year 5 for the same cohort. Python (`first_matching_tier`, used by verdicts and forecast pools) and JS (`createPriorityLookup`) share it; CEE 301-style vectors added to `tests/fixtures/priorities/round_cases.json`. Own PR (bot verdicts change too).
+- 2026-12-14 (owner, phone header screenshot): search underline "quite distant from the text" (44px input, border on the box) -> lead: the input keeps its 44px target but draws its 1px underline 3px under the text line; checked on every .search input (header, Courses filter, profile major) at 390 touch and 1440.
+- 2026-12-14 (lead): B1 merged as ad59f885 (#140). B2 (Overview, Watching) and B3 (Courses) built by one worker in one PR, a deviation from one PR per slice: both pages share the mockup list table. Gemini rendered review: 5 findings fixed (Level Any, one-line phone titles, Courses phone search row, Department activity bars at 390, checkbox gap); its design-audit exemptions (.course-name/.prof-match/[data-search-copy], sr-only tables) judged legitimate.

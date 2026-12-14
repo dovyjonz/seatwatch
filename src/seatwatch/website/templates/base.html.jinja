@@ -74,7 +74,7 @@
             {% if design_page != 'not-found' %}
             <form class="search" role="search" action="/semesters/{{ semester_slug }}/courses/" method="get">
                 <input type="search" id="global-search" name="q"
-                    {% if design_page == 'courses' %}aria-label="Filter course results" aria-controls="courses-table" placeholder="Code, title or professor"
+                    {% if design_page == 'courses' %}aria-label="Filter course results" aria-controls="courses-table" placeholder="Filter courses by code, title or professor"
                     {% else %}aria-label="Search courses" placeholder="Course, title or professor"{% endif %}
                     enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
             </form>
