@@ -34,9 +34,10 @@ async function renderCourse() {
     const route = options.at(-1);
     const requested = new URL(location.href).searchParams.get('term');
     const term = options.find(button => button.value === requested) ?? route;
-    const manifestUrl = term === route ? getManifestUrl(document) : `/data/${term.value}/manifest.json`;
+    const slug = encodeURIComponent(term.value);
+    const manifestUrl = term === route ? getManifestUrl(document) : `/data/${slug}/manifest.json`;
     const isLatest = term === route && terms.dataset.latest === 'true';
-    const coursesUrl = `/semesters/${term.value}/courses/`;
+    const coursesUrl = `/semesters/${slug}/courses/`;
     for (const button of options) button.setAttribute('aria-pressed', String(button === term));
     const crumb = [...main.querySelectorAll<HTMLAnchorElement>('.crumb a')];
     crumb[0].href = coursesUrl;
