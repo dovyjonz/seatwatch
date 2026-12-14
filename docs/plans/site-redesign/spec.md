@@ -645,8 +645,7 @@ Phase B:
   `data-previous-manifest-url` only when the same term a year earlier is published. New models
   `priorTerm.mjs` and `seatMovement.mjs`; `watchStore.mjs` takes section targets. Handbook tags
   and tiers needed no new fields. The publication revision changed, so the next generation
-  rebuilds archived terms (sizes checked on all six within budget). Merge commit: recorded
-  after merge.
+  rebuilds archived terms (sizes checked on all six within budget). Merge commit: c0a7eca4.
 - 2026-12-14 (lead): B1 built: new `tokens.css`, `base.css` and `kit.css` rebuilt from
   `evidence/mockup.html` (owner, 14 Dec: recreate the approved mockup, not a rejected
   version), shared header, slot strip, profile with Entry year, Theme, states and 404, IBM Plex
@@ -658,4 +657,4 @@ Phase B:
   in the mockup's desktop strip) and the phone table sizes columns to content so a later-day
   time ("12/08 09:00") fits. Bot database schema v3 adds a nullable `bot_profile.entry_year`
   (Entry year override): deploying it needs the owner's authorization. Rendered cross-family
-  review (Gemini) found 3 issues, all fixed. B0 merge commit: recorded after #139 merges.
+  review (Gemini) found 3 issues, all fixed.
