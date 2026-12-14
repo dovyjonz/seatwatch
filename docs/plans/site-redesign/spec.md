@@ -658,3 +658,4 @@ Phase B:
   time ("12/08 09:00") fits. Bot database schema v3 adds a nullable `bot_profile.entry_year`
   (Entry year override): deploying it needs the owner's authorization. Rendered cross-family
   review (Gemini) found 3 issues, all fixed.
+- 2026-12-14 (owner, priority grid review: CEE 301 lists P1 Y3, P2 Y4, P3 Y5 but Year 5 got P2): "Explicit Y5 wins" -> a year-4 rule covers year 5+ only when no rule in the course names year 5 for the same cohort. Python (`first_matching_tier`, used by verdicts and forecast pools) and JS (`createPriorityLookup`) share it; CEE 301-style vectors added to `tests/fixtures/priorities/round_cases.json`. Own PR (bot verdicts change too).

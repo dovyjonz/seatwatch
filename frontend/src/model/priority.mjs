@@ -21,12 +21,12 @@ function matchingRules({ majors = {}, schools = {} } = {}) {
         if (!major || !Object.hasOwn(schools, code)) return code;
         return Object.entries(schools[code]).find(([name]) => majorsMatch(name, major))?.[1] ?? code;
     }
-    return (rule, { school, major, year, undeclared }) => {
+    return (rule, { school, major, year, undeclared }, yearFourCoversFive = true) => {
         const isUndeclared = undeclared || major?.trim().toLowerCase() === 'undeclared';
         return (rule.school === null || (school && schoolName(rule.school, major) === schoolName(school, major)))
             && (!rule.undeclared || isUndeclared)
             && (rule.major === null || (!isUndeclared && typeof major === 'string' && majorsMatch(rule.major, major)))
-            && (rule.year === null || rule.year === Math.min(year, 5) || (rule.year === 4 && year >= 4));
+            && (rule.year === null || rule.year === Math.min(year, 5) || (rule.year === 4 && year >= 4 && yearFourCoversFive));
     };
 }
 
@@ -46,8 +46,11 @@ export function createPriorityLookup(courses, aliases) {
         const tiers = course.rawTiers ?? [];
         if (!profile?.school || (!profile.major && !profile.undeclared)) return { status: null, tiers, tier: null };
 
+        // A year-4 rule covers year 5+ only when no rule names year 5 for this cohort.
+        const covers = profile.year < 5
+            || !course.tiers.flat().some(rule => rule.year === 5 && matchesRule(rule, profile));
         for (const [index] of course.tiers.entries()) {
-            if (course.tiers[index].some(rule => matchesRule(rule, profile))) {
+            if (course.tiers[index].some(rule => matchesRule(rule, profile, covers))) {
                 return {
                     status: 'round', round: Math.min(index + 1, 3), tiers, tier: index + 1,
                     matchedText: tiers[index] ?? '',

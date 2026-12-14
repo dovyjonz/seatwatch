@@ -6,7 +6,11 @@ from importlib import import_module
 from math import nan
 from typing import TYPE_CHECKING, Any
 
-from seatwatch.priorities.rules import course_aliases, matches_rule, resolve_course_code
+from seatwatch.priorities.rules import (
+    course_aliases,
+    first_matching_tier,
+    resolve_course_code,
+)
 from seatwatch.website.config import semester_sort_key
 
 if TYPE_CHECKING:
@@ -99,12 +103,11 @@ def pools(
     for code, course in rules.items():
         old_code = resolve_course_code(code, aliases)
         totals = dict.fromkeys(_YEAR_COLUMNS, 0.0)
-        first_two_tiers = [list(map(_pool_rule, tier)) for tier in course.tiers[:2]]
+        tiers = [list(map(_pool_rule, tier)) for tier in course.tiers]
         for major, school, year, value in cells:
-            for number, tier in enumerate(first_two_tiers, start=1):
-                if any(matches_rule(rule, school, major, year) for rule in tier):
-                    totals[f"p{number}_y{min(year, 4)}"] += value
-                    break
+            number = first_matching_tier(tiers, school, major, year)
+            if number is not None and number <= 2:
+                totals[f"p{number}_y{min(year, 4)}"] += value
         first_pool = sum(totals[f"p1_y{year}"] for year in _YEARS)
         rows.append(
             {
