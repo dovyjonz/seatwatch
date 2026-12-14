@@ -63,12 +63,14 @@ data in `evidence/data/`. Its copy is traced to read-model fields in the ledger 
 - **Where phase A lives.** Phase A works in the main checkout's
   `.scratch/round3/redesign/`, which holds `mockup.html`, `feature-ledger.md`,
   `design-rules.md` and `audit/`. It is copied into `evidence/` at gate G.
-- **Hot files in phase B.** B1 owns every shared file: `frontend/src/ui/tokens.css`,
-  `base.css`, the new component stylesheet, the shared components
-  (`frontend/src/components/*.ts`), `base.html.jinja`, `website/templates.py` and
-  `frontend/test/design-audit.spec.mjs`. B2–B4 touch only their page file, page template
-  and page stylesheet. If one needs a shared change, it lands as its own small PR first.
-  B2–B4 edit `browser-smoke.spec.mjs` and merge in order B2, B3, B4, rebasing each on the last.
+- **Who owns what in phase B.** Ownership is by layer, not by today's file names; B1 may
+  rename, merge or split the shared front-end files as it likes (Decision 16). B0 owns the
+  read models and stores: `src/seatwatch/website/` Python modules and
+  `frontend/src/model/watchStore.mjs`. B1 owns every shared front-end file: tokens, base and
+  component styles, shared components, the shell template, `website/templates.py` and the
+  design audit. B2–B4 each touch only their own page's script, template and stylesheet. If
+  one needs a shared change, it lands as its own small PR first. B2–B4 edit
+  `browser-smoke.spec.mjs` and merge in order B2, B3, B4, rebasing each on the last.
 - **Other production work.** E07 cuts over Thu 17 Dec on the current site and the OVH VPS
   cutover is Fri 18 Dec; both finish before the redesign's Mon 21 Dec deploy. The code
   freeze starts Mon 21 Dec evening for this redesign only (owner, 14 Dec), so B slices may
@@ -89,11 +91,11 @@ data in `evidence/data/`. Its copy is traced to read-model fields in the ledger 
   | Phone widths and the Mini App (A2, A4, B1–B5) | `mobile-native` |
   | B1–B4 loading and data arrival | `fix-layout-shift` (the "no layout shift" rule) |
   | A5 and every B review | `web-design-guidelines` (accessibility and UI audit), `playwright-cli` (audit script) |
-  | B1–B5 | `seatwatch-dashboard` (`frontend/`, read models, publication, Worker) |
+  | B0–B5 | `seatwatch-dashboard` (`frontend/`, read models, publication, Worker) |
   | B1 profile and B5 Mini App | `seatwatch-telegram` (deep links, Mini App API, profile sync) |
   | B5 preview cards | `cloudflare:workers-best-practices` and `cloudflare:wrangler` for `make worker-check` |
   | Phase B delivery | `spec-workflow:implement-spec` leads; `spec-workflow:ticket-reviewer` for each UI PR |
-  | R13 cutover (not this spec's work) | `seatwatch-production` |
+  | R13 cutover, the redesign deploy step in `docs/plans/README.md`'s schedule (not this spec's work) | `seatwatch-production` |
 - **Design references.** Read each before the layer it informs. They inform choices; the
   owner's rules in `design-rules.md` win on any conflict. Cite a reference in the
   checkpoint's one-line change notes when it drove a change.
@@ -203,9 +205,8 @@ App frame (Telegram colours and safe areas, no site theme switch).
 one sans family (IBM Plex Sans) with tabular figures, two weights and few sizes. Only the
 Course verdict is large. Yellow means "you or now". Verdict colours appear only on forecast
 and status text. Check contrast: at least 4.5:1 for text and 3:1 for marks, in both themes.
-Decide any exception to the type rules here; for example, the mockup's `.brand` uses
-`letter-spacing: .02em`. Record each exception in `design-rules.md` so B1's lint can allow it
-by selector.
+Decide any exception to the type rules here and record it in `design-rules.md` so B1's lint
+can allow it by selector. (Rule 3 settled on none.)
 
 **Checkpoint 2 (owner):** pick the variants, and approve the layout and both themes.
 
@@ -281,7 +282,8 @@ in phase A and the generated site in phase B. It fails on any of these:
   with the nearest painted background after resolving `color-mix()`; compare SVG strokes and
   fills with the chart background
 
-It also writes a PNG per frame, so it replaces `make design-shots` for comparisons.
+It also writes a PNG per frame, so it replaces `make design-shots` for comparisons. (Gate G
+stores the frames as WebP.)
 
 Then fill in both references' audit tables and the `design-rules.md` checklist in `audit/`.
 Gemini runs an independent rendered audit of the same frames: crops of every component,
@@ -325,22 +327,35 @@ or reorganised wherever the mockup is simpler to build that way (owner, 14 Dec).
 still hold: every ledger row, the URL contract (deep links, `?term=`, filter round-trip), the
 Mini App API, the bot's links and the Worker's routes.
 
-Read-model fields the mockup needs that the site lacks today (listed under §6's exception):
+- **B0. Read models and stores.** Runs alongside B1 (Python and `watchStore.mjs` only, no
+  shared front-end files) and merges before B2–B4 start. It adds what the mockup needs and
+  the site lacks today (§6's exception):
+  - **Prior-year term on Courses and Course.** Each viewed term compares with the same term a
+    year earlier (Spring 2027 forecast with Spring 2026; Spring 2026 with Spring 2025). New
+    professor and Seats changed filters, the Course page's prior-term tab, graph prior line,
+    Professors and the forecast "N more seats than <term>" caption need the prior term's
+    sections, capacities, normalised professors and per-section `fullBy`. Courses loads no
+    prior data today (`courses.ts:414`, `course_index.py:99`). Use the pattern Overview
+    already has: the page template passes `previous_manifest_url`
+    (`website/templates.py:225`) and the page loads the prior term's published course index
+    and course details. Add a field to the published files only where one of those values is
+    missing from them. Keep gaps where observations are missing.
+  - **Seats-left change.** Every "In P2 Y3" figure (Slots so far, Department activity,
+    Courses and Watching lists, Sections by slot) is the change in seats left since the slot
+    opened, which differs from seats taken whenever capacity changes. `summary.slotRecap`
+    publishes only `taken` (`aggregates.py:142`): add `seatsLeftDelta`, and the same for
+    departments if their aggregate lacks it.
+  - **Handbook tags and course tiers** per term and cohort, replacing the mockup's fixtures.
+  - **Netted seat movement per slot** for Overview's Section changes and the Course Changes
+    log (rule 35). Course can compute it from `detail.s[].h`; Overview needs snapshot deltas
+    from `aggregates.py`/`events.py` if `recentEvents` cannot net them.
+  - **Section watches** in `watchStore.mjs` (the Mini App API already takes a `section`);
+    B1 builds the toggle.
 
-- **Prior-year term on Courses and Course.** Each viewed term compares with the same term a
-  year earlier (Spring 2027 forecast with Spring 2026; Spring 2026 with Spring 2025). New
-  professor and Seats changed filters, the Course page's prior-term tab, graph prior line,
-  Professors and the forecast "N more seats than <term>" caption need the prior term's
-  sections, capacities and professors. Courses loads no prior data today (`courses.ts:414`,
-  `course_index.py:99`): publish it (a `previous_manifest_url` or prior fields in the course
-  index), keeping gaps where observations are missing.
-- **Handbook tags and course tiers** per term and cohort, replacing the mockup's fixtures.
-- **Netted seat movement per slot** for Overview's Section changes and the Course Changes log
-  (rule 35). Course can compute it from `detail.s[].h`; Overview needs snapshot deltas from
-  `aggregates.py`/`events.py` if `recentEvents` cannot net them.
-- **Section watches** in `watchStore.mjs` and the watch toggle (the Mini App API already takes a
-  `section`).
-- **Forecast in the Mini App** Watching view (one course verdict plus Why).
+  The Mini App Watching verdict needs no API change: the Mini App page computes it with the
+  same JS verdict function as web Watching (`watching.ts` already does this from the
+  published forecast), and stops rendering the per-watch verdicts from `GET /miniapp/watches`.
+  The bot keeps its Python verdicts (AC 11 checks they agree).
 
 The phase B sizing scout (14 Dec, Gemini) put this at 9–11.5 agent-days, about 5.5–7 on the
 critical path. The biggest risks: the prior-term data above, B1's breadth (shared components
@@ -354,23 +369,37 @@ widths and in both themes. Record the merge commit of each B slice in Comments (
 
 - **B1. Foundation, shell and shared components.** Build:
   - new `tokens.css`, a component stylesheet and base styles
-  - the shared components: table row, section bar (`seatStrip.ts`), sparkline, step graph,
-    heatmap, verdict block (`registerPanel.ts`), Watch toggle, tags and controls
+  - the shared components: table row, section bar (today `seatStrip.ts`), sparkline, step graph,
+    heatmap, verdict block (today `registerPanel.ts`), Watch toggle, tags and controls
   - header, nav, search, theme switch, profile and the slot strip
   - 404, loading, asset-failure and wrong-semester states
-  - fonts: Plex Sans only (Latin, Latin-ext and Cyrillic, two weights). Drop EB Garamond and
+  - fonts: Plex Sans only (Latin, Latin-ext, Cyrillic and Cyrillic-ext for Kazakh letters,
+    two weights). Drop EB Garamond and
     Plex Sans Condensed from `base.css`, the preloads in `website/templates.py`, the
     assertions in `viteBuild.test.mjs` and `tokens.test.mjs`, and `frontend/package.json`
 
   Move `audit/run.mjs` into the repo as `frontend/scripts/design-audit.mjs` with a
   `make design-audit SITE=<dir>` target, and add `frontend/test/design-audit.spec.mjs`, which
-  runs the same checks under `make test-browser`. Rewrite `lint-css-scale.mjs` for the new
-  scale. It rejects:
+  runs the same checks under `make test-browser`. The phase A script only half works on a
+  generated site; on the move:
+  - find pages from the site's real routes (`/semesters/<slug>/courses/`,
+    `/courses/<sem>/<course>/`), and add a Mini App launch frame at 390
+  - run `motion` and `hit-target` (and the other mockup-only checks that apply) on the site
+  - write `report.json` under `--out`, not next to the script, and import Playwright from
+    `frontend/node_modules` by package name
+  - build the checks `design-rules.md` names that the phase A script lacks: `control-size`,
+    `rhythm`, `one-line`, `gaps`, `align`, `boxes`, `underline` (as amended by rule 14's
+    `action-style`), `disclosure`, `marks`, `rules`, `empty` and `chrome-height`; rule 12's
+    `hit-area` is the existing `hit-target` (owner, 14 Dec). Each check gets a failing
+    `--selftest` fixture like the existing ones.
+
+  Rewrite `lint-css-scale.mjs` for the new scale. It rejects:
   - any font size outside the scale
   - a font weight other than the two chosen
   - `text-transform: uppercase`
-  - positive `letter-spacing`, except selectors exempted in `design-rules.md`
+  - positive `letter-spacing` (rule 3 allows no exception)
   - transitions or animations on anything other than `transform` and `opacity`
+  - a control class not in the component stylesheet's list (rule 13)
 
   Until B5, the lint and the audit spec cover only the shared files and migrated pages, from
   an explicit list in each tool that each slice extends.
@@ -381,13 +410,17 @@ widths and in both themes. Record the merge commit of each B slice in Comments (
   - Check the Mini App under Telegram: theme on launch, resume and change, deep links and the
     watch API.
   - Restyle the Worker's `/preview/*` cards (`workers/site/src/card.ts`) to the new sans and
-    tokens; the routes themselves do not change.
+    tokens; the routes themselves do not change. No frame exists for them: keep each card's
+    layout and copy, swap the embedded fonts for Plex Sans at the two chosen weights, and
+    replace its colours with sRGB hex values of the light-theme tokens (Satori takes no
+    OKLCH). Show the owner one card before and after in the B5 PR.
   - Delete every old CSS file, selector and token no longer used, and
     `frontend/scripts/design-shots.mjs` with its make target.
   - Remove the migrated-file lists, so the lint and the audit cover everything.
   - Check every ledger row in the built site.
 
-B2, B3 and B4 run in parallel after B1 merges and merge in that order (§2). B5 runs last.
+B0 and B1 run in parallel. B2, B3 and B4 run in parallel after both merge, and merge in that
+order (§2). B5 runs last.
 
 ## 4. Build order
 
@@ -398,13 +431,13 @@ The owner needs to be available for one checkpoint a day. Times are Almaty time.
 | Sun 13 Dec | A0, A1 → checkpoint 1 | confirmed ledger and rules |
 | Mon 14 Dec | A2 and A3 → checkpoint 2 | approved layout and tokens |
 | Mon 14 Dec | A4, A5 → checkpoint 3 (approved); gate G PR | approved mockup, phase B ready |
-| Tue 15 – Wed 16 Dec | B1 | new foundation on `main` |
+| Tue 15 – Wed 16 Dec | B0 and B1 in parallel | read models and new foundation on `main` |
 | Thu 17 – Sat 19 Dec | B2, B3 and B4 in parallel (E07 cuts over Thu 17 on the current site) | migrated pages on `main` |
 | Sun 20 Dec | B5; full design audit and ledger check | built site ready for review |
 | Mon 21 Dec, by 12:00 | Owner reviews the built site against the gate G frames | go/no-go for the redesign |
 | Mon 21 Dec, afternoon (fallback the same evening) | R13 redesign deploy, each step authorised by the owner | redesign in production before P1 opens Tue 22 Dec 09:00 |
 
-If B1 has not merged by Thu 17 Dec 12:00, the lead tells the owner the same day, with
+If B0 or B1 has not merged by Thu 17 Dec 12:00, the lead tells the owner the same day, with
 what is left and Decision 10 as the fallback.
 
 ## 5. Decisions
@@ -413,7 +446,7 @@ what is left and Decision 10 as the fallback.
 | --- | --- | --- |
 | 1 | When does the redesign ship? | In full, not split. Its own go/no-go Mon 21 Dec 12:00 and deploy that day; E07 still cuts over Thu 17 Dec on the current site. **Owner, 14 Dec 2026** (was: Thu 17 Dec combined cutover, 12 Dec) |
 | 2 | What does this spec cover? | The whole plan, with migration gated on mockup approval; the spec is updated in place at gate G. **Owner, 12 Dec 2026** |
-| 3 | Who designs? | Opus 5.5 leads the design layers; Gemini runs independent rendered audits. *Assumed* for phase B: Opus for B1 and B4, Sol medium for B2, B3 and B5 cleanup, with an Opus review of each UI PR. |
+| 3 | Who designs? | Opus 5.5 leads the design layers; Gemini runs independent rendered audits. For phase B the owner prefers Codex delegates and no Claude subagents unless Claude is really needed (13 Dec); the lead routes by quota (Codex was at 98% of its week on 14 Dec). |
 | 4 | Install third-party skills? | Yes: `emilkowalski/skills`. **Owner, 12 Dec 2026** |
 | 5 | Standing visual rules | The handoff's list: one hierarchy, no wasted space, light controls, one mark per meaning, no clipping, visible alignment, no slop tells, compact countdowns, phase-aware. **Owner, 1–12 Dec 2026** |
 | 6 | Motion | Allowed only as a motivated move (§3, A4). **Owner, 12 Dec 2026** |
@@ -468,15 +501,17 @@ Phase B:
 9. A `node --test` unit test feeds `lint-css-scale.mjs` one fixture stylesheet per forbidden
    pattern in B1 and expects each to fail. `npm --prefix frontend run lint` passes on the
    shipped CSS.
-10. None of the old stylesheet files remain. B5 records the removed selectors and tokens in
-    Comments, and `rg` for each in `frontend/src/`, `src/seatwatch/website/` and
-    `workers/site/src/` finds nothing. No EB Garamond or Plex Sans Condensed asset is in the
-    generated site, and Cyrillic text renders in Plex Sans.
-11. Unit tests show one verdict function for Course, Courses, Watching and the Mini App. It
-    agrees with the estimator's definition on PHYS 162 and ANT 140 in a Spring 2027
-    fixture.
-12. A browser test with `prefers-reduced-motion: reduce` opens a disclosure, switches the
-    heatmap term and changes a filter on each page. After each action,
+10. `frontend/src/ui/layout.css`, `components.css`, `graph.css` and `ui/pages/*.css` are
+    gone (or rewritten from scratch if B1 keeps a name), and `tokens.css` and `base.css` hold
+    only new tokens and styles. B5 records the removed selectors and tokens in Comments, and
+    `rg` for each in `frontend/src/`, `src/seatwatch/website/` and `workers/site/src/` finds
+    nothing. No EB Garamond or Plex Sans Condensed asset is in the generated site, and
+    Russian and Kazakh text (Қ Ғ Ә Ө Ұ Ү Ң Һ І) renders in Plex Sans.
+11. Unit tests show one JS verdict function for Course, Courses, web Watching and Mini App
+    Watching. On PHYS 162 and ANT 140 in a Spring 2027 fixture it returns the same verdicts
+    as the Python estimator (`forecast/read.py`, which the bot keeps using).
+12. A browser test with `prefers-reduced-motion: reduce` opens a disclosure on each page,
+    switches the heatmap term on Course and changes a filter on Courses. After each action,
     `document.getAnimations().length === 0`, and every element's computed
     `transitionDuration` and `animationDuration` is `0s`.
 13. Every row in `feature-ledger.md` is marked verified in the built site, either by a
@@ -486,9 +521,9 @@ Phase B:
 
 ## 8. Verification
 
-- Phase A: `node .scratch/round3/redesign/audit/run.mjs .scratch/round3/redesign/mockup.html`,
-  run from the main checkout. It loads the mockup from a `file://` URL, so no server is
-  needed.
+- Gate G evidence: `node docs/plans/site-redesign/evidence/audit/run.mjs
+  docs/plans/site-redesign/evidence/mockup.html`. It loads the mockup from a `file://` URL,
+  so no server is needed.
 - Phase B, per PR: the closest focused test, then `make check`, `make test-browser` and
   `make worker-check`.
 - Real data: copy the Spring 2027 and Spring 2026 databases, the 11 Dec priorities and the
@@ -580,3 +615,17 @@ Phase B:
   Thu 17 Dec (Decisions 1, 10, 16). The code freeze starts Mon 21 Dec evening instead of
   Sat 19 Dec, for the redesign only. `run/…` paths in these comments name untracked scratch files
   in the main checkout's `.scratch/round3/redesign/`.
+- 2026-12-14: Gemini gate G audit (26 findings; `run/gemini-gateg-audit.md`), verified by the
+  lead. Spec: B0 (read models and stores) added, running alongside B1; ownership by layer
+  (Decision 16); prior term via `previous_manifest_url` as on Overview; `seatsLeftDelta`
+  added; Mini App Watching computes its verdict with the web's JS function, so the Mini App
+  API is unchanged and AC 11 checks JS against the Python estimator; B1 fixes the audit
+  script for generated sites and ships Cyrillic-ext; B5 preview-card brief; AC 10 and 12
+  made concrete. Ledger: row 19 dropped (checkpoint 1 #7), rows 78/113 and their copy follow
+  Decision 15, row 112 merged into the professor match and Course Professors (no column in
+  the approved Courses layout), row 122 lists the approved columns, Course page order during
+  registration matches the mockup. Owner decisions (14 Dec): (1) the header search shows on
+  every Mini App page (rule 36 as written); (2) restore Overview's change-kind filter chips
+  (row 61); (3) Department activity and Course Sections by slot head their change column
+  "In {current slot}" like the Courses lists; (4) B1 builds the 12 rule checks the phase A
+  audit lacks. Mockup fixes for findings 12–26 are pending (`run/brief-gateg-mockup.md`).

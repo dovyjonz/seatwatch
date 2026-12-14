@@ -2,7 +2,10 @@
 
 The owner's taste, as rules. Each rule says where it applies, why, and the owner's words
 with the date. Reasons the lead proposed were confirmed by the owner on 13 Dec ("your inferred reasons are okay"). A rule with a **Check** is measured by `audit/run.mjs`; the named
-check is built in A5 and runs on the mockup in phase A and on the generated site in phase B.
+check runs on the mockup in phase A and on the generated site in phase B. Phase A built only
+some of them; B1 builds the rest (`control-size`, `rhythm`, `one-line`, `gaps`, `align`, `boxes`,
+`underline`, `disclosure`, `marks`, `rules`, `empty`, `chrome-height`; owner 14 Dec), so until then
+those rules are checked by eye.
 
 Sources: T3 threads "Round 3 Design Consolidation Spec" (6b3b9e75, 12 Dec) and "Dashboard
 Design Consolidation" (877fe9e7, 12 Dec) with their 28 screenshots (ids below are the
@@ -123,7 +126,7 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     Why: (confirmed by the owner 13 Dec): rule 4 keeps controls small; this keeps them usable on phones.
     Where: all controls, star, ×, strip cells, disclosures.
     <!-- redesign handoff standing rules (Decision 5) -->
-    **Check:** `hit-area` — `elementFromPoint` across a 32 (44 coarse) px box centred on each target returns the target.
+    **Check:** `hit-target` (named `hit-area` before 14 Dec) — `elementFromPoint` across a 32 (44 coarse) px box centred on each target returns the target.
 
 13. **One primitive per job.** One style for navigation and mode tabs, one for few-option
     filters, one for long-list selects, one for actions, one for links. No page invents a
@@ -160,7 +163,8 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     the slot line, every link.
     <!-- 12 Dec owner item 1 (40b833c3); 13 Dec checkpoint 2 items 1, 2, 10 -->
     **Check:** `underline` — no computed text-decoration underline or bottom border under text at
-    rest; selected controls have weight 600.
+    rest, except commands styled by `.action` (checked by `action-style`); selected controls have
+    weight 600.
 
 15. **Disclosures carry a chevron** that turns with the state.
     Why: (confirmed by the owner 13 Dec): the reader must see that more is one click away (progressive disclosure).
@@ -345,7 +349,8 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     **Check:** a2shot: for PHYS 162 and ECON 101, the group labels and column headers of Sections by
     slot are identical across before, during (slot open and not yet open) and after.
     Exception (owner 14 Dec, A5 audit, lead rec accepted): the last column is phase-specific by
-    owner decision at C1, "Slot gain" during registration and "Full by" before/after, in the same
+    owner decision at C1, "In {current slot}" (was "Slot gain"; renamed by the owner 14 Dec to match
+    the Courses lists) during registration and "Full by" before/after, in the same
     column position. The Every slot tab appends one column per registration slot after the shared
     columns; the shared columns (Section, Professor, Seats left, last column) and the type group
     rows stay identical. The check allows exactly these two differences and nothing else.
