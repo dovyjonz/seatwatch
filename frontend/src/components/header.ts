@@ -11,7 +11,7 @@ import { applyTheme } from './theme';
 export function publishedTerms() {
     const template = document.querySelector<HTMLTemplateElement>('#published-terms');
     return [...(template?.content.querySelectorAll('option') ?? [])]
-        .map(option => ({ slug: option.value, label: option.textContent }))
+        .map(option => ({ slug: encodeURIComponent(option.value), label: option.textContent }))
         .sort((a, b) => compareSemesters(a.label, b.label));
 }
 
