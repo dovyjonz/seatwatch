@@ -180,7 +180,6 @@ main { padding-block: var(--s8) var(--s12); }
 .sidebar > .results { flex: 999 1 0; min-inline-size: 60%; }
 .deps { list-style: none; padding: 0; }
 .deps li { display: grid; align-content: center; min-block-size: 32px; border-block-end: 1px solid var(--rule); }
-.sidebar > nav { max-block-size: min(640px, 72svh); overflow-y: auto; }
 .deps .tab:focus-visible { outline-offset: -2px; }
 .deps .tab, .dep-heading {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-items: start;
@@ -319,8 +318,12 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 .brand { font-weight: 600; }
 .bar .tab, #profile > summary { min-inline-size: var(--target); min-block-size: var(--target); }
 .bar .search { margin-inline-start: auto; flex: 0 1 216px; }
-@container surface (width >= 600px) {
+@container surface (width >= 900px) {
   .bar .search:has([aria-controls]) { flex-basis: 295px; }
+}
+@container surface (600px <= width < 900px) {
+  .bar { column-gap: var(--s3); }
+  .bar .search { flex-basis: 170px; min-inline-size: 0; }
 }
 .header-term { white-space: nowrap; }
 #profile { margin-inline-start: auto; }
@@ -330,13 +333,16 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 #profile .profile-body { max-inline-size: min(17rem, 80vw); overflow-wrap: anywhere; }
 #profile form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s3); align-items: center; }
 #profile .profile-field { display: contents; }
-#profile form > .cluster { grid-column: 1 / -1; margin-block-start: var(--s2); }
+#profile form > :is(.cluster, p) { grid-column: 1 / -1; }
+#profile form > p, #profile form > .profile-actions { margin-block-start: var(--s2); }
+#profile .entry-year-summary { column-gap: var(--s2); }
 #profile .profile-field .select { justify-self: start; max-inline-size: 100%; min-block-size: var(--target); align-items: center; }
 #profile .profile-field select { min-block-size: var(--target); }
 #profile .profile-field .select .chevron { top: calc(50% - 3px); }
 #profile select { min-inline-size: 0; max-inline-size: 100%; text-overflow: ellipsis; }
 .loading-line { block-size: var(--s2); max-inline-size: 20rem; background: var(--bar-track); }
 .change-filters { gap: 0 var(--s3); }
+.change-filters .tab { min-inline-size: var(--target); min-block-size: var(--target); }
 #theme[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
 #theme:not([open]) .profile-body { display: none; }
 .profile-body {
@@ -443,7 +449,6 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 }
 .list tbody :is(td,th):not(.course-col) { white-space: nowrap; }
 .results .list .secs { inline-size: 140px; min-inline-size: 140px; }
-.results .list tbody td.verdict-c { white-space: normal; }
 .results .list tbody td.verdict-c > * { white-space: nowrap; }
 .results .list .section-bars { max-inline-size: none; gap: 2px; }
 .results .list .section-bars i { inline-size: 3px; }
@@ -464,7 +469,6 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .verdict > .verdict-word { font: var(--t-verdict); }
 .verdict .verdict-word :is(.status, .muted) { white-space: normal; }
 .verdict-time { white-space: nowrap; }
-.verdict .highlight { padding-inline: var(--s1); white-space: nowrap; }
 .verdict .reasons { padding-inline-start: var(--s4); }
 .verdict .reasons li + li { margin-block-start: var(--s1); }
 .verdict .links { gap: var(--s3); }
@@ -488,7 +492,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .section-list th:not(.num) .sort-arrow { inset-inline-start: auto; inset-inline-end: 2px; }
 .section-list th:not(.num) .sort-label { display: block; padding-inline-end: 10px; }
 .section-list .prof-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.section-list td:nth-child(4) { white-space: nowrap; }
+.section-list td.heat-status { white-space: nowrap; }
 .slot-value { white-space: nowrap; }
 .section-caption { margin-block-end: var(--s2); }
 .heat { table-layout: fixed; }
@@ -517,7 +521,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .heat-every .heat-prof { overflow-wrap: anywhere; }
 .heat-removals { margin-block: var(--s2); }
 @container surface (width < 600px) {
-  .heat-every { min-inline-size: calc(910px + var(--target)); }
+  .heat-every { min-inline-size: 0; }
   .heat-every .heat-slot { inline-size: 52px; }
   .heat-every .heat-cell button { min-block-size: 44px; }
   .heat-every :is(th,td).heat-code { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--paper); }
@@ -560,6 +564,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 }
 .chart-rounds { font: var(--t-meta); color: var(--muted); display: grid; margin-inline-start: var(--axis); text-align: center; }
 .chart-rounds time { display: block; }
+@container surface (width < 600px) { .chart-rounds > :last-child { padding-inline-start: var(--s1); } }
 .chart-now { stroke: var(--hl-mark); stroke-width: 2; }
 .chart-end { stroke: var(--muted); stroke-width: 1; }
 .key-line.now { border-color: var(--hl-mark); }
@@ -699,7 +704,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   padding-block: max(47px, env(safe-area-inset-top, 47px)) max(34px, env(safe-area-inset-bottom, 34px));
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
-[data-frame=web] .tg-bar, [data-frame=mini] :is(#theme, .bar .search:not(:has([aria-controls]))) { display: none; }
+[data-frame=web] .tg-bar, [data-frame=mini] #theme { display: none; }
 .tg-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-block-size: 32px; }
 .tg-bar [data-mini-back] { justify-self: start; color: var(--tg-link); touch-action: manipulation; }
 .tg-bar [hidden] { display: none; }
@@ -734,7 +739,10 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 }
 @container surface (max-width: 1100px) {
   .results .list .secs { display: none; }
-  .results .list tbody :is(.verdict-c,.seats) { white-space: normal; }
+  .results .list tbody td:is(.verdict-c,.seats) { white-space: normal; }
+}
+@container surface (700px <= width <= 1100px) {
+  .results .section-bars-key { display: none; }
 }
 @container surface (min-width: 600px) {
   .grid-table .fill { inline-size: 100%; }
@@ -797,13 +805,13 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .section-list tbody :is(td,th) { height: 44px; }
   .section-list :is(td,th) { padding-inline-end: var(--s1); }
   .section-list .sort-header { min-block-size: 44px; }
-  .section-list :is(td,th):nth-child(3) { padding-inline-end: var(--s2); }
+  .section-list :is(td,th).heat-seats { padding-inline-end: var(--s2); }
   .section-list thead .heat-code { padding-inline-end: 0; }
   .section-list thead .heat-code .sort-header { font: var(--t-meta); }
   .section-list thead .heat-code .sort-label { padding-inline-end: 0; white-space: nowrap; }
   .section-list thead .heat-code .sort-arrow { position: static; margin-inline-start: 1px; }
   .section-list td { font: var(--t-meta); }
-  .section-list td:nth-child(4), .section-list .status { white-space: normal; }
+  .section-list td.heat-status, .section-list .status { white-space: normal; }
   .chart-data .grid-table :is(td, th) { padding-inline-end: var(--s2); }
   .chart { --plot-height: 180px; }
   .chart-point:not(:first-child, :nth-child(4), :last-child) { display: none; }
@@ -923,6 +931,10 @@ const TYPE = {
 const OUTCOME = { open: "Likely open", risky: "Risky", full: "Likely full" };
 const OUTCOME_RANK = Object.keys(OUTCOME);
 const TERM = { forecast: "Spring 2027", replay: "Spring 2026" };
+const academicYear = Number(TERM.forecast.slice(-4)) - 1;
+const derivedEntryYear = year => academicYear - year + 1;
+const handbookYears = [2023, 2024, 2025, 2026];
+const entryYearOverride = Number(url.searchParams.get("profile-entry-year"));
 // Each term compares with the same term a year earlier (owner 14 Dec).
 const priorTerm = term => TERM[term].replace(/\d{4}/, year => year - 1);
 const esc = value => String(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -976,7 +988,8 @@ if (worst) {
 }
 const profile = hasPriorities ? {
   programme: url.searchParams.get("profile-programme") || "Computer Science",
-  year: Number(url.searchParams.get("profile-year")) || 3
+  year: Number(url.searchParams.get("profile-year")) || 3,
+  entryYear: handbookYears.includes(entryYearOverride) ? entryYearOverride : null
 } : null;
 const READER_SLOT = profile ? Math.max(0, 4 - profile.year) : 1;
 // Sample normalized priority rows for the mockup timetable.
@@ -1048,7 +1061,7 @@ const replaySections = Object.values(HISTORY).flatMap(c => c.sections);
 const courseData = term => ({ forecast: DATA, replay: HISTORY, older: OLDER })[term];
 const priorKey = term => term === "forecast" ? "replay" : "older";
 const priorData = term => courseData(priorKey(term));
-const courseName = code => courseData(selectedTerm)[code]?.title || DATA[code]?.title || HISTORY[code]?.title || "";
+const courseName = code => courseData(selectedTerm)[code]?.title || DATA[code]?.title || HISTORY[code]?.title || OLDER[code]?.title || "";
 const historyLeft = (section, at) => section.caps ? section.left[at] ?? null : section.left?.[at] ?? section.cap;
 const leftFor = (section, term, at = CURRENT_AT) => term === "forecast" ? Math.max(0, section.cap - section.taken) : historyLeft(section, at);
 function counts(sections, term, at = CURRENT_AT) {
@@ -1159,7 +1172,6 @@ function forecastProvenance(frozen = false, expanded = false) {
     .map(([round, [open, full]]) => `Priority ${round.replace(/^P/, "")} uses ${percent(open)} for Likely open${full === null ? "" : ` and ${percent(full)} for Likely full`}.`).join(" ");
   const thresholds = `<p class="meta">${explanation}</p>`;
   if (expanded) return `<p class="meta">${date}. ${frozen ? "Showing the published forecast until a live update is available." : "Forecasts use past seat movement and current capacity."}</p>${thresholds}`;
-  if (frozen) return `<p class="meta forecast-provenance">${date}</p>`;
   return `<div class="forecast-provenance"><p class="meta">${date}.</p><details><summary class="tbtn">
     How the forecast works${chevron}</summary>${thresholds}
   </details></div>`;
@@ -1327,16 +1339,15 @@ function courseLink(code) {
   const title = courseName(code);
   return `<a class="course-link hit" href="${hashFor(code)}"${title ? ` title="${esc(title)}"` : ""}><span class="course-code">${esc(code)}</span>${title ? `<span class="course-name"><span>${esc(title)}</span></span>` : ""}</a>`;
 }
-function miniWatchForecasts(code, term, info, override) {
+function miniWatchForecasts(code, info, override) {
   const model = DATA[code];
   const reasons = model ? reasonsFor(code, model, info, changedPriorities(code), info.observed) : [];
   const why = reasons.length ? '<ul class="reasons">' + reasons.map(reason => '<li>' + reason + '</li>').join("") + '</ul>' : "";
-  const date = model ? `<p class="meta">${forecastDate(term === "replay" && !FORECAST_FILE.asOf)}.</p>` : "";
-  const label = info.observed ? info.observed.left === 0 ? "Full now" : "Open now" : info.label;
-  const displayed = info.observed ? { label, band: info.observed.left === 0 ? "full" : "open", slot: info.slot } : info;
   const detail = verdictDetail(info);
-  const forecast = `<div class="mini-watch-forecasts">${detail ? `<p class="meta">${detail}</p>` : ""}${why}${date}</div>`;
-  return status(displayed, true) + override + (why || date || detail ? disclosure("Why", forecast, 'class="mini-watch-why"') : "");
+  const forecast = `<div class="mini-watch-forecasts">${detail ? `<p class="meta">${detail}</p>` : ""}${why}</div>`;
+  const observedSlot = info.observed && info.slot <= CURRENT_AT;
+  const label = observedSlot ? verdict(info) : status(info, true);
+  return label + override + (why || detail ? disclosure("Why", forecast, 'class="mini-watch-why"') : "");
 }
 function listTable(entries, term, isWatching = false) {
   const miniWatching = isWatching && frame === "mini";
@@ -1380,11 +1391,10 @@ function listTable(entries, term, isWatching = false) {
     const override = overrides.has(code) && info
       ? ' <span class="meta" aria-label="Slot set by you" title="Slot set by you">★</span>' : "";
     const slotTitle = !isWatching && info?.slot !== undefined ? ` title="${dateTime(info.slot)} Astana"` : "";
-    const slotText = !isWatching && info?.slot !== undefined ? `${slotName(info.slot)}, ${SLOT[info.slot].time}` : "";
     const verdictCell = info ? `<td class="verdict-c" data-sort-value="${info.slot ?? ""}"${slotTitle}>${verdict(info)}${override}</td>` : "";
-    const phoneDetail = info ? verdictDetail(info, slotText) : "";
-    const phoneVerdictLine = `<div class="phone-verdict">${info
-      ? miniWatching ? miniWatchForecasts(code, term, info, override)
+    const phoneDetail = info ? verdictDetail(info) : "";
+    const phoneVerdictLine = `<div class="phone-verdict"${slotTitle}>${info
+      ? miniWatching ? miniWatchForecasts(code, info, override)
         : status(info, true) + (phoneDetail ? ` <span class="meta">${phoneDetail}</span>` : "") + override
       : ""}</div>`;
     const watchedSections = sectionWatches?.length ? sectionWatches.join(", ") : "";
@@ -1415,8 +1425,8 @@ function listTable(entries, term, isWatching = false) {
     </tr>`;
   });
   const legend = [
-    entries.length ? '<span>Each bar fills as seats are taken in a section.</span>' : "",
-    live ? `<span class="desktop-only">In ${slotName(CURRENT_AT)} shows how seats left changed since that slot opened.</span>` : "",
+    entries.length ? '<span class="section-bars-key">Each bar fills as seats are taken in a section.</span>' : "",
+    live ? `<span class="desktop-only">${currentSlotLegend()}</span>` : "",
     rows.some(row => row.lastShare !== null) ? `<span>${!isWatching
       ? `Seats taken lines tick each registration slot; the dot marks ${DURING ? "the latest update" : "the last slot"}.` + (registrationVisible ? " Yellow marks your slot." : "")
       : registrationVisible ? "Seats taken lines mark your slot in yellow." : "Lines show seats taken by slot."}</span>` : "",
@@ -1506,7 +1516,14 @@ const COURSE_TAGS = {
   "PHYS 162": worst ? ["Physics", longProgramme] : ["Physics", "Natural Sciences requirement"],
   "PHYS 370": ["Physics"]
 };
-const courseTags = code => COURSE_TAGS[code] ?? [];
+// Sample handbook classifications, including a different cohort to exercise overrides.
+const courseTags = code => {
+  const tags = COURSE_TAGS[code] ?? [];
+  if (!profile) return tags;
+  const cohort = profile.entryYear ?? derivedEntryYear(profile.year);
+  if (!handbookYears.includes(cohort)) return [];
+  return cohort === 2023 && code === "PHYS 162" ? tags.filter(tag => tag !== "Natural Sciences requirement") : tags;
+};
 const COUNTS_AS_OPTIONS = [...new Set(Object.values(COURSE_TAGS).flat())].sort(ordered);
 const CAPACITY_FILTERS = ["More seats", "Fewer seats"];
 const FILTER_LABELS = { seats: "With seats", watched: "Watched only", newProfessor: "New professor" };
@@ -1639,12 +1656,13 @@ function refreshResults(keepTable = false, announcement = "") {
   const totals = caption({ left, cap, full, sections: sections.length, previous, at: CURRENT_AT });
   const searchCaption = query
     ? `${fmt(entries.length)} ${entries.length === 1 ? "course matches" : "courses match"} “${query}”` : "";
-  const emptyMessage = query ? `No courses match “${query}”` : "No courses match these filters.";
+  const emptyMessage = query ? `No courses match “${query}”.` : "No courses match these filters.";
   const results = entries.length
     ? (searchCaption ? `<p class="meta section-caption"><!-- courseIndex matches for q -->${esc(searchCaption)}</p>` : "")
       + `<p class="meta section-caption">${fmt(withSeats)} with seats${AFTER ? " at close" : ""}. ${totals}</p>` + listTable(entries, term)
-    : `<p class="empty-results"><!-- courseIndex matching filters -->${esc(emptyMessage)} ${query ? textButton("Clear search", "data-clear-search") : ""}
-      ${textButton("Clear filters", "data-clear-filters")}</p>`;
+    : `<div class="empty-results"><p><!-- courseIndex matching filters -->${esc(emptyMessage)}</p>
+      <div class="cluster">${query ? textButton("Clear search", "data-clear-search") : ""}
+        ${textButton("Clear filters", "data-clear-filters")}</div></div>`;
   const container = document.querySelector("#course-results");
   const existing = keepTable && container.querySelector("table");
   if (existing && entries.length) {
@@ -1856,7 +1874,7 @@ function bindRegistrationGraph(code) {
     const priorLabel = BEFORE ? priorTerm(activeTerm) : `${priorTerm(activeTerm)} ${prior
       ? unit === "seats" ? fmt(prior.taken) : percent(prior.taken / prior.cap)
       : "no seat count recorded"}`;
-    const blocked = series.unavailable[i] ? " <span>Registration unavailable.</span>" : "";
+    const blocked = series.unavailable[i] ? ". <span>Registration unavailable.</span>" : "";
     readout.innerHTML = `<span><strong>${slotName(i)}</strong> ${SLOT[i].time}</span> · <span>${current},</span> <span>${priorLabel}</span>${blocked}`;
   };
   const pointerSlot = event => {
@@ -1912,13 +1930,11 @@ function recap() {
     const now = counts(replaySections, "replay", i);
     const filled = replaySections.filter(section => historyLeft(section, i) === 0 && historyLeft(section, i - 1) > 0).length;
     const change = now.left - previous.left;
-    return `<tr><th scope="row"><span${current ? ' class="recap-current" data-now aria-current="step"' : ""}>${slot.label}</span></th>
-      <td class="num">${change ? signedChange(change) + (current ? " so far" : "") : "—"}</td><td class="num">${fmt(filled)}</td></tr>`;
+    return `<tr><th scope="row"><span${current ? ' class="recap-current" data-now aria-current="step"' : ""}>${slot.label}</span>${current ? ' <span class="meta">so far</span>' : ""}</th>
+      <td class="num">${change ? signedChange(change) : "—"}</td><td class="num">${fmt(filled)}</td></tr>`;
   }).join("");
   const drop = AFTER ? `<tr><th scope="row">${DEADLINES[0].label}</th><td class="num">—</td><td class="num">—</td></tr>` : "";
-  const summary = mockState === "wrong-semester"
-    ? '<!-- requestedSemester.isLatest -->Archived semester. <!-- summary.termEnd -->Showing ' + TERM.replay + ' at close. ' + defaultStateLink("Open current registration", "during")
-    : AFTER ? `Registration closed. No seat counts were recorded at ${DEADLINES[0].label}.` : `Since registration opened on ${slotDate(SLOT[0])}.`;
+  const summary = AFTER ? `Registration closed. No seat counts were recorded at ${DEADLINES[0].label}.` : `Since registration opened on ${slotDate(SLOT[0])}.`;
   return section("slots-so-far", title, `<p class="meta section-caption">${summary}</p>`
     + table([["Slot"], ["Seats left change", "num"], ["Sections filled", "num"]], rows + drop, "recap-table slot-recap", title));
 }
@@ -2005,7 +2021,14 @@ function changes(code) {
   return section("changes", "Changes", `<p class="meta section-caption"><!-- sectionChanges by slot -->${caption}</p>
     ${Object.keys(kindCounts).length ? disclosure("All changes", body, 'class="all-changes"' + (showChips ? " open" : "")) : ""}`);
 }
-function sectionChangesToday() {
+const activityKinds = ["Seats taken", "Seats released", "Section filled", "Professor assigned"];
+const activityFilterKey = "seatwatch-mockup-change-kinds";
+let activityFilter = new Set(activityKinds.filter(kind => kind !== "Professor assigned"));
+try {
+  const saved = JSON.parse(localStorage.getItem(activityFilterKey));
+  if (Array.isArray(saved)) activityFilter = new Set(saved.filter(kind => activityKinds.includes(kind)));
+} catch {}
+function sectionChangesToday(openSlots = new Set()) {
   const title = "Section changes today";
   if (BEFORE && !sectionEvents.some(([when]) => eventInstant(when) > timetablePublishedAt)) {
     return section("changes", title, `<p>No changes since the timetable was published on ${slotDate(milestone("", timetablePublishedAt))}.</p>`);
@@ -2013,26 +2036,43 @@ function sectionChangesToday() {
   const columns = [["Time", "activity-time"], ["Course and section"], ["Change", "activity-change"], ["Seats left change", "num activity-seats"]];
   const today = SLOT[CURRENT_AT].date;
   const observations = SLOT.slice(0, CURRENT_AT + 1).map((slot, at) => ({ slot, at })).filter(({ slot }) => slot.date === today).reverse();
-  const groups = observations.flatMap(({ slot, at }) => {
+  const eventGroups = observations.map(({ slot, at }) => {
     const time = at === CURRENT_AT ? timeOf(AS_OF) : slot.time;
-    const rows = Object.entries(HISTORY).flatMap(([code, course]) =>
+    const events = Object.entries(HISTORY).flatMap(([code, course]) =>
       movement(course.sections, at - 1, at).map(item => {
         const left = historyLeft(item, at);
         const delta = left - historyLeft(item, at - 1);
-        const change = !left ? "Section filled" : delta < 0 ? "Seats taken" : "Seats released";
-        return `<tr><th class="activity-time meta" scope="row"><time>${time}</time></th>
-          <td><a class="hit" href="${hashFor(code)}">${esc(code)} <span class="meta">${esc(item.code)}</span></a></td>
-          <td class="meta">${change}</td><td class="num">${signedChange(delta)}</td></tr>`;
+        const kind = !left ? "Section filled" : delta < 0 ? "Seats taken" : "Seats released";
+        return { code, item: item.code, kind, delta };
       }));
+    // The seat snapshots do not carry instructor events. Include one mock event for the filter.
+    if (DURING && at === CURRENT_AT) events.unshift({ code: "PHYS 162", item: "2L", kind: "Professor assigned" });
+    return { at, slot, time, events };
+  });
+  const kindCounts = Object.groupBy(eventGroups.flatMap(({ events }) => events), event => event.kind);
+  const filters = DURING && Object.keys(kindCounts).length
+    ? '<div class="cluster change-filters" role="group" aria-label="Show change kinds"><span class="meta">Show</span>'
+      + activityKinds.filter(kind => kindCounts[kind]).map(kind =>
+        tab(`${kind === "Section filled" ? "Filled" : kind} ${fmt(kindCounts[kind].length)}`, activityFilter.has(kind), `data-activity-kind="${esc(kind)}"`)).join("") + "</div>"
+    : "";
+  const groups = eventGroups.flatMap(({ at, slot, time, events }) => {
+    const rows = events.filter(event => !DURING || activityFilter.has(event.kind))
+      .map(({ code, item, kind, delta }) => `<tr><th class="activity-time meta" scope="row"><time>${time}</time></th>
+        <td><a class="hit" href="${hashFor(code)}">${esc(code)} <span class="meta">${esc(item)}</span></a></td>
+        <td class="meta">${kind}</td><td class="num">${delta === undefined ? "—" : signedChange(delta)}</td></tr>`);
     if (!rows.length) return [];
     if (rows.length <= 5) return [rows.join("")];
-    const more = disclosure(`${fmt(rows.length - 5)} more in ${slot.label}`, "", 'class="activity-more"');
+    const more = disclosure(`${fmt(rows.length - 5)} more in ${slot.label}`, "",
+      `class="activity-more" data-activity-slot="${at}"${openSlots.has(String(at)) ? " open" : ""}`);
     return [rows.slice(0, 5).join("") + `<tr><td colspan="${columns.length}">${more}</td></tr>`
       + rows.slice(5).map(row => row.replace("<tr>", '<tr class="activity-extra">')).join("")];
   });
-  return section("changes", title, groups.length ? changeNettingNote + table(columns, groups, "activity-table", title)
-    : "<p>No section changes recorded today.</p>");
+  const content = groups.length ? changeNettingNote + table(columns, groups, "activity-table", title)
+    : `<p>${filters ? "No section changes match." : "No section changes recorded today."}</p>`;
+  return section("changes", title, filters + content);
 }
+const currentSlotHeading = () => "In " + slotName(CURRENT_AT);
+const currentSlotLegend = () => currentSlotHeading() + " shows how seats left changed since that slot opened.";
 function departments() {
   const departments = Object.groupBy(Object.entries(HISTORY), ([code]) => deptCode(code));
   const names = ["All", ...Object.keys(departments).sort(compareDepartments)];
@@ -2053,8 +2093,9 @@ function departments() {
   }).join("");
   const columns = [["Department", "dept-name", "text"], ["<span class='sr-only'>Seats taken bar</span>"],
     ["% taken", "num dept-rate", "number"], ["Full", "num dept-full", "number"], ["Seats left", "num dept-left", "number"],
-    ...DURING ? [["Seats left change", "num dept-gain", "number"]] : []];
-  return disclosure("Department activity", table(columns, rows, "recap-table dept-table", "Department activity"), 'class="dept-detail"');
+    ...DURING ? [[currentSlotHeading(), "num dept-gain", "number"]] : []];
+  const legend = DURING ? `<p class="meta legend">${currentSlotLegend()}</p>` : "";
+  return disclosure("Department activity", table(columns, rows, "recap-table dept-table", "Department activity") + legend, 'class="dept-detail"');
 }
 function overview() {
   const graph = registrationGraph();
@@ -2062,8 +2103,12 @@ function overview() {
   if (BEFORE) {
     return heading + watching() + graph + recap() + sectionChangesToday();
   }
-  if (DURING) return heading + recap() + sectionChangesToday() + graph + watching() + (frame === "web" ? departments() : "");
-  return heading + `<div class="switcher">${graph}${recap()}</div>` + watching() + (frame === "web" ? departments() : "");
+  if (DURING) return heading + recap() + sectionChangesToday() + graph + watching() + departments();
+  const archive = mockState === "wrong-semester"
+    ? `<p id="archived-semester"><!-- requestedSemester.isLatest -->Archived semester. <!-- summary.termEnd -->Showing ${TERM.replay} at close.
+      ${defaultStateLink("Open current registration", "during")}</p>`
+    : "";
+  return heading + archive + `<div class="switcher">${graph}${recap()}</div>` + watching() + departments();
 }
 
 function heatFill(f) {
@@ -2081,37 +2126,46 @@ function slotValue(section, mode, index) {
 }
 const sectionColumns = [
   ["Section", "heat-code", "text", 'aria-sort="ascending"'], ["Professor", "heat-prof fill", "text"],
-  ["Seats", "num heat-seats", "number"], ["Status", "heat-status", "number"], [DURING ? "Slot gain" : "Full by", "num heat-timing", "number"]
+  ["Seats", "num heat-seats", "number"], ["Status", "heat-status", "number"], [DURING ? currentSlotHeading() : "Full by", "num heat-timing", "number"]
 ];
-const sectionCols = '<col class="section-code heat-code"><col class="heat-prof"><col class="section-seats heat-seats"><col class="section-status heat-status"><col class="section-history heat-timing"><col class="section-watch">';
+const sectionCols = ["section-code heat-code", "heat-prof", "section-seats heat-seats",
+  "section-status heat-status", "section-history heat-timing", "section-watch"];
+const phoneSections = matchMedia("(width < 600px)");
 const sectionWatchHeader = '<th class="section-watch" scope="col"><span class="sr-only">Watch</span></th>';
-function sectionCells(code, section, mode) {
+function sectionCells(code, section, mode, showProfessor) {
   const forecast = mode === "forecast";
   const live = mode === "live";
   const personal = canRegister(code) ? courseAccess(code) : undefined;
   const i = mode === "history" ? FINAL_AT : Number.isInteger(personal) ? personal : CURRENT_AT;
   const forecastView = forecast || mode === "timetable";
-  const used = slotValue(section, mode, i);
+  const liveLeft = live ? historyLeft(section, CURRENT_AT) : null;
+  const ahead = live && i > CURRENT_AT && liveLeft > 0;
+  const prediction = ahead ? DATA[code]?.sections.find(candidate => candidate.code === section.code) : null;
+  const estimate = forecast ? chance(section, i) : prediction ? chance(prediction, i) : null;
+  const band = forecastBand(estimate, i);
+  const used = live && (liveLeft === 0 || i > CURRENT_AT) ? liveLeft : slotValue(section, mode, i);
   const filled = forecast ? fillsBy(section)
     : (section.left?.findIndex(n => n === 0) ?? -1);
-  const band = forecast ? forecastBand(used, i) : null;
   const inaccessible = typeof personal === "string" && mode !== "history";
-  const result = inaccessible ? status({ label: accessWord(personal) })
-    : forecast ? status({ band, label: OUTCOME[band] ?? "Forecast unavailable" })
-    : status(used == null ? { label: live ? "Slot ahead" : "No seat count recorded" } : { left: used, cap: section.cap });
-  const measuredAt = live ? Math.min(i, CURRENT_AT) : FINAL_AT;
-  const left = forecastView ? leftFor(section, "forecast") : historyLeft(section, measuredAt);
+  const measuredAt = live ? liveLeft === 0 ? CURRENT_AT : Math.min(i, CURRENT_AT) : FINAL_AT;
   const cap = section.caps?.[measuredAt] ?? section.cap;
+  const result = liveLeft === 0 ? status({ left: 0 })
+    : inaccessible ? status({ label: accessWord(personal) })
+    : forecast || band ? status({ band, label: OUTCOME[band] ?? "Forecast unavailable" })
+    : status(used === null ? { label: "No seat count recorded" } : { left: used, cap });
+  const sortValue = liveLeft === 0 ? 0 : inaccessible ? "" : forecast ? estimate ?? "" : band ? 1 - estimate : used ?? "";
+  const left = forecastView ? leftFor(section, "forecast") : historyLeft(section, measuredAt);
   const taken = left === null ? null : cap - left;
   const seats = taken === null ? "—" : `<span class="taken-bar" aria-hidden="true"><b style="--share:${percent(cap ? taken / cap : 0)}"></b></span>${fmt(taken)}/${fmt(cap)}`;
   const gain = live ? historyLeft(section, CURRENT_AT) - historyLeft(section, CURRENT_AT - 1) : 0;
   const full = filled >= 0 ? slotName(filled) : forecast ? "Not expected" : "Never full";
   const timing = DURING ? gain ? signedChange(gain) : "—" : full;
   const timingValue = DURING ? gain : filled < 0 ? "" : filled;
-  const professor = esc(instructorNames(section).join(", ") || "Instructor pending");
-  return `<th class="heat-code" scope="row">${esc(section.code)}</th><td class="heat-prof"><span class="prof-name" title="${professor}"><span>${professor}</span></span></td>
+  const professor = showProfessor ? esc(instructorNames(section).join(", ") || "Instructor pending") : "";
+  return `<th class="heat-code" scope="row">${esc(section.code)}</th>${showProfessor
+    ? `<td class="heat-prof"><span class="prof-name" title="${professor}"><span>${professor}</span></span></td>` : ""}
     <td class="num heat-seats" data-sort-value="${taken}">${seats}</td>
-    <td class="heat-status" data-sort-value="${inaccessible ? "" : used ?? ""}">${result}</td>
+    <td class="heat-status" data-sort-value="${sortValue}">${result}</td>
     <td class="num heat-timing" data-sort-value="${timingValue}">${timing}</td>`;
 }
 function updateSectionDisclosure(button) {
@@ -2125,7 +2179,10 @@ function updateSectionDisclosure(button) {
 function everySlotTable(code, byType, mode, tab) {
   const matrix = tab !== "at";
   const milestones = matrix ? MILESTONES : [];
-  const width = sectionColumns.length + 1 + milestones.length;
+  const showProfessor = frame === "web" && !phoneSections.matches;
+  const columns = sectionColumns.filter(([, classes]) => showProfessor || !classes.includes("heat-prof"));
+  const cols = sectionCols.filter(classes => showProfessor || classes !== "heat-prof");
+  const width = cols.length + milestones.length;
   const forecast = mode === "forecast";
   const historic = mode === "history";
   const access = canRegister(code) ? courseAccess(code) : undefined;
@@ -2165,16 +2222,16 @@ function everySlotTable(code, byType, mode, tab) {
         const text = value === null ? "—" : forecast ? percent(value) : fmt(value);
         return `<td class="heat-cell" ${i === selected ? "data-active" : ""} ${beforeAccess(i) ? 'title="Before your slot"' : ""} style="--cell-bg:color-mix(in oklch, var(--ink) ${heatFill(fill)}%, var(--paper));--cell-ink:var(--${fill > .55 ? "paper" : "ink"})">${text}</td>`;
       }).join("");
-      return `${index === shown ? disclosureRow : ""}<tr${index >= shown ? " hidden" : ""}>${sectionCells(code, section, mode)}<td class="section-watch">${star(code, false, section.code)}</td>${cells}</tr>`;
+      return `${index === shown ? disclosureRow : ""}<tr${index >= shown ? " hidden" : ""}>${sectionCells(code, section, mode, showProfessor)}<td class="section-watch">${star(code, false, section.code)}</td>${cells}</tr>`;
     }).join("");
     return `<tbody><tr class="heat-group" data-sort-fixed><th scope="rowgroup" colspan="${width}"><span>${esc(label)}</span></th></tr>${rows}</tbody>`;
   }).join("");
   const label = tab === "at" ? "Sections by slot" : historic ? priorTerm(activeTerm) : "Every slot";
   const grid = `<table class="grid-table section-list${matrix ? " heat heat-every" : ""}" aria-label="${label}">
-    <colgroup>${sectionCols}${matrix ? `<col class="heat-slot" span="${milestones.length}">` : ""}</colgroup>
-    <thead><tr>${sectionColumns.map(column => sortableHeader(...column)).join("")}${sectionWatchHeader}${headers}</tr></thead>
+    <colgroup>${cols.map(classes => `<col class="${classes}">`).join("")}${matrix ? `<col class="heat-slot" span="${milestones.length}">` : ""}</colgroup>
+    <thead><tr>${columns.map(column => sortableHeader(...column)).join("")}${sectionWatchHeader}${headers}</tr></thead>
     ${bodies || `<tbody><tr data-sort-fixed><td colspan="${width}">No ${priorTerm(activeTerm)} section history for this course.</td></tr></tbody>`}
-    ${matrix ? `<tfoot><tr><th class="heat-code" scope="row">With seats</th><td class="heat-prof"></td><td class="heat-seats"></td><td class="heat-status"></td><td class="heat-timing"></td><td class="section-watch"></td>
+    ${matrix ? `<tfoot><tr><th class="heat-code" scope="row">With seats</th>${showProfessor ? '<td class="heat-prof"></td>' : ""}<td class="heat-seats"></td><td class="heat-status"></td><td class="heat-timing"></td><td class="section-watch"></td>
       ${snapshots.map(({ count, answer }, i) => `<td class="heat-cell" data-answer="${esc(answer)}" ${i === selected ? "data-active" : ""}>${count}</td>`).join("")}</tr></tfoot>` : ""}
   </table>`;
   if (!matrix) return grid;
@@ -2194,7 +2251,7 @@ function everySlotTable(code, byType, mode, tab) {
 function restoreSectionSort(code) {
   const sort = sectionSorts.get(code);
   if (!sort) return;
-  app.querySelectorAll(`#section-slot-panel .section-list thead th:nth-child(${sort.index + 1}) button[data-sort]`)
+  app.querySelectorAll(`#section-slot-panel .section-list thead th.${sort.column} button[data-sort]`)
     .forEach(button => sortRows(button, sort.direction));
 }
 function sectionSlotContent(code, tab) {
@@ -2208,7 +2265,7 @@ function sectionSlotContent(code, tab) {
   if (!sections.length) return '<p class="section-caption"><!-- history.courses[code].sections -->No ' + priorTerm(activeTerm) + ' section history for this course. '
     + textButton("View current sections", "data-current-sections") + '</p>';
   const content = everySlotTable(code, byType, mode, tab);
-  const context = term === "forecast" ? (forecast ? TERM.forecast + " forecast" : TERM.forecast) : `${mode === "history" ? priorTerm(activeTerm) : TERM.replay}${mode === "live" ? `, after ${slotName(at)}` : " at close"}`;
+  const context = term === "forecast" ? (forecast ? TERM.forecast + " forecast" : TERM.forecast) : `${mode === "history" ? priorTerm(activeTerm) : TERM.replay}${mode === "live" ? `, in ${slotName(at)}` : " at close"}`;
   const limiting = mode === "live" ? availability(sections, at) : null;
   const limit = limiting?.type ? ` ${status(limiting)}.` : "";
   const personal = canRegister(code) && mode !== "history" ? courseAccess(code) : undefined;
@@ -2225,10 +2282,11 @@ function sectionSlotContent(code, tab) {
   const capacityDelta = prior.length ? totals.cap - total(prior.map(section => section.cap)) : 0;
   const capacityLine = capacityDelta ? ` ${fmt(Math.abs(capacityDelta))} ${capacityDelta > 0 ? "more" : "fewer"} ${Math.abs(capacityDelta) === 1 ? "seat" : "seats"} than ${priorTerm("forecast")}.` : "";
   const summary = `${context}. ${caption({ ...totals, at, open: totals.sections - totals.full, previous })}${limit}${capacityLine}`;
-  const timing = mode === "live" ? " Slot gain is the change in seats left." : "";
-  const legend = tab === "at" ? `<p class="meta legend">Bars show seats taken out of capacity${forecast ? " at publication" : ""}.${timing}</p>`
+  const timing = DURING ? currentSlotLegend() : "";
+  const legend = tab === "at" ? `<p class="meta legend">Bars show seats taken out of capacity${forecast ? " at publication" : ""}.${timing ? " " + timing : ""}</p>`
     : `<p class="meta legend cluster">
       <span><i class="heat-swatch" aria-hidden="true"></i> ${forecast ? "Darker = more likely full" : "Stronger shading = fewer seats left"}</span>
+      ${timing ? `<span>${timing}</span>` : ""}
       ${Number.isInteger(personal) ? `<span>Yellow: your slot, ${slotName(personal)}</span>` : ""}
       ${mode === "live" || forecast ? "<span>A dash means no count or estimate is available for that slot.</span>" : ""}
     </p>`;
@@ -2293,7 +2351,7 @@ function verdictBlock(code, course, term) {
   const replay = term === "replay";
   const info = courseVerdict(code, course, term);
   const slotLine = hasSlot ? `At your slot, <b>${slotName(access)}</b>, <time>${dateTime(access)}</time>${
-    BEFORE ? ` <span class="highlight" data-you>${countdown(access)}</span>` : ""}.` : "";
+    BEFORE ? ` <span class="verdict-time">${countdown(access)}</span>` : ""}.` : "";
   const changed = changedPriorities(code);
   const reasons = reasonsFor(code, published, info, changed, info.observed);
   const detected = slotName(userSlot(code));
@@ -2383,7 +2441,7 @@ function coursePage(code) {
         <h1 class="course-title"><span class="course-code">${esc(code)}</span>${title ? ` <span class="course-name">${esc(title)}</span>` : ""} ${status(seats, true)}</h1>
         ${tags.length ? `<p class="course-counts cluster meta"><span>Counts as</span>${tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join("")}</p>` : ""}
       </div>
-      <div class="cluster">${termTabs(canRegister(code))}${star(code, true)}</div>
+      <div class="cluster">${termTabs(Boolean(DATA[code]))}${star(code, true)}</div>
     </div>
   </div>`;
   const summary = canRegister(code) ? verdictBlock(code, course, term) : "";
@@ -2480,11 +2538,54 @@ const profileMenu = document.querySelector("#profile");
 const profileBody = profileMenu.querySelector(".profile-body");
 const profileTrigger = profileMenu.querySelector("summary");
 function showProfileForm() {
+  let entryYear = profile?.entryYear ?? null;
   profileBody.innerHTML = `<form><div class="profile-field"><label class="muted" for="profile-year">Year</label><span class="select"><select id="profile-year" name="year">${[1, 2, 3, 4, 5].map(year =>
     '<option value="' + year + '"' + (year === (profile?.year ?? 3) ? ' selected' : '') + '>Year ' + year + (year === 5 ? '+' : '') + '</option>').join("")}</select>${chevron}</span></div>
-    <div class="profile-field"><label class="muted" for="profile-programme">Major</label><span class="select"><select id="profile-programme" name="programme">${["Undeclared", ...PROGRAMMES].map(name =>
-    '<option' + (name === (profile?.programme ?? "Computer Science") ? ' selected' : '') + '>' + esc(name) + '</option>').join("")}</select>${chevron}</span></div>
-    <div class="cluster">${textButton("Save profile", 'data-save-profile')}${profile ? textButton("Clear", "data-clear-profile") : ""}${textButton("Cancel", "data-cancel-profile")}</div></form>`;
+    <div class="profile-field"><label class="muted" for="profile-programme">Major</label><span class="select"><select id="profile-programme" name="programme" required><option value="">Select your major</option>${["Undeclared", ...PROGRAMMES].map(name =>
+    '<option' + (name === profile?.programme ? ' selected' : '') + '>' + esc(name) + '</option>').join("")}</select>${chevron}</span></div>
+    <div class="cluster entry-year-summary" hidden><span class="meta" role="status"></span>
+      ${textButton("Change", 'data-edit-entry-year')}${textButton("Use derived year", 'data-reset-entry-year')}</div>
+    <div class="profile-field" hidden><label class="muted" for="profile-entry-year">Entry year</label><span class="select">
+      <select id="profile-entry-year" name="entry-year"><option value="" disabled>Select entry year</option>${handbookYears.map(year => `<option value="${year}">${year}</option>`).join("")}</select>${chevron}</span></div>
+    <p class="meta">Used for your slot per course and the handbook tags. ${frame === "mini" ? "Saved to your Telegram bot profile." : "Saved in this browser."}</p>
+    <div class="cluster profile-actions">${textButton("Save profile", 'data-save-profile')}${profile ? textButton("Clear", "data-clear-profile") : ""}${textButton("Cancel", "data-cancel-profile")}</div></form>`;
+  const form = profileBody.querySelector("form");
+  const year = form.elements.year;
+  const major = form.elements.programme;
+  const summary = form.querySelector(".entry-year-summary");
+  const entrySelect = form.elements["entry-year"];
+  const entryField = entrySelect.closest(".profile-field");
+  const editEntry = summary.querySelector("[data-edit-entry-year]");
+  const resetEntry = summary.querySelector("[data-reset-entry-year]");
+  const updateEntry = () => {
+    const yearLabel = "Y" + year.value + (Number(year.value) === 5 ? "+" : "");
+    summary.hidden = !major.value || major.value === "Undeclared";
+    summary.firstElementChild.textContent = entryYear === null
+      ? `Entry year ${derivedEntryYear(Number(year.value))}, from ${yearLabel}`
+      : `Entry year ${entryYear}, set by you`;
+    editEntry.hidden = entryYear !== null;
+    resetEntry.hidden = entryYear === null;
+    resetEntry.textContent = `Use ${yearLabel}'s`;
+    entryField.hidden = true;
+  };
+  year.addEventListener("change", updateEntry);
+  major.addEventListener("change", updateEntry);
+  editEntry.addEventListener("click", () => {
+    entrySelect.value = "";
+    entryField.hidden = false;
+    entrySelect.focus();
+  });
+  entrySelect.addEventListener("change", () => {
+    entryYear = Number(entrySelect.value);
+    updateEntry();
+    resetEntry.focus();
+  });
+  resetEntry.addEventListener("click", () => {
+    entryYear = null;
+    updateEntry();
+    editEntry.focus();
+  });
+  updateEntry();
   const go = edit => {
     const target = new URL(location.href);
     if (!target.hash) target.hash = hashFor(currentScreen);
@@ -2495,6 +2596,7 @@ function showProfileForm() {
   profileBody.querySelector("[data-clear-profile]")?.addEventListener("click", () => go(params => {
     params.delete("profile-year");
     params.delete("profile-programme");
+    params.delete("profile-entry-year");
     params.set("priorities", "none");
   }));
   profileBody.querySelector("[data-cancel-profile]").addEventListener("click", () => {
@@ -2502,15 +2604,16 @@ function showProfileForm() {
     profileTrigger.focus();
   });
   const save = () => {
-    const fields = new FormData(profileBody.querySelector("form"));
     go(params => {
-      params.set("profile-year", fields.get("year"));
-      params.set("profile-programme", fields.get("programme"));
+      params.set("profile-year", year.value);
+      params.set("profile-programme", major.value);
+      if (entryYear !== null && major.value !== "Undeclared") params.set("profile-entry-year", entryYear);
+      else params.delete("profile-entry-year");
       params.delete("priorities");
     });
   };
   profileBody.querySelector("[data-save-profile]").type = "submit";
-  profileBody.querySelector("form").addEventListener("submit", event => {
+  form.addEventListener("submit", event => {
     event.preventDefault();
     save();
   });
@@ -2611,6 +2714,17 @@ app.addEventListener("click", event => {
     heading.focus();
     return;
   }
+  if (button.dataset.activityKind) {
+    const kind = button.dataset.activityKind;
+    if (activityFilter.has(kind)) activityFilter.delete(kind);
+    else activityFilter.add(kind);
+    try { localStorage.setItem(activityFilterKey, JSON.stringify([...activityFilter])); } catch {}
+    const region = button.closest("#changes");
+    const openSlots = new Set([...region.querySelectorAll(".activity-more[open]")].map(item => item.dataset.activitySlot));
+    region.outerHTML = sectionChangesToday(openSlots);
+    app.querySelector(`[data-activity-kind="${CSS.escape(kind)}"]`).focus({ preventScroll: true });
+    return;
+  }
   if (button.hasAttribute("data-change-kind")) {
     selectedChangeKind = button.dataset.changeKind;
     const region = app.querySelector("#changes");
@@ -2623,7 +2737,7 @@ app.addEventListener("click", event => {
     const column = header.dataset.courseSort;
     if (button.closest(".section-list")) {
       const direction = header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
-      sectionSorts.set(currentScreen, { index: header.cellIndex, direction });
+      sectionSorts.set(currentScreen, { column: [...header.classList].find(name => name.startsWith("heat-")), direction });
       restoreSectionSort(currentScreen);
       document.querySelector("#section-sort-message").textContent = `Sorted by ${button.querySelector(".sort-label").firstChild.textContent}, ${direction}.`;
     } else if (!column) sortRows(button);
@@ -2897,6 +3011,12 @@ if (frame === "mini") {
 addEventListener("hashchange", () => {
   filters.dept = new URL(location.href).searchParams.get("d") ?? filters.dept;
   render();
+});
+phoneSections.addEventListener("change", () => {
+  const panel = document.querySelector("#section-slot-panel");
+  if (!panel || frame !== "web") return;
+  panel.innerHTML = sectionSlotContent(currentScreen, heatModes.get(currentScreen) ?? "at");
+  restoreSectionSort(currentScreen);
 });
 addEventListener("pageshow", revealChangeFragment);
 addEventListener("pointerdown", () => root.setAttribute("data-pointer-focus", ""));

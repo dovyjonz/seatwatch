@@ -1,7 +1,7 @@
 {
-  "target": "/Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html",
+  "target": "docs/plans/site-redesign/evidence/mockup.html",
   "mode": "mockup",
-  "runtimeSeconds": 20.65,
+  "runtimeSeconds": 20.09,
   "counts": {
     "overflow": 0,
     "clip": 0,
@@ -31,7 +31,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -42,7 +42,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -53,7 +53,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -64,7 +64,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -75,7 +75,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -86,7 +86,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -97,7 +97,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -108,7 +108,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -119,7 +119,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -130,7 +130,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -141,7 +141,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -152,7 +152,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -163,7 +163,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -174,7 +174,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -185,7 +185,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -196,7 +196,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -207,7 +207,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -218,7 +218,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -229,7 +229,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -240,7 +240,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -251,7 +251,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -262,7 +262,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -273,7 +273,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -284,7 +284,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -295,7 +295,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -306,7 +306,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -317,7 +317,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -328,7 +328,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -339,7 +339,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -350,7 +350,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -361,7 +361,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -372,7 +372,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -383,7 +383,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -394,7 +394,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -405,7 +405,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -416,7 +416,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -427,7 +427,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -438,7 +438,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -449,7 +449,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -460,7 +460,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -471,7 +471,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -482,7 +482,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -493,7 +493,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -504,7 +504,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -515,7 +515,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -526,7 +526,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -537,7 +537,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -548,7 +548,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#overview",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#overview",
       "findingCount": 0
     },
     {
@@ -559,7 +559,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -570,7 +570,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -581,7 +581,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -592,7 +592,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -603,7 +603,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -614,7 +614,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -625,7 +625,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -636,7 +636,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -647,7 +647,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -658,7 +658,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -669,7 +669,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -680,7 +680,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -691,7 +691,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -702,7 +702,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -713,7 +713,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -724,7 +724,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -735,7 +735,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -746,7 +746,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -757,7 +757,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -768,7 +768,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -779,7 +779,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -790,7 +790,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -801,7 +801,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -812,7 +812,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -823,7 +823,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -834,7 +834,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -845,7 +845,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -856,7 +856,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -867,7 +867,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -878,7 +878,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -889,7 +889,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -900,7 +900,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -911,7 +911,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -922,7 +922,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -933,7 +933,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -944,7 +944,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -955,7 +955,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -966,7 +966,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -977,7 +977,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -988,7 +988,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -999,7 +999,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1010,7 +1010,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1021,7 +1021,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1032,7 +1032,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1043,7 +1043,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1054,7 +1054,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1065,7 +1065,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1076,7 +1076,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#courses",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#courses",
       "findingCount": 0
     },
     {
@@ -1087,7 +1087,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1098,7 +1098,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1109,7 +1109,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1120,7 +1120,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1131,7 +1131,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1142,7 +1142,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1153,7 +1153,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1164,7 +1164,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1175,7 +1175,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1186,7 +1186,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1197,7 +1197,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1208,7 +1208,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1219,7 +1219,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1230,7 +1230,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1241,7 +1241,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1252,7 +1252,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1263,7 +1263,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1274,7 +1274,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1285,7 +1285,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1296,7 +1296,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1307,7 +1307,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1318,7 +1318,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1329,7 +1329,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1340,7 +1340,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1351,7 +1351,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1362,7 +1362,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1373,7 +1373,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1384,7 +1384,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1395,7 +1395,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1406,7 +1406,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1417,7 +1417,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1428,7 +1428,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1439,7 +1439,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1450,7 +1450,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1461,7 +1461,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1472,7 +1472,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1483,7 +1483,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1494,7 +1494,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1505,7 +1505,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1516,7 +1516,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1527,7 +1527,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1538,7 +1538,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1549,7 +1549,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1560,7 +1560,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1571,7 +1571,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1582,7 +1582,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1593,7 +1593,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1604,7 +1604,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#ANT%20140",
       "findingCount": 0
     },
     {
@@ -1615,7 +1615,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1626,7 +1626,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1637,7 +1637,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1648,7 +1648,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1659,7 +1659,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1670,7 +1670,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1681,7 +1681,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1692,7 +1692,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1703,7 +1703,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1714,7 +1714,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1725,7 +1725,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1736,7 +1736,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1747,7 +1747,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1758,7 +1758,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1769,7 +1769,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1780,7 +1780,7 @@
       "phase": "before",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1791,7 +1791,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1802,7 +1802,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1813,7 +1813,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1824,7 +1824,7 @@
       "phase": "during",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1835,7 +1835,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1846,7 +1846,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1857,7 +1857,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1868,7 +1868,7 @@
       "phase": "after",
       "frame": "mini",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=mini&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1879,7 +1879,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1890,7 +1890,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1901,7 +1901,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1912,7 +1912,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1923,7 +1923,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1934,7 +1934,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1945,7 +1945,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1956,7 +1956,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1967,7 +1967,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1978,7 +1978,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -1989,7 +1989,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2000,7 +2000,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2011,7 +2011,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2022,7 +2022,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2033,7 +2033,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2044,7 +2044,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2055,7 +2055,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2066,7 +2066,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=light&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2077,7 +2077,7 @@
       "phase": "before",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2088,7 +2088,7 @@
       "phase": "before",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=before&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2099,7 +2099,7 @@
       "phase": "during",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2110,7 +2110,7 @@
       "phase": "during",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=during&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2121,7 +2121,7 @@
       "phase": "after",
       "frame": "web",
       "data": "demo",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=demo&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     },
     {
@@ -2132,7 +2132,7 @@
       "phase": "after",
       "frame": "web",
       "data": "worst",
-      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-461f232b-80ac861661537894/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
+      "url": "file:///Users/spook/.t3/worktrees/seatwatch/t3-80857efc-39c0daec53b307b5/docs/plans/site-redesign/evidence/mockup.html?phase=after&theme=dark&data=worst&frame=web&chrome=0#PHYS%20162",
       "findingCount": 0
     }
   ],
