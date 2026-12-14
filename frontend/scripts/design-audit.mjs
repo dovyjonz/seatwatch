@@ -672,8 +672,10 @@ async function inspectMockupMotion(page, findings) {
     await toggle(['[data-filter="level"][data-value="100"]', null, 'aria-pressed', 'true']);
 }
 
-async function inspectChrome(page) {
-    return page.evaluate(({ headerSelector, stripSelector }) => {
+async function inspectChrome(page, frame, mode) {
+    // The Courses mockup places Theme and the term on a third row.
+    const extraRow = mode === 'site' && frame.screen === 'courses' && frame.frame !== 'mini' ? 22 : 0;
+    return page.evaluate(({ headerSelector, stripSelector, extraRow }) => {
         const strip = document.querySelector(stripSelector);
         const header = document.querySelector(headerSelector);
         if (!strip && !header) return [];
@@ -683,8 +685,10 @@ async function inspectChrome(page) {
         const findings = [];
         const add = (selector, numbers) => findings.push({ check: 'chrome-height', selector, numbers });
         if (detail?.open || button?.getAttribute('aria-expanded') === 'true') add('slot strip', { autoOpened: true });
+        const maximumCollapsed = 150 + extraRow;
+        const maximumExpanded = 260 + extraRow;
         const collapsed = height(header) + height(strip);
-        if (collapsed > 151) add('header + slot strip', { collapsed, maximum: 150 });
+        if (collapsed > maximumCollapsed + 1) add('header + slot strip', { collapsed, maximum: maximumCollapsed });
         const line = strip?.querySelector('.slot-text, [data-slot-line]');
         if (line && height(line) > parseFloat(getComputedStyle(line).lineHeight) + 1) {
             add('slot strip', { collapsedLine: height(line) });
@@ -693,10 +697,10 @@ async function inspectChrome(page) {
         else if (button?.getAttribute('aria-expanded') === 'false') button.click();
         const table = strip?.querySelector('.slot-mobile, [data-slot-grid]');
         const expanded = height(header) + height(strip);
-        if (expanded > 261) add('header + slot strip', { expanded, maximum: 260 });
+        if (expanded > maximumExpanded + 1) add('header + slot strip', { expanded, maximum: maximumExpanded });
         if (height(table) > 121) add('slot grid', { height: height(table), maximum: 120 });
         return findings;
-    }, { headerSelector, stripSelector });
+    }, { headerSelector, stripSelector, extraRow });
 }
 
 async function mockTelegram(page, theme) {
@@ -752,7 +756,7 @@ async function inspectMockupPanels(page, frame, selected, findings) {
 }
 
 async function inspectInteraction(page, frame, { mode, selected, scope, findings }) {
-    if (selected.includes('chrome-height') && frame.width === 390) findings.push(...await inspectChrome(page));
+    if (selected.includes('chrome-height') && frame.width === 390) findings.push(...await inspectChrome(page, frame, mode));
     if (selected.includes('motion') && (mode !== 'mockup' || frame.id === 'phys-162-before-web-1440-light-demo')) {
         findings.push(...await inspectMotion(page, scope, mode));
         if (mode === 'mockup') await inspectMockupMotion(page, findings);

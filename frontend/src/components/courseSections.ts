@@ -51,8 +51,9 @@ function sectionChanges(code: string, changes: Change[], context: ReturnType<typ
     return group;
 }
 
-export function seatTag(left: number, capacity: number, removed = false, count = false) {
-    const status = seatStatus(left, capacity, removed);
+export function seatTag(left: number, capacity: number, removed = false, count = false, before = false) {
+    const status = before && !removed && left > 0 && left === capacity
+        ? { text: 'Open', className: '' } : seatStatus(left, capacity, removed);
     const tone = status.className === 'full' ? 'full' : status.className === 'fast' ? 'risky'
         : removed ? undefined : 'open';
     const text = !count || left <= 0 ? status.text
@@ -115,7 +116,8 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const { slots, snapshot, changes, visible, context } = historyModel(data);
         const priorSnapshot = (old ? term : prior) ? historyModel(old ? term : prior) : null;
         const readerLabel = registration?.slot && slotLabel(registration.slot);
-        const reader = !old && readerLabel ? slots.findIndex(slot => slotLabel(slot) === readerLabel) : -1;
+        const reader = readerLabel ? slots.findIndex(slot => slotLabel(slot) === readerLabel) : -1;
+        const displaySlot = (slot: typeof slots[number]) => slot.group === 'ALL' ? slot.round : slotLabel(slot);
         const clock = forecastSlot(old ? null : registration, state.now);
         const forecastMode = Boolean(!old && forecast && registration && registration.status === 'round'
             && state.termState === 'before');
@@ -175,7 +177,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                 }) : [],
             };
             const type = sectionTypeName(summary, sec.t);
-            const group = sectionGroupName(type.toUpperCase() === 'PLB' ? 'Lab' : type);
+            const group = sectionGroupName(type);
             const list = groups.get(group) ?? [];
             list.push(row);
             groups.set(group, list);
@@ -195,15 +197,15 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                 };
             }));
         }
-        const slotName = reader >= 0 ? registration.label : currentLabel;
+        const slotName = reader >= 0 ? displaySlot(slots[reader]) : currentLabel;
         const selectedIndex = slots.findIndex(slot => slotLabel(slot) === selectedLabel);
         const initial = selectedIndex >= 0 ? selectedIndex : (reader >= 0 ? reader : ended ? Math.max(0, slots.length - 1) : currentLabel
             ? Math.max(0, slots.findIndex(slot => slotLabel(slot) === currentLabel))
             : Math.max(0, openSlotAt(slots, state.now) ?? 0));
         const typeGroups = [...groups].map(([label, rows]) => ({ label, rows }));
         const columns = matrix ? slots.map((slot, index) => {
-            const label = slotLabel(slot);
-            if (reader >= 0 && index < reader && !clock.opened) {
+            const label = displaySlot(slot);
+            if (!old && reader >= 0 && index < reader && !clock.opened) {
                 return { label, answer: `${label}: Before your slot`, count: '—' };
             }
             const forecastLabel = slot.group === 'ALL' ? slot.round : label;
@@ -261,7 +263,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         }
         caption.append(totalsLine, element('p',
             `${old || ended ? 'At close' : slotName ?? (access ? 'At your slot' : 'Timetable')}: ${access ||
-                (reader >= 0 && !clock.opened ? 'Slot not open yet' : totals)}`));
+                (!old && reader >= 0 && !clock.opened ? 'Slot not open yet' : totals)}`));
         const legend = element('p', '', `meta legend${matrix ? ' cluster' : ''}`);
         const timing = live && currentLabel ? `In ${currentLabel} shows how seats left changed since that slot opened.` : '';
         if (matrix) {
@@ -271,7 +273,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             shading.append(swatch, forecastMode ? ' Darker = more likely full' : ' Stronger shading = fewer seats left');
             legend.append(shading);
             if (timing) legend.append(element('span', timing));
-            if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${registration.label}`));
+            if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${displaySlot(slots[reader])}`));
             if (snapshot.rows.some(row => row.cells.some(cell => cell.events.length))) {
                 for (const [mark, label] of [['professor', 'New professor'], ['added', 'Seats added'], ['cut', 'Seats cut']]) {
                     legend.append(element('span', label, `heat-${mark}-mark`));

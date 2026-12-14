@@ -12,6 +12,7 @@
   .course-title .course-code { font-weight: 600; white-space: nowrap; }
   .course-title .course-name { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
   .course-title .kit-tag { font: var(--t-body); font-weight: 600; }
+  .course-terms .tab { min-block-size: var(--target); }
   .course-counts { gap: var(--s1) var(--s2); }
   .course-counts .count-tag { background: var(--bar-track); color: var(--ink); padding-inline: var(--s2); white-space: normal; }
   .course-watch::after { content: "☆" / ""; order: -1; }
@@ -47,7 +48,7 @@
   .change-list .hit { display: inline-flex; min-inline-size: 44px; }
   .change-more { margin-block-start: var(--s1); }
   .change-filters:not(:empty) { margin-block-end: var(--s2); }
-  .page--course .prof-list .prof-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page--course .prof-list { table-layout: fixed; }
   .page--course .prof-list .prof-prior { inline-size: 154px; }
   .page--course .prof-list .hit { display: block; }
   .page--course .prof-list td:last-child { white-space: normal; }
@@ -62,12 +63,17 @@
     .course-head .pagehead { row-gap: var(--s2); }
     .course-actions { gap: var(--s2); --target: 44px; }
     .change-list li { grid-template-columns: 47px minmax(0, 1fr) auto; }
-    .page--course .prof-list .prof-prior { inline-size: 90px; }
+    .page--course .prof-list .hit { display: flex; align-items: center; min-block-size: var(--target); }
   }
-}
-
-@layer kit {
-  .page--course .section-list .kit-tag[data-tone] { font: inherit; font-weight: 600; }
+  @container surface (width < 420px) {
+    .page--course .prof-list :is(th, td) { padding-inline-end: var(--s1); }
+    .page--course .prof-list .num { inline-size: 64px; }
+    .page--course .prof-list .num:nth-child(3) { inline-size: 72px; }
+    .page--course .prof-list .prof-prior { inline-size: 99px; }
+    .page--course .prof-list thead th { white-space: normal; }
+    .page--course .prof-list .num .sort-label { white-space: nowrap; }
+  }
+  .page--course .section-list .kit-tag[data-tone] { font: var(--t-body); font-weight: 600; }
   @container surface (width < 600px) {
     .page--course .section-list .kit-tag { white-space: normal; }
   }
@@ -78,5 +84,6 @@
     inline-size: clamp(28px, 9cqi, 48px); padding-inline: var(--s1); text-align: center;
   }
   .page--course .priority-grid caption { caption-side: bottom; text-align: start; padding-block-start: var(--s2); }
+  .page--course .verdict-detail summary { min-block-size: var(--target); }
   .page--course .verdict .links .chevron { transition: none; }
 }

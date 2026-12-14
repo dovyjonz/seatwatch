@@ -16,37 +16,6 @@ function readSiteJson(relativePath) {
     return JSON.parse(readFileSync(resolve(siteDirectory, relativePath), 'utf8'));
 }
 
-async function expectFixtureMilestoneAxis(surface) {
-    await expect(surface.locator('.graph-milestone-label')).toHaveText(fixtureMilestoneNames);
-    const dates = surface.locator('.graph-milestone-time');
-    await expect(dates.nth(-2)).toHaveText(/^Wed(?: 26 Aug)? 12:00$/);
-    await expect(dates.nth(-1)).toHaveText(/^Fri(?: 28 Aug)? 17:30$/);
-    const columns = await surface.evaluate(svg => {
-        const rules = [...svg.querySelectorAll('.graph-milestone-rule')];
-        const titles = [...svg.querySelectorAll('.graph-milestone-label')];
-        const dates = [...svg.querySelectorAll('.graph-milestone-time')];
-        const fullWidth = svg.viewBox.baseVal.width;
-        return rules.map((rule, index) => {
-            const left = rule.x1.baseVal.value;
-            const right = rules[index + 1]?.x1.baseVal.value ?? fullWidth - 24;
-            return {
-                width: right - left,
-                contained: [titles[index], dates[index]].every(text => {
-                    const box = text.getBBox();
-                    return box.x >= left && box.x + box.width <= right;
-                }),
-                baseline: titles[index].getAttribute('y'),
-            };
-        });
-    });
-    expect(columns).toHaveLength(fixtureMilestoneNames.length);
-    for (const column of columns) {
-        expect(column.width).toBeCloseTo(columns[0].width, 3);
-        expect(column.contained).toBe(true);
-        expect(column.baseline).toBe(columns[0].baseline);
-    }
-}
-
 async function sortEachColumn(page, table, count) {
     const headers = table.locator('thead th:has(button[command="--sort"], button.sort-header)').filter({ visible: true });
     await expect(headers).toHaveCount(count);
@@ -407,11 +376,9 @@ for (const [state, time] of Object.entries(clocks)) {
             ? ['Watching', 'Seats taken by slot', 'Slots so far', 'Section changes today']
             : state === 'live' ? ['Slots so far', 'Section changes today', 'Seats taken by slot', 'Watching']
                 : ['Seats taken by slot', 'Slots so far', 'Watching']);
-        await expect(page.locator('#seats-by-slot .graph-legend > span')).toHaveText(
-            state === 'before' ? ['Capacity', 'Fall 2025'] : ['Taken', 'Capacity', 'Fall 2025'],
-        );
+        await expect(page.locator('#registration-graph .chart-legend .legend-series')).toContainText('Fall 2025');
         await expect(page.locator('.registration-strip')).toHaveAttribute('data-term-state', state);
-        await expect(page.locator('#seats-by-slot .section-caption')).toContainText('208 of');
+        await expect(page.locator('#registration-graph .section-caption')).toContainText('208 of');
         const stripCells = page.locator('.slot-desktop li');
         await expect(stripCells).toHaveCount(11);
         await expect(stripCells.nth(-2)).toContainText('Drop');
@@ -421,27 +388,29 @@ for (const [state, time] of Object.entries(clocks)) {
         if (state === 'before') await expect(page.locator('.slot-text')).toContainText('First slot');
         if (state === 'live') await expect(stripCells.nth(8)).toHaveAttribute('aria-current', 'step');
 
-        const graph = page.getByRole('img', { name: /^All courses:/ });
-        await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+        const graph = page.locator('#registration-graph');
+        await expect(graph.getByRole('tab', { name: 'Share' })).toHaveAttribute('aria-selected', 'true');
+        await expect(graph.locator('.prior-line')).toHaveAttribute('d', /^M.+H/);
+        await graph.getByRole('tab', { name: 'Seats' }).click();
+        await expect(graph.locator('.capacity-line')).toHaveAttribute('d', /^M.+H/);
         const strip = await page.locator('#slot-shell').boundingBox();
         const top = await page.locator('#overview-content').boundingBox();
         expect(top.y - strip.y - strip.height).toBeGreaterThanOrEqual(32);
         if (state === 'before') {
-            await expect(graph.getByText('No seats taken yet')).toBeVisible();
-            await expect(graph.locator('.graph-taken, .graph-open')).toHaveCount(0);
-
+            await expect(graph.locator('.current-line')).toHaveCount(0);
+            await graph.getByRole('tab', { name: 'Share' }).click();
+            await expect(graph.locator('.chart-point').first()).toBeVisible();
         } else {
-            await expect(graph).toHaveAccessibleName(/Fall 2025 shown for comparison/);
-            await expect(graph.locator('.graph-previous').first()).toHaveAttribute('d', /^M.+H/);
-            await expect(graph.locator('.graph-taken')).toHaveAttribute('d', /^M.+H/);
+            await expect(graph.locator('.chart-legend')).toContainText('Fall 2026');
+            await expect(graph.locator('.current-line')).toHaveAttribute('d', /^M.+H/);
             if (state === 'live') {
-                await expect(graph.getByText('Open now')).toBeVisible();
+                await expect(graph.locator('.chart-now')).toHaveCount(1);
                 await expect(page.locator('.slot-desktop [aria-current="step"]')).toHaveCount(1);
-                await expect(page.locator('#seats-by-slot .section-caption')).toContainText('1 of 27 sections full');
+                await expect(page.locator('#registration-graph .section-caption')).toContainText('1 of 27 sections full');
             } else {
                 await expect(page.locator('.slot-text')).toContainText('Registration closed');
                 await expect(page.locator('#slots-so-far')).toContainText('Registration closed.');
-                await expect(graph.locator('.graph-open')).toHaveCount(0);
+                await expect(graph.locator('.chart-now')).toHaveCount(0);
             }
         }
         expect(await page.evaluate(() => new Date().toISOString())).toBe(new Date(time).toISOString());
@@ -514,7 +483,7 @@ test('Overview margins and controls reflow on desktop and phone', async ({ page 
     const details = page.locator('.slot-toggle');
     if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
     await expect(page.locator('.slot-mobile td[data-milestone]')).toHaveCount(11);
-    await expect(page.locator('#seats-by-slot')).toBeVisible();
+    await expect(page.locator('#registration-graph')).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Main' });
     const brand = page.locator('.top .brand');
     await expectCentred(brand, nav);
@@ -610,25 +579,25 @@ test('Live pages show one stale line after falling back to a recent manifest', a
 
 test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) => {
     await page.goto(overviewRoute);
-    const graph = page.getByRole('img', { name: /^All courses:/ });
-    await expect(graph.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+    const graph = page.locator('#registration-graph .chart-plot svg');
+    await expect(graph.locator('.current-line')).toHaveAttribute('d', /^M.+H/);
     await page.evaluate(() => document.fonts.ready);
     await graph.scrollIntoViewIfNeeded();
     const activity = page.locator('#watching');
     const beforeHover = await activity.boundingBox();
     const scrollBeforeHover = await page.evaluate(() => scrollY);
     await graph.hover({ position: { x: 100, y: 100 } });
-    const readout = page.locator('.step-graph-readout');
-    await expect(readout).toContainText(/of [\d,]+ taken/);
+    const readout = page.locator('.chart-readout');
+    await expect(readout).toContainText(/\d[\d,]*\/[\d,]+ taken/);
     expect(await activity.boundingBox()).toEqual(beforeHover);
     expect(await page.evaluate(() => scrollY)).toBe(scrollBeforeHover);
-    await graph.press('ArrowRight');
+    await graph.press('Home');
     await expect(readout).toContainText('P1 Y4+');
     await graph.press('ArrowRight');
     await expect(readout).toContainText('P1 Y3');
     await graph.press('Escape');
-    await expect(readout).toBeHidden();
-    await expect(page.locator('#seats-by-slot .graph-legend')).toBeVisible();
+    await expect(readout).toBeEmpty();
+    await expect(page.locator('#registration-graph .chart-legend')).toBeVisible();
 });
 
 test('the phone strip advances through Drop and Close as current milestones', async ({ page }) => {
@@ -648,54 +617,29 @@ test('the phone strip advances through Drop and Close as current milestones', as
     }
 });
 
-test('Overview plots the comparison fixture without drops or overlapping labels', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+test('Overview plots the prior term in equal milestone columns with a phone-size plot', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(overviewRoute);
-    await page.evaluate(() => document.fonts.ready);
-    const comparison = page.locator('.graph-previous');
-    await expect(comparison.first()).toHaveAttribute('d', /^M.+H/);
-    const levels = await comparison.evaluateAll(paths => paths.flatMap(path => (
-        Array.from(path.getAttribute('d').matchAll(/M[\d.]+,([\d.]+)|V([\d.]+)/g),
-            ([, start, step]) => Number(start ?? step))
-    )));
+    const graph = page.locator('#registration-graph');
+    await expect(graph.locator('.chart-plot')).toHaveCSS('height', '180px');
+    await expect(graph.locator('.chart-rounds > span')).toHaveText(['P1', 'P2', 'P3', 'Drop26 Aug', 'Close28 Aug']);
+    const comparison = graph.locator('.prior-line');
+    await expect(comparison).toHaveAttribute('d', /^M.+H/);
+    const levels = await comparison.evaluate(path =>
+        Array.from(path.getAttribute('d').matchAll(/M[\d.]+ ([\d.]+)|V([\d.]+)/g),
+            ([, start, step]) => Number(start ?? step)));
     expect(new Set(levels).size).toBeGreaterThan(1);
     expect(levels).toEqual([...levels].sort((a, b) => b - a));
 
-    const graph = page.getByRole('img', { name: /^All courses:/ });
-    const annotations = '.graph-open-label, .graph-capacity-label, .graph-left, .graph-taken-label, .graph-now-label';
-    await expect(graph.locator(annotations)).toHaveCount(5);
-    await expectFixtureMilestoneAxis(graph);
-    const { anchors, collisions } = await graph.evaluate((svg, annotations) => {
-        const nowX = Number(svg.querySelector('.graph-now').getAttribute('x1'));
-        const labels = [...svg.querySelectorAll('text')].map(node => ({ node, box: node.getBBox() }));
-        const verticals = [...svg.querySelectorAll('line')].filter(line => line.x1.baseVal.value === line.x2.baseVal.value);
-        const anchors = new Set();
-        const collisions = [];
-
-        for (const { node, box } of labels) {
-            if (node.matches(annotations)) {
-                anchors.add(`${node.getAttribute('text-anchor')} ${node.getAttribute('x')}`);
-                if (box.x + box.width > nowX - 4) collisions.push(`${node.textContent} lacks clearance from now`);
-            } else continue;
-
-            for (const { node: other, box: b } of labels) {
-                if (node !== other && box.x < b.x + b.width && b.x < box.x + box.width
-                    && box.y < b.y + b.height && b.y < box.y + box.height) {
-                    collisions.push(`${node.textContent} overlaps ${other.textContent}`);
-                }
-            }
-            for (const line of verticals) {
-                const x = line.x1.baseVal.value;
-                if (box.x < x && x < box.x + box.width && box.y < line.y2.baseVal.value
-                    && line.y1.baseVal.value < box.y + box.height) {
-                    collisions.push(`${node.textContent} crosses ${line.getAttribute('class')}`);
-                }
-            }
-        }
-        return { anchors: [...anchors], collisions };
-    }, annotations);
-    expect(anchors).toEqual([expect.stringMatching(/^(?:start|end) /)]);
-    expect(collisions).toEqual([]);
+    const guides = graph.locator('svg .chart-guide');
+    const columns = await guides.evaluateAll(lines => lines.filter(line => line.x1.baseVal.value === line.x2.baseVal.value)
+        .map(line => line.x1.baseVal.value));
+    expect(columns).toEqual(fixtureMilestoneNames.map((_, index) => index * 100));
+    await expect(graph.locator('.chart-now')).toHaveCount(1);
+    await graph.getByRole('tab', { name: 'Seats' }).click();
+    await expect(graph.locator('.capacity-line')).toHaveAttribute('d', /^M.+H/);
+    await graph.getByText('Graph data', { exact: true }).click();
+    await expect(graph.getByRole('table')).toBeVisible();
 });
 
 for (const width of [1280, 390]) {
@@ -729,7 +673,7 @@ async function checkOverviewLayoutShift(page, width) {
     } finally {
         release();
     }
-    if (width === 1280) await expect(page.locator('.graph-capacity')).toHaveAttribute('d', /^M.+H/);
+    if (width === 1280) await expect(page.locator('#registration-graph .current-line')).toHaveAttribute('d', /^M.+H/);
     else await expect(page.locator('.registration-strip .slot-stale')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -785,9 +729,9 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(professorTable.getByRole('cell', { name: 'Never full' })).toBeVisible();
         await sections.getByRole('tab', { name: 'Every slot' }).click();
         await expect(sections.locator('thead .heat-cell')).toHaveText([
-            'P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3 ALL', 'Drop', 'Close',
+            'P1 Y4+', 'P1 Y3', 'P1 Y2', 'P1 Y1', 'P2 Y4+', 'P2 Y3', 'P2 Y2', 'P2 Y1', 'P3', 'Drop', 'Close',
         ]);
-        const column = { before: 'P1 Y4+', live: 'P3 ALL', ended: 'Close' }[state];
+        const column = { before: 'P1 Y4+', live: 'P3', ended: 'Close' }[state];
         await expect(sections.locator('thead [data-active]')).toHaveText(column);
         await expect(sections.locator('.heat-readout')).toContainText(`${column}:`);
         await expect(sections.locator('.heat-other-term')).toContainText('Fall 2025:');
@@ -809,6 +753,14 @@ for (const [state, time] of Object.entries(clocks)) {
 test('Course graph deadline labels never break inside a word at 390 px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(courseRoute);
+    const professors = page.getByRole('region', { name: 'Professors', exact: true });
+    await professors.locator('summary').click();
+    await expect(professors.getByRole('table')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const badge = page.locator('.course-title .kit-tag');
+    await expect(badge).toHaveCSS('font-size', '15px');
+    await expect(badge).toHaveCSS('font-weight', '600');
+
     const labels = page.locator('#registration-graph .chart-rounds > span');
     await expect(labels.filter({ hasText: 'Drop' })).toHaveCount(1);
     // Every word in every column label renders on a single line box.
@@ -836,10 +788,15 @@ test('Course graph deadline labels never break inside a word at 390 px', async (
             range.selectNodeContents(span.querySelector('time'));
             const date = range.getBoundingClientRect();
             return { text: span.textContent, titleLeft: title.left, titleRight: title.right,
-                dateLeft: date.left, dateRight: date.right, dateLines: range.getClientRects().length };
+                dateLeft: date.left, dateRight: date.right };
         }));
+    const plot = await page.locator('#registration-graph .chart-plot').boundingBox();
+    const columnWidth = plot.width / fixtureMilestoneNames.length;
     for (const [index, deadline] of deadlines.entries()) {
-        expect(deadline.dateLines, deadline.text).toBe(1);
+        const columnStart = plot.x + (fixtureMilestoneNames.length - deadlines.length + index) * columnWidth;
+        const centre = (deadline.titleLeft + deadline.titleRight) / 2;
+        expect(centre, deadline.text).toBeGreaterThan(columnStart);
+        expect(centre, deadline.text).toBeLessThan(columnStart + columnWidth);
         if (index === 0) continue;
         expect(deadline.titleLeft, deadline.text).toBeGreaterThan(deadlines[index - 1].titleRight);
         expect(deadline.dateLeft, deadline.text).toBeGreaterThan(deadlines[index - 1].dateRight);
@@ -1138,14 +1095,20 @@ test('Counts as follows the profile and lets readers browse a different handbook
     };
     await reveal();
     await expect(filter).toBeVisible();
-    await expect(filter).toHaveAttribute('placeholder', 'Set your year and major');
-    await page.getByRole('button', { name: 'Set profile…' }).click();
+    await expect(filter).toHaveAttribute('placeholder', 'Programme or requirement');
+    await expect(filter).toBeEnabled();
+    await expect(page.getByRole('columnheader', { name: 'At your slot' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'My slot', exact: true })).toBeHidden();
+    await filter.fill('Tech elective');
+    await filter.press('Enter');
+    await expect(page.locator('[data-course-row] .course-code')).toHaveText(['MATH 161']);
+    await page.getByRole('button', { name: 'Set profile', exact: true }).click();
     const dialog = page.locator('#profile .profile-body');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('combobox', { name: 'Year' }).selectOption('1');
     await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
     await dialog.getByRole('button', { name: 'Save profile' }).click();
-    await expect(page.getByRole('button', { name: 'Other program…' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Set profile', exact: true })).toBeHidden();
 
     const courseLinks = page.locator('[data-course-row] .course-code');
     await filter.fill('Tech elective');
@@ -1161,7 +1124,8 @@ test('Counts as follows the profile and lets readers browse a different handbook
 
     await page.goto(`${overviewRoute}courses/`);
     await reveal();
-    await page.getByRole('button', { name: 'Other program…' }).click();
+    await filter.fill('Other program…');
+    await filter.press('Enter');
     const browse = page.getByRole('dialog', { name: 'Browse another program' });
     await browse.getByRole('combobox', { name: 'Entry year' }).selectOption('2025');
     await browse.getByRole('combobox', { name: 'Program' }).selectOption('Physics');
@@ -1294,13 +1258,13 @@ test('Forecast uses the reader slot, overrides, and the limiting section type', 
     await expect(panel.locator('.verdict-word [data-tone=full]')).toHaveCount(1);
     await expect(panel.getByText(/Often full by the time your slot opens/)).toBeVisible();
     await expect(panel.getByText(/Usually fills by/)).toHaveCount(0);
-    await panel.getByRole('button', { name: 'Priority list' }).click();
+    await panel.getByRole('button', { name: 'Why', exact: true }).click();
+    await panel.getByText('Priority list', { exact: true }).click();
     const priorityList = panel.getByRole('table', { name: 'Priority list for MATH 161' });
     await expect(priorityList.getByRole('columnheader')).toHaveText(['Cohort', 'Y5+', 'Y4', 'Y3', 'Y2', 'Y1']);
     await expect(priorityList.locator('[data-you].hl')).toHaveText('P2');
     await expect(panel.getByText('– means no slot.')).toBeVisible();
-    await panel.getByRole('button', { name: 'Why', exact: true }).click();
-    await expect(panel.getByRole('listitem')).toContainText(['Last Fall with Test Instructor: full by P2 Y4+']);
+    await expect(panel.getByRole('listitem').first()).toContainText(['Last Fall with Test Instructor: full by P2 Y4+']);
     await expect(panel.getByText(/The priority list was updated since this forecast/)).toBeVisible();
     await panel.getByRole('button', { name: 'How the forecast works' }).click();
     await expect(panel.getByText('Forecast from 1 Aug', { exact: false })).toBeVisible();
@@ -1463,7 +1427,7 @@ test('Course heatmap bolds the active column and labels slots before a section w
     await expect(active).toHaveCSS('font-weight', '600');
     await expect(active).toHaveCSS('box-shadow', 'none');
     await expect(active).toHaveCSS('border-inline-width', '0px');
-    await heatmap.locator('thead').getByRole('button', { name: 'P3 ALL', exact: true }).click();
+    await heatmap.locator('thead').getByRole('button', { name: 'P3', exact: true }).click();
     const marked = lateSection.locator('.heat-added-mark');
     await expect(marked).toHaveCSS('box-shadow', 'none');
     await expect(marked.getByRole('button')).toHaveAccessibleName(/Added|added/);
@@ -1648,7 +1612,7 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     await expect(more).toHaveAttribute('href', '#changes-1L');
     const history = page.locator('#changes .all-changes');
     const heatmap = await everySlot(page);
-    const marked = heatmap.getByRole('button', { name: /^1L, P3 ALL,/ });
+    const marked = heatmap.getByRole('button', { name: /^1L, P3,/ });
     await marked.hover();
     await expect(heatmap.locator('.heat-event-readout')).toContainText('New professor, Test Instructor, was Former Professor');
     await page.locator('#sections-by-slot-title').hover();
@@ -1946,10 +1910,17 @@ test.describe('Courses redesign', () => {
         const menu = await page.getByRole('group', { name: 'Theme' }).boundingBox();
         expect(menu.x + menu.width).toBeLessThanOrEqual(390);
         await theme.click();
+        const [searchBox, themeBox, termBox] = await Promise.all([
+            search.boundingBox(), theme.boundingBox(), bar.locator('.header-term').boundingBox(),
+        ]);
+        expect(themeBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
+        expect(themeBox.x).toBeLessThan(termBox.x);
+        await expectCentred(theme, bar.locator('.header-term'));
+        expect(themeBox.height).toBe(22);
         const chromeHeight = async () => (await bar.boundingBox()).height + (await strip.boundingBox()).height;
-        expect(await chromeHeight()).toBeLessThanOrEqual(150);
+        expect(await chromeHeight()).toBeLessThanOrEqual(172);
         await strip.locator('summary').click();
-        expect(await chromeHeight()).toBeLessThanOrEqual(260);
+        expect(await chromeHeight()).toBeLessThanOrEqual(282);
         await strip.locator('summary').click();
         await expect(page.getByRole('columnheader', { name: 'Professors' })).toBeHidden();
 

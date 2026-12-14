@@ -193,10 +193,11 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
         });
         for (const [code, totals] of [['All', all] as const, ...departments]) {
             const link = element('a', departmentName(code), 'hit');
+            link.title = link.textContent;
             link.href = `/semesters/${term}/courses/${code === 'All' ? '' : `?d=${encodeURIComponent(code)}`}`;
             const bar = element('i');
             const share = `${Math.round(percent(totals))}%`;
-            bar.style.setProperty('--share', share);
+            bar.style.setProperty('--share', `${Math.min(100, Math.round(percent(totals)))}%`);
             const row = tableRow(body, link, [bar, share, number(totals.fullSections),
                 number(totals.capacity - totals.enrolled), ...live ? [deltaText(totals.seatsLeftDelta)] : []]);
             row.cells[1].className = 'recap-bar';

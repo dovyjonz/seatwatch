@@ -73,7 +73,8 @@ async function renderCourse() {
                 tag.classList.add('count-tag');
                 return tag;
             }));
-            highlightProfileSlots(strip, summary, profile, lookup ? registration()?.label ?? null : undefined);
+            const slot = registration()?.slot;
+            highlightProfileSlots(strip, summary, profile, lookup ? slot ? slotLabel(slot) : null : undefined);
         }
         let updateCourse: () => void;
         const profileControl = createProfileControl(programs ?? {}, profile, (next: Profile | null) => {
@@ -81,8 +82,8 @@ async function renderCourse() {
             updateProfile();
             updateCourse?.();
         }, profileApi, undefined, entryYears);
-        highlightProfileSlots(strip, summary, profile, lookup ? registration()?.label ?? null : undefined);
 
+        updateProfile();
         const course = summary.courses[code];
         if (removedBeforeTerm || !course) {
             unavailable.querySelector('span').textContent = `${code} isn't offered in ${summary.semester}.`;
@@ -91,7 +92,6 @@ async function renderCourse() {
             loading.hidden = true;
             return;
         }
-        updateProfile();
         const [payload, prior, forecast] = await Promise.all([
             loadDepartmentPayload(course.department, manifest, resolved, new Map()),
             loadPriorTerm(summary.semester, {
@@ -112,7 +112,7 @@ async function renderCourse() {
         const priorName = publishedTerms().some(({ label }) => label === priorYear) ? priorYear : undefined;
         const gone = !Object.keys(detail.s).length;
         document.getElementById('course-title').textContent = course.title;
-        document.getElementById('course-tag').replaceWith(seatTag(course.left, course.capacity, gone));
+        document.getElementById('course-tag').replaceWith(seatTag(course.left, course.capacity, gone, false, state.termState === 'before'));
         if (crumb[1]) {
             crumb[1].textContent = departmentLabel(course.department);
             crumb[1].href = `${coursesUrl}?d=${encodeURIComponent(course.department)}`;

@@ -28,6 +28,9 @@
                     <button type="submit" class="tab hit" name="term" value="{{ previous_term[0] }}" aria-pressed="false"><span class="tab-label" data-label="{{ previous_term[1] }}"><span>{{ previous_term[1] }}</span></span></button>
                     {% endif %}
                     <button type="submit" class="tab hit" name="term" value="{{ semester_slug }}" aria-pressed="true"><span class="tab-label" data-label="{{ semester }}"><span>{{ semester }}</span></span></button>
+                    {% if later_term %}
+                    <a class="tab hit" href="/courses/{{ later_term[0] }}/{{ course_slug }}/"><span class="tab-label" data-label="{{ later_term[1] }}"><span>{{ later_term[1] }}</span></span></a>
+                    {% endif %}
                 </form>
                 <span id="course-watch"></span>
             </div>

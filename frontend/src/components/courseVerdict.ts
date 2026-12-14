@@ -7,7 +7,7 @@ import { PRIORITY_STATUS_LABELS, type priorityGrid, type registrationFor } from 
 import type { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
 import { toInstant } from '../model/slots.mjs';
 import { textButton } from './controls';
-import { element, revealOnPointer } from './courseMarkup';
+import { disclosure, element, revealOnPointer } from './courseMarkup';
 import { priorityDate, renderCoursePriorityGrid } from './coursePriorityGrid';
 import { renderVerdictBlock } from './verdictBlock';
 
@@ -90,6 +90,8 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
     why.append(element('p', `Priorities as of ${priorityDate.format(toInstant(fetchedAt))}.${
         tiers.length ? ` Who registers when: ${tiers.join(', ')}.` : ''}`, 'meta'));
 
+    const priorityList = grid?.rows.length && disclosure('Priority list', renderCoursePriorityGrid(code, grid, profile, fetchedAt));
+    if (priorityList && !copy.permissionNote) why.append(priorityList);
     const details = copy.permissionNote ? [] : [{ label: 'Why', content: why }];
     if (forecast && copy.showForecast) {
         const share = new Intl.NumberFormat('en', { style: 'percent' });
@@ -104,9 +106,6 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
             element('p', cuts, 'meta'));
         details.push({ label: 'How the forecast works', content: method });
     }
-    if (grid?.rows.length) details.push({
-        label: 'Priority list', content: renderCoursePriorityGrid(code, grid, profile, fetchedAt),
-    });
     if (result.status && (!copy.permissionNote || result.overridden)) {
         const overrides = element('div');
         const group = element('div', '', 'verdict-options cluster');
@@ -137,10 +136,11 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
         'The priority list was updated since this forecast.', 'meta'));
     if (copy.permissionNote && viewProfessors) {
         const links = block.querySelector('.links') ?? block.appendChild(element('div', '', 'cluster links'));
-        const command = textButton('View professors', 'tbtn hit');
+        const command = textButton('View professors', 'tbtn hit action');
         command.addEventListener('click', viewProfessors);
         links.prepend(command);
     }
+    if (priorityList && copy.permissionNote) block.append(priorityList);
     block.id = 'course-register';
     block.setAttribute('aria-label', 'Registration verdict');
     if (!result.status) {

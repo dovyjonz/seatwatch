@@ -113,8 +113,7 @@ export function renderSlotChart({
         if (slot.round && previous?.label === slot.round) previous.count++;
         else rowGroups.push({ label: slot.round ?? slot.label, time: slot.round ? undefined : slot.time, count: 1 });
     }
-    columnLabels.style.gridTemplateColumns = rowGroups.map(({ count, time }) => time
-        ? 'minmax(var(--deadline-width, 0px), 1fr)' : `${count}fr`).join(' ');
+    columnLabels.style.gridTemplateColumns = rowGroups.map(({ count }) => `${count}fr`).join(' ');
     for (const { label, time } of rowGroups) {
         // As in the mockup: a deadline column reads its label, then its date on the next line.
         const item = element('span', '', label);

@@ -113,18 +113,16 @@ function verdictTag(verdict: string, forecast = false) {
 function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) {
     const { registration, prediction, verdict } = course;
     const holder = element('div', '', phone ? 'phone-verdict' : 'list-verdict');
-    if (!registration) return holder;
+    if (!registration || !options.priorities) return holder;
     const slot = registration.slot;
     const name = slot ? (slot.group === 'ALL' ? slot.round : slotLabel(slot)) : registration.label;
     if (slot) holder.title = `${slotDate.format(toInstant(slot.time))} Astana`;
     if (registration.overridden) holder.title += `${holder.title ? ' · ' : ''}Slot set by you`;
     const mini = phone && options.watching && options.watch.kind === 'miniapp';
-    const detail = [
-        name,
-        prediction && prediction.count < prediction.total
-            ? `${number(prediction.count)} of ${number(prediction.total)} ${verdict} at your slot.` : '',
-        prediction?.latest ? `Usually fills by ${prediction.latest}.` : '',
-    ].filter(Boolean).join(' ');
+    const spread = prediction && prediction.count < prediction.total
+        ? `${number(prediction.count)} of ${number(prediction.total)} ${verdict} at your slot.` : '';
+    const fills = prediction?.latest ? `Usually fills by ${prediction.latest}.` : '';
+    const detail = [name && (spread || fills) ? `${name}.` : name, spread, fills].filter(Boolean).join(' ');
     const shownVerdict = verdict ?? (registration.status === 'round' && options.forecast ? 'forecast unavailable' : null);
     holder.append(verdictTag(shownVerdict, Boolean(prediction)));
     if (mini && (detail || prediction)) {

@@ -38,7 +38,10 @@ export function sectionTypeName(summary, value) {
 }
 
 export function sectionGroupName(type) {
-    return { Lecture: 'Lectures', Recitation: 'Recitations', Seminar: 'Seminars', Lab: 'Labs', Laboratory: 'Labs' }[type] ?? type;
+    return {
+        Lecture: 'Lectures', Recitation: 'Recitations', Seminar: 'Seminars', Lab: 'Labs', Laboratory: 'Labs',
+        PLB: 'Labs', INT: 'Internships', Internship: 'Internships', Tutorial: 'Tutorials',
+    }[type] ?? type;
 }
 
 export function shortSectionType(summary, value) {

@@ -182,6 +182,15 @@ def build_semester_page(
         )
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
         previous = _prior_year_term(semester, published)
+        season = semester.split()[0]
+        later = min(
+            (
+                label
+                for label in published
+                if label.startswith(f"{season} ") and label > semester
+            ),
+            default=None,
+        )
         department = course_state.get("course", {}).get("department") or ""
         page_context |= {
             "design_page": "course",
@@ -191,6 +200,8 @@ def build_semester_page(
             ],
             "is_latest": not published or semester == published[0],
             "previous_term": previous,
+            "later_term": (semester_to_slug(later), later) if later else None,
+            "course_slug": course_slug,
             "previous_manifest_url": f"/data/{previous[0]}/manifest.json"
             if previous
             else None,
