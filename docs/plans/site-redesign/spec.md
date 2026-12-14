@@ -1,7 +1,7 @@
 # Site redesign: spec
 
 Status: phase A done (checkpoint 3 approved 14 Dec; gate G evidence in `evidence/`). Phase B
-(migration) in progress, not split: B0 built 14 Dec; B1 in progress. Target: redesign go/no-go Mon 21 Dec 12:00, its own
+(migration) in progress, not split: B0 built 14 Dec; B1 built 14 Dec. Target: redesign go/no-go Mon 21 Dec 12:00, its own
 cutover before registration opens Tue 22 Dec 09:00 (Decision 1).
 Source: owner-approved direction `mockup.html` (12 Dec 2026) and the handoff
 `~/Code/seatwatch/.scratch/round3/redesign/handoff.md`, both untracked in the main checkout.
@@ -647,3 +647,15 @@ Phase B:
   and tiers needed no new fields. The publication revision changed, so the next generation
   rebuilds archived terms (sizes checked on all six within budget). Merge commit: recorded
   after merge.
+- 2026-12-14 (lead): B1 built: new `tokens.css`, `base.css` and `kit.css` rebuilt from
+  `evidence/mockup.html` (owner, 14 Dec: recreate the approved mockup, not a rejected
+  version), shared header, slot strip, profile with Entry year, Theme, states and 404, IBM Plex
+  with `cyrillic-ext` for Kazakh; `design-audit` moved into the browser suite with the 12 new
+  checks, and the CSS scale lint rewritten. Owner, 14 Dec: rule 27 (phone chrome height) holds
+  on Courses too, so the phone search shares a row with Theme and the term (measured 146 px
+  collapsed, 255 px expanded). Real data the mockup did not model: merged year groups ("Y3+")
+  span their columns in the phone slot table, deadlines drop the weekday ("Drop 26 Aug", as
+  in the mockup's desktop strip) and the phone table sizes columns to content so a later-day
+  time ("12/08 09:00") fits. Bot database schema v3 adds a nullable `bot_profile.entry_year`
+  (Entry year override): deploying it needs the owner's authorization. Rendered cross-family
+  review (Gemini) found 3 issues, all fixed. B0 merge commit: recorded after #139 merges.
