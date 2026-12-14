@@ -937,7 +937,7 @@ const handbookYears = [2023, 2024, 2025, 2026];
 const entryYearOverride = Number(url.searchParams.get("profile-entry-year"));
 // Each term compares with the same term a year earlier (owner 14 Dec).
 const priorTerm = term => TERM[term].replace(/\d{4}/, year => year - 1);
-const esc = value => String(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const fmt = new Intl.NumberFormat("en-US").format;
 const ordered = new Intl.Collator("en", { numeric: true }).compare;
 const total = values => values.reduce((sum, value) => sum + value, 0);
