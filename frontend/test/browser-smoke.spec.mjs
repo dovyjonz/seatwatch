@@ -1431,7 +1431,7 @@ test('Courses and Course hide registration features without a priorities blob', 
     await expect(page.locator('#course-register')).toBeHidden();
 });
 
-test('Course heatmap outlines populated cells and labels slots before a section was offered', async ({ page }) => {
+test('Course heatmap bolds the active column and labels slots before a section was offered', async ({ page }) => {
     const pointerPath = '/data/fall-2026/manifest.json';
     const pointer = readSiteJson(pointerPath.slice(1));
     const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
@@ -1459,7 +1459,10 @@ test('Course heatmap outlines populated cells and labels slots before a section 
     await expect(early).toHaveText('—');
     await expect(early).toHaveAttribute('title', 'Not offered yet');
     await expect(early).toHaveCSS('box-shadow', 'none');
-    await expect(heatmap.locator('tbody .heat-cell[data-column="0"][data-observed]').first()).not.toHaveCSS('box-shadow', 'none');
+    const active = heatmap.locator('tbody .heat-cell[data-column="0"][data-active]').filter({ hasText: /\d/ }).first();
+    await expect(active).toHaveCSS('font-weight', '600');
+    await expect(active).toHaveCSS('box-shadow', 'none');
+    await expect(active).toHaveCSS('border-inline-width', '0px');
     await heatmap.locator('thead').getByRole('button', { name: 'P3 ALL', exact: true }).click();
     const marked = lateSection.locator('.heat-added-mark');
     await expect(marked).toHaveCSS('box-shadow', 'none');
@@ -2099,6 +2102,37 @@ async function routeCourseChanges(page) {
     }
     await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
 }
+
+test('Sections by slot keeps shared columns aligned across the compact, matrix, and prior-term views', async ({ page }) => {
+    for (const width of [1440, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(courseRoute);
+        const section = page.locator('#sections-by-slot');
+        const tabs = section.getByRole('tab');
+        await expect(tabs).toHaveCount(3);
+
+        const headers = section.locator('thead th:not([aria-hidden])');
+        const geometry = () => headers.evaluateAll(cells => cells.flatMap(cell => {
+            const { x, width } = cell.getBoundingClientRect();
+            return width ? [{ x, width }] : [];
+        }));
+        const shared = await geometry();
+        await tabs.nth(1).click();
+        const every = await geometry();
+        expect(every.slice(0, shared.length)).toEqual(shared);
+        const slots = every.slice(shared.length);
+        expect(slots.length).toBeGreaterThan(0);
+        for (const slot of slots) expect(Math.abs(slot.width - slots[0].width)).toBeLessThan(0.3);
+
+        await tabs.nth(2).click();
+        const prior = await geometry();
+        expect(prior.slice(0, shared.length)).toEqual(shared);
+        for (const [index, slot] of prior.slice(shared.length).entries()) {
+            expect(slot.x).toBe(every[shared.length + index].x);
+            expect(Math.abs(slot.width - slots[index].width)).toBeLessThan(0.3);
+        }
+    }
+});
 
 test('Heatmap column and term picks stay local, and a filter change keeps them', async ({ page }) => {
     await routeCourseChanges(page);

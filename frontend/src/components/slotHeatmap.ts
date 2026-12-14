@@ -25,6 +25,7 @@ type Options = {
     label: string;
     groups: readonly { label: string; rows: readonly HeatmapRow[] }[];
     columns: readonly { label: string; count: string; answer: string }[];
+    slotColumnCount: number;
     timingHeading: string;
     activeColumn?: number;
     readerColumn?: number;
@@ -46,16 +47,17 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 }
 
 /** Sections by slot's table or matrix, with the same leading columns in both views. */
-export function renderSlotHeatmap({ label, groups, columns, timingHeading, activeColumn = 0,
+export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, timingHeading, activeColumn = 0,
     readerColumn, watch, removals, onSelect, sort = { key: 'section', ascending: true }, onSort,
     expandedGroups = new Set(), initialMessage = 'No section history recorded.', comparison }: Options) {
     const matrix = columns.length > 0;
+    const unusedColumns = slotColumnCount - columns.length;
     const region = element('div');
     const scroller = element('div', 'heat-scroll');
     scroller.setAttribute('role', 'region');
     scroller.setAttribute('aria-label', label);
     scroller.tabIndex = 0;
-    const table = element('table', `grid-table section-list${matrix ? ' heat heat-every' : ''}`);
+    const table = element('table', `grid-table section-list${slotColumnCount ? ' heat heat-every' : ''}`);
     table.setAttribute('aria-label', label);
 
     const colgroup = element('colgroup');
@@ -67,8 +69,21 @@ export function renderSlotHeatmap({ label, groups, columns, timingHeading, activ
         slots.span = columns.length;
         colgroup.append(slots);
     }
+    // The empty tracks reserve the same grid when a view has fewer slot columns.
+    if (unusedColumns) {
+        const unused = element('col', 'heat-slot heat-slot-unused');
+        unused.span = unusedColumns;
+        colgroup.append(unused);
+    }
     table.append(colgroup);
-    const colSpan = columnClasses.length + columns.length;
+    const colSpan = columnClasses.length + slotColumnCount;
+    function appendUnused(row: HTMLTableRowElement, tag: 'th' | 'td') {
+        if (!unusedColumns) return;
+        const cell = element(tag);
+        cell.colSpan = unusedColumns;
+        cell.setAttribute('aria-hidden', 'true');
+        row.append(cell);
+    }
     const headers = table.createTHead().insertRow();
     const leadColumns = [
         { title: 'Section', className: 'heat-code', key: 'section' },
@@ -159,6 +174,7 @@ export function renderSlotHeatmap({ label, groups, columns, timingHeading, activ
         cell.append(button);
         headers.append(cell);
     }
+    appendUnused(headers, 'th');
 
     for (const group of groups) {
         const body = table.createTBody();
@@ -207,7 +223,6 @@ export function renderSlotHeatmap({ label, groups, columns, timingHeading, activ
                 const observation = data.observations[index];
                 const cell = element('td', 'heat-cell', observation?.label ?? '—');
                 cell.dataset.column = String(index);
-                if (observation?.fill != null) cell.dataset.observed = '';
                 if (observation?.events?.length) {
                     const description = observation.events.join('. ');
                     const marker = textButton(observation.label, 'hit');
@@ -231,6 +246,7 @@ export function renderSlotHeatmap({ label, groups, columns, timingHeading, activ
                 }
                 row.append(cell);
             }
+            appendUnused(row, 'td');
             return { node: row, data };
         });
 
@@ -279,6 +295,7 @@ export function renderSlotHeatmap({ label, groups, columns, timingHeading, activ
             cell.dataset.column = String(index);
             footer.append(cell);
         }
+        appendUnused(footer, 'td');
         select(activeColumn);
     }
     scroller.append(table);

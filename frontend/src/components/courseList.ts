@@ -350,9 +350,11 @@ export function listForecastSource(forecast: Forecast) {
     const source = element('div', '', 'forecast-provenance forecast-source');
     const details = disclosure('How the forecast works', 'forecast-explanation', element('p', notes.join(' '), 'meta'));
     details.id = 'forecast-explanation';
-    const stamp = element('a', forecastTimestampText(forecast), 'meta hit action');
+    const stamp = element('a', forecastTimestampText(forecast), 'action');
     stamp.href = '#forecast-explanation';
     stamp.addEventListener('click', () => { details.open = true; });
-    source.append(stamp, details);
+    const date = element('p', '', 'meta');
+    date.append(stamp);
+    source.append(date, details);
     return source;
 }

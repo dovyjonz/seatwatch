@@ -63,6 +63,8 @@ export function seatTag(left: number, capacity: number, removed = false, count =
 export function renderCourseSections({ code, term, state, prior, priorName, watch, forecast }: Context) {
     const ended = state.termState === 'ended';
     const live = state.termState === 'live';
+    const slotColumnCount = Math.max(heatmapColumns(term.summary.milestones).length,
+        prior ? heatmapColumns(prior.summary.milestones).length : 0);
     const recap = recapMilestones(term.summary.milestones);
     const currentIndex = openSlotAt(recap, toInstant(term.summary.asOf));
     const current = recap[currentIndex ?? -1];
@@ -173,9 +175,10 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                 }) : [],
             };
             const type = sectionTypeName(summary, sec.t);
-            const list = groups.get(type) ?? [];
+            const group = sectionGroupName(type.toUpperCase() === 'PLB' ? 'Lab' : type);
+            const list = groups.get(group) ?? [];
             list.push(row);
-            groups.set(type, list);
+            groups.set(group, list);
         }
         const removed = removedSections(detail, payload.timestamps, changes, payload.changeTimestamps);
         if (removed.size) {
@@ -197,7 +200,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const initial = selectedIndex >= 0 ? selectedIndex : (reader >= 0 ? reader : ended ? Math.max(0, slots.length - 1) : currentLabel
             ? Math.max(0, slots.findIndex(slot => slotLabel(slot) === currentLabel))
             : Math.max(0, openSlotAt(slots, state.now) ?? 0));
-        const typeGroups = [...groups].map(([label, rows]) => ({ label: sectionGroupName(label), rows }));
+        const typeGroups = [...groups].map(([label, rows]) => ({ label, rows }));
         const columns = matrix ? slots.map((slot, index) => {
             const label = slotLabel(slot);
             if (reader >= 0 && index < reader && !clock.opened) {
@@ -223,7 +226,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         }) : [];
         const { element: table } = renderSlotHeatmap({
             label: mode === 'history' ? priorName : mode === 'every' ? 'Every slot' : 'Sections by slot',
-            groups: typeGroups, columns, readerColumn: reader < 0 ? undefined : reader, activeColumn: initial,
+            groups: typeGroups, columns, slotColumnCount, readerColumn: reader < 0 ? undefined : reader, activeColumn: initial,
             timingHeading: live && currentLabel ? `In ${currentLabel}` : 'Full by',
             sort, onSort(next) { sort = next; }, expandedGroups, onSelect(index) { selectedLabel = slotLabel(slots[index]); },
             removals: snapshot.removals,
@@ -267,14 +270,14 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             swatch.setAttribute('aria-hidden', 'true');
             shading.append(swatch, forecastMode ? ' Darker = more likely full' : ' Stronger shading = fewer seats left');
             legend.append(shading);
+            if (timing) legend.append(element('span', timing));
             if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${registration.label}`));
             if (snapshot.rows.some(row => row.cells.some(cell => cell.events.length))) {
                 for (const [mark, label] of [['professor', 'New professor'], ['added', 'Seats added'], ['cut', 'Seats cut']]) {
                     legend.append(element('span', label, `heat-${mark}-mark`));
                 }
             }
-            if (timing) legend.append(element('span', timing));
-            if (!ended && !old) legend.append(element('span', 'A dash means no count or estimate is available for that slot.'));
+            if (forecastMode || (live && !old)) legend.append(element('span', 'A dash means no count or estimate is available for that slot.'));
         } else legend.textContent = `Bars show seats taken out of capacity${forecastMode ? ' at publication' : ''}. ${timing}`.trim();
         panel.replaceChildren(caption, table, legend);
     }

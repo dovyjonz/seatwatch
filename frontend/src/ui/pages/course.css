@@ -20,15 +20,13 @@
   .page--course .verdict-time { white-space: normal; }
   .page--course .verdict-detail > div > * + * { margin-block-start: var(--s2); }
   .section-tabs { gap: var(--s1) var(--s4); }
-  .page--course .section-caption p + p { margin-block-start: var(--s1); }
-  .page--course .section-list .kit-tag[data-tone], .page--course .section-caption .kit-tag { font-weight: 600; }
+  .page--course .section-caption .kit-tag { font-weight: 600; }
   [data-frame=mini] .page--course .section-list .heat-prof { display: none; }
   .page--course .section-list :is(.heat-code, .heat-timing) { white-space: nowrap; }
   .page--course .section-list .section-watch .hit::before { inset: 0; }
   .page--course .section-list .section-chips { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
   .section-change.up { color: var(--ink); }
   .section-change.dn { color: var(--ink); }
-  .heat-cell[data-active][data-observed] { box-shadow: inset 0 0 0 1px currentColor; }
   .heat-cell .heat-mark { color: inherit; font: inherit; position: relative; }
   .heat-professor-mark .heat-mark::after, .heat-added-mark .heat-mark::after, .heat-cut-mark .heat-mark::after {
     content: ""; position: absolute; inset-inline-end: var(--s1); inset-block-start: var(--s1);
@@ -57,7 +55,7 @@
 
   @container surface (width < 600px) {
     .page--course {
-      --gutters: var(--s4); --section-code-width: 72px;
+      --gutters: var(--s4); --section-code-width: 58px;
       --t-page: 600 22px/28px "IBM Plex Sans", sans-serif;
       --t-verdict: 600 24px/28px "IBM Plex Sans", sans-serif;
     }
@@ -69,6 +67,10 @@
 }
 
 @layer kit {
+  .page--course .section-list .kit-tag[data-tone] { font: inherit; font-weight: 600; }
+  @container surface (width < 600px) {
+    .page--course .section-list .kit-tag { white-space: normal; }
+  }
   .page--course .priority-grid tbody th { font-weight: 400; overflow-wrap: anywhere; padding-block: var(--s1); }
   .page--course .priority-grid .yours th, .priority-grid .hl { font-weight: 600; }
   .page--course .priority-grid .you { margin-inline-start: var(--s2); }

@@ -223,7 +223,6 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .verdict-options button { min-block-size: var(--target); }
 
 .section-list { table-layout: fixed; }
-[data-frame=mini] .section-list:not(.heat-every) { table-layout: auto; }
 .section-list .section-code { inline-size: var(--section-code-width); }
 .section-list .section-seats { inline-size: 80px; }
 .section-list .taken-bar { display: block; height: 4px; background: var(--bar-track); }
@@ -252,11 +251,17 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .section-list .heat-group th { height: 25px; font: var(--t-meta); color: var(--muted); }
 .section-list .heat-group span { position: sticky; inset-inline-start: 0; background: var(--paper); }
 .heat-every .heat-slot { inline-size: clamp(52px, 5cqi, 62px); }
+[data-frame=mini] .heat-every { inline-size: 0; min-inline-size: 0; }
+[data-frame=mini] .heat-every .heat-slot-unused { visibility: collapse; }
+@container surface (width < 1200px) {
+  .heat-every .heat-slot-unused { visibility: collapse; }
+}
 .heat-every :is(th,td).heat-cell { padding: 0; text-align: center; }
+.heat-every thead th[data-you].highlight { color: var(--on-hl); }
 .heat-every .heat-cell button {
   inline-size: 100%; min-block-size: var(--target); padding: 0;
   border: 0; background: none; cursor: pointer; font: var(--t-body);
-  white-space: nowrap; touch-action: manipulation;
+  color: inherit; white-space: nowrap; touch-action: manipulation;
 }
 .heat-every .heat-cell button:focus-visible { outline-offset: -3px; }
 .heat-every [data-active], .heat-every [data-active] > button,
@@ -270,11 +275,17 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .heat-every { min-inline-size: 0; }
   .heat-every .heat-slot { inline-size: 52px; }
   .section-list .heat-prof { display: none; }
-  .section-list:not(.heat-every) { table-layout: auto; }
   .section-list .section-seats { inline-size: 59px; }
   .section-list .section-status { inline-size: 81px; }
   .section-list .section-history { inline-size: 64px; }
   .section-list tbody :is(td, th) { height: 44px; }
+  .section-list :is(td, th):not(.heat-cell, .section-watch) { padding-inline-end: var(--s1); }
+  .section-list :is(td, th).heat-seats { padding-inline-end: var(--s2); }
+  .section-list .sort-header { min-block-size: 44px; }
+  .section-list thead th.heat-code { padding-inline-end: 0; }
+  .section-list thead .heat-code .sort-header { font: var(--t-meta); }
+  .section-list thead .heat-code .sort-label { padding-inline-end: 0; white-space: nowrap; }
+  .section-list thead .heat-code .sort-arrow { position: static; margin-inline-start: calc(var(--s1) / 4); }
   .section-list td { font: var(--t-meta); }
   .section-list td.heat-status { white-space: normal; }
   .chart { --plot-height: 180px; }
@@ -393,7 +404,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .chart-now, .chart-end { stroke: CanvasText; }
   .capacity-line { stroke: GrayText; }
   .chart-selection { fill: CanvasText; stroke: CanvasText; }
-  [data-you].highlight { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  [data-you].highlight, .heat-every thead th[data-you].highlight { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .section-bars i, .recap-bar i, .dep-meter { border: 1px solid CanvasText; }
 }
 
@@ -531,8 +542,8 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .list .section-bars { max-block-size: calc(28px + var(--s1)); overflow: clip; }
 .list th.hist { text-align: start; }
 .list .phone-detail { overflow-wrap: anywhere; }
-.forecast-provenance summary, .forecast-provenance > a { min-block-size: var(--target); }
-.forecast-provenance > a { display: inline-flex; align-items: center; }
+.forecast-provenance { display: grid; gap: var(--s1); justify-items: start; }
+.forecast-provenance summary { min-block-size: var(--target); }
 @container surface (width < 600px) {
   .list { --target: 44px; }
   .legend .desktop-only { display: none; }
