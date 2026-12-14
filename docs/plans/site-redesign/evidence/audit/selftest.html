@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit self-test</title>
+<style>
+  :root { background: white; color: black; font: 400 16px Plex, sans-serif; }
+  #overflow { width: 430px; height: 4px; }
+  #clip { width: 45px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .overlap { position: relative; height: 30px; }
+  .overlap div { position: absolute; top: 0; left: 0; }
+  .overlap div + div { left: 14px; }
+  .focus-box { width: max-content; overflow: hidden; }
+  #focus { display: block; color: black; background: white; border: 0; font: inherit; }
+  #focus:focus-visible { outline: 2px solid; outline-offset: 2px; }
+  #contrast { color: color-mix(in oklch, black 25%, white); }
+  #type-case { text-transform: uppercase; letter-spacing: 1px; }
+  #fonts { font-family: serif; font-weight: 500; }
+  #type-scale span:nth-child(1) { font-size: 10px; }
+  #type-scale span:nth-child(2) { font-size: 12px; }
+  #type-scale span:nth-child(3) { font-size: 14px; }
+  #type-scale span:nth-child(4) { font-size: 18px; }
+  #type-scale span:nth-child(5) { font-size: 24px; }
+</style>
+<div id="overflow"></div>
+<div id="clip">Deliberately clipped text</div>
+<div class="overlap"><div>First mark</div><div>Second mark</div></div>
+<div class="focus-box"><button id="focus">Tab here</button></div>
+<p id="contrast">Low contrast</p>
+<p id="type-case">Uppercase with tracking</p>
+<p id="fonts">Unapproved family and weight</p>
+<p id="copy">Time · next · in 9 d</p>
+<p id="type-scale"><span>Ten</span> <span>Twelve</span> <span>Fourteen</span> <span>Eighteen</span> <span>Twenty-four</span></p>
+</html>

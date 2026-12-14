@@ -7,7 +7,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | --- | --- | --- |
 | [Spring 2027 poller fixes](spring-2027-immediate-spec.md) | 4 of 4 slices built, not deployed | Rehearse and deploy before the freeze; archive the Spring 2027 requirements again before 22 Dec (owner-run) |
 | [Website redesign](website-redesign-spec/spec.md), round 3 | Rounds 1–2 and R22–32 built, not deployed; R25 superseded | Ships with the site redesign at the cutover |
-| [Site redesign](site-redesign/spec.md) | Phase A (mockup) ready; migration gated on owner approval | Feature ledger and checkpoint 1, Sun 13 Dec |
+| [Site redesign](site-redesign/spec.md) | Phase A done (gate G, 14 Dec); phase B ready-for-agent, not split | B1 Tue 15 – Wed 16 Dec; go/no-go Mon 21 Dec 12:00 |
 | [Registration estimator](registration-estimator-spec/spec.md) | 01–03, 05, 06, 09 and 10 built, not deployed | 07 at the cutover |
 | [Stagger heavy work on the VM](stagger-runtime-work.md) | Slices 1 and 2 built, not deployed | Ships with the Thu 17 Dec cutover; the live re-forecast is estimator 09 |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then start the period (owner-run) |
@@ -40,8 +40,10 @@ Remove this section when both are done.
 
 ## Dates
 
-- Thu 17 Dec: combined cutover (redesign 13 with estimator 07). Fallback Fri 18 Dec 12:00.
-- Sat 19 Dec – Sat 23 Jan: code freeze.
+- Thu 17 Dec: estimator 07 cutover on the current site. Fallback Fri 18 Dec 12:00.
+- Mon 21 Dec: site redesign (R13) go/no-go 12:00, deploy that afternoon; fallback (revert)
+  the same evening. Owner, 14 Dec.
+- Sat 19 Dec – Sat 23 Jan: code freeze. The site redesign is exempt until Mon 21 Dec evening.
 - Tue 22 Dec 09:00: Spring 2027 registration opens.
 
 ## Build order: redesign and estimator
@@ -56,8 +58,9 @@ Where this differs from the specs' own build orders, follow this one.
 | 3 | Mon 14 Dec | R27, then R26 | E05, E09 |
 | 4 | Tue 15 Dec | R29 | Owner reviews R31 |
 | 5 | Wed 16 Dec | R30, then E06 and R32 | Owner reviews R33; evening: E07 step 1 (final forecast build) |
-| 6 | Sun 13 – Thu 17 Dec | [Site redesign](site-redesign/spec.md): mockup checkpoints Sun–Tue, migration Wed–Thu, owner go/no-go Thu 12:00 | |
-| 7 | Thu 17 Dec, fallback Fri 18 Dec 12:00 | R13 with E07 (owner authorizes each step) | |
+| 6 | Sun 13 – Mon 21 Dec | [Site redesign](site-redesign/spec.md): mockup approved Mon 14; B1 Tue–Wed, B2–B4 Thu–Sat, B5 Sun, owner go/no-go Mon 21 Dec 12:00 | |
+| 7 | Thu 17 Dec, fallback Fri 18 Dec 12:00 | | E07 cutover on the current site (owner authorizes each step) |
+| 7b | Mon 21 Dec afternoon, fallback the same evening | R13 redesign deploy (owner authorizes each step) | |
 | 8 | From Fri 25 Dec | | E08 |
 
 Critical path: R23 → R24 → R27 → R29 → R30 → E06 → site redesign → cutover. Start R23 and E10 first.
