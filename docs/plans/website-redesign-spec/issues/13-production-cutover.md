@@ -1,7 +1,7 @@
 # 13: Production cutover
 
-Status: ready-for-human
-Blocked by: 12, the [site redesign](../../site-redesign/spec.md) go/no-go (Thu 17 Dec 12:00; on no-go, its Decision 10 revert), and the owner's explicit authorization for each step below (coordinate with estimator ticket 07 for the combined cutover)
+Status: resolved (15 Dec 2026, `53df6e74`)
+Blocked by: none
 Size: subtle
 Touches: production only (VM checkout, site generation, the site Worker)
 Milestone: Cutover
@@ -48,3 +48,4 @@ the old pointer's blobs regenerate.
 - 2026-12-09: round 3 adds two steps (owner): install and enable ticket 28's `seatwatch-priorities` service and timer, and copy `data/priorities/` to the VM (or run `seatwatch priorities refresh` there once). Bot and Mini App code are unchanged by round 3.
 - 2026-12-10 (cross-spec review): added ticket 25 to `Blocked by` and noted coordination with estimator ticket 07 (when estimator 05/06/09/10 ship in the same cutover, step 2/3 also copies `data/forecasts/spring-2027.json`, restarts the bot for `bot_profile`, and installs the live re-forecast timer if 09 landed).
 - 2026-12-11: don't install the `seatwatch-priorities` service and timer or a live re-forecast timer. The scheduler runs both jobs ([staggering spec](../../stagger-runtime-work.md)). Copying `data/priorities/` to the VM still applies. If `seatwatch-priorities.timer` is already on the VM, disable it before starting the new scheduler (service state: ask).
+- 2026-12-15: done on the OVH VPS instead of GCP, by the [combined cutover](../../ovh-combined-cutover.md), which replaced the steps above.

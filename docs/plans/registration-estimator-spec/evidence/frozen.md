@@ -1,6 +1,7 @@
 # Spring 2027 forecast
 
-Status: candidate, not on the VM. Ticket 07 ships this build or a later one.
+Status: on the OVH VPS since 15 Dec 2026. Rebuild by Mon 21 Dec: the registrar changed the
+priority list after this build.
 
 | | |
 | --- | --- |

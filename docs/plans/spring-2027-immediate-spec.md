@@ -1,6 +1,6 @@
 ---
-status: built (4 of 4 slices), not deployed
-updated: 2026-12-11
+status: built (4 of 4 slices), live since 2026-12-15
+updated: 2026-12-15
 scope: pre-Spring 2027 capture hardening, filtered UG polling, raw metadata/requirements capture, offline DuckDB analytics
 ---
 
