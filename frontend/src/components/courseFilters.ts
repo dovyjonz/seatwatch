@@ -15,7 +15,7 @@ const verdicts = [
     ['', 'Any'], ['likely open', 'Likely open'], ['risky', 'Risky'], ['likely full', 'Likely full'],
     ['permission only', 'Permission only'], ['not open to you', 'Not open to you'],
 ] as const;
-const slots = [['', 'Any'], ['open', 'Open to me'], ['p1', 'P1'], ['p2', 'up to P2'], ['p3', 'P3']] as const;
+const slots = [['', 'Any'], ['p1', 'P1'], ['p2', 'P2'], ['p3', 'P3']] as const;
 const capacities = [['', 'Any'], ['more', 'More seats'], ['fewer', 'Fewer seats']] as const;
 export const choiceKeys: ChoiceKey[] = ['level', 'slot', 'tag', 'capacity', 'verdict'];
 export function readMultipleFilters(params: URLSearchParams) {
@@ -37,6 +37,7 @@ type Options = {
     priorAvailable: boolean;
     registration: boolean;
     forecast: boolean;
+    browseHandbook: () => void;
     showMeters: boolean;
     onChange: (change: Partial<Filters>) => void;
     onClear: () => void;
@@ -129,7 +130,8 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
 
     const simple = element('div');
     simple.append(choices('Level', 'level', courseLevelOptions));
-    if (options.forecast) simple.append(choices('At your slot', 'verdict', verdicts));
+    const verdictRow = options.forecast ? choices('At your slot', 'verdict', verdicts) : null;
+    if (verdictRow) simple.append(verdictRow);
     const show = group('Show', 'show');
     for (const [key, label] of checks) {
         const field = element('label');
@@ -159,8 +161,8 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     const datalist = element('datalist');
     datalist.id = 'programmes';
     const programmeOptions = element('div', '', 'programme-options');
-    const handbookAction = textButton('Other program…');
-    programmeOptions.append(field, datalist, handbookAction);
+    const browseLabel = 'Other program…';
+    programmeOptions.append(field, datalist);
     programme.append(programmeLabel, programmeOptions);
     const commit = (allowPartial = false) => {
         const query = tag.value.toLowerCase().trim();
@@ -169,6 +171,10 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         const plain = matching.find(option => option.value.toLowerCase() === query) ?? (allowPartial && matching.length === 1 ? matching[0] : null);
         if (!plain) return;
         tag.value = '';
+        if (plain.value === browseLabel) {
+            options.browseHandbook();
+            return;
+        }
         onChange(setCourseChoices(filters, 'tag', [...new Set([...courseChoices(filters, 'tag'), plain.value])]));
     };
     tag.addEventListener('change', () => commit());
@@ -180,7 +186,8 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     });
 
     const more = disclosure('More filters', 'more-filters');
-    if (options.registration) more.append(choices('My slot', 'slot', slots));
+    const slotRow = options.registration ? choices('My slot', 'slot', slots) : null;
+    if (slotRow) more.append(slotRow);
     more.append(programme, choices('Seats changed', 'capacity', capacities, !options.priorAvailable));
     if (options.priorTerm) {
         more.append(element('p', `Professor and capacity changes compare ${options.currentTerm} with ${options.priorTerm}.`, 'meta'));
@@ -242,5 +249,12 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         }
     }
 
-    return { sync, tag, datalist, handbookAction, profileHint };
+    function setProfile(hasProfile: boolean, tags: readonly string[], canBrowse: boolean) {
+        if (verdictRow) verdictRow.hidden = !hasProfile;
+        if (slotRow) slotRow.hidden = !hasProfile;
+        datalist.replaceChildren(...tags.map(value => new Option('', value)),
+            ...canBrowse ? [new Option('', browseLabel)] : []);
+    }
+
+    return { sync, tag, setProfile, profileHint };
 }

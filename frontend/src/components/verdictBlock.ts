@@ -6,7 +6,7 @@ type VerdictDetail = { label: string; content: Node };
 export function renderVerdictBlock({
     verdict, tone, time, caption, details,
 }: {
-    verdict: string; tone?: TagTone; time?: HTMLTimeElement; caption?: string; details?: readonly VerdictDetail[];
+    verdict: string; tone?: TagTone; time?: HTMLTimeElement; caption?: string | Node; details?: readonly VerdictDetail[];
 }) {
     const block = document.createElement('section');
     block.className = 'verdict';
@@ -21,7 +21,7 @@ export function renderVerdictBlock({
     if (caption) {
         const note = document.createElement('p');
         note.className = 'meta';
-        note.textContent = caption;
+        note.append(caption);
         block.append(note);
     }
     if (details?.length) {
@@ -37,9 +37,10 @@ export function renderVerdictBlock({
             control.append(chevron());
             control.setAttribute('aria-expanded', 'false');
             control.setAttribute('aria-controls', id);
-            control.addEventListener('click', () => {
+            control.addEventListener('click', event => {
                 const wasOpen = control.getAttribute('aria-expanded') === 'true';
                 for (const sibling of controls) sibling.setAttribute('aria-expanded', 'false');
+                body.classList.toggle('reveal', !wasOpen && event.detail > 0);
                 body.hidden = wasOpen;
                 if (!wasOpen) {
                     control.setAttribute('aria-expanded', 'true');

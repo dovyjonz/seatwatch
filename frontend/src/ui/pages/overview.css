@@ -46,7 +46,11 @@
 .overview-graph-plot { min-block-size: 12rem; }
 
 .watch-content > p:has(a), .watch-content > p:has(a) a, .dept-detail a { min-block-size: var(--target); }
-.watch-content > p:has(a) a, .dept-detail a { display: inline-flex; align-items: center; }
+.watch-content > p:has(a) a { display: inline-flex; align-items: center; }
+.dept-detail tbody th a {
+  display: block; align-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dept-detail tbody th a::before { inset-inline: 0; }
 .watch-actions :is(summary, button), .dept-detail > summary { min-block-size: var(--target); }
 .watch-actions p { min-inline-size: 0; }
 .watch-actions .import-steps { inset-inline: auto 0; }
@@ -87,31 +91,11 @@
   padding-block: var(--s8) var(--s12);
 }
 @container surface (width < 600px) {
-  .page--overview { --gutters: var(--s4); }
+  .page--overview { --gutters: var(--s4); --t-page: 600 22px/28px "IBM Plex Sans", sans-serif; }
 }
 }
 
 @layer page-layout {
-/* Colours and spacing for the legacy graph mount until B4 supplies the shared graph. */
-#seats-by-slot {
-  container-type: inline-size;
-  --s-2: var(--s2); --s-5: var(--s4);
-  --ink-2: var(--muted); --ink-3: var(--muted);
-  --tint: var(--bar-track); --accent: var(--hl-mark);
-  --up: var(--muted); --down: var(--muted); --down-tint: var(--bar-track);
-}
-#seats-by-slot .graph-future, #seats-by-slot .graph-open,
-#seats-by-slot .graph-area { fill: none; }
-#seats-by-slot .graph-grid { stroke: var(--muted); }
-#seats-by-slot .chart-data > summary { min-block-size: var(--target); }
-#seats-by-slot .graph-observations { inline-size: 100%; }
-#seats-by-slot .graph-milestone-time { transform: translateY(var(--s1)); }
-@container (width < 900px) {
-  #seats-by-slot :is(.graph-milestone-label, .graph-milestone-time) { visibility: hidden; }
-}
-#seats-by-slot .step-graph-surface > text.graph-muted[text-anchor="middle"] { visibility: hidden; }
-#seats-by-slot .step-graph-surface > text[class="graph-muted"][text-anchor="start"] { transform: translateY(var(--s2)); }
-#seats-by-slot .step-graph-readout { inset-inline-end: var(--s2); max-inline-size: 100%; }
 #archived-semester a { display: inline-flex; align-items: center; min-block-size: var(--target); }
 .activity-time.meta { font: var(--t-meta); }
 }

@@ -593,6 +593,45 @@ class TestRedirects:
         assert "/courses/" not in redirects
 
 
+def test_archived_course_links_only_to_later_offerings(tmp_path):
+    service = WebsiteService(output_dir=tmp_path)
+    state = {
+        "semester": "Fall 2025",
+        "semesterSlug": "fall-2025",
+        "code": "CSCI 101",
+        "slug": "csci-101",
+        "hash": "abcdefgh",
+        "availability": {"sentence": "Open"},
+        "archived": True,
+    }
+    link = 'href="/courses/fall-2026/csci-101/"'
+
+    def publish(later_codes):
+        with (
+            patch(
+                "seatwatch.services.website_service.build_course_preview_state",
+                return_value=state,
+            ),
+            patch("seatwatch.services.website_service.publish_preview_state"),
+        ):
+            service._publish_course_routes(
+                semester="Fall 2025",
+                data={},
+                milestones=[],
+                departments={"CSCI": {"timestamps": [], "courses": {"CSCI 101": {}}}},
+                semesters=["Fall 2026", "Fall 2025"],
+                archived_semester=True,
+                published_at=None,
+                minify_assets=False,
+                shell=PageShell("main.js", "main.css"),
+                later_term=("Fall 2026", frozenset(later_codes)),
+            )
+        return (tmp_path / "courses/fall-2025/csci-101/index.html").read_text()
+
+    assert link not in publish(["CSCI 102"])
+    assert link in publish(["CSCI 101", "CSCI 102"])
+
+
 class TestUnchangedPagesAreNotRewritten:
     def course_state(self):
         return {

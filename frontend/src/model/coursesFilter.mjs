@@ -31,7 +31,7 @@ export function parseCoursesState(search) {
         seats: params.get('seats') === '1',
         sort: sorts.includes(sort?.replace(/^-/, '')) ? sort : defaults.sort,
         term: params.get('term') ?? defaults.term,
-        slot: ['open', 'p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
+        slot: ['p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
         likely: params.get('likely') === '1',
         tag: params.get('tag') ?? defaults.tag,
         tagProgram: params.get('tagProgram') ?? defaults.tagProgram,
@@ -63,9 +63,7 @@ export function courseSortDirection(sort, termState) {
 }
 
 function matchesSlotFilter(registration, filter) {
-    if (!filter) return true;
-    if (filter === 'open') return registration?.status !== 'notListed';
-    return registration?.status === 'round' && registration.round <= (filter === 'p1' ? 1 : filter === 'p2' ? 2 : 3);
+    return registration?.status === 'round' && filter === `p${registration.round}`;
 }
 
 export function courseChoices(state, key) {

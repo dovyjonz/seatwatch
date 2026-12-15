@@ -1,16 +1,11 @@
 import {
     buildSectionActivityTimeline, getInstructorAtSnapshot, normalizeInstructorName,
 } from '../historicalComparison.mjs';
-import { allChangesEntry, sectionChips } from './eventText.mjs';
 import { formatDelta, formatNumber } from './format.mjs';
 import { compareSections } from './sectionTypes.mjs';
-import { fullByLabel, openSlotAt, slotLabel, toInstant } from './slots.mjs';
+import { fullByLabel, getSlots, openSlotAt, slotLabel, toInstant } from './slots.mjs';
 
 const sectionOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-const markByKind = {
-    profAssigned: 'professor', profReplaced: 'professor', profNowTBA: 'professor', coTeacher: 'professor',
-    added: 'added', capRaised: 'added', capCut: 'cut',
-};
 
 export function heatmapColumns(milestones) {
     return milestones.filter(milestone => milestone.kind === 'slot' || ['Drop', 'Close'].includes(milestone.label));
@@ -44,7 +39,7 @@ function sampleSections(detail, timestamps) {
 }
 
 /** Latest classified removals, with raw removal events for sections lacking a classified change. */
-export function removedSections(detail, timestamps, changes, changeTimestamps) {
+function removedSections(detail, timestamps, changes, changeTimestamps) {
     const removals = new Map();
     for (const change of changes.toSorted((a, b) => toInstant(changeTimestamps[a.t]) - toInstant(changeTimestamps[b.t]))) {
         const code = change.kind === 'removed' ? change.section : change.related;
@@ -75,41 +70,20 @@ function removalLines(removals, slots) {
     });
 }
 
-/** One term's section rows by slot. `marked` holds the changes the reader chose to see. */
-export function buildHeatmapTerm({ detail, timestamps, asOf, changes, marked = changes, context, milestones }) {
+/** One term's section rows by slot. */
+export function buildHeatmapTerm({ detail, timestamps, asOf, changes, changeTimestamps, milestones }) {
     const times = timestamps.map(toInstant);
     const observed = toInstant(asOf);
-    const { slots } = context;
     const columns = heatmapColumns(milestones);
-    const byCell = new Map();
-    for (const change of marked) {
-        const mark = markByKind[change.kind] ?? (change.kind === 'replaced'
-            ? (change.value > 0 ? 'added' : 'cut') : undefined);
-        const time = toInstant(context.timestamps[change.t]);
-        if (!mark || time > observed) continue;
-        const index = openSlotAt(columns, time);
-        if (index === null) continue;
-        const key = `${change.section}:${index}`;
-        const cell = byCell.get(key) ?? { marks: new Set(), events: [] };
-        const entry = allChangesEntry(change, context);
-        cell.marks.add(mark);
-        cell.events.push(`${entry.section} ${entry.text}, ${entry.time}`);
-        byCell.set(key, cell);
-    }
     const starts = columns.map(column => toInstant(column.time));
     const snapshots = starts.map(start => times.findLastIndex(time => time <= start));
-    const rows = sampleSections(detail, timestamps).map(({ code, section, at }) => ({
-        code, professor: section.in,
-        professorChips: sectionChips(marked.filter(change => change.section === code
-            && markByKind[change.kind] === 'professor'), context),
+    const rows = sampleSections(detail, timestamps).map(({ code, at }) => ({
+        code,
         cells: starts.map((start, index) => {
             const point = start <= observed ? at(snapshots[index]) : undefined;
-            const cell = byCell.get(`${code}:${index}`);
             return {
                 left: point ? Math.max(0, point.c - point.e) : null,
                 capacity: point?.c ?? null,
-                marks: [...(cell?.marks ?? [])],
-                events: cell?.events ?? [],
             };
         }),
     }));
@@ -124,7 +98,8 @@ export function buildHeatmapTerm({ detail, timestamps, asOf, changes, marked = c
         const seats = formatNumber(open.reduce((sum, left) => sum + left, 0));
         return { value: `${n} of ${total}`, description: `sections open, ${seats} seats`, count: `${n}/${total}` };
     });
-    return { rows, answers, removals: removalLines(removedSections(detail, timestamps, changes, context.timestamps), slots) };
+    const removed = removedSections(detail, timestamps, changes, changeTimestamps);
+    return { rows, answers, removed, removals: removalLines(removed, getSlots({ milestones })), slots: columns };
 }
 
 function instructorNames(value) {

@@ -37,3 +37,20 @@ test.describe('Overview and Courses reduced motion', () => {
         await expectReducedMotion(page);
     });
 });
+
+test('Course disclosures and term switching respect reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date(clocks.live));
+    await page.goto(`/courses/${semester}/math-161/`);
+
+    const details = page.locator('.chart-data');
+    await details.locator('summary').click();
+    await expect(details).toHaveJSProperty('open', true);
+    await expectReducedMotion(page);
+
+    const prior = page.getByRole('tab', { name: 'Fall 2025' });
+    await prior.click();
+    await expect(prior).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('table', { name: 'Fall 2025' })).toBeVisible();
+    await expectReducedMotion(page);
+});
