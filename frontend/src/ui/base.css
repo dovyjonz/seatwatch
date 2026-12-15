@@ -88,6 +88,7 @@ h3, b, strong { font-weight: 600; }
 .muted { color: var(--muted); }
 .now { font-weight: 600; }
 [data-you].highlight { background: var(--hl); color: var(--on-hl); }
+[data-you].highlight :is(.meta, .muted) { color: inherit; } /* grey text is unreadable on the highlight */
 .sr-only, .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute; inline-size: 1px; block-size: 1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;

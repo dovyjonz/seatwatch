@@ -12,6 +12,7 @@ type WebApp = {
     colorScheme: 'light' | 'dark';
     ready(): void;
     expand(): void;
+    disableVerticalSwipes?(): void;
     onEvent(event: 'themeChanged', callback: () => void): void;
     setHeaderColor?(color: string): void;
     setBackgroundColor?(color: string): void;
@@ -86,6 +87,8 @@ function startMiniApp(showBack: boolean) {
 
         webApp.ready();
         webApp.expand();
+        // Scrolling up from the top would otherwise close the app. Swiping the header still does.
+        webApp.disableVerticalSwipes?.();
         applyTelegramTheme();
         applyBackButton();
         if (canGoBack) webApp.BackButton?.onClick(() => history.back());

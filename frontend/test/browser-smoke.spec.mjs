@@ -185,6 +185,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
             window.Telegram = { WebApp: {
                 initData: new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '',
                 colorScheme: 'dark', ready() { this.isReady = true; }, expand() { this.expanded = true; },
+                disableVerticalSwipes() { this.swipesDisabled = true; },
                 onEvent(event, callback) { this[event] = callback; },
                 setHeaderColor(color) { this.headerColor = color; },
                 setBackgroundColor(color) { this.backgroundColor = color; },
@@ -312,8 +313,8 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await expectCourseHeaderAligned(page.locator('.course-title'), page.locator('.course-actions'));
     expect(await page.evaluate(() => {
         const { WebApp } = window.Telegram;
-        return [WebApp.isReady, WebApp.expanded, WebApp.BackButton.visible, WebApp.headerColor, WebApp.backgroundColor];
-    })).toEqual([true, true, true, '#212121', '#212121']);
+        return [WebApp.isReady, WebApp.expanded, WebApp.swipesDisabled, WebApp.BackButton.visible, WebApp.headerColor, WebApp.backgroundColor];
+    })).toEqual([true, true, true, true, '#212121', '#212121']);
     await page.evaluate(() => {
         const { WebApp } = window.Telegram;
         WebApp.colorScheme = 'light';

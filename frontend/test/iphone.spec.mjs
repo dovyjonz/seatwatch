@@ -127,6 +127,10 @@ test('iPhone opens last year’s priorities on demand and keeps them open after 
 
     await lastYear.locator('summary').tap();
     await expect(comparison.getByRole('cell', { name: 'Changed from P1 to P2' })).toBeVisible();
+    // Grey text is unreadable on the yellow cell, so the old priority takes the cell's own colour.
+    const [cellColor, oldColor] = await comparison.locator('td.highlight').evaluate(cell =>
+        [cell, cell.querySelector('.meta')].map(node => getComputedStyle(node).color));
+    expect(oldColor).toBe(cellColor);
     await verdict.getByRole('button', { name: 'Edit slot' }).tap();
     await verdict.getByRole('button', { name: 'P1', exact: true }).tap();
     await priorities.tap();
