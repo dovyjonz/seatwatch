@@ -3,28 +3,28 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Anthropology,SSH,Capstone,Major req,list,ANT 498,11
 2022,Anthropology,SSH,Capstone,Major req,list,ANT 499,11
 2022,Anthropology,SSH,Computing core,Computing core,rule,dept:CSCI,11
-2022,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 101,11
-2022,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 140,11
-2022,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 160,11
-2022,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 175,11
-2022,Anthropology,SSH,Ethics,Ethics,list,PHIL 210,11
-2022,Anthropology,SSH,Ethics,Ethics,list,PHIL 211,11
-2022,Anthropology,SSH,Ethics,Ethics,list,PHIL 212,11
+2022,Anthropology,SSH,Elementary anthropology options,Major choice,choice:list,ANT 101,11
+2022,Anthropology,SSH,Elementary anthropology options,Major choice,choice:list,ANT 140,11
+2022,Anthropology,SSH,Elementary anthropology options,Major choice,choice:list,ANT 160,11
+2022,Anthropology,SSH,Elementary anthropology options,Major choice,choice:list,ANT 175,11
+2022,Anthropology,SSH,Ethics,Ethics,choice:list,PHIL 210,11
+2022,Anthropology,SSH,Ethics,Ethics,choice:list,PHIL 211,11
+2022,Anthropology,SSH,Ethics,Ethics,choice:list,PHIL 212,11
 2022,Anthropology,SSH,Hum elective,Hum elective,shared,humanities,11
 2022,Anthropology,SSH,Intermediate or advanced anthropology,Major elective,rule,dept:ANT level>=200 level<500 !required,11
-2022,Anthropology,SSH,Kazakh,Kazakh,shared,kazakh-ba,11
+2022,Anthropology,SSH,Kazakh,Kazakh,conditional:shared,kazakh-ba,11
 2022,Anthropology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,11
 2022,Anthropology,SSH,Math core,Math core,rule,dept:MATH,11
 2022,Anthropology,SSH,Methods course,Major req,list,SOC 201,11
-2022,Anthropology,SSH,Methods options,Major choice,list,ANT 214/SOC 214,11
-2022,Anthropology,SSH,Methods options,Major choice,list,ANT 240,11
+2022,Anthropology,SSH,Methods options,Major choice,choice:list,ANT 214/SOC 214,11
+2022,Anthropology,SSH,Methods options,Major choice,choice:list,ANT 240,11
 2022,Anthropology,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",11
 2022,Anthropology,SSH,SocSci elective,SocSci elective,shared,social-science-non-ant,11
 2022,Anthropology,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-ant,11
-2022,Anthropology,SSH,Theory options,Major choice,list,ANT 306,11
-2022,Anthropology,SSH,Theory options,Major choice,list,ANT 385,11
-2022,Anthropology,SSH,Theory options,Major choice,list,SOC 301,11
-2022,Anthropology,SSH,Writing core,Writing core,shared,writing-core,11
+2022,Anthropology,SSH,Theory options,Major choice,choice:list,ANT 306,11
+2022,Anthropology,SSH,Theory options,Major choice,choice:list,ANT 385,11
+2022,Anthropology,SSH,Theory options,Major choice,choice:list,SOC 301,11
+2022,Anthropology,SSH,Writing core,Writing core,required:shared,writing-core,11
 2022,Anthropology,SSH,Writing core choice,Writing core,shared,writing-core-choice,11
 2022,Economics,SSH,Advanced economics electives,Major elective,rule,dept:ECON level>=400 level<500 !required,13
 2022,Economics,SSH,Business,Business,list,BUS 101,13
@@ -32,36 +32,36 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Economics,SSH,Elementary economics,Major req,list,ECON 101,13
 2022,Economics,SSH,Elementary economics,Major req,list,ECON 102,13
 2022,Economics,SSH,Elementary economics,Major req,list,ECON 211,13
-2022,Economics,SSH,Ethics,Ethics,list,PHIL 210,13
-2022,Economics,SSH,Ethics,Ethics,list,PHIL 211,13
-2022,Economics,SSH,Ethics,Ethics,list,PHIL 212,13
+2022,Economics,SSH,Ethics,Ethics,choice:list,PHIL 210,13
+2022,Economics,SSH,Ethics,Ethics,choice:list,PHIL 211,13
+2022,Economics,SSH,Ethics,Ethics,choice:list,PHIL 212,13
 2022,Economics,SSH,General economics electives,Major elective,rule,dept:ECON level>=300 level<400 !required,13
 2022,Economics,SSH,Hum elective,Hum elective,shared,humanities,13
 2022,Economics,SSH,Intermediate economics,Major req,list,ECON 201,13
 2022,Economics,SSH,Intermediate economics,Major req,list,ECON 202,13
 2022,Economics,SSH,Intermediate economics,Major req,list,ECON 301,13
-2022,Economics,SSH,Kazakh,Kazakh,shared,kazakh-ba,13
+2022,Economics,SSH,Kazakh,Kazakh,conditional:shared,kazakh-ba,13
 2022,Economics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,13
 2022,Economics,SSH,Math core,Math core,list,MATH 161,13
 2022,Economics,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",13
 2022,Economics,SSH,SocSci elective,SocSci elective,shared,social-science-non-econ,13
 2022,Economics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-econ,13
-2022,Economics,SSH,Writing core,Writing core,shared,writing-core,13
+2022,Economics,SSH,Writing core,Writing core,required:shared,writing-core,13
 2022,Economics,SSH,Writing core choice,Writing core,shared,writing-core-choice,13
 2022,History,SSH,Advanced history electives,Major elective,rule,dept:HST level>=300 level<500 !code:HST 100 !required,15
 2022,History,SSH,Business,Business,list,BUS 101,15
 2022,History,SSH,Capstone,Major req,list,HST 498,15
-2022,History,SSH,Capstone options,Major choice,list,HST 497,15
-2022,History,SSH,Capstone options,Major choice,list,HST 499,15
+2022,History,SSH,Capstone options,Major choice,choice:list,HST 497,15
+2022,History,SSH,Capstone options,Major choice,choice:list,HST 499,15
 2022,History,SSH,Computing core,Computing core,rule,dept:CSCI,15
 2022,History,SSH,Elementary history electives,Major elective,rule,dept:HST level>=100 level<200 !code:HST 100 !required,15
-2022,History,SSH,Ethics,Ethics,list,PHIL 210,15
-2022,History,SSH,Ethics,Ethics,list,PHIL 211,15
-2022,History,SSH,Ethics,Ethics,list,PHIL 212,15
+2022,History,SSH,Ethics,Ethics,choice:list,PHIL 210,15
+2022,History,SSH,Ethics,Ethics,choice:list,PHIL 211,15
+2022,History,SSH,Ethics,Ethics,choice:list,PHIL 212,15
 2022,History,SSH,General history electives,Major elective,rule,dept:HST !code:HST 100 !required,15
 2022,History,SSH,Hum elective,Hum elective,shared,humanities-non-hst,15
 2022,History,SSH,Intermediate history electives,Major elective,rule,dept:HST level>=200 level<500 !code:HST 100 !required,15
-2022,History,SSH,Kazakh,Kazakh,shared,kazakh-ba,15
+2022,History,SSH,Kazakh,Kazakh,conditional:shared,kazakh-ba,15
 2022,History,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,15
 2022,History,SSH,Math core,Math core,rule,dept:MATH,15
 2022,History,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",15
@@ -69,19 +69,19 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,History,SSH,Senior history electives,Major elective,rule,dept:HST level>=400 level<500 !code:HST 100 !required,15
 2022,History,SSH,SocSci elective,SocSci elective,shared,social-science,15
 2022,History,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-hst,15
-2022,History,SSH,Writing core,Writing core,shared,writing-core,15
+2022,History,SSH,Writing core,Writing core,required:shared,writing-core,15
 2022,History,SSH,Writing core choice,Writing core,shared,writing-core-choice,15
 2022,Political Science and International Relations,SSH,Advanced PSIR elective,Major elective,rule,dept:PLS level>=400 level<500 !required !code:PLS 495,17
 2022,Political Science and International Relations,SSH,Business,Business,list,BUS 101,17
 2022,Political Science and International Relations,SSH,Computing core,Computing core,rule,dept:CSCI,17
-2022,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 210,17
-2022,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 211,17
-2022,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 212,17
+2022,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 210,17
+2022,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 211,17
+2022,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 212,17
 2022,Political Science and International Relations,SSH,Hum elective,Hum elective,shared,humanities,17
 2022,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 120,17
 2022,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 140,17
 2022,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 150,17
-2022,Political Science and International Relations,SSH,Kazakh,Kazakh,shared,kazakh-ba,17
+2022,Political Science and International Relations,SSH,Kazakh,Kazakh,conditional:shared,kazakh-ba,17
 2022,Political Science and International Relations,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,17
 2022,Political Science and International Relations,SSH,Math core,Math core,rule,dept:MATH,17
 2022,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 210,17
@@ -90,7 +90,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Political Science and International Relations,SSH,PSIR elective,Major elective,rule,dept:PLS level>=200 level<500 !required !code:PLS 495,17
 2022,Political Science and International Relations,SSH,SocSci elective,SocSci elective,shared,social-science-non-pls,17
 2022,Political Science and International Relations,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-pls,17
-2022,Political Science and International Relations,SSH,Writing core,Writing core,shared,writing-core,17
+2022,Political Science and International Relations,SSH,Writing core,Writing core,required:shared,writing-core,17
 2022,Political Science and International Relations,SSH,Writing core choice,Writing core,shared,writing-core-choice,17
 2022,Sociology,SSH,Advanced sociology,Major elective,rule,dept:SOC level>=300 level<500 !required,19
 2022,Sociology,SSH,Business,Business,list,BUS 101,19
@@ -98,12 +98,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Sociology,SSH,Capstone,Major req,list,SOC 499,19
 2022,Sociology,SSH,Computing core,Computing core,rule,dept:CSCI,19
 2022,Sociology,SSH,Elementary course,Major req,list,SOC 101,19
-2022,Sociology,SSH,Ethics,Ethics,list,PHIL 210,19
-2022,Sociology,SSH,Ethics,Ethics,list,PHIL 211,19
-2022,Sociology,SSH,Ethics,Ethics,list,PHIL 212,19
+2022,Sociology,SSH,Ethics,Ethics,choice:list,PHIL 210,19
+2022,Sociology,SSH,Ethics,Ethics,choice:list,PHIL 211,19
+2022,Sociology,SSH,Ethics,Ethics,choice:list,PHIL 212,19
 2022,Sociology,SSH,Hum elective,Hum elective,shared,humanities,19
 2022,Sociology,SSH,Intermediate and advanced sociology,Major elective,rule,dept:SOC level>=200 level<500 !required,19
-2022,Sociology,SSH,Kazakh,Kazakh,shared,kazakh-ba,19
+2022,Sociology,SSH,Kazakh,Kazakh,conditional:shared,kazakh-ba,19
 2022,Sociology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,19
 2022,Sociology,SSH,Math core,Math core,rule,dept:MATH,19
 2022,Sociology,SSH,Methods courses,Major req,list,SOC 201,19
@@ -114,38 +114,38 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Sociology,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-soc,19
 2022,Sociology,SSH,Sociology elective,Major elective,rule,dept:SOC !required,19
 2022,Sociology,SSH,Theory course,Major req,list,SOC 301,19
-2022,Sociology,SSH,Writing core,Writing core,shared,writing-core,19
+2022,Sociology,SSH,Writing core,Writing core,required:shared,writing-core,19
 2022,Sociology,SSH,Writing core choice,Writing core,shared,writing-core-choice,19
 2022,"World Languages, Literature and Culture",SSH,Advanced electives,Major elective,rule,"dept:WLL,LING level>=300 level<500",21
 2022,"World Languages, Literature and Culture",SSH,Business,Business,list,BUS 101,21
-2022,"World Languages, Literature and Culture",SSH,Capstone elective option,Major elective,rule,"dept:WLL,LING level>=400 level<500",21
-2022,"World Languages, Literature and Culture",SSH,Capstone options,Major choice,list,WLL 498,21
-2022,"World Languages, Literature and Culture",SSH,Capstone options,Major choice,list,WLL 499,21
+2022,"World Languages, Literature and Culture",SSH,Capstone elective option,Major elective,choice:rule,"dept:WLL,LING level>=400 level<500",21
+2022,"World Languages, Literature and Culture",SSH,Capstone options,Major choice,choice:list,WLL 498,21
+2022,"World Languages, Literature and Culture",SSH,Capstone options,Major choice,choice:list,WLL 499,21
 2022,"World Languages, Literature and Culture",SSH,Computing core,Computing core,rule,dept:CSCI,21
 2022,"World Languages, Literature and Culture",SSH,Elementary electives,Major elective,rule,"dept:WLL,LING level>=100 level<200",21
-2022,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 210,21
-2022,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 211,21
-2022,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 212,21
+2022,"World Languages, Literature and Culture",SSH,Ethics,Ethics,choice:list,PHIL 210,21
+2022,"World Languages, Literature and Culture",SSH,Ethics,Ethics,choice:list,PHIL 211,21
+2022,"World Languages, Literature and Culture",SSH,Ethics,Ethics,choice:list,PHIL 212,21
 2022,"World Languages, Literature and Culture",SSH,Foreign-language elective eligibility,Major elective,list,,21
 2022,"World Languages, Literature and Culture",SSH,Hum elective,Hum elective,shared,humanities-non-wll,21
 2022,"World Languages, Literature and Culture",SSH,Intermediate electives,Major elective,rule,"dept:WLL,LING level>=200 level<300",21
-2022,"World Languages, Literature and Culture",SSH,Kazakh,Kazakh,shared,kazakh-ba,21
+2022,"World Languages, Literature and Culture",SSH,Kazakh,Kazakh,conditional:shared,kazakh-ba,21
 2022,"World Languages, Literature and Culture",SSH,Kazakhstan history,Kazakhstan history,list,HST 100,21
 2022,"World Languages, Literature and Culture",SSH,Math core,Math core,rule,dept:MATH,21
 2022,"World Languages, Literature and Culture",SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",21
-2022,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,list,HST 274/WLL 274,21
-2022,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,list,LING 273,21
+2022,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,choice:list,HST 274/WLL 274,21
+2022,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,choice:list,LING 273,21
 2022,"World Languages, Literature and Culture",SSH,SocSci elective,SocSci elective,shared,social-science,21
 2022,"World Languages, Literature and Culture",SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-wll,21
 2022,"World Languages, Literature and Culture",SSH,WLL electives,Major elective,rule,"dept:WLL,LING",21
-2022,"World Languages, Literature and Culture",SSH,Writing core,Writing core,shared,writing-core,21
+2022,"World Languages, Literature and Culture",SSH,Writing core,Writing core,required:shared,writing-core,21
 2022,"World Languages, Literature and Culture",SSH,Writing core choice,Writing core,shared,writing-core-choice,21
 2022,Biological Sciences,SSH,Biology electives,Major elective,rule,dept:BIOL level>=300 level<500 !code:BIOL 392 !code:BIOL 399 !required,25
-2022,Biological Sciences,SSH,Discipline core options,Major choice,list,BIOL 341/CHEM 341,25
-2022,Biological Sciences,SSH,Discipline core options,Major choice,list,CHEM 212,25
-2022,Biological Sciences,SSH,Discipline core options,Major choice,list,CHEM 212L,25
-2022,Biological Sciences,SSH,Discipline core options,Major choice,list,MATH 162,25
-2022,Biological Sciences,SSH,Discipline core options,Major choice,list,PHYS 162,25
+2022,Biological Sciences,SSH,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,25
+2022,Biological Sciences,SSH,Discipline core options,Major choice,choice:list,CHEM 212,25
+2022,Biological Sciences,SSH,Discipline core options,Major choice,choice:list,CHEM 212L,25
+2022,Biological Sciences,SSH,Discipline core options,Major choice,choice:list,MATH 162,25
+2022,Biological Sciences,SSH,Discipline core options,Major choice,choice:list,PHYS 162,25
 2022,Biological Sciences,SSH,Required courses,Major req,list,BIOL 105,25
 2022,Biological Sciences,SSH,Required courses,Major req,list,BIOL 110,25
 2022,Biological Sciences,SSH,Required courses,Major req,list,BIOL 110L,25
@@ -166,17 +166,17 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Biological Sciences,SSH,Bioethics,Ethics,list,BIOL 321,26
 2022,Biological Sciences,SSH,Business,Business,list,BUS 101,26
 2022,Biological Sciences,SSH,Computing core,Computing core,rule,dept:CSCI,26
-2022,Biological Sciences,SSH,Kazakh,Kazakh,shared,kazakh,26
+2022,Biological Sciences,SSH,Kazakh,Kazakh,conditional:shared,kazakh,26
 2022,Biological Sciences,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,26
 2022,Biological Sciences,SSH,Math core,Math core,list,MATH 161,26
 2022,Biological Sciences,SSH,Required physics,Major req,list,PHYS 161,26
-2022,Biological Sciences,SSH,Research elective,Major elective,list,BIOL 456,26
-2022,Biological Sciences,SSH,Research elective,Major elective,list,BIOL 492,26
+2022,Biological Sciences,SSH,Research elective,Major elective,choice:list,BIOL 456,26
+2022,Biological Sciences,SSH,Research elective,Major elective,choice:list,BIOL 492,26
 2022,Biological Sciences,SSH,Research methods,Major req,list,BIOL 355,26
 2022,Biological Sciences,SSH,SocSci elective,SocSci elective,shared,social-science,26
 2022,Biological Sciences,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,26
 2022,Biological Sciences,SSH,Tech elective,Tech elective,rule,"dept:CHEM,ECON,MATH,PHYS,CEE,CHME,CSCI,ELCE,ENG,GEOL,MAE,MINE,PETE,ROBT,SMG",26
-2022,Biological Sciences,SSH,Writing core,Writing core,shared,writing-core,26
+2022,Biological Sciences,SSH,Writing core,Writing core,required:shared,writing-core,26
 2022,Biological Sciences,SSH,Writing core choice,Writing core,shared,writing-core-choice,26
 2022,Chemistry,SSH,Required chemistry,Major req,list,CHEM 101,31
 2022,Chemistry,SSH,Required chemistry,Major req,list,CHEM 101L,31
@@ -210,28 +210,28 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 451,32
 2022,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 471,32
 2022,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 490,32
-2022,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 493,32
-2022,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 494,32
+2022,Chemistry,SSH,Chemistry electives,Major elective,conditional:list,CHEM 493,32
+2022,Chemistry,SSH,Chemistry electives,Major elective,conditional:list,CHEM 494,32
 2022,Chemistry,SSH,Required mathematics,Major req,list,MATH 162,32
 2022,Chemistry,SSH,Required mathematics,Major req,list,MATH 274,32
 2022,Chemistry,SSH,Tech elective,Tech elective,rule,"dept:BIOL,ECON,MATH,PHYS,CEE,CHME,CSCI,ELCE,ENG,GEOL,MAE,MINE,PETE,ROBT,SMG",32
 2022,Chemistry,SSH,Business,Business,list,BUS 101,33
 2022,Chemistry,SSH,Computing core,Computing core,rule,dept:CSCI,33
 2022,Chemistry,SSH,Ethics,Ethics,list,PHIL 210,33
-2022,Chemistry,SSH,Kazakh,Kazakh,shared,kazakh,33
+2022,Chemistry,SSH,Kazakh,Kazakh,conditional:shared,kazakh,33
 2022,Chemistry,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,33
 2022,Chemistry,SSH,Math core,Math core,list,MATH 161,33
 2022,Chemistry,SSH,Required physics,Major req,list,PHYS 161,33
 2022,Chemistry,SSH,Research methods,Major req,list,CHEM 380,33
 2022,Chemistry,SSH,SocSci elective,SocSci elective,shared,social-science,33
 2022,Chemistry,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,33
-2022,Chemistry,SSH,Writing core,Writing core,shared,writing-core,33
+2022,Chemistry,SSH,Writing core,Writing core,required:shared,writing-core,33
 2022,Chemistry,SSH,Writing core choice,Writing core,shared,writing-core-choice,33
-2022,Mathematics,SSH,Capstone options,Major choice,list,MATH 496,37
-2022,Mathematics,SSH,Capstone options,Major choice,list,MATH 497,37
-2022,Mathematics,SSH,Capstone options,Major choice,list,MATH 498,37
-2022,Mathematics,SSH,Capstone options,Major choice,list,MATH 499,37
-2022,Mathematics,SSH,Kazakh,Kazakh,shared,kazakh,37
+2022,Mathematics,SSH,Capstone options,Major choice,choice:list,MATH 496,37
+2022,Mathematics,SSH,Capstone options,Major choice,choice:list,MATH 497,37
+2022,Mathematics,SSH,Capstone options,Major choice,choice:list,MATH 498,37
+2022,Mathematics,SSH,Capstone options,Major choice,choice:list,MATH 499,37
+2022,Mathematics,SSH,Kazakh,Kazakh,conditional:shared,kazakh,37
 2022,Mathematics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,37
 2022,Mathematics,SSH,Required courses,Major req,list,MATH 162,37
 2022,Mathematics,SSH,Required courses,Major req,list,MATH 251,37
@@ -246,10 +246,10 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Mathematics,SSH,SocSci elective,SocSci elective,shared,social-science,37
 2022,Mathematics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,37
 2022,Mathematics,SSH,Upper-level mathematics electives,Major elective,rule,dept:MATH level>=300 level<500 !required,37
-2022,Mathematics,SSH,Writing core,Writing core,shared,writing-core,37
+2022,Mathematics,SSH,Writing core,Writing core,required:shared,writing-core,37
 2022,Mathematics,SSH,Writing core choice,Writing core,shared,writing-core-choice,37
-2022,Mathematics,SSH,Computing core options,Computing core,list,CSCI 115,38
-2022,Mathematics,SSH,Computing core options,Computing core,list,CSCI 151,38
+2022,Mathematics,SSH,Computing core options,Computing core,choice:list,CSCI 115,38
+2022,Mathematics,SSH,Computing core options,Computing core,choice:list,CSCI 151,38
 2022,Mathematics,SSH,Math core,Math core,list,MATH 161,38
 2022,Mathematics,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",38
 2022,Mathematics,SSH,Research methods,Major req,list,MATH 350,38
@@ -273,13 +273,13 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Physics,SSH,Required courses,Major req,list,PHYS 370,41
 2022,Physics,SSH,Required courses,Major req,list,PHYS 451,41
 2022,Physics,SSH,Required courses,Major req,list,PHYS 452,41
-2022,Physics,SSH,Research elective,Major elective,list,PHYS 399,41
-2022,Physics,SSH,Research elective,Major elective,list,PHYS 465,41
-2022,Physics,SSH,Research elective,Major elective,list,PHYS 474,41
-2022,Physics,SSH,Research elective,Major elective,list,PHYS 491,41
+2022,Physics,SSH,Research elective,Major elective,choice:list,PHYS 399,41
+2022,Physics,SSH,Research elective,Major elective,choice:list,PHYS 465,41
+2022,Physics,SSH,Research elective,Major elective,choice:list,PHYS 474,41
+2022,Physics,SSH,Research elective,Major elective,choice:list,PHYS 491,41
 2022,Physics,SSH,Tech elective,Tech elective,rule,"dept:BIOL,ECON,CHEM,MATH,CEE,CHME,CSCI,ELCE,ENG,GEOL,MAE,MINE,PETE,ROBT,SMG",41
 2022,Physics,SSH,Computing core,Computing core,list,CSCI 151,42
-2022,Physics,SSH,Kazakh,Kazakh,shared,kazakh,42
+2022,Physics,SSH,Kazakh,Kazakh,conditional:shared,kazakh,42
 2022,Physics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,42
 2022,Physics,SSH,Math core,Math core,list,MATH 161,42
 2022,Physics,SSH,Required physics,Major req,list,PHYS 161,42
@@ -287,17 +287,17 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Physics,SSH,School applied ethics course,Ethics,list,,42
 2022,Physics,SSH,SocSci elective,SocSci elective,shared,social-science,42
 2022,Physics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,42
-2022,Physics,SSH,Writing core,Writing core,shared,writing-core,42
+2022,Physics,SSH,Writing core,Writing core,required:shared,writing-core,42
 2022,Physics,SSH,Writing core choice,Writing core,shared,writing-core-choice,42
 2022,Physics,SSH,Business,Business,list,BUS 101,44
-2022,Physics,SSH,Honors research option,Major elective,list,PHYS 498,44
-2022,Physics,SSH,Honors research option,Major elective,list,PHYS 499,44
-2022,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,list,CEE 200,46
-2022,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,list,MAE 200,46
-2022,Civil and Environmental Engineering,SEDS,Ethics,Ethics,list,PHIL 210,46
-2022,Civil and Environmental Engineering,SEDS,Ethics,Ethics,list,PHIL 211,46
-2022,Civil and Environmental Engineering,SEDS,Ethics,Ethics,list,PHIL 212,46
-2022,Civil and Environmental Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,46
+2022,Physics,SSH,Honors research option,Major elective,conditional:list,PHYS 498,44
+2022,Physics,SSH,Honors research option,Major elective,conditional:list,PHYS 499,44
+2022,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,choice:list,CEE 200,46
+2022,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,choice:list,MAE 200,46
+2022,Civil and Environmental Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 210,46
+2022,Civil and Environmental Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 211,46
+2022,Civil and Environmental Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 212,46
+2022,Civil and Environmental Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,46
 2022,Civil and Environmental Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,46
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 201,46
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 202,46
@@ -313,11 +313,11 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,MATH 162,46
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,PHYS 161,46
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,PHYS 162,46
-2022,Civil and Environmental Engineering,SEDS,Writing core,Writing core,shared,writing-core,46
-2022,Civil and Environmental Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,46
+2022,Civil and Environmental Engineering,SEDS,Writing core,Writing core,required:shared,writing-core,46
+2022,Civil and Environmental Engineering,SEDS,Writing core choice,Writing core,required:list,WCS 210,46
 2022,Civil and Environmental Engineering,SEDS,Business,Business,list,BUS 101,47
 2022,Civil and Environmental Engineering,SEDS,Business,Business,list,ECON 120,47
-2022,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,list,ENG 300,47
+2022,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,choice:list,ENG 300,47
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 300,47
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 301,47
 2022,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 302,47
@@ -345,10 +345,10 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 462,48
 2022,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 463,48
 2022,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 464,48
-2022,Chemical and Materials Engineering,SEDS,Ethics,Ethics,list,PHIL 210,49
-2022,Chemical and Materials Engineering,SEDS,Ethics,Ethics,list,PHIL 211,49
-2022,Chemical and Materials Engineering,SEDS,Ethics,Ethics,list,PHIL 212,49
-2022,Chemical and Materials Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,49
+2022,Chemical and Materials Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 210,49
+2022,Chemical and Materials Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 211,49
+2022,Chemical and Materials Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 212,49
+2022,Chemical and Materials Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,49
 2022,Chemical and Materials Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,49
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 200,49
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 201,49
@@ -365,11 +365,11 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,MATH 162,49
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,PHYS 161,49
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,PHYS 162,49
-2022,Chemical and Materials Engineering,SEDS,Writing core,Writing core,shared,writing-core,49
-2022,Chemical and Materials Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,49
+2022,Chemical and Materials Engineering,SEDS,Writing core,Writing core,required:shared,writing-core,49
+2022,Chemical and Materials Engineering,SEDS,Writing core choice,Writing core,required:list,WCS 210,49
 2022,Chemical and Materials Engineering,SEDS,Business,Business,list,BUS 101,50
 2022,Chemical and Materials Engineering,SEDS,Business,Business,list,ECON 120,50
-2022,Chemical and Materials Engineering,SEDS,Discipline core options,Major choice,list,CHME 352,50
+2022,Chemical and Materials Engineering,SEDS,Discipline core options,Major choice,choice:list,CHME 352,50
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 300,50
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 301,50
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 302,50
@@ -397,12 +397,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 459,51
 2022,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 460,51
 2022,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 461,51
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 205,52
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,MATH 251,52
-2022,Electrical and Computer Engineering,SEDS,Ethics,Ethics,list,PHIL 210,52
-2022,Electrical and Computer Engineering,SEDS,Ethics,Ethics,list,PHIL 211,52
-2022,Electrical and Computer Engineering,SEDS,Ethics,Ethics,list,PHIL 212,52
-2022,Electrical and Computer Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,52
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 205,52
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,MATH 251,52
+2022,Electrical and Computer Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 210,52
+2022,Electrical and Computer Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 211,52
+2022,Electrical and Computer Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 212,52
+2022,Electrical and Computer Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,52
 2022,Electrical and Computer Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,52
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 200,52
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 201,52
@@ -420,17 +420,17 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,MATH 162,52
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,PHYS 161,52
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,PHYS 162,52
-2022,Electrical and Computer Engineering,SEDS,Writing core,Writing core,shared,writing-core,52
-2022,Electrical and Computer Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,52
+2022,Electrical and Computer Engineering,SEDS,Writing core,Writing core,required:shared,writing-core,52
+2022,Electrical and Computer Engineering,SEDS,Writing core choice,Writing core,required:list,WCS 210,52
 2022,Electrical and Computer Engineering,SEDS,Business,Business,list,BUS 101,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 204,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 302,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 304,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 305,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 306,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 307,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 308,53
-2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 309,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 204,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 302,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 304,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 305,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 306,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 307,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 308,53
+2022,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,choice:list,ELCE 309,53
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 300,53
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 300L,53
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 301,53
@@ -439,7 +439,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 400,53
 2022,Electrical and Computer Engineering,SEDS,SocSci elective,SocSci elective,shared,social-science,53
 2022,Electrical and Computer Engineering,SEDS,SocSci or Hum elective,SocSci or Hum elective,shared,either,53
-2022,Electrical and Computer Engineering,SEDS,Uncoded specialization laboratories and interdisciplinary project,Major choice,list,,53
+2022,Electrical and Computer Engineering,SEDS,Uncoded specialization laboratories and interdisciplinary project,Major choice,choice:list,,53
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Analog Circuit Design,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Design of Application Specific Electronic Circuits,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Electromagnetics,Tech elective,list,,54
@@ -492,10 +492,10 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Machine Learning with Python,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Wireless Sensor Networks,Tech elective,list,,55
-2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,list,PHIL 210,56
-2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,list,PHIL 211,56
-2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,list,PHIL 212,56
-2022,Mechanical and Aerospace Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,56
+2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 210,56
+2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 211,56
+2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 212,56
+2022,Mechanical and Aerospace Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,56
 2022,Mechanical and Aerospace Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,56
 2022,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,CEE 201,56
 2022,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 100,56
@@ -512,8 +512,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MATH 162,56
 2022,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,PHYS 161,56
 2022,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,PHYS 162,56
-2022,Mechanical and Aerospace Engineering,SEDS,Writing core,Writing core,shared,writing-core,56
-2022,Mechanical and Aerospace Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,56
+2022,Mechanical and Aerospace Engineering,SEDS,Writing core,Writing core,required:shared,writing-core,56
+2022,Mechanical and Aerospace Engineering,SEDS,Writing core choice,Writing core,required:list,WCS 210,56
 2022,Mechanical and Aerospace Engineering,SEDS,Business,Business,list,BUS 101,57
 2022,Mechanical and Aerospace Engineering,SEDS,Business,Business,list,ECON 120,57
 2022,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 400,57
@@ -542,7 +542,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications — Advanced Heat Transfer,Tech elective,list,,58
 2022,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications — Fire Engineering,Tech elective,list,,58
 2022,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications — Heating Ventilating & Air-Conditioning,Tech elective,list,,58
-2022,Computer Science,SEDS,Kazakh,Kazakh,shared,kazakh,59
+2022,Computer Science,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,59
 2022,Computer Science,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,59
 2022,Computer Science,SEDS,Required courses,Major req,list,CSCI 151,59
 2022,Computer Science,SEDS,Required courses,Major req,list,CSCI 152,59
@@ -558,12 +558,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Computer Science,SEDS,Required courses,Major req,list,PHYS 161,59
 2022,Computer Science,SEDS,Required courses,Major req,list,PHYS 162,59
 2022,Computer Science,SEDS,Required courses,Major req,list,ROBT 206,59
-2022,Computer Science,SEDS,Writing core,Writing core,shared,writing-core,59
-2022,Computer Science,SEDS,Writing core choice,Writing core,list,WCS 200,59
-2022,Computer Science,SEDS,Writing core choice,Writing core,list,WCS 210,59
-2022,Computer Science,SEDS,Writing core choice,Writing core,list,WCS 220,59
-2022,Computer Science,SEDS,Writing core choice,Writing core,list,WCS 230,59
-2022,Computer Science,SEDS,Writing core choice,Writing core,list,WCS 240,59
+2022,Computer Science,SEDS,Writing core,Writing core,required:shared,writing-core,59
+2022,Computer Science,SEDS,Writing core choice,Writing core,choice:list,WCS 200,59
+2022,Computer Science,SEDS,Writing core choice,Writing core,choice:list,WCS 210,59
+2022,Computer Science,SEDS,Writing core choice,Writing core,choice:list,WCS 220,59
+2022,Computer Science,SEDS,Writing core choice,Writing core,choice:list,WCS 230,59
+2022,Computer Science,SEDS,Writing core choice,Writing core,choice:list,WCS 240,59
 2022,Computer Science,SEDS,Business,Business,list,BUS 101,60
 2022,Computer Science,SEDS,Ethics,Ethics,list,PHIL 210,60
 2022,Computer Science,SEDS,Required courses,Major req,list,CSCI 307,60
@@ -584,7 +584,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 310,61
 2022,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 407,61
 2022,Computer Science,SEDS,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,61
-2022,Robotics Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,62
+2022,Robotics Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,62
 2022,Robotics Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,62
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 151,62
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 152,62
@@ -600,7 +600,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 204,62
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 205,62
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 206,62
-2022,Robotics Engineering,SEDS,Writing core,Writing core,shared,writing-core,62
+2022,Robotics Engineering,SEDS,Writing core,Writing core,required:shared,writing-core,62
 2022,Robotics Engineering,SEDS,Writing core choice,Writing core,shared,writing-core-choice,62
 2022,Robotics Engineering,SEDS,Business,Business,list,BUS 101,63
 2022,Robotics Engineering,SEDS,Ethics,Ethics,list,PHIL 210,63
@@ -619,7 +619,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Robotics Engineering,SEDS,Technical electives link with no major course list,Tech elective,list,,63
 2022,Robotics Engineering,SEDS,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100 !required",64
 2022,Geology,SMG,Ethics,Ethics,list,PHIL 210,66
-2022,Geology,SMG,Kazakh,Kazakh,shared,kazakh,66
+2022,Geology,SMG,Kazakh,Kazakh,conditional:shared,kazakh,66
 2022,Geology,SMG,Kazakhstan history,Kazakhstan history,list,HST 100,66
 2022,Geology,SMG,Required courses,Major req,list,CHEM 101,66
 2022,Geology,SMG,Required courses,Major req,list,CHEM 101L,66
@@ -636,8 +636,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Geology,SMG,Required courses,Major req,list,PHYS 161,66
 2022,Geology,SMG,Required courses,Major req,list,PHYS 162,66
 2022,Geology,SMG,Required courses,Major req,list,SMG 100,66
-2022,Geology,SMG,Writing core,Writing core,shared,writing-core,66
-2022,Geology,SMG,Writing core choice,Writing core,list,WCS 210,66
+2022,Geology,SMG,Writing core,Writing core,required:shared,writing-core,66
+2022,Geology,SMG,Writing core choice,Writing core,required:list,WCS 210,66
 2022,Geology,SMG,Business,Business,list,BUS 101,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 301,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 302,67
@@ -659,7 +659,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Geology,SMG,Tech elective — Geochemical Modeling of Water-Rock Systems,Tech elective,list,,68
 2022,Geology,SMG,Tech elective — Petroleum Systems and Basin Modelling,Tech elective,list,,68
 2022,Mining Engineering,SMG,Ethics,Ethics,list,PHIL 210,69
-2022,Mining Engineering,SMG,Kazakh,Kazakh,shared,kazakh,69
+2022,Mining Engineering,SMG,Kazakh,Kazakh,conditional:shared,kazakh,69
 2022,Mining Engineering,SMG,Kazakhstan history,Kazakhstan history,list,HST 100,69
 2022,Mining Engineering,SMG,Required courses,Major req,list,CEE 200,69
 2022,Mining Engineering,SMG,Required courses,Major req,list,CHEM 101,69
@@ -676,8 +676,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Mining Engineering,SMG,Required courses,Major req,list,PHYS 162,69
 2022,Mining Engineering,SMG,Required courses,Major req,list,ROBT 201,69
 2022,Mining Engineering,SMG,Required courses,Major req,list,SMG 100,69
-2022,Mining Engineering,SMG,Writing core,Writing core,shared,writing-core,69
-2022,Mining Engineering,SMG,Writing core choice,Writing core,list,WCS 210,69
+2022,Mining Engineering,SMG,Writing core,Writing core,required:shared,writing-core,69
+2022,Mining Engineering,SMG,Writing core choice,Writing core,required:list,WCS 210,69
 2022,Mining Engineering,SMG,Business,Business,list,BUS 101,70
 2022,Mining Engineering,SMG,Required courses,Major req,list,GEOL 201,70
 2022,Mining Engineering,SMG,Required courses,Major req,list,GEOL 305,70
@@ -702,7 +702,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Mining Engineering,SMG,Tech elective,Tech elective,list,SMG 400,71
 2022,Mining Engineering,SMG,Tech elective,Tech elective,list,SMG 410,71
 2022,Petroleum Engineering,SMG,Ethics,Ethics,list,PHIL 210,72
-2022,Petroleum Engineering,SMG,Kazakh,Kazakh,shared,kazakh,72
+2022,Petroleum Engineering,SMG,Kazakh,Kazakh,conditional:shared,kazakh,72
 2022,Petroleum Engineering,SMG,Kazakhstan history,Kazakhstan history,list,HST 100,72
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,CEE 200,72
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,CHEM 101,72
@@ -720,8 +720,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,PHYS 162,72
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,ROBT 201,72
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,SMG 100,72
-2022,Petroleum Engineering,SMG,Writing core,Writing core,shared,writing-core,72
-2022,Petroleum Engineering,SMG,Writing core choice,Writing core,list,WCS 210,72
+2022,Petroleum Engineering,SMG,Writing core,Writing core,required:shared,writing-core,72
+2022,Petroleum Engineering,SMG,Writing core choice,Writing core,required:list,WCS 210,72
 2022,Petroleum Engineering,SMG,Business,Business,list,BUS 101,73
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,GEOL 401,73
 2022,Petroleum Engineering,SMG,Required courses,Major req,list,MATH 310,73
@@ -749,8 +749,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Petroleum Engineering,SMG,Tech elective — Surface Facilities,Tech elective,list,,74
 2022,Medical Sciences,SOM,Business,Business,list,BUS 101,76
 2022,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,76
-2022,Medical Sciences,SOM,Discipline core options,Major choice,list,BIOL 341/CHEM 341,76
-2022,Medical Sciences,SOM,Kazakh,Kazakh,shared,kazakh,76
+2022,Medical Sciences,SOM,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,76
+2022,Medical Sciences,SOM,Kazakh,Kazakh,conditional:shared,kazakh,76
 2022,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,76
 2022,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,76
 2022,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110L,76
@@ -764,7 +764,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Medical Sciences,SOM,Required courses,Major req,list,PHYS 161,76
 2022,Medical Sciences,SOM,SocSci elective,SocSci elective,shared,social-science,76
 2022,Medical Sciences,SOM,SocSci or Hum elective,SocSci or Hum elective,shared,either,76
-2022,Medical Sciences,SOM,Writing core,Writing core,shared,writing-core,76
+2022,Medical Sciences,SOM,Writing core,Writing core,required:shared,writing-core,76
 2022,Medical Sciences,SOM,Writing core choice,Writing core,shared,writing-core-choice,76
 2022,Medical Sciences,SOM,Required courses,Major req,list,BIOL 355,77
 2022,Medical Sciences,SOM,Required courses,Major req,list,NUSM 301,77
@@ -780,10 +780,10 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Medical Sciences,SOM,Required courses,Major req,list,NUSM 407,77
 2022,Medical Sciences,SOM,Required courses,Major req,list,NUSM 408,77
 2022,Nursing,SOM,Business,Business,list,BUS 101,78
-2022,Nursing,SOM,Discipline core options,Major choice,list,CHEM 090,78
-2022,Nursing,SOM,Discipline core options,Major choice,list,CHEM 091,78
-2022,Nursing,SOM,Discipline core options,Major choice,list,CHEM 101,78
-2022,Nursing,SOM,Kazakh,Kazakh,shared,kazakh,78
+2022,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 090,78
+2022,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 091,78
+2022,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 101,78
+2022,Nursing,SOM,Kazakh,Kazakh,conditional:shared,kazakh,78
 2022,Nursing,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,78
 2022,Nursing,SOM,Required courses,Major req,list,NUR 101L,78
 2022,Nursing,SOM,Required courses,Major req,list,NUR 102L,78
@@ -798,8 +798,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Nursing,SOM,Required courses,Major req,list,NUR 212L,78
 2022,Nursing,SOM,Required courses,Major req,list,NUR 213C,78
 2022,Nursing,SOM,Required courses,Major req,list,NUR 322,78
-2022,Nursing,SOM,Social science requirement,SocSci elective,list,SOC 101,78
-2022,Nursing,SOM,Writing core,Writing core,shared,writing-core,78
+2022,Nursing,SOM,Social science requirement,SocSci elective,required:list,SOC 101,78
+2022,Nursing,SOM,Writing core,Writing core,required:shared,writing-core,78
 2022,Nursing,SOM,Writing core choice,Writing core,shared,writing-core-choice,78
 2022,Nursing,SOM,Business,Business,list,BUS 101,79
 2022,Nursing,SOM,Ethics,Ethics,list,NUR 321,79

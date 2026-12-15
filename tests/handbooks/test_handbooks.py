@@ -2,6 +2,7 @@ import pytest
 
 from seatwatch.forecast.equivalents import EQUIVALENTS
 from seatwatch.handbooks.loader import (
+    TABLES,
     Handbook,
     Program,
     Row,
@@ -270,7 +271,6 @@ def test_older_handbooks_have_mapped_programs_and_source_pages(year):
     assert {row.program for row in book.rows} == set(book.programs)
     for row in book.rows:
         assert row.handbook_year == year
-        assert row.school == book.programs[row.program].school
         assert row.source_page > 0
         if row.kind == "shared":
             assert book.shared[row.item]
@@ -278,12 +278,12 @@ def test_older_handbooks_have_mapped_programs_and_source_pages(year):
     assert book.program_for_major("World Languages, Literature and Culture") == (
         "World Languages, Literature and Culture"
     )
-    assert book.programs["Computer Science"].school == (
+    assert {row.school for row in book.rows if row.program == "Computer Science"} == {
         "SEDS" if year <= 2022 else "SCAI"
-    )
-    assert book.programs["Mining Engineering"].school == (
+    }
+    assert {row.school for row in book.rows if row.program == "Mining Engineering"} == {
         "SMG" if year <= 2022 else "SOE"
-    )
+    }
 
 
 def test_2023_writing_core_and_required_cs_physics():
@@ -387,3 +387,28 @@ def test_study_plans_load_when_present(tmp_path):
         for row in plans
     )
     assert load_study_plans(2025, tmp_path) == ()
+
+
+def test_published_profiles_use_current_schools_for_every_handbook():
+    current_schools = {}
+    for year in (2025, 2026):
+        for program in load_handbook(year).programs.values():
+            assert (
+                current_schools.setdefault(program.major, program.school)
+                == program.school
+            )
+    # These older School of Medicine programmes have no 2025 or 2026 table.
+    current_schools.update({"Medical Sciences": "SOM", "Nursing": "SOM"})
+
+    profile_map = build_public_tags("Spring 2027", ())["profileMap"]
+    years = {int(path.stem) for path in TABLES.glob("*.csv") if path.stem.isdecimal()}
+    assert set(profile_map) == years
+    for year in years:
+        programs = load_handbook(year).programs
+        assert {
+            name for majors in profile_map[year].values() for name in majors.values()
+        } == set(programs)
+        for name, program in programs.items():
+            assert (
+                profile_map[year][current_schools[program.major]][program.major] == name
+            )

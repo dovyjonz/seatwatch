@@ -1,4 +1,4 @@
-# Program schools follow each handbook. Majors use the priority-list names.
+# Schools and majors use current profile names. CSV schools follow each handbook.
 
 [2025."Business Administration"]
 school = "GSB"
@@ -169,7 +169,7 @@ school = "SSH"
 major = "Anthropology"
 
 [2021."Economics"]
-school = "SSH"
+school = "GSB"
 major = "Economics"
 
 [2021."History"]
@@ -189,7 +189,7 @@ school = "SSH"
 major = "World Languages, Literature and Culture"
 
 [2021."Biological Sciences"]
-school = "SSH"
+school = "SOM"
 major = "Biological Sciences"
 
 [2021."Chemistry"]
@@ -197,7 +197,7 @@ school = "SSH"
 major = "Chemistry"
 
 [2021."Mathematics"]
-school = "SSH"
+school = "SCAI"
 major = "Mathematics"
 
 [2021."Physics"]
@@ -205,39 +205,39 @@ school = "SSH"
 major = "Physics"
 
 [2021."Civil and Environmental Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Civil and Environmental Engineering"
 
 [2021."Electrical and Computer Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Electrical and Computer Engineering"
 
 [2021."Chemical and Materials Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Chemical and Materials Engineering"
 
 [2021."Mechanical and Aerospace Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Mechanical and Aerospace Engineering"
 
 [2021."Computer Science"]
-school = "SEDS"
+school = "SCAI"
 major = "Computer Science"
 
 [2021."Robotics Engineering"]
-school = "SEDS"
+school = "SCAI"
 major = "Robotics Engineering"
 
 [2021."Mining Engineering"]
-school = "SMG"
+school = "SOE"
 major = "Mining Engineering"
 
 [2021."Petroleum Engineering"]
-school = "SMG"
+school = "SOE"
 major = "Petroleum Engineering"
 
 [2021."Geology"]
-school = "SMG"
+school = "SOE"
 major = "Geology"
 
 [2021."Nursing"]
@@ -253,7 +253,7 @@ school = "SSH"
 major = "Anthropology"
 
 [2022."Economics"]
-school = "SSH"
+school = "GSB"
 major = "Economics"
 
 [2022."History"]
@@ -273,7 +273,7 @@ school = "SSH"
 major = "World Languages, Literature and Culture"
 
 [2022."Biological Sciences"]
-school = "SSH"
+school = "SOM"
 major = "Biological Sciences"
 
 [2022."Chemistry"]
@@ -281,7 +281,7 @@ school = "SSH"
 major = "Chemistry"
 
 [2022."Mathematics"]
-school = "SSH"
+school = "SCAI"
 major = "Mathematics"
 
 [2022."Physics"]
@@ -289,39 +289,39 @@ school = "SSH"
 major = "Physics"
 
 [2022."Civil and Environmental Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Civil and Environmental Engineering"
 
 [2022."Chemical and Materials Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Chemical and Materials Engineering"
 
 [2022."Electrical and Computer Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Electrical and Computer Engineering"
 
 [2022."Mechanical and Aerospace Engineering"]
-school = "SEDS"
+school = "SOE"
 major = "Mechanical and Aerospace Engineering"
 
 [2022."Computer Science"]
-school = "SEDS"
+school = "SCAI"
 major = "Computer Science"
 
 [2022."Robotics Engineering"]
-school = "SEDS"
+school = "SCAI"
 major = "Robotics Engineering"
 
 [2022."Geology"]
-school = "SMG"
+school = "SOE"
 major = "Geology"
 
 [2022."Mining Engineering"]
-school = "SMG"
+school = "SOE"
 major = "Mining Engineering"
 
 [2022."Petroleum Engineering"]
-school = "SMG"
+school = "SOE"
 major = "Petroleum Engineering"
 
 [2022."Medical Sciences"]
