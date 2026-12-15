@@ -18,6 +18,7 @@ from .config import (
     get_configured_semesters,
     semester_to_slug,
 )
+from .nuspace import nuspace_course_url
 
 logger = logging.getLogger(__name__)
 
@@ -167,9 +168,8 @@ def build_semester_page(
         course_slug = course_state["slug"]
         canonical_url = f"{BASE_URL}/courses/{sem_slug}/{course_slug}/"
         archived = bool(course_state.get("archived"))
-        og_url = (
-            canonical_url if archived else f"{canonical_url}?v={course_state['hash']}"
-        )
+        if not archived:
+            canonical_url += f"?v={course_state['hash']}"
         title = f"{course_state['code']}: {semester} SeatWatch"
         course_title = course_state.get("title", "")
         availability = course_state["availability"]["sentence"]
@@ -200,6 +200,7 @@ def build_semester_page(
             if previous
             else None,
             "course_title": course_title,
+            "nuspace_url": nuspace_course_url(course_state["code"]),
             "department": department,
             "course_removed": course_state.get("status") == "removed",
             "css_files": shell.css_files,
@@ -251,7 +252,8 @@ def build_semester_page(
                 f"{state.get('openSeats', 0)} seats open"
                 f"{', updated ' + updated if updated else ''}."
             )
-        og_url = canonical_url
+        if state.get("hash") and not state.get("archived"):
+            canonical_url += f"?v={state['hash']}"
         image_url = (
             f"{BASE_URL}/preview/semester/{sem_slug}/{state['hash']}.png"
             if state.get("hash")
@@ -273,7 +275,7 @@ def build_semester_page(
         csp=content_security_policy(header=False),
         miniapp_api_url=get_settings().website.miniapp_api_url,
         canonical_url=canonical_url,
-        og_url=og_url,
+        og_url=canonical_url,
         image_url=image_url,
         image_alt=image_alt,
         initial_course=course_state.get("code") if course_state else None,

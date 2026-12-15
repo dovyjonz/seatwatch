@@ -19,6 +19,16 @@ export function currentTerm() {
     return publishedTerms().at(-1);
 }
 
+/** Chat apps cache link previews by address, so a copied address carries the preview version. */
+export function versionAddress() {
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const version = canonical && new URL(canonical.href).searchParams.get('v');
+    if (!version) return;
+    const url = new URL(location.href);
+    url.searchParams.set('v', version);
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
+
 export function showDataFailure(failed = true) {
     const form = document.querySelector<HTMLFormElement>('.chrome-bar .search');
     if (form) form.hidden = failed;

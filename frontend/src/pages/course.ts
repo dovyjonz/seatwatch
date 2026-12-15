@@ -1,4 +1,4 @@
-import { currentTerm, publishedTerms, showDataFailure } from '../components/header';
+import { currentTerm, publishedTerms, showDataFailure, versionAddress } from '../components/header';
 import '../ui/pages/course.css';
 import { renderCourseChanges } from '../components/courseChanges';
 import { type Change, type CourseTerm, type Detail, courseEventContext } from '../components/courseData';
@@ -24,6 +24,7 @@ import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
 async function renderCourse() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
+    versionAddress();
     const body = document.body;
     const code = body.dataset.initialCourse;
     const main = document.getElementById('main-content');

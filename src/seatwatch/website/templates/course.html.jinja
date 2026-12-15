@@ -8,13 +8,18 @@
 
 {% block page_content %}
     <div class="course-head">
-        <nav class="crumb meta" aria-label="Breadcrumb">
-            <a href="/semesters/{{ semester_slug }}/courses/" class="hit">Courses</a>
-            {% if department %}
-            <span aria-hidden="true">/</span>
-            <a href="/semesters/{{ semester_slug }}/courses/?d={{ department | urlencode }}" class="hit">{{ department }}</a>
+        <div class="course-top cluster">
+            <nav class="crumb meta" aria-label="Breadcrumb">
+                <a href="/semesters/{{ semester_slug }}/courses/" class="hit">Courses</a>
+                {% if department %}
+                <span aria-hidden="true">/</span>
+                <a href="/semesters/{{ semester_slug }}/courses/?d={{ department | urlencode }}" class="hit">{{ department }}</a>
+                {% endif %}
+            </nav>
+            {% if nuspace_url %}
+            <a class="action hit" href="{{ nuspace_url }}" target="_blank" rel="noopener" aria-label="{{ initial_course }} on Nuspace (opens in a new tab)">Nuspace</a>
             {% endif %}
-        </nav>
+        </div>
         <div class="pagehead cluster">
             <div>
                 <h1 class="course-title"><span class="course-code">{{ initial_course }}</span>

@@ -430,8 +430,11 @@ reloads (six tries at most). Each publish keeps the previous build's files for o
 Only the old semester `.html` pages get exact redirects; old course `.html` URLs are
 not redirected (one per course exceeded the 2,000-redirect limit). Unchanged pages and
 data files are not rewritten. Removed courses keep their last
-route and modal state. Live course share and Open Graph URLs carry the preview token
-as `?v=<token>`; closing a course restores the clean semester route. Generated-output
+route and modal state. Chat apps cache link previews by URL, so live Overview and course
+pages carry the preview token as `?v=<token>` in their canonical and Open Graph URLs, and
+the page puts it in the address bar for people who copy it. Course pages link to Nuspace
+only for codes in `website/nuspace_courses.txt`, confirmed to have a page on 15 Dec 2026;
+add new codes there by hand, and don't bulk-query the Nuspace API. Generated-output
 validation rejects private files, root JSON payloads, and obsolete non-index HTML.
 Every page is `noindex, nofollow`; `robots.txt` lets crawlers read that directive.
 `.checksums.json` and `.frontend-build-hash` stay local (`.assetsignore`).

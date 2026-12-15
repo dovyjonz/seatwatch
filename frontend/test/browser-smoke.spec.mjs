@@ -287,7 +287,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     const courseLink = watching.getByRole('link', { name: /^MATH 161/ });
     await courseLink.evaluate(link => link.setAttribute('referrerpolicy', 'no-referrer'));
     await courseLink.click();
-    await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/$/);
+    await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/\?v=[\w-]{8}$/);
     await expect(page.getByRole('button', { name: 'Watching MATH 161', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#course-register .verdict-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
     const table = page.getByRole('table', { name: 'Sections by slot' });
@@ -718,6 +718,30 @@ async function checkOverviewLayoutShift(page, width) {
 
 const courseRoute = '/courses/fall-2026/math-161/';
 
+/** The address people copy: the canonical link, which names the preview version. */
+async function sharedAddress(page) {
+    const { pathname, search } = new URL(await page.locator('link[rel=canonical]').getAttribute('href'));
+    expect(search).toMatch(/^\?v=[\w-]{8}$/);
+    return pathname + search;
+}
+
+test('A copied address carries the preview version and keeps its other parts', async ({ page }) => {
+    for (const route of [overviewRoute, courseRoute]) {
+        await page.goto(`${route}?v=outdated#main-content`);
+        await expect(page).toHaveURL(`${await sharedAddress(page)}#main-content`);
+    }
+    await page.goto('/courses/fall-2025/math-161/');
+    await expect(page.locator('#registration-graph')).toBeVisible();
+    await expect(page).toHaveURL('/courses/fall-2025/math-161/');
+});
+
+test('A course links to its Nuspace page', async ({ page }) => {
+    await page.goto(courseRoute);
+    const link = page.getByRole('link', { name: 'MATH 161 on Nuspace' });
+    await expect(link).toHaveAttribute('href', 'https://courses.nuspace.kz/stats?course=MATH+161');
+    await expect(link).toHaveAttribute('target', '_blank');
+});
+
 async function everySlot(page) {
     const root = page.locator('#sections-by-slot');
     await root.getByRole('tab', { name: 'Every slot' }).click();
@@ -731,7 +755,7 @@ for (const [state, time] of Object.entries(clocks)) {
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
         expect((await page.goto(courseRoute))?.ok()).toBe(true);
-        await expect(page).toHaveURL(courseRoute);
+        await expect(page).toHaveURL(await sharedAddress(page));
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { level: 1 })).toHaveText(/MATH 161\s+Calculus I\s+(Open|Few left|Full)/);
         const breadcrumbs = main.getByRole('navigation', { name: 'Breadcrumb' });
@@ -991,7 +1015,7 @@ test('Course term, Watch and sort controls preserve their selected state', async
     ))).toBe(true);
 
     await terms.getByRole('button', { name: 'Fall 2025' }).click();
-    await expect(page).toHaveURL(`${courseRoute}?term=fall-2025`);
+    await expect(page).toHaveURL(new RegExp(`${courseRoute}\\?term=fall-2025&v=[\\w-]{8}$`));
     await expect(terms.getByRole('button', { name: 'Fall 2025' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: 'Sections by slot' })).toBeVisible();
     const past = page.getByRole('region', { name: 'Seats taken by slot' });
@@ -1592,14 +1616,14 @@ test('Course shows classified changes in the log and keeps removed rows after li
     await heatmap.getByRole('tab', { name: 'Current' }).click();
     await history.locator('summary').first().click();
     await history.getByRole('link', { name: 'Changes for 1L', exact: true }).click();
-    await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
+    await expect(page).toHaveURL(`${await sharedAddress(page)}#changes-1L`);
     await expect(history).toHaveJSProperty('open', true);
     await expect(history.locator('#changes-1L')).toBeFocused();
     await page.goBack();
-    await expect(page).toHaveURL(courseRoute);
+    await expect(page).toHaveURL(await sharedAddress(page));
     await history.evaluate(details => { details.open = false; });
     await page.goForward();
-    await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
+    await expect(page).toHaveURL(`${await sharedAddress(page)}#changes-1L`);
     await expect(history).toHaveJSProperty('open', true);
     await expect(history.locator('#changes-1L')).toBeFocused();
     const slotChanges = history.getByRole('list', { name: 'P3', exact: true });
