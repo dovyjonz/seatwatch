@@ -469,6 +469,22 @@ async function expectCourseHeaderAligned(title, controls) {
     expect(Math.abs(a.y + a.height - b.y - b.height)).toBeLessThanOrEqual(8);
 }
 
+test('Profile stays closed until clicked and opens straight after a page change', async ({ page }) => {
+    await page.addInitScript(() => addEventListener('pagereveal', event => { window.pageTransition = Boolean(event.viewTransition); }));
+    await page.goto(overviewRoute);
+    const body = page.locator('#profile .profile-body');
+    await expect(page.locator('.registration-strip')).toBeVisible();
+    await page.mouse.click(5, 400);
+    expect(await body.evaluate(node => node.checkVisibility())).toBe(false);
+
+    await page.locator('nav[aria-label="Main"] a', { hasText: 'Courses' }).click();
+    await page.waitForURL('**/courses/');
+    // A page transition covers the page while it runs and swallows clicks.
+    expect(await page.evaluate(() => window.pageTransition)).toBe(false);
+    await page.locator('#profile > summary').click();
+    await expect(body).toBeVisible();
+});
+
 test('404 has a single heading and keeps the shared shell margins', async ({ page }) => {
     expect((await page.goto('/404.html'))?.ok()).toBe(true);
     await expect(page.locator('h1')).toHaveText(['Page not found']);

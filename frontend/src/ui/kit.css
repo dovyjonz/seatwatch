@@ -60,7 +60,7 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
   from { opacity: 0; transform: translateY(-4px); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  [data-pointer-focus] :is(details.reveal:not(#profile, #theme, .watch-actions details)[open] > :not(summary), .verdict-detail.reveal > *) {
+  [data-pointer-focus] :is(details.reveal[open] > :not(summary), .verdict-detail.reveal > *) {
     animation: reveal var(--motion-enter) var(--motion-ease-out);
   }
 }
@@ -131,31 +131,6 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 .profile-body {
   position: absolute; z-index: 3; right: 0; top: calc(100% + var(--s2)); inline-size: max-content;
   background: var(--paper); border: 1px solid var(--rule-strong); padding: var(--s2) var(--s4);
-}
-
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  @supports (interactivity: inert) and selector(details::details-content) {
-    [data-pointer-focus] :is(#profile, #theme, .watch-actions details)::details-content {
-      content-visibility: visible;
-    }
-    [data-pointer-focus] #profile:not([open]) > .profile-body { display: block; }
-    [data-pointer-focus] #theme > .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
-    [data-pointer-focus] :is(#profile, #theme, .watch-actions details) > .profile-body {
-      transform-origin: top right;
-      transition: opacity var(--motion-enter) var(--motion-ease-out),
-        transform var(--motion-enter) var(--motion-ease-out);
-    }
-    [data-pointer-focus] :is(#profile, #theme, .watch-actions details):not([open]) > .profile-body {
-      opacity: 0; transform: translateY(-4px) scale(0.97);
-      interactivity: inert; pointer-events: none;
-      transition-duration: var(--motion-exit);
-    }
-    @starting-style {
-      [data-pointer-focus] :is(#profile, #theme, .watch-actions details)[open] > .profile-body {
-        opacity: 0; transform: translateY(-4px) scale(0.97);
-      }
-    }
-  }
 }
 
 .slotline {
@@ -527,17 +502,6 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
     transform-origin: top left;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .top { view-transition-name: dashboard-header; }
-  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-  ::view-transition-group(dashboard-header) { animation: none; }
-  /* The group's `animation: none` resets the fill mode these inherit; without it the old header shows again for a frame. */
-  ::view-transition-old(dashboard-header), ::view-transition-new(dashboard-header) { animation-duration: var(--motion-exit); animation-fill-mode: both; }
-}
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
 }
 
 @layer kit {
