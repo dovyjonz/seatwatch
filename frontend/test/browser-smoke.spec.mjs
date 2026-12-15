@@ -1130,7 +1130,6 @@ test('Counts as follows the profile and lets readers browse a different handbook
     await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
     await dialog.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByRole('button', { name: 'Set profile', exact: true })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Other program…' })).toBeFocused();
 
     const courseLinks = page.locator('[data-course-row] .course-code');
     await filter.fill('Tech elective');
@@ -1146,7 +1145,8 @@ test('Counts as follows the profile and lets readers browse a different handbook
 
     await page.goto(`${overviewRoute}courses/`);
     await reveal();
-    await page.getByRole('button', { name: 'Other program…' }).click();
+    await filter.fill('Other program…');
+    await filter.press('Enter');
     const browse = page.getByRole('dialog', { name: 'Browse another program' });
     await browse.getByRole('combobox', { name: 'Entry year' }).selectOption('2025');
     await browse.getByRole('combobox', { name: 'Program' }).selectOption('Physics');

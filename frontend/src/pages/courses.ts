@@ -207,7 +207,7 @@ function startCourses() {
                 const selectedTags = courseChoices(filters, 'tag').filter(tag => handbook?.tags.includes(tag));
                 Object.assign(filters, setCourseChoices(filters, 'tag', selectedTags));
                 ui.setProfile(Boolean(profile), handbook?.tags ?? [], Boolean(profileControl && scopes.size));
-                if (profile && ui.profileHint.contains(document.activeElement)) ui.handbookAction.focus({ preventScroll: true });
+                if (profile && ui.profileHint.contains(document.activeElement)) ui.tag.focus({ preventScroll: true });
                 ui.profileHint.hidden = Boolean(profile || !registrationVisible || !profileControl);
                 if (!ui.profileHint.hidden) {
                     const setProfile = textButton('Set profile');
@@ -217,7 +217,7 @@ function startCourses() {
             }
 
             function browseHandbook() {
-                profileControl?.open(ui.handbookAction, {
+                profileControl?.open(ui.tag, {
                     programs: handbookPrograms,
                     selected: scope ?? null,
                     onSelect(choice) {

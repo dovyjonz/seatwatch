@@ -161,9 +161,8 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     const datalist = element('datalist');
     datalist.id = 'programmes';
     const programmeOptions = element('div', '', 'programme-options');
-    const handbookAction = textButton('Other program…');
-    handbookAction.addEventListener('click', () => options.browseHandbook());
-    programmeOptions.append(field, datalist, handbookAction);
+    const browseLabel = 'Other program…';
+    programmeOptions.append(field, datalist);
     programme.append(programmeLabel, programmeOptions);
     const commit = (allowPartial = false) => {
         const query = tag.value.toLowerCase().trim();
@@ -172,6 +171,10 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         const plain = matching.find(option => option.value.toLowerCase() === query) ?? (allowPartial && matching.length === 1 ? matching[0] : null);
         if (!plain) return;
         tag.value = '';
+        if (plain.value === browseLabel) {
+            options.browseHandbook();
+            return;
+        }
         onChange(setCourseChoices(filters, 'tag', [...new Set([...courseChoices(filters, 'tag'), plain.value])]));
     };
     tag.addEventListener('change', () => commit());
@@ -249,9 +252,9 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     function setProfile(hasProfile: boolean, tags: readonly string[], canBrowse: boolean) {
         if (verdictRow) verdictRow.hidden = !hasProfile;
         if (slotRow) slotRow.hidden = !hasProfile;
-        datalist.replaceChildren(...tags.map(value => new Option('', value)));
-        handbookAction.hidden = !canBrowse;
+        datalist.replaceChildren(...tags.map(value => new Option('', value)),
+            ...canBrowse ? [new Option('', browseLabel)] : []);
     }
 
-    return { sync, tag, handbookAction, setProfile, profileHint };
+    return { sync, tag, setProfile, profileHint };
 }
