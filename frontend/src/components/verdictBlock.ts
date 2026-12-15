@@ -37,9 +37,10 @@ export function renderVerdictBlock({
             control.append(chevron());
             control.setAttribute('aria-expanded', 'false');
             control.setAttribute('aria-controls', id);
-            control.addEventListener('click', () => {
+            control.addEventListener('click', event => {
                 const wasOpen = control.getAttribute('aria-expanded') === 'true';
                 for (const sibling of controls) sibling.setAttribute('aria-expanded', 'false');
+                body.classList.toggle('reveal', !wasOpen && event.detail > 0);
                 body.hidden = wasOpen;
                 if (!wasOpen) {
                     control.setAttribute('aria-expanded', 'true');

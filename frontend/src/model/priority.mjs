@@ -91,7 +91,7 @@ export function registrationFor(lookup, code, profile, slots, override) {
         && (item.group === 'ALL' || (profile && yearInGroup(profileYear(profile.year), item.group)))) : null;
     return {
         ...list, status, round: status === 'round' ? round : null,
-        label: slot ? (slot.group === 'ALL' ? slot.round : slotLabel(slot)) : status === 'round' ? `P${round}` : '',
+        label: slot ? (slotLabel(slot)) : status === 'round' ? `P${round}` : '',
         slot, overridden: Boolean(override),
     };
 }

@@ -94,7 +94,7 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
         ? ' at close.' : `, ${formatNumber(Math.max(0, observation.capacity - observation.taken))} left.`}${fullBy ? ` Every section full by ${slotLabel(fullBy)}.` : ''}` : undefined;
     const graph = renderSlotChart({
         slots: milestones.map(slot => ({
-            label: slot.group === 'ALL' ? slot.round : slotLabel(slot), time: slot.time, round: slot.round,
+            label: slotLabel(slot), time: slot.time, round: slot.round,
         })),
         views: hasSeries ? views : events?.length && !before ? [{ label: '', current: [], prior: [] }] : [],
         defaultView,
@@ -111,7 +111,7 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
     if (!hasSeries && before) {
         const jump = document.createElement('a');
         jump.href = '#sections-by-slot';
-        jump.className = 'action';
+        jump.className = 'action chart-jump';
         jump.textContent = 'View sections';
         const message = graph.querySelector('.section-caption');
         message.replaceChildren(priorName

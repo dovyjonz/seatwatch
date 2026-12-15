@@ -113,17 +113,18 @@ export function renderSlotChart({
         if (slot.round && previous?.label === slot.round) previous.count++;
         else rowGroups.push({ label: slot.round ?? slot.label, time: slot.round ? undefined : slot.time, count: 1 });
     }
-    columnLabels.style.gridTemplateColumns = rowGroups.map(({ count }) => `${count}fr`).join(' ');
+    columnLabels.style.gridTemplateColumns = rowGroups.map(({ count }) => `minmax(0, ${count}fr)`).join(' ');
+    const dates = element('div', 'chart-dates');
+    dates.style.setProperty('--chart-slot-width', `${100 / slots.length}%`);
     for (const { label, time } of rowGroups) {
-        // As in the mockup: a deadline column reads its label, then its date on the next line.
-        const item = element('span', '', label);
+        columnLabels.append(element('span', '', label));
         if (time) {
             const stamp = element('time', '', monthDay.format(toInstant(time)));
             stamp.dateTime = time;
-            item.append(stamp);
+            dates.append(stamp);
         }
-        columnLabels.append(item);
     }
+    if (dates.childElementCount) columnLabels.append(dates);
 
     const width = slots.length * 100;
     const graphic = svg('svg', {
@@ -293,11 +294,16 @@ export function renderSlotChart({
         const reader = slots[readerSlot];
         if (reader && !ended) {
             marks.append(svg('rect', { class: 'chart-band', 'data-you': '', x: readerSlot * 100, y: 0, width: 100, height: 100 }));
-            legend.append(element('span', '', `Yellow band: your slot, ${reader.label}`));
+            const item = element('span', '', `Yellow band: your slot, ${reader.label}`);
+            item.dataset.you = '';
+            legend.append(item);
         }
         if (currentSlot !== undefined && !ended) {
             const item = element('span');
-            item.append(element('i', 'key-line now'), ' Now');
+            const key = element('i', 'key-line now');
+            key.dataset.now = '';
+            key.setAttribute('aria-hidden', 'true');
+            item.append(key, ' Now');
             legend.append(item);
         }
 

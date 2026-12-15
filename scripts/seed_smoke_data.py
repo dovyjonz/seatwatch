@@ -350,6 +350,27 @@ def _courses_for_semester(semester: str, step: int) -> dict[str, Course]:
     return courses
 
 
+def seed_spring_priority_course(data_dir: Path) -> Semester:
+    semester = "Spring 2027"
+    course = _course(
+        "ECON 101", {"001": _section("001", "Lecture", 8)}, "Principles of Economics"
+    )
+    _seed_semester(
+        semester=semester,
+        snapshot=EnrollmentSnapshot(
+            "2026-12-15 09:00:00",
+            semester,
+            course.average_fill,
+            {course.course_code: course},
+        ),
+        data_dir=data_dir,
+    )
+    return Semester(
+        registrar_url="https://registrar.smoke.test/spring-2027",
+        priorities={"1": _slots("2026-12-22", (9, 11, 13, 15), _YEARS)},
+    )
+
+
 def smoke_clocks() -> dict[str, str]:
     zone = ZoneInfo("Asia/Almaty")
     term = SMOKE_SEMESTERS[SMOKE_SEMESTER]

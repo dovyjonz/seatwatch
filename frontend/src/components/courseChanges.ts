@@ -1,11 +1,15 @@
-import { changeKind, changeKinds, filterChanges, loadChangeKinds, saveChangeKinds } from '../model/changeFilter.mjs';
+import { changeKind, changeKinds, filterChanges } from '../model/changeFilter.mjs';
 import { allChangesEntry } from '../model/eventText.mjs';
 import { formatAstanaTime, formatDelta, formatNumber } from '../model/format.mjs';
 import { netCourseSeatMovements } from '../model/seatMovement.mjs';
 import { openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
-import { textButton } from './controls';
+import { readStoredString, writeStoredString } from '../safeStorage.mjs';
+import { tab } from './sectionLayout';
 import { type Change, type CourseTerm, type SlotState, courseEventContext } from './courseData';
 import { disclosure, element, section } from './courseMarkup';
+
+const kindOptions = [...changeKinds, ['seatsTaken', 'Seats taken'], ['seatsReleased', 'Seats released']];
+const preferenceKey = 'seatwatch.courseChangeKind';
 
 type Entry = {
     sections: string[]; kind: string; text: string; time: string; when: string; slotIndex: number; strike?: string;
@@ -17,7 +21,6 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
     const { context, eventIndex } = courseEventContext(code, term, state);
     const changes = payload.changes.filter((change: Change) => change.course === code)
         .map((change: Change) => ({ ...change, t: eventIndex.get(change.t) }));
-    let kinds: string[] = loadChangeKinds(localStorage);
     const structural: Entry[] = changes.flatMap(change => {
         if (change.kind === 'filled') return [];
         const entry = allChangesEntry(change, context);
@@ -48,7 +51,7 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
         : 'No changes'} ${period}.${totals.length ? ` ${totals.join(', ')}.` : ''}`, 'meta section-caption');
     const group = element('div', '', 'cluster change-filters');
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', 'Show changes');
+    group.setAttribute('aria-label', 'Change type');
     const body = element('div', '', 'change-log');
     body.id = 'change-log';
     body.tabIndex = -1;
@@ -60,13 +63,14 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
     allChanges.hidden = !all.length;
     root.append(caption, allChanges);
     const targets = new Map<string, HTMLElement>();
-    const netSelections = new Set(['seatsTaken', 'seatsReleased']);
-    const isSelected = (kind: string) => kind === 'seatsTaken' || kind === 'seatsReleased'
-        ? netSelections.has(kind) : !kind || kinds.includes(kind);
+    const availableKinds = kindOptions.filter(([kind]) => all.some(entry => entry.kind === kind));
+    let selectedKind = readStoredString(preferenceKey, '', { allowed: availableKinds.map(([kind]) => kind) });
+    const kinds = () => selectedKind ? [selectedKind] : changeKinds.map(([kind]) => kind);
+    const visibleChanges = () => filterChanges(changes, kinds());
 
     function update(reveal?: string) {
         targets.clear();
-        const visible = all.filter(entry => isSelected(entry.kind) || (reveal && entry.sections.includes(reveal)));
+        const visible = all.filter(entry => !selectedKind || entry.kind === selectedKind || (reveal && entry.sections.includes(reveal)));
         const groups = new Map<number, Entry[]>();
         for (const entry of visible) {
             const group = groups.get(entry.slotIndex) ?? [];
@@ -117,25 +121,21 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
         log.replaceChildren(...nodes);
     }
 
-    for (const [kind, label] of [...changeKinds, ['seatsTaken', 'Seats taken'], ['seatsReleased', 'Seats released']]) {
-        const count = all.filter(entry => entry.kind === kind).length;
-        if (!count) continue;
-        const button = textButton(`${label} (${formatNumber(count)})`, 'tab hit');
-        button.setAttribute('aria-pressed', String(isSelected(kind)));
-        button.addEventListener('click', () => {
-            const selected = isSelected(kind);
-            if (kind === 'seatsTaken' || kind === 'seatsReleased') {
-                if (selected) netSelections.delete(kind);
-                else netSelections.add(kind);
-            } else {
-                kinds = selected ? kinds.filter(value => value !== kind) : [...kinds, kind];
-                saveChangeKinds(localStorage, kinds);
-            }
-            button.setAttribute('aria-pressed', String(!selected));
-            update();
-            changed(filterChanges(changes, kinds));
+    if (availableKinds.length) {
+        const controls = [['', 'All'], ...availableKinds].map(([kind, label]) => {
+            const count = kind ? all.filter(entry => entry.kind === kind).length : 0;
+            const button = tab(kind ? `${label} (${formatNumber(count)})` : label, selectedKind === kind);
+            button.addEventListener('click', () => {
+                if (selectedKind === kind) return;
+                selectedKind = kind;
+                writeStoredString(preferenceKey, selectedKind);
+                for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
+                update();
+                changed(visibleChanges());
+            });
+            return button;
         });
-        group.append(button);
+        group.append(...controls);
     }
 
     function revealFragment() {
@@ -158,5 +158,5 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
         if ((event.target as Element).closest('a[href^="#changes-"]')?.getAttribute('href') === location.hash) revealFragment();
     });
     update();
-    return { root, revealFragment, kinds: () => kinds, visible: () => filterChanges(changes, kinds) };
+    return { root, revealFragment, kinds, visible: visibleChanges };
 }

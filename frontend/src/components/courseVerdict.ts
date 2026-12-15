@@ -7,7 +7,7 @@ import { PRIORITY_STATUS_LABELS, type priorityGrid, type registrationFor } from 
 import type { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
 import { toInstant } from '../model/slots.mjs';
 import { textButton } from './controls';
-import { disclosure, element, revealOnPointer } from './courseMarkup';
+import { element } from './courseMarkup';
 import { priorityDate, renderCoursePriorityGrid } from './coursePriorityGrid';
 import { renderVerdictBlock } from './verdictBlock';
 
@@ -90,8 +90,6 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
     why.append(element('p', `Priorities as of ${priorityDate.format(toInstant(fetchedAt))}.${
         tiers.length ? ` Who registers when: ${tiers.join(', ')}.` : ''}`, 'meta'));
 
-    const priorityList = grid?.rows.length && disclosure('Priority list', renderCoursePriorityGrid(code, grid, profile, fetchedAt));
-    if (priorityList && !copy.permissionNote) why.append(priorityList);
     const details = copy.permissionNote ? [] : [{ label: 'Why', content: why }];
     if (forecast && copy.showForecast) {
         const share = new Intl.NumberFormat('en', { style: 'percent' });
@@ -105,6 +103,12 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
             element('p', 'Likely open means the chance of filling before your slot is low. Risky means it could fill. Likely full means it usually fills before you can register. Priority 1 has no Likely full band.'),
             element('p', cuts, 'meta'));
         details.push({ label: 'How the forecast works', content: method });
+    }
+    if (grid?.rows.length) {
+        details.push({ label: 'Priority list', content: renderCoursePriorityGrid(code, grid, profile, fetchedAt) });
+    }
+    else if (copy.permissionNote) {
+        details.push({ label: 'Priority list', content: element('p', 'Instructor permission is required.') });
     }
     if (result.status && (!copy.permissionNote || result.overridden)) {
         const overrides = element('div');
@@ -140,13 +144,13 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
         command.addEventListener('click', viewProfessors);
         links.prepend(command);
     }
-    if (priorityList && copy.permissionNote) block.append(priorityList);
     block.id = 'course-register';
     block.setAttribute('aria-label', 'Registration verdict');
     if (!result.status) {
         const setup = textButton('Set your year and major');
         setup.addEventListener('click', () => openProfile(setup));
-        block.querySelector('.links').prepend(setup);
+        const links = block.querySelector('.links') ?? block.appendChild(element('div', '', 'cluster links'));
+        links.prepend(setup);
     }
     const body = block.querySelector<HTMLElement>('.verdict-detail');
     for (const [index, button] of block.querySelectorAll<HTMLButtonElement>('.links [aria-expanded]').entries()) {
@@ -156,11 +160,6 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
             const target = focus === 'reset' ? body.querySelector<HTMLButtonElement>('[data-reset]') : button;
             requestAnimationFrame(() => target?.focus({ preventScroll: true }));
         }
-        button.addEventListener('click', event => {
-            if (body.hidden) {
-                for (const animation of body.getAnimations()) animation.cancel();
-            } else revealOnPointer(body, event);
-        });
     }
     return block;
 }

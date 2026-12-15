@@ -297,6 +297,16 @@ class DatabaseManager:
             ).fetchone()
             return bool(row[0])
 
+    def latest_course_codes(self) -> frozenset[str]:
+        """Return the course codes offered in the latest stored snapshot."""
+        with self.get_connection() as conn:
+            return frozenset(
+                row[0]
+                for row in conn.execute(
+                    "SELECT course_code FROM course_latest_state JOIN course_catalog USING (course_id)"
+                )
+            )
+
     def get_first_snapshot_id(self) -> int | None:
         """Find the ID of the earliest retained snapshot."""
         try:

@@ -2,7 +2,7 @@ import { publishedTerms, showDataFailure } from '../components/header';
 import '../ui/pages/course.css';
 import { renderCourseChanges } from '../components/courseChanges';
 import { type Change, type CourseTerm, type Detail, courseEventContext, departmentLabel } from '../components/courseData';
-import { bindCourseDisclosures, element } from '../components/courseMarkup';
+import { element } from '../components/courseMarkup';
 import { renderArchivedPriorityList } from '../components/coursePriorityGrid';
 import { renderCourseProfessors } from '../components/courseProfessors';
 import { renderCourseSections, seatTag } from '../components/courseSections';
@@ -27,7 +27,6 @@ async function renderCourse() {
     const body = document.body;
     const code = body.dataset.initialCourse;
     const main = document.getElementById('main-content');
-    bindCourseDisclosures(main);
 
     const terms = main.querySelector<HTMLFormElement>('.course-terms');
     const options = [...terms.querySelectorAll('button')];
@@ -173,7 +172,7 @@ async function renderCourse() {
                 else root.remove();
                 return;
             }
-            const openPanel = root.querySelector('[aria-expanded=true]')?.textContent;
+            const openPanel = root.querySelector('.links button[aria-expanded=true]')?.textContent;
             const slot = forecastSlot(result, state.now);
             const prediction = forecastCourse ? courseForecast(forecast, forecastCourse, slot, summary, {
                 limitingType: course.limitingType,

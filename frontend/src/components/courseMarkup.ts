@@ -28,24 +28,6 @@ export function disclosure(label: string, content: HTMLElement, className = '') 
     return details;
 }
 
-export function revealOnPointer(node: HTMLElement, event: MouseEvent) {
-    for (const animation of node.getAnimations()) animation.cancel();
-    if (event.detail === 0 || !matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)').matches) return;
-    node.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'translateY(0)' }],
-        { duration: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
-}
-
-export function bindCourseDisclosures(root: HTMLElement) {
-    root.addEventListener('click', event => {
-        const summary = (event.target as Element).closest('summary');
-        const content = summary?.nextElementSibling;
-        if (!(summary?.parentElement instanceof HTMLDetailsElement) || !(content instanceof HTMLElement)) return;
-        if (summary.parentElement.open) {
-            for (const animation of content.getAnimations()) animation.cancel();
-        } else revealOnPointer(content, event);
-    });
-}
-
 export function tabs<T extends string>(name: string, panel: HTMLElement, options: [T, string][],
     initial: T, change: (key: T) => void) {
     const group = element('div', '', 'cluster section-tabs');

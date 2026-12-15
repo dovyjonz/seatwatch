@@ -22,8 +22,7 @@
   .page--course .verdict-detail > div > * + * { margin-block-start: var(--s2); }
   .section-tabs { gap: var(--s1) var(--s4); }
   .page--course .section-caption .kit-tag { font-weight: 600; }
-  [data-frame=mini] .page--course .section-list .heat-prof { display: none; }
-  .page--course .section-list :is(.heat-code, .heat-timing) { white-space: nowrap; }
+  .page--course .section-list .heat-code { white-space: nowrap; }
   .page--course .section-list .section-watch .hit::before { inset: 0; }
   .page--course .section-list .section-chips { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
   .section-change.up { color: var(--ink); }
@@ -73,7 +72,6 @@
     .page--course .prof-list thead th { white-space: normal; }
     .page--course .prof-list .num .sort-label { white-space: nowrap; }
   }
-  .page--course .section-list .kit-tag[data-tone] { font: var(--t-body); font-weight: 600; }
   @container surface (width < 600px) {
     .page--course .section-list .kit-tag { white-space: normal; }
   }
@@ -85,5 +83,4 @@
   }
   .page--course .priority-grid caption { caption-side: bottom; text-align: start; padding-block-start: var(--s2); }
   .page--course .verdict-detail summary { min-block-size: var(--target); }
-  .page--course .verdict .links .chevron { transition: none; }
 }

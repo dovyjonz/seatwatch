@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { formatCapacityDeltas } from '../src/model/format.mjs';
 import {
     courseChoices, courseLevelOptions, filterCourses, pageCourses, parseCoursesState,
     serializeCoursesState, setCourseChoices, switchCoursesTerm,
@@ -44,6 +45,28 @@ test('Level Any clears all selected levels and drops the level parameter', () =>
     assert.deepEqual(courseChoices(reset, 'level'), []);
     assert.equal(serializeCoursesState(reset, '?level=100&level=500').has('level'), false);
     assert.deepEqual(codes(reset), codes({}));
+});
+
+test('My slot matches only the selected priority rounds', () => {
+    const rows = courses.map((course, index) => ({
+        ...course,
+        registration: index < 3 ? { status: 'round', round: index + 1 } : { status: 'permission' },
+    }));
+    const filtered = state => filterCourses(rows, state, 'before').map(row => row.code);
+    for (let index = 0; index < 3; index++) {
+        assert.deepEqual(filtered(parseCoursesState(`?slot=p${index + 1}`)), [rows[index].code]);
+    }
+    assert.equal(filtered(defaults).length, rows.length);
+    assert.deepEqual(filtered({ ...defaults, ...setCourseChoices(defaults, 'slot', ['p1', 'p3']) }),
+        ['CSCI 501', 'PHIL 210']);
+});
+
+test('capacity changes preserve increases and cuts even when they offset', () => {
+    assert.equal(formatCapacityDeltas([8, -10, 2]), '+10 −10');
+    assert.equal(formatCapacityDeltas([10, -5, -1]), '+10 −6');
+    assert.equal(formatCapacityDeltas([0, 10, 2]), '+12');
+    assert.equal(formatCapacityDeltas([-10, -2]), '−12');
+    assert.equal(formatCapacityDeltas([0]), '');
 });
 
 test('Counts as keeps courses with that handbook tag and applies the other filters', () => {

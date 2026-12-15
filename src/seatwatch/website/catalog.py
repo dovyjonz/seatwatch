@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 class CatalogDatabase(Protocol):
     def latest_snapshot_has_courses(self, semester: str) -> bool: ...
+    def latest_course_codes(self) -> frozenset[str]: ...
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,21 @@ DatabaseFactory = Callable[[str], Any]
 
 def _existing_database_labels() -> set[str]:
     return set(DatabaseManager.get_semester_databases())
+
+
+def later_course_terms(
+    catalog: list[PublishedSemester],
+) -> dict[str, tuple[str, frozenset[str]]]:
+    """Index the next published same-season term and its current offerings."""
+    next_by_season: dict[str, PublishedSemester] = {}
+    result: dict[str, tuple[str, frozenset[str]]] = {}
+    for entry in sorted(catalog, key=lambda entry: entry.label, reverse=True):
+        season = entry.label.split()[0]
+        later = next_by_season.get(season)
+        if later:
+            result[entry.label] = later.label, later.database.latest_course_codes()
+        next_by_season[season] = entry
+    return result
 
 
 def build_publication_catalog(

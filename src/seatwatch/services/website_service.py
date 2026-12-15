@@ -24,7 +24,7 @@ from ..forecast.read import (
     read_publication_forecast,
 )
 from ..priorities.download import load_latest
-from ..website.catalog import build_publication_catalog
+from ..website.catalog import build_publication_catalog, later_course_terms
 from ..website.checksums import (
     compute_semester_hash,
     get_semesters_needing_update,
@@ -172,6 +172,7 @@ class WebsiteService:
         minify_assets: bool = False,
         database: DatabaseManager | None = None,
         publication_semesters: list[str] | None = None,
+        later_term: tuple[str, frozenset[str]] | None = None,
     ) -> tuple[Path | None, float]:
         """
         Generate a single semester page.
@@ -181,9 +182,11 @@ class WebsiteService:
         """
         logger.info("Generating page semester=%s", semester)
 
-        semesters = publication_semesters or [
-            entry.label for entry in build_publication_catalog()
-        ]
+        if publication_semesters is None:
+            catalog = build_publication_catalog()
+            publication_semesters = [entry.label for entry in catalog]
+            later_term = later_course_terms(catalog).get(semester)
+        semesters = publication_semesters
         archived = bool(semesters and semester != semesters[0])
         milestones = get_milestones(semester)
 
@@ -196,6 +199,7 @@ class WebsiteService:
             database=database,
             milestones=milestones,
             archived=archived,
+            later_courses=later_term[1] if later_term else frozenset(),
         )
 
         with self._phase(f"{semester}: read data"):
@@ -282,6 +286,7 @@ class WebsiteService:
                 departments=departments,
                 semesters=semesters,
                 archived_semester=archived,
+                later_term=later_term,
                 published_at=(summary_payload.get("currentSnapshot") or {}).get(
                     "observedAt"
                 ),
@@ -343,6 +348,7 @@ class WebsiteService:
         semesters: list[str],
         minify_assets: bool,
         shell: PageShell | None = None,
+        later_term: str | None = None,
     ) -> Path:
         route = (
             self.output_dir
@@ -360,6 +366,7 @@ class WebsiteService:
             manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
             semesters=semesters,
             course_state=state,
+            later_term=later_term,
             shell=shell,
         )
         self._write_page(route, html)
@@ -377,6 +384,7 @@ class WebsiteService:
         published_at: str | None,
         minify_assets: bool,
         shell: PageShell | None = None,
+        later_term: tuple[str, frozenset[str]] | None = None,
     ) -> int:
         """Publish current routes and archive previously published removals."""
         states: dict[str, dict] = {}
@@ -433,6 +441,9 @@ class WebsiteService:
                 semesters=semesters,
                 minify_assets=minify_assets,
                 shell=shell,
+                later_term=later_term[0]
+                if later_term and state["code"] in later_term[1]
+                else None,
             )
         logger.info("Published clean course routes count=%d", len(states))
         return len(states)
@@ -965,6 +976,8 @@ class WebsiteService:
                 logger.error("No configured semesters have a matching stored snapshot")
                 return False
 
+            later_terms = later_course_terms(catalog)
+
             # Build frontend assets first
             with self._phase("frontend assets"):
                 frontend_ready = self.build_frontend_assets()
@@ -1003,6 +1016,7 @@ class WebsiteService:
                     semester,
                     minify_assets=minify,
                     publication_semesters=publishable_semesters,
+                    later_term=later_terms.get(semester),
                 )
             else:
                 # Generate all semesters (incremental by default)
@@ -1010,6 +1024,7 @@ class WebsiteService:
                     force=force,
                     checksums_file=self.checksums_file,
                     semesters=publishable_semesters,
+                    later_terms=later_terms,
                 )
                 # Overview pages have multiple Vite chunk references. Republish their
                 # HTML when those assets change, even for terms with unchanged data.
@@ -1043,6 +1058,7 @@ class WebsiteService:
                             semester,
                             minify_assets=minify,
                             publication_semesters=publishable_semesters,
+                            later_term=later_terms.get(semester),
                         )
                         total_size += size_kb
 

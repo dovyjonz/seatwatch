@@ -26,6 +26,7 @@ type Options = {
     groups: readonly { label: string; rows: readonly HeatmapRow[] }[];
     columns: readonly { label: string; count: string; answer: string }[];
     slotColumnCount: number;
+    showProfessor: boolean;
     timingHeading: string;
     activeColumn?: number;
     readerColumn?: number;
@@ -47,7 +48,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 }
 
 /** Sections by slot's table or matrix, with the same leading columns in both views. */
-export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, timingHeading, activeColumn = 0,
+export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, showProfessor, timingHeading, activeColumn = 0,
     readerColumn, watch, removals, onSelect, sort = { key: 'section', ascending: true }, onSort,
     expandedGroups = new Set(), initialMessage = 'No section history recorded.', comparison }: Options) {
     const matrix = columns.length > 0;
@@ -57,11 +58,11 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
     scroller.setAttribute('role', 'region');
     scroller.setAttribute('aria-label', label);
     scroller.tabIndex = 0;
-    const table = element('table', `grid-table section-list${slotColumnCount ? ' heat heat-every' : ''}`);
+    const table = element('table', `grid-table section-list${matrix ? ' heat heat-every' : ''}${showProfessor ? '' : ' section-list-compact'}`);
     table.setAttribute('aria-label', label);
 
     const colgroup = element('colgroup');
-    const columnClasses = ['section-code heat-code', 'heat-prof', 'section-seats heat-seats',
+    const columnClasses = ['section-code heat-code', ...(showProfessor ? ['heat-prof'] : []), 'section-seats heat-seats',
         'section-status heat-status', 'section-history heat-timing', ...(watch ? ['section-watch'] : [])];
     for (const className of columnClasses) colgroup.append(element('col', className));
     if (matrix) {
@@ -79,7 +80,7 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
     const colSpan = columnClasses.length + slotColumnCount;
     function appendUnused(row: HTMLTableRowElement, tag: 'th' | 'td') {
         if (!unusedColumns) return;
-        const cell = element(tag);
+        const cell = element(tag, 'heat-slot-unused');
         cell.colSpan = unusedColumns;
         cell.setAttribute('aria-hidden', 'true');
         row.append(cell);
@@ -92,6 +93,7 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
         { title: 'Status', className: 'heat-status', key: 'statusValue' },
         { title: timingHeading, className: 'num heat-timing', key: 'timingValue' },
     ] as const;
+    const visibleColumns = leadColumns.filter(({ key }) => showProfessor || key !== 'professor');
 
     const readout = element('p', 'meta heat-readout');
     readout.setAttribute('role', 'status');
@@ -136,7 +138,7 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
             announcements.textContent = `Sorted by ${title}, ${sort.ascending ? 'ascending' : 'descending'}, ${count} rows`;
         }
     }
-    for (const { title, className, key } of leadColumns) {
+    for (const { title, className, key } of visibleColumns) {
         const cell = element('th', className);
         cell.scope = 'col';
         cell.dataset.sortKey = key;
@@ -194,11 +196,15 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
                 row.dataset.removed = '';
             }
 
-            const instructor = element('td', 'heat-prof');
-            const name = element('span', 'prof-name', data.professor || 'Instructor pending');
-            name.title = name.textContent;
-            instructor.append(name);
-            if (data.changes) instructor.append(data.changes);
+            row.append(code);
+            if (showProfessor) {
+                const instructor = element('td', 'heat-prof');
+                const name = element('span', 'prof-name', data.professor || 'Instructor pending');
+                name.title = name.textContent;
+                instructor.append(name);
+                if (data.changes) instructor.append(data.changes);
+                row.append(instructor);
+            }
             const count = element('td', 'num heat-seats');
             if (data.enrolled === null) count.textContent = '—';
             else {
@@ -212,7 +218,8 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
             const status = element('td', 'heat-status');
             status.append(data.status);
             const timing = element('td', 'num heat-timing', data.timing);
-            row.append(code, instructor, count, status, timing);
+            timing.classList.toggle('timing-not-expected', data.timing === 'Not expected');
+            row.append(count, status, timing);
             if (watch) {
                 const cell = element('td', 'section-watch');
                 const toggle = watch(data.section);
@@ -260,13 +267,14 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, tim
         const cell = disclosure.insertCell();
         cell.colSpan = colSpan;
         const more = textButton('', 'tbtn hit');
+        const moreLabel = document.createTextNode('');
+        more.append(moreLabel, chevron());
         let expanded = expandedGroups.has(group.label);
         function refresh() {
             rows[shown].node.before(disclosure);
             for (const [index, { node }] of rows.entries()) node.hidden = !expanded && index >= shown;
-            more.textContent = expanded ? `Show fewer ${group.label.toLowerCase()}`
+            moreLabel.data = expanded ? `Show fewer ${group.label.toLowerCase()}`
                 : `${rows.length - shown} more ${group.label.toLowerCase()}`;
-            more.append(chevron());
             more.setAttribute('aria-expanded', String(expanded));
         }
         more.addEventListener('click', () => {

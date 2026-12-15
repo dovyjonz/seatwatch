@@ -40,6 +40,17 @@ export function formatDelta(delta) {
     return delta > 0 ? `+${formatNumber(delta)}` : formatNumber(delta);
 }
 
+/** @param {readonly number[]} deltas */
+export function formatCapacityDeltas(deltas) {
+    let added = 0;
+    let cut = 0;
+    for (const delta of deltas) {
+        if (delta > 0) added += delta;
+        else cut += delta;
+    }
+    return [formatDelta(added), formatDelta(cut)].filter(Boolean).join(' ');
+}
+
 export function formatTime(value) {
     const { date, formats } = astanaDate(value);
     return formats.clock.format(date);

@@ -102,10 +102,9 @@ async function initOverview() {
     const caption = seatsCaption({ ...summary.totals, seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta }, state);
 
     function drawGraph() {
-        const readerSlot = profile ? state.termState === 'live' ? currentSlot
-            : milestones.findIndex(slot => slot.kind === 'slot' && yearInGroup(profileYear(profile.year), slot.group)) : undefined;
+        const readerSlot = profile ? milestones.findIndex(slot => slot.kind === 'slot' && yearInGroup(profileYear(profile.year), slot.group)) : undefined;
         const chart: Parameters<typeof renderSlotChart>[0] = {
-            slots: milestones.map(slot => ({ label: slot.group === 'ALL' ? slot.round : slotLabel(slot), time: slot.time, round: slot.round })),
+            slots: milestones.map(slot => ({ label: slotLabel(slot), time: slot.time, round: slot.round })),
             views: [{ label: 'All courses', current, prior }],
             currentTerm: summary.semester,
             priorTerm: previous?.semester,

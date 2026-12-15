@@ -559,7 +559,9 @@ async function inspectHitTargets(page, mode, scope) {
             // The wrapping label is the clickable target for a native checkbox.
             if (target.matches('label input[type=checkbox]')) continue;
             if (target.matches('a') && getComputedStyle(target).display === 'inline' && target.closest('p')) continue;
-            if (!target.checkVisibility({ contentVisibilityAuto: true }) ||
+            // Floating panels stay mounted during their exit, but are inert as soon as they close.
+            if (getComputedStyle(target).interactivity === 'inert' ||
+                !target.checkVisibility({ contentVisibilityAuto: true }) ||
                 target.closest('.bar details:not([open]) > .profile-body')) continue;
             target.scrollIntoView({ block: 'center', inline: 'nearest' });
             const { left, top, right, bottom, width, height } = target.getBoundingClientRect();

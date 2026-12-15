@@ -74,6 +74,10 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
     panel.id = 'section-slot-panel';
     panel.tabIndex = 0;
 
+    const phoneSections = matchMedia('(width < 600px)');
+    const wideSections = matchMedia('(width >= 1200px)');
+    phoneSections.addEventListener('change', draw);
+    wideSections.addEventListener('change', draw);
     let mode: Mode = 'at';
     let registration: Registration | null;
     let kinds: string[] = [];
@@ -117,7 +121,6 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const priorSnapshot = (old ? term : prior) ? historyModel(old ? term : prior) : null;
         const readerLabel = registration?.slot && slotLabel(registration.slot);
         const reader = readerLabel ? slots.findIndex(slot => slotLabel(slot) === readerLabel) : -1;
-        const displaySlot = (slot: typeof slots[number]) => slot.group === 'ALL' ? slot.round : slotLabel(slot);
         const clock = forecastSlot(old ? null : registration, state.now);
         const forecastMode = Boolean(!old && forecast && registration && registration.status === 'round'
             && state.termState === 'before');
@@ -161,11 +164,10 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                     const beforeReader = !old && reader >= 0 && index < reader && !clock.opened;
                     if (beforeReader) return { label: '—', fill: null, unavailableReason: 'Before your slot' };
                     const estimated = forecast?.course.sections[sectionCode];
-                    const forecastLabel = slot.group === 'ALL' ? slot.round : label;
-                    const forecastIndex = forecast?.data.slots.indexOf(forecastLabel) ?? -1;
+                    const forecastIndex = forecast?.data.slots.indexOf(label) ?? -1;
                     if (!old && registration?.status === 'round' && left > 0 && estimated && forecastIndex >= 0
                         && toInstant(slot.time) > toInstant(summary.asOf)) {
-                        const probability = estimated.live?.p[forecastLabel] ?? estimated.p[forecastIndex];
+                        const probability = estimated.live?.p[label] ?? estimated.p[forecastIndex];
                         if (probability != null) return { label: percent.format(probability), fill: probability, marks, events };
                     }
                     if (observation?.left == null) return {
@@ -197,22 +199,21 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                 };
             }));
         }
-        const slotName = reader >= 0 ? displaySlot(slots[reader]) : currentLabel;
+        const slotName = reader >= 0 ? slotLabel(slots[reader]) : currentLabel;
         const selectedIndex = slots.findIndex(slot => slotLabel(slot) === selectedLabel);
         const initial = selectedIndex >= 0 ? selectedIndex : (reader >= 0 ? reader : ended ? Math.max(0, slots.length - 1) : currentLabel
             ? Math.max(0, slots.findIndex(slot => slotLabel(slot) === currentLabel))
             : Math.max(0, openSlotAt(slots, state.now) ?? 0));
         const typeGroups = [...groups].map(([label, rows]) => ({ label, rows }));
         const columns = matrix ? slots.map((slot, index) => {
-            const label = displaySlot(slot);
+            const label = slotLabel(slot);
             if (!old && reader >= 0 && index < reader && !clock.opened) {
                 return { label, answer: `${label}: Before your slot`, count: '—' };
             }
-            const forecastLabel = slot.group === 'ALL' ? slot.round : label;
-            const estimateIndex = forecast?.data.slots.indexOf(forecastLabel) ?? -1;
+            const estimateIndex = forecast?.data.slots.indexOf(label) ?? -1;
             if (!old && forecast && registration?.status === 'round' && estimateIndex >= 0 &&
                 toInstant(slot.time) > toInstant(summary.asOf)) {
-                const result = { status: 'round', round: Number(slot.round.slice(1)), slot: forecastLabel };
+                const result = { status: 'round', round: Number(slot.round.slice(1)), slot: label };
                 const predictions = Object.entries(detail.s).flatMap(([name, sec]) => {
                     if (sec.ce >= sec.cc) return [];
                     return [verdict(result, forecast.course, name, state.now, { thresholds: forecast.data.thresholds })].filter(Boolean);
@@ -226,9 +227,12 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             return { label, count: answer.count || '—', answer: `${label}: ${answer.count
                 ? `${answer.value} ${answer.description}` : sentenceCase(answer.description)}` };
         }) : [];
+        const web = document.documentElement.dataset.frame !== 'mini';
         const { element: table } = renderSlotHeatmap({
             label: mode === 'history' ? priorName : mode === 'every' ? 'Every slot' : 'Sections by slot',
-            groups: typeGroups, columns, slotColumnCount, readerColumn: reader < 0 ? undefined : reader, activeColumn: initial,
+            groups: typeGroups, columns, slotColumnCount: web && wideSections.matches ? slotColumnCount : columns.length,
+            readerColumn: reader < 0 ? undefined : reader, activeColumn: initial,
+            showProfessor: web && !phoneSections.matches,
             timingHeading: live && currentLabel ? `In ${currentLabel}` : 'Full by',
             sort, onSort(next) { sort = next; }, expandedGroups, onSelect(index) { selectedLabel = slotLabel(slots[index]); },
             removals: snapshot.removals,
@@ -273,7 +277,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             shading.append(swatch, forecastMode ? ' Darker = more likely full' : ' Stronger shading = fewer seats left');
             legend.append(shading);
             if (timing) legend.append(element('span', timing));
-            if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${displaySlot(slots[reader])}`));
+            if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${slotLabel(slots[reader])}`));
             if (snapshot.rows.some(row => row.cells.some(cell => cell.events.length))) {
                 for (const [mark, label] of [['professor', 'New professor'], ['added', 'Seats added'], ['cut', 'Seats cut']]) {
                     legend.append(element('span', label, `heat-${mark}-mark`));
