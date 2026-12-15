@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-import re
 from unittest.mock import patch
 
 import pytest
@@ -374,7 +373,9 @@ def test_inline_scripts_are_allowed_by_both_policies(tmp_path):
         {"cr": {}}, [], "Fall 2026", manifest_path=manifest(tmp_path)
     )
     before_styles = html.partition('<link rel="stylesheet"')[0]
-    retry, theme = re.findall(r"<script>(.*?)</script>", before_styles, re.DOTALL)
+    retry, theme = (
+        part.partition("</script>")[0] for part in before_styles.split("<script>")[1:]
+    )
     assert "seatwatch.assetRetry" in retry
     assert "seatwatch.theme" in theme
     for script in (retry, theme):
