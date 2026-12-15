@@ -6,6 +6,23 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TABLES = Path(__file__).parent
+CORE_TAGS = frozenset(
+    {
+        "AI literacy",
+        "ASC 200",
+        "Business",
+        "Computing core",
+        "English for Academic Purposes",
+        "Ethics",
+        "Kazakh",
+        "Kazakhstan history",
+        "Math core",
+        "Open Box",
+        "Russian",
+        "Sustainability",
+        "Writing core",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -18,6 +35,23 @@ class Row:
     kind: str
     item: str
     source_page: int
+    requirement: str = ""
+
+    @property
+    def requirement_type(self) -> str:
+        if self.requirement:
+            if self.requirement not in {
+                "required",
+                "choice",
+                "conditional",
+                "elective",
+            }:
+                msg = f"Invalid requirement {self.requirement!r} on page {self.source_page}"
+                raise ValueError(msg)
+            return self.requirement
+        if self.tag == "Major req" or self.tag in CORE_TAGS:
+            return "required" if self.kind == "list" else "choice"
+        return "elective"
 
 
 @dataclass(frozen=True)
@@ -56,20 +90,25 @@ def _csv(path: Path) -> list[dict[str, str]]:
 
 
 def _rows(path: Path, year: int) -> tuple[Row, ...]:
-    return tuple(
-        Row(
-            year,
-            row["program"],
-            row["school"],
-            row["category"],
-            row["tag"],
-            row["kind"],
-            row["item"],
-            int(row["source_page"]),
+    rows = []
+    for row in _csv(path):
+        if int(row["handbook_year"]) != year:
+            continue
+        requirement, _, kind = row["kind"].rpartition(":")
+        rows.append(
+            Row(
+                year,
+                row["program"],
+                row["school"],
+                row["category"],
+                row["tag"],
+                kind,
+                row["item"],
+                int(row["source_page"]),
+                requirement,
+            )
         )
-        for row in _csv(path)
-        if int(row["handbook_year"]) == year
-    )
+    return tuple(rows)
 
 
 def load_handbook(year: int, directory: Path = TABLES) -> Handbook:

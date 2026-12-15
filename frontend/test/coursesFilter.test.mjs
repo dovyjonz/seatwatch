@@ -71,7 +71,7 @@ test('capacity changes preserve increases and cuts even when they offset', () =>
 
 test('Counts as keeps courses with that handbook tag and applies the other filters', () => {
     const handbook = {
-        tags: ['Tech elective', 'Major req'],
+        tags: [{ id: 'Tech elective' }, { id: 'Major req' }],
         courses: { 'CSCI 501': [0], 'CSCI 600': [1], 'PHIL 210': [0] },
     };
     const state = parseCoursesState('?tag=Tech+elective&seats=1');

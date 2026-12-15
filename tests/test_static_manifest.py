@@ -668,17 +668,20 @@ def test_published_handbook_tags_follow_the_profiles_entry_year(tmp_path, monkey
     manifest = json.loads(published.manifest_path.read_bytes())
     reference = manifest["tags"]
     blob = published.manifest_path.parent / reference["url"]
-    assert reference["schemaVersion"] == 1
+    assert reference["schemaVersion"] == tags.TAGS_SCHEMA_VERSION
     assert reference["sha256"] == blob.stem
     assert reference["bytes"] == blob.stat().st_size
     payload = json.loads(blob.read_bytes())
 
-    def tags_for(study_year):
-        year = str(payload["profileYears"][study_year - 1])
-        program = payload["profileMap"][year]["Computer Science"]
+    def tags_for(year):
+        program = payload["profileMap"][year]["SCAI"]["Computer Science"]
         table = payload["programs"][year][program]
         return [table["tags"][index] for index in table["courses"]["CSCI 101"]]
 
-    assert tags_for(1) == ["Tech elective"]
-    assert tags_for(4) == ["Major req"]
-    assert payload["profileYears"] == [2026, 2023, 2023, 2023, None]
+    assert tags_for("2026") == [
+        {"id": "Tech elective", "label": "Technical elective", "group": "elective"}
+    ]
+    assert tags_for("2023") == [
+        {"id": "Major req", "label": "Major requirements", "group": "major"}
+    ]
+    assert set(payload["programs"]) == {"2026", "2023"}

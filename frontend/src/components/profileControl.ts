@@ -2,7 +2,7 @@ import { loadHandbookTags, loadPriorities, loadPrioritiesForTerm, type loadSemes
 import { errorMessage } from '../miniappApi.mjs';
 import { derivedEntryYear, profileLabel, saveProfile, type Profile } from '../model/profile.mjs';
 import { selectControl, textButton } from './controls';
-import { publishedTerms } from './header';
+import { currentTerm, publishedTerms } from './header';
 
 type Loaded = Awaited<ReturnType<typeof loadSemesterManifest>>;
 type HandbookChoice = { year: string; program: string };
@@ -94,10 +94,9 @@ export function createProfileControl(
     const editEntry = textButton('Change');
     const resetEntry = textButton('Use derived year');
     entrySummary.append(entryLabel, editEntry, resetEntry);
-    const term = publishedTerms().at(-1)?.label ?? document.body.dataset.semester;
+    const term = currentTerm()?.label ?? document.body.dataset.semester;
     const academicYear = derivedEntryYear(term, 1);
-    const choices = entryYears.length ? entryYears
-        : Array.from({ length: 10 }, (_, index) => academicYear - index);
+    const choices = [...entryYears, ...Array.from({ length: 10 }, (_, index) => academicYear - index)];
 
     const note = document.createElement('p');
     note.className = 'meta';
@@ -129,7 +128,7 @@ export function createProfileControl(
         entrySummary.hidden = !major.value || JSON.parse(major.value)[2];
         entryLabel.textContent = override === undefined
             ? `Entry year ${derivedEntryYear(term, selectedYear)}, from ${yearLabel}`
-            : `Entry year ${override}, set by you`;
+            : `Entry year ${override}, saved with your profile`;
         resetEntry.textContent = `Use ${yearLabel}’s`;
         resetEntry.hidden = override === undefined;
         editEntry.hidden = override !== undefined;
@@ -231,8 +230,12 @@ export function createProfileControl(
             return;
         }
         const [school, name, undeclared] = JSON.parse(major.value);
-        void apply({ year: Number(year.value) === 5 && profile?.year === 6 ? 6 : Number(year.value),
-            school, major: name, undeclared, ...(!name || override === undefined ? {} : { entryYear: override }) });
+        const selectedYear = Number(year.value);
+        void apply({
+            year: selectedYear === 5 && profile?.year === 6 ? 6 : selectedYear,
+            school, major: name, undeclared,
+            ...(name ? { entryYear: override ?? derivedEntryYear(term, selectedYear) } : {}),
+        });
     });
     browser.addEventListener('close', () => {
         (opener.isConnected ? opener : trigger).focus({ preventScroll: true });
@@ -271,7 +274,7 @@ export function createProfileControl(
                 major.append(option);
                 major.value = option.value;
             }
-            override = profile?.entryYear;
+            override = profile?.entryYear === derivedEntryYear(term, Number(year.value)) ? undefined : profile?.entryYear;
             const years = [...new Set([...choices, ...(override === undefined ? [] : [override])])].sort((a, b) => b - a);
             const placeholder = new Option('Select entry year', '');
             placeholder.disabled = true;

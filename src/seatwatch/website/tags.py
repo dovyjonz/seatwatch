@@ -3,10 +3,43 @@
 from collections.abc import Collection
 from typing import Any
 
-from ..handbooks.loader import TABLES, entry_year, load_handbook
+from ..handbooks.loader import CORE_TAGS, TABLES, entry_year, load_handbook
 from ..handbooks.resolve import resolve_program
 
-TAGS_SCHEMA_VERSION = 1
+TAGS_SCHEMA_VERSION = 2
+
+_LABELS = {
+    "Major req": "Major requirements",
+    "Computing core": "Computing requirement",
+    "Math core": "Mathematics requirement",
+    "Writing core": "Writing requirement",
+    "Kazakh": "Kazakh language",
+    "Russian": "Russian language",
+    "Tech elective": "Technical elective",
+    "NatSci elective": "Natural Sciences elective",
+    "SocSci elective": "Social Sciences elective",
+    "Hum elective": "Humanities elective",
+    "PSIR elective": "Political Science and International Relations elective",
+    "WLL elective": "World Languages, Literature and Culture elective",
+}
+
+
+def _tag(tag: str, requirement_types: set[str]) -> dict[str, str]:
+    label = _LABELS.get(tag, tag)
+    if requirement_types == {"conditional"}:
+        condition = (
+            "conditional on IELTS"
+            if tag == "English for Academic Purposes"
+            else "conditional"
+        )
+        label = f"{label} ({condition})"
+    if tag in CORE_TAGS:
+        group = "core"
+    elif requirement_types == {"elective"}:
+        group = "elective"
+    else:
+        group = "major"
+    return {"id": tag, "label": label, "group": group}
 
 
 def build_public_tags(semester: str, courses: Collection[str]) -> dict[str, Any]:
@@ -23,19 +56,21 @@ def build_public_tags(semester: str, courses: Collection[str]) -> dict[str, Any]
     profile_map = {}
     for year in available_years:
         handbook = load_handbook(year, TABLES)
-        profile_map[year] = {
-            info.major: handbook.program_for_major(info.major)
-            for info in handbook.programs.values()
-        }
+        profile_map[year] = {}
         by_program = {}
-        for program in handbook.programs:
+        for program, info in handbook.programs.items():
+            profile_map[year].setdefault(info.school, {})[info.major] = program
             by_course = resolve_program(handbook, program, courses).tags
-            labels = sorted({label for tags in by_course.values() for label in tags})
-            indices = {label: index for index, label in enumerate(labels)}
+            types: dict[str, set[str]] = {}
+            for row in handbook.rows:
+                if row.program == program:
+                    types.setdefault(row.tag, set()).add(row.requirement_type)
+            ids = sorted(types)
+            indices = {tag: index for index, tag in enumerate(ids)}
             by_program[program] = {
-                "tags": labels,
+                "tags": [_tag(tag, types[tag]) for tag in ids],
                 "courses": {
-                    code: sorted(indices[label] for label in tags)
+                    code: sorted(indices[tag] for tag in tags)
                     for code, tags in by_course.items()
                 },
             }
@@ -43,10 +78,6 @@ def build_public_tags(semester: str, courses: Collection[str]) -> dict[str, Any]
     return {
         "schemaVersion": TAGS_SCHEMA_VERSION,
         "semester": semester,
-        "profileYears": [
-            next((year for year in available_years if year <= enrollment_year), None)
-            for enrollment_year in range(academic_year, academic_year - 5, -1)
-        ],
         "profileMap": profile_map,
         "programs": programs,
     }

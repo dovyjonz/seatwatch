@@ -1,9 +1,9 @@
 handbook_year,program,school,category,tag,kind,item,source_page
 2025,Business Administration,GSB,Kazakhstan history,Kazakhstan history,list,HST 100,14
 2025,Business Administration,GSB,Kazakh,Kazakh,shared,kazakh,14
-2025,Business Administration,GSB,Ethics,Ethics,list,PHIL 210,14
-2025,Business Administration,GSB,Ethics,Ethics,list,PHIL 211,14
-2025,Business Administration,GSB,Ethics,Ethics,list,PHIL 212,14
+2025,Business Administration,GSB,Ethics,Ethics,choice:list,PHIL 210,14
+2025,Business Administration,GSB,Ethics,Ethics,choice:list,PHIL 211,14
+2025,Business Administration,GSB,Ethics,Ethics,choice:list,PHIL 212,14
 2025,Business Administration,GSB,Writing core,Writing core,shared,writing-core,14
 2025,Business Administration,GSB,Business,Business,list,BUS 101,14
 2025,Business Administration,GSB,Hum elective,Hum elective,shared,humanities,14
@@ -11,14 +11,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Business Administration,GSB,SocSci elective,SocSci elective,list,ECON 101,14
 2025,Business Administration,GSB,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",14
 2025,Business Administration,GSB,Computing core,Computing core,rule,dept:CSCI,14
-2025,Business Administration,GSB,Math core,Math core,list,MATH 161,14
-2025,Business Administration,GSB,Math core,Math core,list,MATH 109,14
+2025,Business Administration,GSB,Math core,Math core,choice:list,MATH 161,14
+2025,Business Administration,GSB,Math core,Math core,choice:list,MATH 109,14
 2025,Economics,GSB,Kazakhstan history,Kazakhstan history,list,HST 100,10
 2025,Economics,GSB,Kazakh,Kazakh,shared,kazakh,10
 2025,Economics,GSB,Kazakh,Kazakh,shared,kazakh-ba,10
-2025,Economics,GSB,Ethics,Ethics,list,PHIL 210,10
-2025,Economics,GSB,Ethics,Ethics,list,PHIL 211,10
-2025,Economics,GSB,Ethics,Ethics,list,PHIL 212,10
+2025,Economics,GSB,Ethics,Ethics,choice:list,PHIL 210,10
+2025,Economics,GSB,Ethics,Ethics,choice:list,PHIL 211,10
+2025,Economics,GSB,Ethics,Ethics,choice:list,PHIL 212,10
 2025,Economics,GSB,Writing core,Writing core,shared,writing-core,11
 2025,Economics,GSB,Business,Business,list,BUS 101,10
 2025,Economics,GSB,SocSci elective,SocSci elective,shared,social-science-non-econ,10
@@ -27,14 +27,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Economics,GSB,Hum elective,Hum elective,shared,social-science-or-humanities,10
 2025,Economics,GSB,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",10
 2025,Economics,GSB,Computing core,Computing core,rule,dept:CSCI,10
-2025,Economics,GSB,Computing core,Computing core,list,ENG 101,10
+2025,Economics,GSB,Computing core,Computing core,choice:list,ENG 101,10
 2025,Economics,GSB,Math core,Math core,rule,dept:MATH,10
 2025,Anthropology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,24
 2025,Anthropology,SSH,Kazakh,Kazakh,shared,kazakh,24
 2025,Anthropology,SSH,Kazakh,Kazakh,shared,kazakh-ba,24
-2025,Anthropology,SSH,Ethics,Ethics,list,PHIL 210,24
-2025,Anthropology,SSH,Ethics,Ethics,list,PHIL 211,24
-2025,Anthropology,SSH,Ethics,Ethics,list,PHIL 212,24
+2025,Anthropology,SSH,Ethics,Ethics,choice:list,PHIL 210,24
+2025,Anthropology,SSH,Ethics,Ethics,choice:list,PHIL 211,24
+2025,Anthropology,SSH,Ethics,Ethics,choice:list,PHIL 212,24
 2025,Anthropology,SSH,Writing core,Writing core,shared,writing-core,24
 2025,Anthropology,SSH,Business,Business,list,BUS 101,24
 2025,Anthropology,SSH,SocSci elective,SocSci elective,shared,social-science-non-ant,24
@@ -43,14 +43,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Anthropology,SSH,Hum elective,Hum elective,shared,social-science-or-humanities,24
 2025,Anthropology,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",24
 2025,Anthropology,SSH,Computing core,Computing core,rule,dept:CSCI,24
-2025,Anthropology,SSH,Computing core,Computing core,list,ENG 101,24
+2025,Anthropology,SSH,Computing core,Computing core,choice:list,ENG 101,24
 2025,Anthropology,SSH,Math core,Math core,rule,dept:MATH,24
 2025,History,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,26
 2025,History,SSH,Kazakh,Kazakh,shared,kazakh,26
 2025,History,SSH,Kazakh,Kazakh,shared,kazakh-ba,26
-2025,History,SSH,Ethics,Ethics,list,PHIL 210,26
-2025,History,SSH,Ethics,Ethics,list,PHIL 211,26
-2025,History,SSH,Ethics,Ethics,list,PHIL 212,26
+2025,History,SSH,Ethics,Ethics,choice:list,PHIL 210,26
+2025,History,SSH,Ethics,Ethics,choice:list,PHIL 211,26
+2025,History,SSH,Ethics,Ethics,choice:list,PHIL 212,26
 2025,History,SSH,Writing core,Writing core,shared,writing-core,26
 2025,History,SSH,Business,Business,list,BUS 101,26
 2025,History,SSH,SocSci elective,SocSci elective,shared,social-science,26
@@ -59,14 +59,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,History,SSH,Hum elective,Hum elective,shared,social-science-or-humanities,26
 2025,History,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",26
 2025,History,SSH,Computing core,Computing core,rule,dept:CSCI,26
-2025,History,SSH,Computing core,Computing core,list,ENG 101,26
+2025,History,SSH,Computing core,Computing core,choice:list,ENG 101,26
 2025,History,SSH,Math core,Math core,rule,dept:MATH,26
 2025,Political Science and International Relations,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,28
 2025,Political Science and International Relations,SSH,Kazakh,Kazakh,shared,kazakh,28
 2025,Political Science and International Relations,SSH,Kazakh,Kazakh,shared,kazakh-ba,28
-2025,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 210,28
-2025,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 211,28
-2025,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 212,28
+2025,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 210,28
+2025,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 211,28
+2025,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 212,28
 2025,Political Science and International Relations,SSH,Writing core,Writing core,shared,writing-core,28
 2025,Political Science and International Relations,SSH,Business,Business,list,BUS 101,28
 2025,Political Science and International Relations,SSH,SocSci elective,SocSci elective,shared,social-science-non-pls,28
@@ -75,14 +75,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Political Science and International Relations,SSH,Hum elective,Hum elective,shared,social-science-or-humanities,28
 2025,Political Science and International Relations,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",28
 2025,Political Science and International Relations,SSH,Computing core,Computing core,rule,dept:CSCI,28
-2025,Political Science and International Relations,SSH,Computing core,Computing core,list,ENG 101,28
+2025,Political Science and International Relations,SSH,Computing core,Computing core,choice:list,ENG 101,28
 2025,Political Science and International Relations,SSH,Math core,Math core,rule,dept:MATH,28
 2025,Sociology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,30
 2025,Sociology,SSH,Kazakh,Kazakh,shared,kazakh,30
 2025,Sociology,SSH,Kazakh,Kazakh,shared,kazakh-ba,30
-2025,Sociology,SSH,Ethics,Ethics,list,PHIL 210,30
-2025,Sociology,SSH,Ethics,Ethics,list,PHIL 211,30
-2025,Sociology,SSH,Ethics,Ethics,list,PHIL 212,30
+2025,Sociology,SSH,Ethics,Ethics,choice:list,PHIL 210,30
+2025,Sociology,SSH,Ethics,Ethics,choice:list,PHIL 211,30
+2025,Sociology,SSH,Ethics,Ethics,choice:list,PHIL 212,30
 2025,Sociology,SSH,Writing core,Writing core,shared,writing-core,30
 2025,Sociology,SSH,Business,Business,list,BUS 101,30
 2025,Sociology,SSH,SocSci elective,SocSci elective,shared,social-science-non-soc,30
@@ -91,14 +91,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Sociology,SSH,Hum elective,Hum elective,shared,social-science-or-humanities,30
 2025,Sociology,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",30
 2025,Sociology,SSH,Computing core,Computing core,rule,dept:CSCI,30
-2025,Sociology,SSH,Computing core,Computing core,list,ENG 101,30
+2025,Sociology,SSH,Computing core,Computing core,choice:list,ENG 101,30
 2025,Sociology,SSH,Math core,Math core,rule,dept:MATH,30
 2025,"World Languages, Literature and Culture",SSH,Kazakhstan history,Kazakhstan history,list,HST 100,32
 2025,"World Languages, Literature and Culture",SSH,Kazakh,Kazakh,shared,kazakh,32
 2025,"World Languages, Literature and Culture",SSH,Kazakh,Kazakh,shared,kazakh-ba,32
-2025,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 210,32
-2025,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 211,32
-2025,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 212,32
+2025,"World Languages, Literature and Culture",SSH,Ethics,Ethics,choice:list,PHIL 210,32
+2025,"World Languages, Literature and Culture",SSH,Ethics,Ethics,choice:list,PHIL 211,32
+2025,"World Languages, Literature and Culture",SSH,Ethics,Ethics,choice:list,PHIL 212,32
 2025,"World Languages, Literature and Culture",SSH,Writing core,Writing core,shared,writing-core,32
 2025,"World Languages, Literature and Culture",SSH,Business,Business,list,BUS 101,32
 2025,"World Languages, Literature and Culture",SSH,SocSci elective,SocSci elective,shared,social-science,32
@@ -107,7 +107,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,"World Languages, Literature and Culture",SSH,Hum elective,Hum elective,shared,social-science-or-humanities,32
 2025,"World Languages, Literature and Culture",SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",32
 2025,"World Languages, Literature and Culture",SSH,Computing core,Computing core,rule,dept:CSCI,32
-2025,"World Languages, Literature and Culture",SSH,Computing core,Computing core,list,ENG 101,32
+2025,"World Languages, Literature and Culture",SSH,Computing core,Computing core,choice:list,ENG 101,32
 2025,"World Languages, Literature and Culture",SSH,Math core,Math core,rule,dept:MATH,32
 2025,Chemistry,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,39
 2025,Chemistry,SSH,Kazakh,Kazakh,shared,kazakh,39
@@ -117,8 +117,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Chemistry,SSH,SocSci elective,SocSci elective,shared,social-science,39
 2025,Chemistry,SSH,SocSci elective,SocSci elective,shared,social-science-or-humanities,39
 2025,Chemistry,SSH,NatSci elective,NatSci elective,list,PHYS 161,39
-2025,Chemistry,SSH,Computing core,Computing core,list,CSCI 115,39
-2025,Chemistry,SSH,Computing core,Computing core,list,CSCI 151,39
+2025,Chemistry,SSH,Computing core,Computing core,choice:list,CSCI 115,39
+2025,Chemistry,SSH,Computing core,Computing core,choice:list,CSCI 151,39
 2025,Chemistry,SSH,Math core,Math core,list,MATH 161,39
 2025,Physics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,43
 2025,Physics,SSH,Kazakh,Kazakh,shared,kazakh,43
@@ -128,37 +128,37 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Physics,SSH,SocSci elective,SocSci elective,shared,social-science,43
 2025,Physics,SSH,SocSci elective,SocSci elective,shared,social-science-or-humanities,43
 2025,Physics,SSH,NatSci elective,NatSci elective,list,PHYS 161,43
-2025,Physics,SSH,Computing core,Computing core,list,CSCI 115,43
-2025,Physics,SSH,Computing core,Computing core,list,CSCI 151,43
+2025,Physics,SSH,Computing core,Computing core,choice:list,CSCI 115,43
+2025,Physics,SSH,Computing core,Computing core,choice:list,CSCI 151,43
 2025,Physics,SSH,Math core,Math core,list,MATH 161,43
 2025,Civil and Environmental Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,47
 2025,Civil and Environmental Engineering,SOE,Kazakh,Kazakh,shared,kazakh,47
-2025,Civil and Environmental Engineering,SOE,Ethics,Ethics,list,PHIL 210,47
-2025,Civil and Environmental Engineering,SOE,Ethics,Ethics,list,PHIL 211,47
-2025,Civil and Environmental Engineering,SOE,Ethics,Ethics,list,PHIL 212,47
+2025,Civil and Environmental Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,47
+2025,Civil and Environmental Engineering,SOE,Ethics,Ethics,choice:list,PHIL 211,47
+2025,Civil and Environmental Engineering,SOE,Ethics,Ethics,choice:list,PHIL 212,47
 2025,Civil and Environmental Engineering,SOE,Writing core,Writing core,shared,writing-core,47
 2025,Civil and Environmental Engineering,SOE,Business,Business,list,BUS 101,47
 2025,Chemical and Materials Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,50
 2025,Chemical and Materials Engineering,SOE,Kazakh,Kazakh,shared,kazakh,50
-2025,Chemical and Materials Engineering,SOE,Ethics,Ethics,list,PHIL 210,50
-2025,Chemical and Materials Engineering,SOE,Ethics,Ethics,list,PHIL 211,50
-2025,Chemical and Materials Engineering,SOE,Ethics,Ethics,list,PHIL 212,50
+2025,Chemical and Materials Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,50
+2025,Chemical and Materials Engineering,SOE,Ethics,Ethics,choice:list,PHIL 211,50
+2025,Chemical and Materials Engineering,SOE,Ethics,Ethics,choice:list,PHIL 212,50
 2025,Chemical and Materials Engineering,SOE,Writing core,Writing core,shared,writing-core,50
 2025,Chemical and Materials Engineering,SOE,Business,Business,list,BUS 101,50
 2025,Electrical and Computer Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,53
 2025,Electrical and Computer Engineering,SOE,Kazakh,Kazakh,shared,kazakh,53
-2025,Electrical and Computer Engineering,SOE,Ethics,Ethics,list,PHIL 210,53
-2025,Electrical and Computer Engineering,SOE,Ethics,Ethics,list,PHIL 211,53
-2025,Electrical and Computer Engineering,SOE,Ethics,Ethics,list,PHIL 212,53
+2025,Electrical and Computer Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,53
+2025,Electrical and Computer Engineering,SOE,Ethics,Ethics,choice:list,PHIL 211,53
+2025,Electrical and Computer Engineering,SOE,Ethics,Ethics,choice:list,PHIL 212,53
 2025,Electrical and Computer Engineering,SOE,Writing core,Writing core,shared,writing-core,53
 2025,Electrical and Computer Engineering,SOE,Business,Business,list,BUS 101,53
 2025,Electrical and Computer Engineering,SOE,SocSci elective,SocSci elective,shared,social-science,54
 2025,Electrical and Computer Engineering,SOE,SocSci elective,SocSci elective,shared,social-science-or-humanities,54
 2025,Mechanical and Aerospace Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,57
 2025,Mechanical and Aerospace Engineering,SOE,Kazakh,Kazakh,shared,kazakh,57
-2025,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,list,PHIL 210,57
-2025,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,list,PHIL 211,57
-2025,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,list,PHIL 212,57
+2025,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,57
+2025,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 211,57
+2025,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 212,57
 2025,Mechanical and Aerospace Engineering,SOE,Writing core,Writing core,shared,writing-core,57
 2025,Mechanical and Aerospace Engineering,SOE,Business,Business,list,BUS 101,57
 2025,Geology,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,60
@@ -198,14 +198,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Mathematics,SCAI,SocSci elective,SocSci elective,shared,social-science,78
 2025,Mathematics,SCAI,SocSci elective,SocSci elective,shared,social-science-or-humanities,78
 2025,Mathematics,SCAI,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100",79
-2025,Mathematics,SCAI,Computing core,Computing core,list,CSCI 115,79
-2025,Mathematics,SCAI,Computing core,Computing core,list,CSCI 151,79
+2025,Mathematics,SCAI,Computing core,Computing core,choice:list,CSCI 115,79
+2025,Mathematics,SCAI,Computing core,Computing core,choice:list,CSCI 151,79
 2025,Mathematics,SCAI,Math core,Math core,list,MATH 161,79
 2025,Six-Year Undergraduate Medical Program,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,84
 2025,Six-Year Undergraduate Medical Program,SOM,Kazakh,Kazakh,shared,kazakh,84
-2025,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,list,PHIL 210,84
-2025,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,list,PHIL 211,84
-2025,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,list,PHIL 212,84
+2025,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,choice:list,PHIL 210,84
+2025,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,choice:list,PHIL 211,84
+2025,Six-Year Undergraduate Medical Program,SOM,Ethics,Ethics,choice:list,PHIL 212,84
 2025,Six-Year Undergraduate Medical Program,SOM,Writing core,Writing core,shared,writing-core,84
 2025,Six-Year Undergraduate Medical Program,SOM,Business,Business,list,BUS 101,84
 2025,Six-Year Undergraduate Medical Program,SOM,SocSci elective,SocSci elective,shared,social-science,84
@@ -218,8 +218,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Biological Sciences,SOM,SocSci elective,SocSci elective,shared,social-science,90
 2025,Biological Sciences,SOM,SocSci elective,SocSci elective,shared,social-science-or-humanities,90
 2025,Biological Sciences,SOM,NatSci elective,NatSci elective,list,PHYS 161,90
-2025,Biological Sciences,SOM,Computing core,Computing core,list,CSCI 115,90
-2025,Biological Sciences,SOM,Computing core,Computing core,list,CSCI 151,90
+2025,Biological Sciences,SOM,Computing core,Computing core,choice:list,CSCI 115,90
+2025,Biological Sciences,SOM,Computing core,Computing core,choice:list,CSCI 151,90
 2025,Biological Sciences,SOM,Math core,Math core,list,MATH 161,90
 2025,Business Administration,GSB,Foundational business,Major req,list,ECON 102,14
 2025,Business Administration,GSB,Foundational business,Major req,list,BUS 420,14
@@ -260,8 +260,8 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Sociology,SSH,Methods courses,Major req,list,SOC 203,30
 2025,Sociology,SSH,Methods courses,Major req,list,SOC 214,30
 2025,Sociology,SSH,Theory course,Major req,list,SOC 301,30
-2025,Sociology,SSH,Capstone option,Major req,list,SOC 498,30
-2025,Sociology,SSH,Capstone option,Major req,list,SOC 499,30
+2025,Sociology,SSH,Capstone option,Major req,choice:list,SOC 498,30
+2025,Sociology,SSH,Capstone option,Major req,choice:list,SOC 499,30
 2025,Sociology,SSH,Any sociology elective,Sociology elective,rule,dept:SOC !required,30
 2025,Sociology,SSH,Intermediate and advanced,Sociology elective,rule,dept:SOC level>=200 level<500 !required,30
 2025,Sociology,SSH,Advanced,Sociology elective,rule,dept:SOC level>=300 level<500 !required,30
@@ -281,11 +281,11 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Anthropology,SSH,Methods courses,Major req,list,SOC 201,24
 2025,Anthropology,SSH,Methods courses,Major req,list,ANT 214/SOC 214,24
 2025,Anthropology,SSH,Methods courses,Major req,list,ANT 240,24
-2025,Anthropology,SSH,Theory course options,Major req,list,ANT 306,24
-2025,Anthropology,SSH,Theory course options,Major req,list,ANT 385,24
-2025,Anthropology,SSH,Theory course options,Major req,list,SOC 301,24
-2025,Anthropology,SSH,Capstone option,Major req,list,ANT 498,24
-2025,Anthropology,SSH,Capstone option,Major req,list,ANT 499,24
+2025,Anthropology,SSH,Theory course options,Major req,choice:list,ANT 306,24
+2025,Anthropology,SSH,Theory course options,Major req,choice:list,ANT 385,24
+2025,Anthropology,SSH,Theory course options,Major req,choice:list,SOC 301,24
+2025,Anthropology,SSH,Capstone option,Major req,choice:list,ANT 498,24
+2025,Anthropology,SSH,Capstone option,Major req,choice:list,ANT 499,24
 2025,Anthropology,SSH,Any anthropology elective,Anthropology elective,rule,dept:ANT !required,24
 2025,Anthropology,SSH,Intermediate and advanced,Anthropology elective,rule,dept:ANT level>=200 !required,24
 2025,Anthropology,SSH,Capstone elective option,Anthropology elective,rule,dept:ANT level>=400 !required,24
@@ -621,16 +621,16 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 405,67
 2025,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 407,67
 2025,Electrical and Computer Engineering,SOE,Discrete mathematics,Major req,list,ELCE 205/MATH 251,53
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 204,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 304,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 306,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 307,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 303,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 308,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 302,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 305,54
-2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,list,ELCE 350,54
-2025,Electrical and Computer Engineering,SOE,Specialization laboratory option,Major req,list,ELCE 352,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 204,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 304,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 306,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 307,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 303,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 308,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 302,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 305,54
+2025,Electrical and Computer Engineering,SOE,Specialization core options,Major req,choice:list,ELCE 350,54
+2025,Electrical and Computer Engineering,SOE,Specialization laboratory option,Major req,choice:list,ELCE 352,54
 2025,Electrical and Computer Engineering,SOE,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,PHYS,GEOL level>=100 !required",56
 2025,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 450,49
 2025,Civil and Environmental Engineering,SOE,Tech elective,Tech elective,list,CEE 451,49

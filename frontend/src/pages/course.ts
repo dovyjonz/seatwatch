@@ -1,4 +1,4 @@
-import { publishedTerms, showDataFailure } from '../components/header';
+import { currentTerm, publishedTerms, showDataFailure } from '../components/header';
 import '../ui/pages/course.css';
 import { renderCourseChanges } from '../components/courseChanges';
 import { type Change, type CourseTerm, type Detail, courseEventContext, departmentLabel } from '../components/courseData';
@@ -14,7 +14,7 @@ import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../comp
 import { renderKitTag } from '../components/tags';
 import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
 import { graphMarkers } from '../model/eventText.mjs';
-import { courseTagLabels, profileHandbook } from '../model/handbookTags.mjs';
+import { courseTagLabels, handbookScope } from '../model/handbookTags.mjs';
 import { loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { createPriorityLookup, priorityGrid, registrationFor } from '../model/priority.mjs';
 import { readOverrides, saveOverride, type Profile } from '../model/profile.mjs';
@@ -64,8 +64,9 @@ async function renderCourse() {
         document.getElementById(strip.id).replaceWith(strip);
 
         const counts = document.getElementById('course-handbook-tags');
+        const profileTerm = currentTerm()?.label ?? summary.semester;
         function updateProfile() {
-            const labels = courseTagLabels(profileHandbook(tags, profile), code);
+            const labels = courseTagLabels(handbookScope(tags, profile, profileTerm)?.tags ?? null, code);
             counts.hidden = labels.length === 0;
             counts.replaceChildren(element('span', 'Counts as'), ...labels.map(label => {
                 const tag = renderKitTag(label);

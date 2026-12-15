@@ -31,8 +31,8 @@
 .filter-row .select { justify-self: start; max-inline-size: 100%; }
 .filter-row select { min-inline-size: var(--target); }
 .filter-row .select .chevron { top: calc(50% - 3px); }
-.programme-options { display: flex; gap: var(--s1); min-inline-size: 0; }
-.programme-options .search { flex: 0 0 min(11.375rem, 100%); }
+.programme-options { display: grid; gap: var(--s1); min-inline-size: 0; }
+.programme-options .search { inline-size: min(22rem, 100%); }
 .programme-options input::placeholder { font: var(--t-meta); }
 .more-filters > p { margin-block-start: var(--s2); }
 @container course-filters (min-width: 900px) {
@@ -69,7 +69,6 @@
 .page--courses #courses-loading { min-block-size: 14rem; }
 .page--courses .dept-chip { display: none; }
 .filter-options :disabled { cursor: default; }
-.programme-options { align-items: center; flex-wrap: wrap; }
 @container surface (width < 600px) {
   .page--courses { padding-block-start: var(--s4); row-gap: var(--s6); }
   .pagehead { row-gap: var(--s2); }
@@ -82,7 +81,6 @@
   .page--courses .dept-chip { display: inline-flex; }
   .filter-row { grid-template-columns: minmax(0, 1fr); margin-block-end: var(--s2); }
   .filter-row > :first-child { min-block-size: 0; }
-  .programme-options .search { flex: 1 1 100%; }
 }
 }
 

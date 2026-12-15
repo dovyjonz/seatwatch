@@ -3,6 +3,7 @@ import { selectControl, textButton } from './controls';
 import { element, disclosure, tab } from './sectionLayout';
 import { formatNumber } from '../model/format.mjs';
 import { courseChoices, courseLevelOptions, parseCoursesState, setCourseChoices } from '../model/coursesFilter.mjs';
+import { handbookGroups, type HandbookTag } from '../model/handbookTags.mjs';
 
 type BaseState = ReturnType<typeof parseCoursesState>;
 export type ChoiceKey = 'level' | 'slot' | 'tag' | 'capacity' | 'verdict';
@@ -161,21 +162,27 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     const datalist = element('datalist');
     datalist.id = 'programmes';
     const programmeOptions = element('div', '', 'programme-options');
+    const tagScope = element('p', '', 'meta');
+    tagScope.id = 'counts-as-scope';
+    tag.setAttribute('aria-describedby', tagScope.id);
     const browseLabel = 'Other program…';
-    programmeOptions.append(field, datalist);
+    programmeOptions.append(field, datalist, tagScope);
     programme.append(programmeLabel, programmeOptions);
+    let tagLabels = new Map<string, string>();
     const commit = (allowPartial = false) => {
         const query = tag.value.toLowerCase().trim();
         if (!query) return;
         const matching = Array.from(datalist.options).filter(option => option.value.toLowerCase().includes(query));
-        const plain = matching.find(option => option.value.toLowerCase() === query) ?? (allowPartial && matching.length === 1 ? matching[0] : null);
+        const plain = matching.find(option => option.value.toLowerCase() === query)
+            ?? (allowPartial ? matching.find(option => option.dataset.label?.toLowerCase() === query)
+                ?? (matching.length === 1 ? matching[0] : null) : null);
         if (!plain) return;
         tag.value = '';
         if (plain.value === browseLabel) {
             options.browseHandbook();
             return;
         }
-        onChange(setCourseChoices(filters, 'tag', [...new Set([...courseChoices(filters, 'tag'), plain.value])]));
+        onChange(setCourseChoices(filters, 'tag', [...new Set([...courseChoices(filters, 'tag'), plain.dataset.tagId])]));
     };
     tag.addEventListener('change', () => commit());
     tag.addEventListener('keydown', event => {
@@ -234,7 +241,8 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
             const values = courseChoices(filters, key);
             for (const value of values) {
                 const [prefix, options] = selections[key];
-                const label = options.find(([option]) => option === value)?.[1] ?? value;
+                const label = key === 'tag' ? tagLabels.get(value) ?? value
+                    : options.find(([option]) => option === value)?.[1] ?? value;
                 chip(key, `${prefix ? prefix + ' ' : ''}${label}`, setCourseChoices(filters, key, values.filter(item => item !== value)));
             }
             if (key === 'slot' || key === 'tag' || key === 'capacity') advanced += values.length;
@@ -249,12 +257,24 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         }
     }
 
-    function setProfile(hasProfile: boolean, tags: readonly string[], canBrowse: boolean) {
+    function setProfile(hasProfile: boolean) {
         if (verdictRow) verdictRow.hidden = !hasProfile;
         if (slotRow) slotRow.hidden = !hasProfile;
-        datalist.replaceChildren(...tags.map(value => new Option('', value)),
+    }
+
+    function setHandbook(tags: HandbookTag[], options: (HandbookTag & { count: number })[], scope: string, canBrowse: boolean) {
+        tagLabels = new Map(tags.map(({ id, label }) => [id, label]));
+        tagScope.textContent = scope;
+        tag.disabled = !options.length && !canBrowse;
+        datalist.replaceChildren(...options.map(({ id, label, group, count }) => {
+            const heading = handbookGroups[group];
+            const option = new Option('', `${label === heading ? label : `${heading} · ${label}`} (${formatNumber(count)})`);
+            option.dataset.tagId = id;
+            option.dataset.label = label;
+            return option;
+        }),
             ...canBrowse ? [new Option('', browseLabel)] : []);
     }
 
-    return { sync, tag, setProfile, profileHint };
+    return { sync, tag, setProfile, setHandbook, profileHint };
 }
