@@ -4,7 +4,8 @@
     margin-inline: auto; padding: var(--s8) var(--gutters) var(--s12);
   }
   .page--course > * { min-inline-size: 0; }
-  .course-head > .crumb { display: flex; align-items: center; gap: var(--s2); }
+  .course-top { justify-content: space-between; }
+  .course-head .crumb { display: flex; align-items: center; gap: var(--s2); }
   .course-head .crumb a { font: var(--t-body); }
   .course-head .pagehead { align-items: baseline; justify-content: space-between; }
   .course-head .pagehead > div:first-child { min-inline-size: 0; }

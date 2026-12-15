@@ -8,6 +8,7 @@ import pytest
 from seatwatch.config import get_settings
 from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.config import content_security_policy
+from seatwatch.website.nuspace import nuspace_course_url
 from seatwatch.website.templates import (
     build_courses_page,
     build_not_found_page,
@@ -162,7 +163,7 @@ def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_pat
     assert 'id="overview-slots"' in html
     assert 'id="courseGrid"' not in html
     assert 'data-preview-hash="obLD1OX2"' in html
-    assert "/semesters/fall-2026/?v=" not in html
+    assert 'content="https://seatwatch.fyi/semesters/fall-2026/?v=obLD1OX2"' in html
     assert '<meta name="robots" content="noindex, nofollow">' in html
 
 
@@ -179,7 +180,7 @@ def test_overview_compares_the_most_recent_older_same_season(tmp_path):
     assert 'data-previous-manifest-url="/data/fall-2024/manifest.json"' in html
 
 
-def test_course_shell_uses_its_own_entry_and_clean_canonical(tmp_path):
+def test_course_shell_uses_its_own_entry_and_versioned_canonical(tmp_path):
     html = build_semester_page(
         {"cr": {}, "lrt": "2026-08-12T10:00:00+05:00"},
         [],
@@ -194,11 +195,9 @@ def test_course_shell_uses_its_own_entry_and_clean_canonical(tmp_path):
     assert 'data-page-archived="false"' in html
     assert 'data-preview-hash="obLD1OX2"' in html
     assert 'data-preview-state-url="/data/previews/course/obLD1OX2.json"' in html
-    assert (
-        '<link rel="canonical" href="https://seatwatch.fyi/courses/fall-2026/ant-140/">'
-        in html
-    )
-    assert "/courses/fall-2026/ant-140/?v=obLD1OX2" in html
+    url = "https://seatwatch.fyi/courses/fall-2026/ant-140/?v=obLD1OX2"
+    assert f'<link rel="canonical" href="{url}">' in html
+    assert f'<meta property="og:url" content="{url}">' in html
     assert (
         "https://seatwatch.fyi/preview/course/fall-2026/ant-140/obLD1OX2.png"
     ) in html
@@ -278,6 +277,36 @@ def test_bundle_refresh_replaces_imported_assets_on_every_page(tmp_path):
         assert f'href="/assets/{shared}-new.css"' in html
     course_html = (tmp_path / "course.html").read_text()
     assert 'href="/assets/ibm-plex-sans-latin-400-normal-new.woff2"' in course_html
+
+
+def test_live_semester_address_carries_its_preview_version(tmp_path):
+    html = build_semester_page(
+        {"cr": {}, "lrt": None},
+        [],
+        "Fall 2026",
+        manifest_path=manifest(tmp_path),
+        semesters=["Fall 2026"],
+        preview_state={"hash": "obLD1OX2"},
+    )
+
+    url = "https://seatwatch.fyi/semesters/fall-2026/?v=obLD1OX2"
+    assert f'<link rel="canonical" href="{url}">' in html
+    assert f'<meta property="og:url" content="{url}">' in html
+
+
+@pytest.mark.parametrize(
+    ("code", "course"),
+    [
+        ("ANT 140", "ANT+140"),
+        ("CHEM 189c", "CHEM+189C"),
+        ("ANT 214/SOC 214", "ANT+214"),
+        ("TUR 180/LING 180", "LING+180"),
+        ("ZZZZ 999", None),
+    ],
+)
+def test_nuspace_link_uses_a_code_nuspace_knows(code, course):
+    expected = course and f"https://courses.nuspace.kz/stats?course={course}"
+    assert nuspace_course_url(code) == expected
 
 
 def test_archived_semester_uses_unversioned_og_url_and_page_state(tmp_path):

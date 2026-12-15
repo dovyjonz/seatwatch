@@ -24,7 +24,7 @@ test('iPhone taps a search suggestion and uses header menus and Courses filters'
     await search.tap();
     await search.fill('MATH 161');
     await page.getByRole('option', { name: 'MATH 161', exact: true }).tap();
-    await expect(page).toHaveURL(new RegExp(`${course}$`));
+    await expect(page).toHaveURL(new RegExp(`${course}\\?v=[\\w-]{8}$`));
     await page.getByRole('link', { name: 'Courses', exact: true }).first().tap();
     await page.locator('.all-filters > summary').tap();
     const department = page.getByRole('combobox', { name: 'Department' });

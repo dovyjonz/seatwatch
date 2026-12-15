@@ -1,4 +1,4 @@
-import { currentTerm, showDataFailure } from '../components/header';
+import { currentTerm, showDataFailure, versionAddress } from '../components/header';
 import { startWatchPage } from '../components/miniapp';
 import { departmentActivity, seatsCaption, sectionChanges, slotRecap } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
@@ -26,6 +26,7 @@ function graphData(summary: Summary) {
 
 async function initOverview() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage();
+    versionAddress();
     const { semester, isLatest } = document.body.dataset;
     const root = document.getElementById('overview-content');
     const slots = document.getElementById('overview-slots');
