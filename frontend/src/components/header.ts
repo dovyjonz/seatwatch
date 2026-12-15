@@ -214,7 +214,13 @@ function initSearch(header: HTMLElement) {
 const header = document.querySelector<HTMLElement>('.top');
 if (header) {
     const root = document.documentElement;
-    window.addEventListener('pointerdown', () => { root.dataset.pointerFocus = ''; });
+    const menus = [...header.querySelectorAll<HTMLDetailsElement>('details[name="header-panel"]')];
+    window.addEventListener('pointerdown', event => {
+        root.dataset.pointerFocus = '';
+        for (const menu of menus) {
+            if (menu.open && !menu.hasAttribute('aria-busy') && !menu.contains(event.target as Node)) menu.open = false;
+        }
+    });
     window.addEventListener('keydown', () => { delete root.dataset.pointerFocus; });
     document.addEventListener('click', event => {
         const details = event.target instanceof Element && event.target.closest('summary')?.parentElement;
@@ -226,7 +232,7 @@ if (header) {
     if (theme) initTheme(theme);
     initSearch(header);
     if (header.dataset.page === 'not-found') void initNotFoundProfile();
-    for (const menu of header.querySelectorAll<HTMLDetailsElement>('details[name="header-panel"]')) {
+    for (const menu of menus) {
         const summary = menu.querySelector('summary');
         menu.addEventListener('keydown', event => {
             if (event.key === 'Escape' && menu.open && !menu.hasAttribute('aria-busy')) {

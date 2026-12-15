@@ -476,6 +476,10 @@ test('Profile stays closed until clicked and opens straight after a page change'
     await expect(page.locator('.registration-strip')).toBeVisible();
     await page.mouse.click(5, 400);
     expect(await body.evaluate(node => node.checkVisibility())).toBe(false);
+    await page.locator('#profile > summary').click();
+    await expect(body).toBeVisible();
+    await page.mouse.click(5, 400);
+    await expect(body).toBeHidden();
 
     await page.locator('nav[aria-label="Main"] a', { hasText: 'Courses' }).click();
     await page.waitForURL('**/courses/');
