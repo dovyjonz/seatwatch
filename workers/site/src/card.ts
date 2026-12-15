@@ -205,10 +205,12 @@ function seatsStatus(availability: NonNullable<PreviewState['availability']>): [
   return availability.available <= Math.max(5, Math.ceil(capacity * 0.1)) ? ['Few left', 'risky'] : ['Open', 'open'];
 }
 
+const listFormat = new Intl.ListFormat('en-GB');
+
 function seatsText(availability: NonNullable<PreviewState['availability']>, closed: boolean): string {
   const close = closed ? ' at close' : '';
   const { available, kind, status, types = [], limitingTypes = [] } = availability;
-  const limits = limitingTypes.map(type => type.toLowerCase()).join(' and ');
+  const limits = listFormat.format(limitingTypes.map(type => type.toLowerCase()));
   if (status === 'required-type-full') return limits ? `No places left: every ${limits} section is full.` : 'No places left.';
   const places = kind === 'registration-places';
   const noun = `${places ? 'place' : 'seat'}${available === 1 ? '' : 's'}`;

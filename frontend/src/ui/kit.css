@@ -19,7 +19,7 @@
   color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s2);
 }
 .tab { color: var(--muted); }
-.tab:is([aria-current], [aria-pressed=true], [aria-selected=true], [data-current-theme]) { color: var(--ink); font-weight: 600; }
+.tab:is([aria-current], [aria-pressed=true], [aria-selected=true]) { color: var(--ink); font-weight: 600; }
 .tab-label { display: inline-grid; grid-template-areas: "label"; }
 .tab-label > span, .tab-label::after { grid-area: label; }
 .tab-label::after {
