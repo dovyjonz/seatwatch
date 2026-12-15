@@ -10,6 +10,8 @@ import {
   getSectionTypeName,
 } from './previewChart';
 
+const GRAPH = { width: 560, height: 272, top: 8, bottom: 204 };
+
 type Milestone = NonNullable<PreviewState['milestones']>[number];
 
 function escapeHtml(value: unknown): string {
@@ -90,431 +92,262 @@ function graph(state: PreviewState): string {
       ? types[0]
       : `${types.slice(0, -1).join(', ')} and ${types.at(-1)}`;
     seriesLabel = sectionEntries.length > 1
-      ? `${typeLabel}, ${sectionEntries.length} sections grouped`
-      : 'Course average';
+      ? `${typeLabel}, ${sectionEntries.length} sections together`
+      : 'All sections together';
   }
   if (points.length < 2) return '';
 
-  const visibleMilestones: Milestone[] = state.milestones ?? [];
-  const domain = buildCourseChartDomain(course, snapshots);
-  const presentation = buildChartPresentation(points, domain, visibleMilestones);
-  const enrollmentValues = points.map(point => point.enrollmentLevel);
-  const capacityValues = points.map(point => point.capacityLevel);
-  const mappedDomain = presentation.domainXValues.length > 0
-    ? presentation.domainXValues
-    : presentation.xValues;
-  const mappedMilestones = visibleMilestones
-    .map((milestone) => presentation.mapTime(Date.parse(milestone.time.replace(' ', 'T'))))
-    .filter(Number.isFinite);
-  const xDomain = [...mappedDomain, ...mappedMilestones, ...presentation.xValues];
+  const milestones: Milestone[] = state.milestones ?? [];
+  const presentation = buildChartPresentation(points, buildCourseChartDomain(course, snapshots), milestones);
+  const taken = points.map(point => point.enrollmentLevel);
+  const capacity = points.map(point => point.capacityLevel);
+  const slots = milestones.flatMap(milestone => {
+    const x = presentation.mapTime(Date.parse(milestone.time.replace(' ', 'T')));
+    return Number.isFinite(x) ? [{ ...milestone, x }] : [];
+  });
+  const xDomain = [...presentation.domainXValues, ...slots.map(slot => slot.x), ...presentation.xValues];
   const xMin = Math.min(...xDomain);
   const xMax = Math.max(...xDomain);
-  const xFor = (value: number) => 40 + ((value - xMin) / Math.max(xMax - xMin, 1)) * 1040;
-  const yMax = getEnrollmentScaleMax([
-    ...enrollmentValues,
-    ...capacityValues,
-  ]);
-  const yFor = (value: number) => 190 - (value / yMax) * 150;
-  const intervalIndices = (activeIntervals.length > 0 ? activeIntervals : [{
-    start: Number.NEGATIVE_INFINITY,
-    end: Number.POSITIVE_INFINITY,
-  }]).map(({ start, end }) => points.flatMap(
-    (point, index) => (
+  const yMax = getEnrollmentScaleMax([...taken, ...capacity]);
+  const xFor = (value: number) => 1 + ((value - xMin) / Math.max(xMax - xMin, 1)) * (GRAPH.width - 2);
+  const yFor = (value: number) => GRAPH.bottom - (value / yMax) * (GRAPH.bottom - GRAPH.top);
+
+  const segments = (activeIntervals.length ? activeIntervals : [{ start: -Infinity, end: Infinity }])
+    .map(({ start, end }) => points.flatMap((point, index) => (
       point.snapshotIdx >= start && point.snapshotIdx < end ? [index] : []
-    ),
-  )).filter((indices: number[]) => indices.length > 0);
-  const pathsFor = (values: number[], className: string) => intervalIndices.map(
-    (indices: number[]) => `<path class="${className}" d="${stepPath(
-      indices.map((index) => presentation.xValues[index]),
-      indices.map((index) => values[index]),
-      xFor,
-      yFor,
-    )}"/>`,
-  ).join('');
-  const enrollmentPaths = pathsFor(enrollmentValues, 'enrollment-series');
-  const capacityPaths = pathsFor(capacityValues, 'capacity-series');
+    ))).filter(indices => indices.length > 0);
+  const lines = (values: number[], className: string) => segments.map(indices => `<path class="${className}" d="${stepPath(
+    indices.map(index => presentation.xValues[index]), indices.map(index => values[index]), xFor, yFor,
+  )}"/>`).join('');
 
-  const milestones = visibleMilestones.flatMap((milestone, index) => {
-    const parsed = Date.parse(milestone.time.replace(' ', 'T'));
-    if (!Number.isFinite(parsed)) return [];
-    const x = xFor(presentation.mapTime(parsed));
-    const previousPriority = index > 0 ? visibleMilestones[index - 1]?.priority : null;
-    const label = milestone.priority && milestone.priority !== previousPriority
-      ? `P${milestone.priority} · ${milestone.label}`
-      : milestone.label;
-    const textX = index === 0 ? x + 6 : index === visibleMilestones.length - 1 ? x - 6 : x;
-    const anchor = index === 0 ? 'start' : index === visibleMilestones.length - 1 ? 'end' : 'middle';
-    return `<g class="milestone"><line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="190"/><text x="${textX.toFixed(1)}" y="22" text-anchor="${anchor}">${escapeHtml(label)}</text></g>`;
+  // As on the site, every slot has a guide and each round is named once, under its slots.
+  // Deadlines sit close together, so they share one label on a second line.
+  const groups: Array<{ label: string; start: number; end: number; deadline: boolean }> = [];
+  slots.forEach((slot, index) => {
+    const label = slot.priority ? `P${slot.priority}` : slot.label;
+    const end = xFor(slots[index + 1]?.x ?? xMax);
+    const last = groups.at(-1);
+    if (last && !slot.priority && !slots[index - 1].priority) Object.assign(last, { label: `${last.label}, ${label}`, end });
+    else if (last?.label === label) last.end = end;
+    else groups.push({ label, start: xFor(slot.x), end, deadline: !slot.priority });
+  });
+  const guides = slots.map(({ x, priority }, index) => (
+    `<line class="guide${index && priority === slots[index - 1].priority ? '' : ' round'}" x1="${xFor(x).toFixed(1)}" y1="${GRAPH.top}" x2="${xFor(x).toFixed(1)}" y2="${GRAPH.bottom}"/>`
+  )).join('');
+  const labels = groups.map(({ label, start, end, deadline }) => {
+    const middle = deadline ? GRAPH.width : (start + end) / 2;
+    const anchor = middle < 30 ? 'start' : middle > GRAPH.width - 30 ? 'end' : 'middle';
+    return `<text x="${middle.toFixed(1)}" y="${GRAPH.bottom + (deadline ? 58 : 28)}" text-anchor="${anchor}">${escapeHtml(label)}</text>`;
   }).join('');
-  const latestX = presentation.xValues[points.length - 1];
-  const latestMarker = Number.isFinite(latestX)
-    ? `<circle class="latest-marker" cx="${xFor(latestX).toFixed(1)}" cy="${yFor(enrollmentValues.at(-1) ?? 0).toFixed(1)}" r="6"><title>Latest observation</title></circle>`
-    : '';
-  const changes = points.flatMap((point, index) => point.capacityChanges.map(change => ({
-    ...change,
-    x: xFor(presentation.xValues[index]),
-    y: yFor(capacityValues[index]),
-    enrollmentY: yFor(enrollmentValues[index]),
-  })));
-  const markers = changes.map(change => {
-    const coincidesWithLatest = Number.isFinite(latestX)
-      && Math.abs(change.x - xFor(latestX)) < 1
-      && Math.abs(change.y - change.enrollmentY) < 1;
-    return `<circle class="capacity-change-marker" cx="${change.x.toFixed(1)}" cy="${change.y.toFixed(1)}" r="${coincidesWithLatest ? 10 : 5}"${coincidesWithLatest ? ' fill="none" stroke="var(--full)"' : ''}><title>${escapeHtml(change.sectionCode)}: CAP ${change.previousCapacity}→${change.capacity}</title></circle>`;
-  }).join('');
-  const latestChange = changes.at(-1);
-  let annotation = '';
-  if (latestChange) {
-    const label = `CAP ${latestChange.previousCapacity}→${latestChange.capacity}`;
-    const width = label.length * 8 + 12;
-    const preferredX = latestChange.x + 10 + width <= 1080
-      ? latestChange.x + 10 : latestChange.x - width - 10;
-    const x = Math.max(40, Math.min(1080 - width, preferredX));
-    // Prefer the side away from enrollment; reserve the milestone label band.
-    const preferredY = latestChange.enrollmentY >= latestChange.y
-      ? latestChange.y - 30 : latestChange.y + 10;
-    const y = Math.max(38, Math.min(166, preferredY));
-    annotation = `<g><rect class="capacity-change-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${width}" height="22"/><text class="capacity-change" x="${(x + 6).toFixed(1)}" y="${(y + 15).toFixed(1)}">${label}</text></g>`;
-  }
 
-  return `<svg class="graph" viewBox="0 0 1120 210" role="img" aria-label="Equally spaced milestone enrollment and capacity history" data-segments="${intervalIndices.length}"><line class="axis" x1="40" y1="190" x2="1080" y2="190"/>${milestones}${capacityPaths}${enrollmentPaths}${markers}${latestMarker}${annotation}<text class="series-label" x="40" y="207">${escapeHtml(seriesLabel)}, milestone view</text></svg>`;
+  const latestX = xFor(presentation.xValues.at(-1) ?? xMax);
+  const now = state.status === 'current'
+    ? `<line class="now" x1="${latestX.toFixed(1)}" y1="${GRAPH.top}" x2="${latestX.toFixed(1)}" y2="${GRAPH.bottom}"/>` : '';
+  const change = points.flatMap(point => point.capacityChanges).at(-1);
+  const key = [
+    '<span class="key taken">Seats taken</span>', '<span class="key capacity">Capacity</span>',
+    now && '<span class="key current">Now</span>',
+    change && `<span>${escapeHtml(change.sectionCode)} capacity ${change.capacity}, was ${change.previousCapacity}</span>`,
+  ].filter(Boolean).join('');
+  return `<figure><figcaption>${escapeHtml(seriesLabel)}</figcaption><svg class="graph" viewBox="0 0 ${GRAPH.width} ${GRAPH.height}" role="img" aria-label="Seats taken and capacity by registration slot" data-segments="${segments.length}">${guides}<line class="axis" x1="0" y1="${GRAPH.bottom}" x2="${GRAPH.width}" y2="${GRAPH.bottom}"/>${lines(capacity, 'capacity-series')}${lines(taken, 'taken-series')}${now}${labels}</svg><div class="legend">${key}</div></figure>`;
 }
 
-function formatUpdated(value: string | undefined): string {
-  if (!value) return 'recently';
-  const parsed = new Date(value.replace(' ', 'T'));
-  if (!Number.isFinite(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Almaty',
-  }).format(parsed).replace(',', '') + ' Astana time';
+const astana = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Almaty',
+});
+
+function formatTime(value: string | undefined): string {
+  const parsed = new Date(String(value).replace(' ', 'T'));
+  return Number.isFinite(parsed.getTime()) ? astana.format(parsed).replaceAll(',', '').replaceAll(' ', '\u00a0') : '';
 }
 
-function formatNextMilestone(next: {
-  label: string;
-  time: string;
-  priority?: string;
-  compact?: string;
-} | null | undefined): string {
-  if (!next) return '';
-  const parsed = new Date(String(next.time).replace(' ', 'T'));
-  if (!Number.isFinite(parsed.getTime())) return '';
-  const when = new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Almaty',
-  }).format(parsed).replace(',', '');
-  const gate = next.compact || next.label;
-  return `Next: ${gate} at ${when}`;
+type Slot = { label: string; time: string; priority?: string; compact?: string };
+
+function slotName({ label, priority }: Slot): string {
+  if (!priority) return label;
+  return label === 'ALL' ? `P${priority}` : `P${priority} ${label}`;
 }
 
-function formatCurrentMilestone(
-  current: {
-    label: string;
-    time: string;
-    priority?: string;
-    compact?: string;
-  } | null | undefined,
-): string {
-  if (!current?.label) return '';
-  const gate = current.compact || current.label;
-  return `Open now: ${gate}`;
+/** The open slot, or the published label when the slot itself is missing. */
+function currentName({ priority }: PreviewState): string {
+  if (priority?.current) return slotName(priority.current);
+  return (priority?.compact ?? '').replace(' · ', ' ').replace(/ ALL$/, '');
 }
 
-function formatFinalState(value: string | undefined): string {
-  if (!value) return 'Final state';
-  return `Final: ${formatUpdated(value)}`;
+function nextText(next: Slot | null | undefined): string {
+  const time = formatTime(next?.time);
+  return next && time ? `Next: ${slotName(next)}, ${time}.` : '';
 }
 
-function courseSectionSummary(state: PreviewState): string {
-  const sectionEntries = Object.entries(state.course?.sections ?? {});
-  if (sectionEntries.length === 0) return '';
-  const types = [...new Set(sectionEntries.map(([, section]) => getSectionTypeName(section.type)))];
-  const availabilityTypes = state.availability?.types ?? [];
-  const sectionCount = availabilityTypes.reduce(
-    (total, item) => total + (item.sectionCount ?? 0),
-    0,
-  ) || sectionEntries.length;
-  const openSections = availabilityTypes.reduce(
-    (total, item) => total + (item.openSections ?? 0),
-    0,
-  );
-  const fullSections = Math.max(sectionCount - openSections, 0);
-  if (sectionCount === 1) {
-    const stateLabel = availabilityTypes.length > 0 ? `: ${openSections === 1 ? 'open' : 'full'}` : '';
-    return `1 ${types[0]} section${stateLabel}`;
-  }
-  if (availabilityTypes.length > 0) {
-    return `${sectionCount} sections: ${openSections} open, ${fullSections} full`;
-  }
-  return `${sectionCount} sections: ${types.join(' and ')}`;
+function finalText(state: PreviewState): string {
+  const time = formatTime(state.lastChanged ?? state.updated);
+  return time ? `Last update ${time}.` : '';
 }
+
+/** The slot that opens registration, when nothing has opened yet. */
+function firstSlot(state: PreviewState): Slot | null {
+  const { current, next } = state.priority ?? {};
+  return state.status === 'current' && !current && next?.priority ? next : null;
+}
+
+type Tone = 'open' | 'risky' | 'full' | 'muted' | '';
 
 function limitingTotals(availability: NonNullable<PreviewState['availability']>) {
-  if (availability.kind !== 'registration-places') return availability.types?.[0];
-  return [...(availability.types ?? [])].sort((first, second) => (
-    (first.available ?? Math.max(first.capacity - first.enrollment, 0))
-      - (second.available ?? Math.max(second.capacity - second.enrollment, 0))
-    || first.type.localeCompare(second.type)
-  ))[0];
+  const left = (item: { available?: number; capacity: number; enrollment: number }) => (
+    item.available ?? Math.max(item.capacity - item.enrollment, 0)
+  );
+  return [...(availability.types ?? [])].sort((a, b) => left(a) - left(b) || a.type.localeCompare(b.type))[0];
 }
 
-function courseTag(state: PreviewState): string {
-  if (state.status === 'removed') return '<span class="tag gone">Gone</span>';
-  const availability = state.availability;
-  if (!availability || availability.status === 'empty') return '';
-  if (availability.available <= 0) return '<span class="tag full">Full</span>';
+function seatsStatus(availability: NonNullable<PreviewState['availability']>): [string, Tone] {
+  if (availability.available <= 0) return ['Full', 'full'];
   const capacity = limitingTotals(availability)?.capacity ?? 0;
-  return availability.available <= Math.max(5, Math.ceil(capacity * 0.1))
-    ? '<span class="tag few">Few left</span>'
-    : '<span class="tag">Open</span>';
+  return availability.available <= Math.max(5, Math.ceil(capacity * 0.1)) ? ['Few left', 'risky'] : ['Open', 'open'];
 }
 
-function seatStrip(state: PreviewState): string {
-  if (state.status === 'removed') return '';
-  const groups = new Map<string, string[]>();
-  for (const [code, section] of Object.entries(state.course?.sections ?? {})) {
-    // The preview carries the canonical current section alongside its graph history.
-    const current: typeof section & { currentEnrollment?: number; currentCapacity?: number } = section;
-    const { currentEnrollment: taken, currentCapacity: capacity } = current;
-    if (typeof capacity !== 'number' || typeof taken !== 'number') continue;
-    const type = getSectionTypeName(section.type);
-    const fill = capacity > 0 ? Math.round(Math.max(0, Math.min(taken / capacity, 1)) * 100) : 0;
-    const full = capacity > 0 && taken >= capacity;
-    const cells = groups.get(type) ?? [];
-    cells.push(`<span class="seat-cell${full ? ' full' : ''}" role="img" aria-label="${escapeHtml(code)}: ${taken} of ${capacity} seats taken" style="--taken:${fill}%"></span>`);
-    groups.set(type, cells);
-  }
-  if (groups.size === 0) return '';
-  return `<div class="seat-groups">${Array.from(groups, ([type, cells]) => (
-    `<div class="seat-group"><span class="seat-type">${escapeHtml(type)}</span><div class="seat-strip">${cells.join('')}</div></div>`
-  )).join('')}</div>`;
+function seatsText(availability: NonNullable<PreviewState['availability']>, closed: boolean): string {
+  const close = closed ? ' at close' : '';
+  const { available, kind, status, types = [], limitingTypes = [] } = availability;
+  const limits = limitingTypes.map(type => type.toLowerCase()).join(' and ');
+  if (status === 'required-type-full') return limits ? `No places left: every ${limits} section is full.` : 'No places left.';
+  const places = kind === 'registration-places';
+  const noun = `${places ? 'place' : 'seat'}${available === 1 ? '' : 's'}`;
+  if (places) return `${available} ${noun} left${close}${limits ? `, limited by ${limits}` : ''}.`;
+  const capacity = types.reduce((sum, item) => sum + item.capacity, 0);
+  return capacity ? `${available} of ${capacity} seats left${close}.` : `${available} ${noun} left${close}.`;
 }
 
-function courseReadout(state: PreviewState, includeBreakdown = false): Array<[string, string]> {
-  const availability = state.availability;
-  if (!availability) return [];
-  if (availability.status === 'required-type-full') {
-    return [
-      ['Status', availability.compact || 'REGISTRATION UNAVAILABLE'],
-      ['Availability', availability.sentence],
-    ];
+function typeTable(state: PreviewState): string {
+  const rows = (state.availability?.types ?? []).map(({ type, enrollment, capacity, openSections, sectionCount }) => {
+    const share = capacity > 0 ? Math.min(enrollment / capacity, 1) * 100 : 0;
+    const open = sectionCount === undefined || openSections === undefined ? ''
+      : sectionCount === 1 ? (openSections ? 'Open' : 'Full') : `${openSections} of ${sectionCount} open`;
+    return `<tr><th scope="row">${escapeHtml(type)}</th><td>${open}</td><td class="seats"><span class="bar"><i style="inline-size:${share.toFixed(0)}%"></i></span>${enrollment}/${capacity}</td></tr>`;
+  });
+  return rows.length ? `<table${rows.length > 2 ? ' class="dense"' : ''}><thead><tr><th scope="col">Type</th><th scope="col">Sections</th><th scope="col" class="seats">Seats taken</th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '';
+}
+
+function status(text: string, tone: Tone): string {
+  return `<p class="status${tone ? ` ${tone}` : ''}">${escapeHtml(text)}</p>`;
+}
+
+function sentences(...values: string[]): string {
+  return values.filter(Boolean).map(value => `<p>${escapeHtml(value)}</p>`).join('');
+}
+
+function courseBody(state: PreviewState): string {
+  const { availability, priority } = state;
+  const heading = `<h1><b>${escapeHtml(state.code)}</b> ${escapeHtml(state.title)}</h1>`;
+  if (state.status === 'removed') {
+    return `${heading}<div class="columns"><div class="answer">${status('Gone', 'muted')}${sentences('No longer in the registrar’s schedule.', finalText(state))}</div></div>`;
   }
-  const label = availability.kind === 'registration-places' ? 'places' : 'seats';
-  const lines: Array<[string, string]> = [
-    ['Availability', `${availability.available} ${label} open`],
-  ];
-  if (includeBreakdown && (availability.types?.length ?? 0) > 1) {
-    for (const item of availability.types ?? []) {
-      const percent = item.capacity > 0
-        ? `${Math.round((item.enrollment / item.capacity) * 100)}% full`
-        : 'No capacity';
-      const sectionState = Number.isInteger(item.openSections) && Number.isInteger(item.sectionCount)
-        ? `, ${item.openSections}/${item.sectionCount} sections open`
-        : '';
-      lines.push([item.type, `${item.enrollment}/${item.capacity}, ${percent}${sectionState}`]);
-    }
-    return lines;
-  }
-  const totals = limitingTotals(availability);
-  if (totals) {
-    const percent = totals.capacity > 0 ? ` (${Math.round((totals.enrollment / totals.capacity) * 100)}% full)` : '';
-    const enrollmentLabel = availability.kind === 'registration-places'
-      ? `${totals.type} enrollment`
-      : 'Enrollment';
-    lines.push([enrollmentLabel, `${totals.enrollment}/${totals.capacity}${percent}`]);
-  } else if (availability.breakdown) {
-    lines.push(['Sections', availability.breakdown]);
-  }
-  return lines;
+  const seats = availability && availability.status !== 'empty' ? availability : null;
+  const first = firstSlot(state);
+  const [text, tone]: [string, Tone] = first ? [`Opens ${formatTime(first.time)}`, '']
+    : seats ? seatsStatus(seats) : ['No seats listed', 'muted'];
+  const closed = state.status === 'archived';
+  const timing = closed ? [finalText(state)]
+    : first ? [`${slotName(first)} registers first.`]
+      : [currentName(state) ? `${currentName(state)} open now.` : '', nextText(priority?.next)];
+  return `${heading}<div class="columns"><div class="answer">${status(text, tone)}${sentences(seats ? seatsText(seats, closed) : '', ...timing)}${typeTable(state)}</div>${graph(state)}</div>`;
+}
+
+function semesterBody(state: PreviewState): string {
+  const { priority } = state;
+  const number = (value: number | undefined) => new Intl.NumberFormat('en-US').format(value ?? 0);
+  const first = firstSlot(state);
+  const current = currentName(state);
+  const text = state.archived ? 'Registration closed' : first ? `Opens ${formatTime(first.time)}`
+    : current ? `${current} open now` : 'Registration';
+  const eligible = priority?.eligible ?? [];
+  const who = state.archived || first ? '' : eligible.includes('ALL') ? 'Open to all students.'
+    : eligible.length ? `Open to ${eligible.join(', ')}.` : '';
+  const timing = state.archived ? '' : first ? `${slotName(first)} registers first.` : [who, nextText(priority?.next)].filter(Boolean).join(' ');
+  const updated = formatTime(state.updated);
+  const rows = [
+    ['Courses', number(state.courseCount)],
+    ['Sections', number(state.sectionCount)],
+    ['Full sections', number(state.fullSectionCount)],
+    ['Seats left', number(state.openSeats)],
+  ].map(([label, value]) => `<tr><th scope="row">${label}</th><td class="num">${value}</td></tr>`).join('');
+  return `<h1><b>${escapeHtml(state.semester)}</b></h1><div class="answer">${status(text, '')}${sentences(timing)}</div><table>${rows}</table><p class="updated">${
+    state.archived ? 'Last update' : 'Updated'} ${updated ? updated : 'recently'}</p>`;
 }
 
 export function renderCard(state: PreviewState): string {
   const course = state.kind === 'course';
-  const status = state.status ?? 'current';
-  const eyebrow = course
-    ? status === 'removed'
-      ? state.semester
-      : `${state.semester}: Registration ${status === 'archived' ? 'closed' : 'open'}`
-    : 'SeatWatch';
-  const title = course ? state.code : state.semester;
-  const subtitle = course ? state.title : `${state.courseCount} courses, ${state.sectionCount} sections`;
-  const currentMilestone = formatCurrentMilestone(state.priority?.current);
-  const priorityCopy = currentMilestone || state.priority?.compact || '';
-  const priority = priorityCopy ? `<span class="priority">${escapeHtml(priorityCopy)}</span>` : '';
-  const nextMilestone = formatNextMilestone(state.priority?.next);
-  const context = nextMilestone || (status === 'archived' || status === 'removed'
-    ? formatFinalState(state.lastChanged ?? state.updated)
-    : '');
-  const next = context ? `<span class="course-readout-context">${escapeHtml(context)}</span>` : '';
-  const chart = graph(state);
-  const sectionSummary = courseSectionSummary(state);
-  const sections = sectionSummary ? `<span class="course-readout-sections">${escapeHtml(sectionSummary)}</span>` : '';
-  const readout = courseReadout(state, !chart).map(([label, value]) => (
-    `<span class="course-readout-line"><span class="course-readout-label">${escapeHtml(label)}</span><span class="course-readout-value">${escapeHtml(value)}</span></span>`
-  )).join('');
-  const courseReadoutMarkup = priority || next || sections || readout
-    ? `<div class="course-readout"><div class="course-readout-header"><span class="course-readout-registration">${priority}${next}</span>${sections}</div><div class="course-readout-values">${readout}</div></div>`
-    : '';
-  const eligible = state.priority?.eligible?.length
-    ? `<span class="semester-eligible">Eligible: ${escapeHtml(state.priority.eligible.join(', '))}</span>`
-    : '';
-  const semesterRegistration = priority || nextMilestone || eligible
-    ? `<div class="semester-registration">${priority}${eligible}${next}</div>`
-    : '';
-  const details = course
-    ? `<div class="subtitle">${escapeHtml(subtitle)}</div>${courseReadoutMarkup}${seatStrip(state)}`
-    : `<div class="semester-stats">
-        <div><strong>${state.courseCount ?? 0}</strong><span>courses</span></div>
-        <div><strong>${state.sectionCount ?? 0}</strong><span>sections</span></div>
-        <div><strong>${state.fullSectionCount ?? 0}</strong><span>full sections</span></div>
-        <div><strong>${state.openSeats ?? 0}</strong><span>seats open</span></div>
-      </div><div class="semester-update">${state.archived ? 'Registration closed: final update' : `Updated ${formatUpdated(state.updated)}`}</div>${semesterRegistration}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><style>
 ${FONT_FACES}
-/* sRGB values of the light tokens in frontend/src/ui/tokens.css. */
+/* sRGB values of the light tokens in frontend/src/ui/tokens.css. Chats show cards at about
+   a third of this size, so text is at least 24px. */
 :root {
   color-scheme: light;
   --paper: #ffffff;
   --ink: #151515;
   --muted: #65645d;
   --rule: #e2e2de;
+  --bar-fill: #515151;
   --bar-track: #dfdfdf;
-  --hl: #ffd407;
+  --hl-mark: #a08318;
+  --open: #257134;
   --risky: #885109;
   --full: #b2261d;
-  --sans: "IBM Plex Sans", sans-serif;
 }
-* { box-sizing: border-box; }
-html, body {
-  margin: 0;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  display: flex;
+  flex-direction: column;
   width: 1200px;
   height: 630px;
+  padding: 44px 60px;
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--sans);
+  font: 400 26px/36px "IBM Plex Sans", sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.card { position: relative; width: 100%; height: 100%; padding: 40px 64px; }
-.mark {
-  position: absolute;
-  top: 40px;
-  right: 64px;
-  width: 40px;
-  height: 40px;
-  background: var(--ink);
-  color: var(--paper);
-  text-align: center;
-  font: 600 26px/40px var(--sans);
-}
-.eyebrow {
-  padding-right: 56px;
-  color: var(--muted);
-  font: 600 18px/1.2 var(--sans);
-}
-.title, .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title { margin: 12px 0 4px; font: 600 62px/1.05 var(--sans); }
-.course-card .title { font: 600 62px/1 var(--sans); }
-.subtitle { font: 400 34px/1.15 var(--sans); }
-.tag {
-  display: inline-block;
-  margin-left: 12px;
-  padding: 4px 8px;
-  border: 1.5px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  font: 600 15px/1 var(--sans);
-  white-space: nowrap;
-}
-.tag.few { border-color: var(--risky); color: var(--risky); }
-.tag.full { border-color: var(--full); color: var(--full); }
-.tag.gone { border-color: var(--muted); color: var(--muted); }
-.priority { padding: 3px 6px; background: var(--hl); font-weight: 600; }
-.course-readout {
-  width: 100%;
-  margin-top: 16px;
-  padding: 12px 0;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-  font-size: 18px;
-  line-height: 1.25;
-}
-.course-readout-header, .course-readout-registration, .course-readout-values {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 24px;
-}
-.course-readout-header { justify-content: space-between; }
-.course-readout-context, .course-readout-sections, .course-readout-label { color: var(--muted); }
-.course-readout-values:not(:empty) { margin-top: 6px; }
-.course-readout-line { display: inline-flex; gap: 8px; }
-.course-readout-value { font-weight: 600; }
-.seat-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
-.seat-group, .seat-strip { display: flex; align-items: center; }
-.seat-group { gap: 6px; min-width: 0; }
-.seat-strip { flex-wrap: wrap; gap: 2px; }
-.seat-type { color: var(--muted); font: 600 12px/1.2 var(--sans); }
-.seat-cell {
-  width: 9px;
-  height: 28px;
-  background: linear-gradient(to top, var(--ink) var(--taken), var(--bar-track) var(--taken));
-}
-.seat-cell.full { background: var(--full); }
-.has-graph .graph { display: block; width: 100%; height: 222px; margin-top: 14px; }
-.no-graph.course-card { display: flex; flex-direction: column; justify-content: center; }
-.no-graph.course-card .title { font-size: 72px; }
-.no-graph.course-card .course-readout { margin-top: 24px; font-size: 22px; }
-.no-graph.course-card .course-readout-values { align-items: stretch; flex-direction: column; }
-.no-graph.course-card .course-readout-line { justify-content: space-between; }
-.no-graph.course-card .course-readout-value { text-align: right; }
-.semester-card { padding-block: 62px; }
-.semester-card .mark { top: 62px; }
-.semester-card .title { margin-top: 19px; font-size: 88px; line-height: 1.2; }
-.semester-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: 48px;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-}
-.semester-stats div { padding: 32px 24px; text-align: right; }
-.semester-stats div + div { border-left: 1px solid var(--rule); }
-.semester-stats strong, .semester-stats span { display: block; }
-.semester-stats strong { font-size: 46px; font-weight: 600; line-height: 1.1; }
-.semester-stats span {
-  margin-top: 8px;
-  color: var(--muted);
-  font: 600 17px/1.2 var(--sans);
-}
-.semester-update { margin-top: 32px; font-size: 24px; line-height: 1.25; }
-.semester-registration {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  align-items: center;
-  margin-top: 16px;
-  font-size: 20px;
-}
+b, th[scope=row] { font-weight: 600; }
+header { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+header span { color: var(--muted); }
+h1 { margin-top: 24px; color: var(--muted); font: 400 48px/56px "IBM Plex Sans", sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+h1 b { color: var(--ink); }
+.columns { display: flex; flex: 1; gap: 56px; min-height: 0; margin-top: 20px; }
+.answer { flex: 1; min-width: 0; }
+.status { font-size: 48px; font-weight: 600; line-height: 60px; }
+.status.open { color: var(--open); }
+.status.risky { color: var(--risky); }
+.status.full { color: var(--full); }
+.status.muted { color: var(--muted); }
+table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+th, td { height: 50px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; white-space: nowrap; }
+thead th { height: 40px; color: var(--muted); font-size: 24px; }
+.dense th, .dense td { height: 42px; }
+.dense thead th { height: 36px; }
+.dense td.seats { padding-top: 2px; }
+:has(.dense) > h1 { -webkit-line-clamp: 1; }
+.num, .seats { text-align: right; }
+.bar { display: block; height: 5px; margin-left: auto; width: 120px; background: var(--bar-track); }
+.bar i { display: block; height: 100%; background: var(--bar-fill); }
+td.seats { padding-top: 7px; line-height: 30px; }
+figure { display: flex; flex-direction: column; width: 560px; }
+figcaption, .legend, .updated { color: var(--muted); font-size: 24px; }
+.graph { display: block; width: 560px; height: ${GRAPH.height}px; margin-top: 8px; }
+.graph text { fill: var(--muted); font-size: 24px; }
+.graph line { stroke: var(--rule); stroke-width: 1; }
+.graph .round { stroke: var(--muted); }
 .graph .axis { stroke: var(--ink); }
-.enrollment-series { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
-.capacity-series { fill: none; stroke: var(--full); stroke-width: 2; }
-.milestone line { stroke: var(--rule); }
-.milestone text, .series-label, .capacity-change { font: 13px var(--sans); }
-.milestone text { fill: var(--muted); font-weight: 600; }
-.series-label { fill: var(--muted); }
-.capacity-change-marker { stroke-width: 2; }
-.capacity-change-marker:not([fill]) { fill: var(--full); stroke: var(--paper); }
-.capacity-change-label { fill: var(--paper); stroke: var(--full); }
-.capacity-change { fill: var(--full); }
-.latest-marker { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
-</style></head><body><main class="card ${course ? 'course-card' : 'semester-card'} ${chart ? 'has-graph' : 'no-graph'}"><span class="mark" aria-hidden="true">S</span><div class="eyebrow">${escapeHtml(eyebrow)}${course ? courseTag(state) : ''}</div><h1 class="title">${escapeHtml(title)}</h1>${details}${chart}</main></body></html>`;
+.graph .now { stroke: var(--hl-mark); stroke-width: 4; }
+.taken-series, .capacity-series { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.capacity-series { stroke: var(--muted); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.key::before { content: ""; display: inline-block; width: 28px; margin-right: 8px; border-top: 4px solid var(--ink); vertical-align: middle; }
+.key.capacity::before { border-top: 2px solid var(--muted); }
+.key.current::before { border-color: var(--hl-mark); }
+.semester h1 { font-size: 64px; line-height: 76px; }
+.semester .answer { flex: none; margin-top: 8px; }
+.semester table { margin-top: 20px; }
+.semester th, .semester td { height: 44px; }
+.semester th[scope=row] { font-weight: 400; }
+.updated { margin-top: auto; }
+</style></head><body class="${course ? 'course' : 'semester'}"><header><b>SeatWatch</b>${course ? `<span>${escapeHtml(state.semester)}${state.status === 'archived' ? ', registration closed' : ''}</span>` : ''}</header>${course ? courseBody(state) : semesterBody(state)}</body></html>`;
 }

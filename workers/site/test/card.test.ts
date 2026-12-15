@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderCard } from '../src/card';
+import { renderCard as render } from '../src/card';
+
+// Times use no-break spaces so they never wrap.
+const renderCard = (state: Parameters<typeof render>[0]) => render(state).replaceAll('\u00a0', ' ');
 
 describe('preview card', () => {
   it('keeps full and over-capacity graph points in the rendered series', () => {
@@ -20,7 +23,7 @@ describe('preview card', () => {
       ], sections: {}, sectionHistory: {} },
     });
 
-    expect(html).toContain('class="enrollment-series"');
+    expect(html).toContain('class="taken-series"');
     expect(html).toContain('class="capacity-series"');
     expect(html.match(/@font-face \{ font-family: "IBM Plex Sans"; font-weight: (?:400|600);/g)).toHaveLength(2);
     expect(html).toContain('url(data:font/woff2;base64,d09GMg');
@@ -39,7 +42,7 @@ describe('preview card', () => {
       status: 'removed',
     });
 
-    expect(html.match(/<span class="tag gone">Gone<\/span>/g)).toHaveLength(1);
+    expect(html.match(/<p class="status muted">Gone<\/p>/g)).toHaveLength(1);
   });
 
   it('labels current and archived courses by registration state', () => {
@@ -61,9 +64,8 @@ describe('preview card', () => {
       archived: true,
     });
 
-    expect(current).toContain('Fall 2026: Registration open');
-    expect(archived).toContain('Spring 2026: Registration closed');
-    expect(archived).not.toContain('ARCHIVED');
+    expect(current).not.toContain('registration closed');
+    expect(archived).toContain('Spring 2026, registration closed');
   });
 
   it('splits availability and priority into concise scan lines', () => {
@@ -87,12 +89,11 @@ describe('preview card', () => {
       priority: { compact: 'P3 · ALL', full: 'Priority 3 - All students' },
     });
 
-    expect(html).toContain('<span class="tag">Open</span>');
-    expect(html).toContain('<span class="course-readout-label">Availability</span><span class="course-readout-value">7 places open</span>');
-    expect(html).not.toContain('course-readout-label">Limit');
+    expect(html).toContain('<p class="status open">Open</p>');
+    expect(html).toContain('7 places left, limited by lab and lecture.');
     expect(html).not.toContain('Lab + Lecture');
-    expect(html).toContain('<span class="course-readout-label">Lab</span><span class="course-readout-value">45/50, 90% full</span>');
-    expect(html).toContain('<span class="priority">P3 · ALL</span>');
+    expect(html).toContain('45/50');
+    expect(html).toContain('P3 open now.');
     expect(html).not.toContain('7 registration places available');
   });
 
@@ -128,33 +129,8 @@ describe('preview card', () => {
       },
     });
 
-    expect(html).toContain('Open now: P1 · Y2');
-    expect(html).toContain('Next: P1 · Y1 at 12 May 13:00');
-    expect(html).toContain('justify-content: space-between');
-    expect(html).toContain('flex-wrap: wrap');
-    expect(html).toContain('class="course-readout-registration"><span class="priority">Open now: P1 · Y2</span><span class="course-readout-context">Next: P1 · Y1 at 12 May 13:00</span>');
-    expect(html).toContain('<span class="course-readout-sections">1 Lecture section: open</span>');
-  });
-
-  it('does not reconstruct missing canonical priority copy', () => {
-    const html = renderCard({
-      schemaVersion: 1,
-      kind: 'course',
-      hash: 'obLD1OX2',
-      semester: 'Summer 2026',
-      semesterSlug: 'summer-2026',
-      priority: {
-        compact: 'P1 · Y3',
-        full: 'Priority 1 - Year 3',
-        current: { label: 'Y3', priority: '1', time: '2026-05-12T11:00:00+05:00' },
-        next: { label: 'Y2', priority: '1', time: '2026-05-12T13:00:00+05:00' },
-      },
-    });
-
-    expect(html).toContain('Open now: Y3');
-    expect(html).toContain('Next: Y2 at 12 May 13:00');
-    expect(html).not.toContain('Open now: P1 · Y3');
-    expect(html).not.toContain('Next: P1 · Y2');
+    expect(html).toContain('P1 Y2 open now.');
+    expect(html).toContain('Next: P1 Y1, Tue 12 May 13:00.');
   });
 
   it('makes required-type-full availability outrank ordinary availability', () => {
@@ -177,9 +153,9 @@ describe('preview card', () => {
       },
     });
 
-    expect(html).toContain('LAB FULL');
-    expect(html).toContain('No registration places');
-    expect(html).toContain('<span class="tag full">Full</span>');
+    expect(html).toContain('every lab section is full');
+    expect(html).toContain('No places left');
+    expect(html).toContain('<p class="status full">Full</p>');
   });
 
   it('summarizes mixed open and full sections', () => {
@@ -209,11 +185,11 @@ describe('preview card', () => {
       },
     });
 
-    expect(html).toContain('8 sections: 5 open, 3 full');
-    expect(html).toContain('<span class="course-readout-label">Lecture</span><span class="course-readout-value">50/60, 83% full, 2/3 sections open</span>');
+    expect(html).toContain('2 of 3 open');
+    expect(html).toContain('50/60');
   });
 
-  it('renders every historical milestone guide with equal importance and spacing', () => {
+  it('renders every historical milestone guide with equal spacing', () => {
     const html = renderCard({
       schemaVersion: 1,
       kind: 'course',
@@ -240,27 +216,16 @@ describe('preview card', () => {
       ], sections: {}, sectionHistory: {} },
     });
 
-    expect(html).toContain('Equally spaced milestone enrollment and capacity history');
-    expect(html).toContain('class="milestone"');
-    expect(html).toContain('P1 · Y4+');
-    expect(html).toContain('P2 · Y2');
-    expect(html).toContain('P3 · ALL');
-    expect(html).toContain('>Y3</text>');
-    expect(html).toContain('>Drop</text>');
-    expect(html).toContain('>Close</text>');
-    expect(html).toContain('milestone view');
-    const positions = [...html.matchAll(/class="milestone"><line x1="([\d.]+)"/g)]
+    expect(html).toContain('Seats taken and capacity by registration slot');
+    for (const round of ['P1', 'P2', 'P3']) expect(html.split(`>${round}</text>`)).toHaveLength(2);
+    expect(html).toContain('>Drop, Close</text>');
+    const positions = [...html.matchAll(/class="guide(?: round)?" x1="([\d.]+)"/g)]
       .map((match) => Number(match[1]));
     expect(positions).toHaveLength(8);
     const gaps = positions.slice(1).map((position, index) => position - positions[index]);
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.2);
-    expect(html).not.toContain('minor-milestone');
-    const labelBaselines = [...html.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor=/g)]
-      .map((match) => Number(match[1]));
-    expect(new Set(labelBaselines)).toEqual(new Set([22]));
-    expect(html).toContain('.milestone line { stroke: var(--rule); }');
+    expect(html).toContain('class="guide round"');
     expect(html).not.toMatch(/#FF1744|#00BCD4|#D500F9|#78909C/);
-    expect(html).toContain('class="latest-marker"');
   });
 
   it('ends the observed line before the next future milestone', () => {
@@ -286,33 +251,14 @@ describe('preview card', () => {
       },
     });
 
-    const path = html.match(/class="enrollment-series" d="([^"]+)"/)?.[1] ?? '';
+    const path = html.match(/class="taken-series" d="([^"]+)"/)?.[1] ?? '';
     const lineEnd = Number([...path.matchAll(/H ([\d.]+)/g)].at(-1)?.[1]);
-    const milestonePositions = [...html.matchAll(/class="milestone"><line x1="([\d.]+)"/g)]
+    const milestonePositions = [...html.matchAll(/class="guide(?: round)?" x1="([\d.]+)"/g)]
       .map((match) => Number(match[1]));
     expect(lineEnd).toBeLessThan(milestonePositions[1]);
   });
 
-  it.each([[20, 30, 40], [20, 30, 30]])('marks every capacity change and bounds the latest label: %j', (...capacities) => {
-    const html = renderCard({
-      schemaVersion: 1, kind: 'course', hash: 'obLD1OX2',
-      semester: 'Fall 2026', semesterSlug: 'fall-2026',
-      timestamps: ['2026-08-01T09:00:00Z', '2026-08-01T09:01:00Z', '2026-08-10T09:00:00Z'],
-      course: { sections: { '1L': { type: 'L' } }, sectionHistory: {
-        '1L': capacities.map((capacity, timestampIdx) => ({ timestampIdx, capacity, enrollment: 10, fill: 10 / capacity })),
-      } },
-    });
-    expect(html.match(/class="capacity-change-marker"/g)).toHaveLength(capacities[2] === 40 ? 2 : 1);
-    expect(html.match(/class="capacity-change-label"/g)).toHaveLength(1);
-    const label = html.match(/class="capacity-change-label" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/)!;
-    expect(Number(label[1])).toBeGreaterThanOrEqual(40);
-    expect(Number(label[1]) + Number(label[3])).toBeLessThanOrEqual(1080);
-    expect(Number(label[2])).toBeGreaterThanOrEqual(38);
-    expect(html).toContain('class="enrollment-series"');
-    expect(html).toContain('class="capacity-series"');
-  });
-
-  it('renders observed capacity as a rust step series with one change annotation', () => {
+  it('names the latest capacity change', () => {
     const html = renderCard({
       schemaVersion: 1,
       kind: 'course',
@@ -335,12 +281,8 @@ describe('preview card', () => {
     });
 
     expect(html).toContain('class="capacity-series"');
-    expect(html).toContain('.capacity-series { fill: none; stroke: var(--full); stroke-width: 2; }');
-    expect(html).not.toContain('CAPACITY CHANGED');
-    expect(html).toContain('CAP 20→10');
-    expect(html).toMatch(/class="capacity-change-marker"[^>]+r="10" fill="none" stroke="var\(--full\)"/);
-    expect(html.match(/class="capacity-change-marker"/g)).toHaveLength(1);
-    expect(html).toContain('Lecture section 1L, milestone view');
+    expect(html).toContain('1L capacity 10, was 20');
+    expect(html).toContain('Lecture section 1L');
   });
 
   it('ends a removed section segment and starts a new one after its return', () => {
@@ -368,7 +310,7 @@ describe('preview card', () => {
     });
 
     expect(html).toContain('data-segments="2"');
-    expect(html.match(/class="enrollment-series"/g)).toHaveLength(2);
+    expect(html.match(/class="taken-series"/g)).toHaveLength(2);
   });
 
   it('expands useful content instead of reserving an empty graph region', () => {
@@ -400,37 +342,10 @@ describe('preview card', () => {
       },
     });
 
-    expect(html).toContain('course-card no-graph');
-    expect(html).toContain('<span class="tag few">Few left</span>');
-    expect(html).not.toContain('<svg class="graph"');
-    expect(html).toContain('2 sections: 1 open, 1 full');
-    expect(html).toContain('<span class="course-readout-label">Enrollment</span><span class="course-readout-value">58/60 (97% full)</span>');
-  });
-
-  it('groups current seat cells by type even when there is no graph history', () => {
-    const sections = {
-      '1L': { type: 'L', currentEnrollment: 31, currentCapacity: 30 },
-      '1B': { type: 'B', currentEnrollment: 8, currentCapacity: 10 },
-      '2L': { type: 'L', currentEnrollment: 15, currentCapacity: 30 },
-    };
-    const html = renderCard({
-      schemaVersion: 1,
-      kind: 'course',
-      hash: 'obLD1OX2',
-      semester: 'Fall 2026',
-      semesterSlug: 'fall-2026',
-      course: { sections },
-    });
-
-    expect(html.match(/<span class="seat-(?:type|cell)[^>]*>.*?<\/span>/g)).toMatchInlineSnapshot(`
-      [
-        "<span class="seat-type">Lecture</span>",
-        "<span class="seat-cell full" role="img" aria-label="1L: 31 of 30 seats taken" style="--taken:100%"></span>",
-        "<span class="seat-cell" role="img" aria-label="2L: 15 of 30 seats taken" style="--taken:50%"></span>",
-        "<span class="seat-type">Lab</span>",
-        "<span class="seat-cell" role="img" aria-label="1B: 8 of 10 seats taken" style="--taken:80%"></span>",
-      ]
-    `);
+    expect(html).not.toContain('<svg');
+    expect(html).toContain('<p class="status risky">Few left</p>');
+    expect(html).not.toContain('<svg');
+    expect(html).toContain('1 of 2 open');
   });
 
   it('uses the published final timestamp on archived and removed cards', () => {
@@ -448,8 +363,8 @@ describe('preview card', () => {
       lastChanged: '2026-01-31T22:36:19+05:00',
     });
 
-    expect(html).toContain('Final: 31 Jan 22:36 Astana time');
-    expect(html).toContain('course-card no-graph');
+    expect(html).toContain('Last update Sat 31 Jan 22:36.');
+    expect(html).not.toContain('<svg');
   });
 
   it('fills semester cards with a larger count grid', () => {
@@ -472,10 +387,10 @@ describe('preview card', () => {
       },
     });
 
-    expect(html).toContain('semester-card no-graph');
+    expect(html).toContain('P2 Y3 open now');
     expect(html).toContain('font-variant-numeric: tabular-nums');
-    expect(html).toContain('<div><strong>404</strong><span>courses</span></div>');
-    expect(html).toContain('Eligible: Y4+, Y3');
-    expect(html).toContain('Next: Y2 at 4 Aug 13:00');
+    expect(html).toContain('<th scope="row">Courses</th><td class="num">404</td>');
+    expect(html).toContain('Open to Y4+, Y3.');
+    expect(html).toContain('Next: Y2, Tue 4 Aug 13:00.');
   });
 });

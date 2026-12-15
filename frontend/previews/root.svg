@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title">
-  <title id="title">SeatWatch — Historical and frequently updated undergraduate course data</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title" font-family="IBM Plex Sans, sans-serif">
+  <title id="title">SeatWatch: historical and frequently updated undergraduate course data</title>
   <rect width="1200" height="630" fill="#ffffff"/>
-  <rect x="1096" y="48" width="40" height="40" fill="#151515"/>
-  <text x="1116" y="77" fill="#ffffff" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-size="26" font-weight="700">S</text>
-  <text x="64" y="77" fill="#5f5f5f" font-family="Arial Narrow, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="1.3">UNOFFICIAL COURSE DATA</text>
-  <text x="64" y="180" fill="#151515" font-family="Georgia, serif" font-size="88">SeatWatch</text>
-  <text x="64" y="234" fill="#5f5f5f" font-family="Arial, sans-serif" font-size="27">Historical and frequently updated undergraduate course data</text>
-  <path d="M64 292H1136" stroke="#151515" stroke-width="2"/>
-  <path d="M64 418H1136M64 478H1136" stroke="#e6e6e3"/>
-  <path d="M190 330V538M348 330V538M506 330V538M664 330V538M822 330V538M980 330V538M1136 330V538" stroke="#c9c9c4"/>
-  <path d="M64 538H1136" stroke="#151515"/>
-  <path d="M64 380H664V350H1136" fill="none" stroke="#b43c1a" stroke-width="2"/>
-  <path d="M64 510H190V488H348V462H506V436H664V409H822V386H980V370H1136" fill="none" stroke="#151515" stroke-width="2.5"/>
+  <text x="60" y="126" fill="#151515" font-size="72" font-weight="600">SeatWatch</text>
+  <text x="60" y="182" fill="#65645d" font-size="30">Historical and frequently updated undergraduate course data</text>
+  <path d="M60 222H1140" stroke="#151515"/>
+  <path d="M195 262V500M330 262V500M465 262V500M735 262V500M870 262V500" stroke="#e2e2de"/>
+  <path d="M60 262V500M600 262V500M1005 262V500" stroke="#65645d"/>
+  <path d="M60 500H1140" stroke="#151515"/>
+  <path d="M60 306H600V280H1140" fill="none" stroke="#65645d" stroke-width="2"/>
+  <path d="M60 476H195V454H330V428H465V402H600V374H735V350H870V326H1005V302H1140" fill="none" stroke="#151515" stroke-width="4"/>
+  <g fill="#65645d" font-size="26" text-anchor="middle"><text x="330" y="532">P1</text><text x="802" y="532">P2</text><text x="1072" y="532">P3</text></g>
+  <path d="M60 573H88" stroke="#151515" stroke-width="4"/><path d="M256 573H284" stroke="#65645d" stroke-width="2"/>
+  <g fill="#65645d" font-size="26"><text x="98" y="582">Seats taken</text><text x="294" y="582">Capacity</text><text x="1140" y="582" text-anchor="end">Unofficial course data</text></g>
 </svg>

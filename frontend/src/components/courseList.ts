@@ -116,7 +116,7 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
     if (!registration || !options.priorities) return holder;
     const slot = registration.slot;
     const name = slot ? (slotLabel(slot)) : registration.label;
-    if (slot) holder.title = `${slotDate.format(toInstant(slot.time))} Astana`;
+    if (slot) holder.title = slotDate.format(toInstant(slot.time));
     if (registration.overridden) holder.title += `${holder.title ? ' · ' : ''}Slot set by you`;
     const mini = phone && options.watching && options.watch.kind === 'miniapp';
     const spread = prediction && prediction.count < prediction.total

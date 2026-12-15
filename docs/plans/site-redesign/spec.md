@@ -667,9 +667,13 @@ Phase B:
   entry cohort and programme, groups requirements, Core Curriculum and electives, and
   counts distinct offered courses after other filters. Unconditional requirements take
   precedence over elective matches. Choice and conditional requirements stay distinct.
-- 2026-12-15: B5 built. Preview cards use embedded Plex Sans (400 and 600) and sRGB values of
-  the light tokens; tags are outlined, and capitals and tracking are gone. Cards are
-  screenshots of HTML from Browser Run, not Satori. The fonts are imported from
+- 2026-12-15: B5 built. Owner: "remake the cards in the new style with the design guidance", which
+  replaces "keep each card's layout and copy" in §3. Cards now follow the Course page: code and
+  title, one status in words, a table by section type with bars (instead of the unlabelled seat
+  cells), and the slot graph with round labels and a legend. Before the first slot the status is
+  the opening time. `previews/root.png` is redrawn to match. Cards embed Plex Sans and are
+  screenshots of HTML from Browser Run, not Satori. Owner, same day: "Astana time" appears
+  nowhere, on cards or site. The fonts are imported from
   `frontend/node_modules`, because production installs only the frontend's packages.
   Removed: `layout.css`, `components.css`, `graph.css`, `legacy-tokens.css`, `design-shots`,
   `changeFilter.ts`, `chips.ts`, `kpi.ts`, `registerPanel.ts`, `seatStrip.ts`, the table
