@@ -414,10 +414,8 @@ def test_published_profiles_use_current_schools_for_every_handbook():
             )
 
 
-@pytest.mark.parametrize(
-    ("year", "ethics_page"), [(2021, 70), (2022, 77), (2023, 72), (2024, 82)]
-)
-def test_medical_sciences_electives_include_eligible_core_biology(year, ethics_page):
+@pytest.mark.parametrize("year", [2021, 2022, 2023, 2024])
+def test_medical_sciences_electives_include_eligible_core_biology(year):
     book = load_handbook(year)
     result = resolve_program(
         book, "Medical Sciences", ["BIOL 120", "BIOL 355", "PHYS 151"]
@@ -428,10 +426,52 @@ def test_medical_sciences_electives_include_eligible_core_biology(year, ethics_p
     assert result.categories.get(("Physics elective", "NatSci elective")) == (
         {"PHYS 151"} if year == 2021 else None
     )
-    assert any(
-        row.tag == "Ethics" and row.source_page == ethics_page and not row.item
-        for row in result.unmatched
+
+
+@pytest.mark.parametrize(
+    ("year", "program", "page", "category"),
+    [
+        (2021, "Medical Sciences", 70, "Ethics Core Curriculum Course"),
+        (2022, "Medical Sciences", 77, "Ethics Core Curriculum Course"),
+        (2023, "Medical Sciences", 72, "Ethics Core Curriculum Course"),
+        (2024, "Medical Sciences", 82, "Ethics Core Curriculum Course"),
+        (2021, "Physics", 39, "School applied ethics course"),
+        (2022, "Physics", 42, "School applied ethics course"),
+        (2023, "Physics", 32, "School applied ethics course"),
+        (2024, "Physics", 41, "School applied ethics course"),
+    ],
+)
+def test_older_handbook_ethics_choices(year, program, page, category):
+    book = load_handbook(year)
+    choices = {"PHIL 210", "PHIL 211", "PHIL 212"}
+    result = resolve_program(book, program, sorted(choices | {"PHIL 215"}))
+
+    assert result.categories[category, "Ethics"] == choices
+    assert {
+        (row.item, row.requirement_type, row.source_page)
+        for row in book.rows
+        if row.program == program and row.tag == "Ethics"
+    } == {(code, "choice", page) for code in choices}
+
+
+@pytest.mark.parametrize("year", [2021, 2022, 2023, 2024])
+def test_medical_sciences_ssh_elective_and_computing_choices(year):
+    book = load_handbook(year)
+    older_ssh = {"BIOL 399", "ECON 101", "MATH 300"}
+    ssh = {"ANT 250", "CHEM 312", "PHYS 351", "TUR 231"}
+    result = resolve_program(
+        book,
+        "Medical Sciences",
+        sorted(older_ssh | ssh | {"CHEM 211", "CSCI 151", "ENG 101", "ELCE 305"}),
     )
+
+    assert result.categories["SSH elective", "Major elective"] == (
+        ssh | older_ssh if year <= 2022 else ssh
+    )
+    assert result.categories["Computing core", "Computing core"] == {
+        "CSCI 151",
+        "ENG 101",
+    }
 
 
 @pytest.mark.parametrize("year", [2022, 2023, 2024])

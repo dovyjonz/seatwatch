@@ -225,7 +225,9 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Physics,SSH,Math core,Math core,list,MATH 161,32
 2023,Physics,SSH,Required physics,Major req,list,PHYS 161,32
 2023,Physics,SSH,Research methods,Major req,list,PHYS 395,32
-2023,Physics,SSH,School applied ethics course,Ethics,list,,32
+2023,Physics,SSH,School applied ethics course,Ethics,choice:list,PHIL 210,32
+2023,Physics,SSH,School applied ethics course,Ethics,choice:list,PHIL 211,32
+2023,Physics,SSH,School applied ethics course,Ethics,choice:list,PHIL 212,32
 2023,Physics,SSH,SocSci elective,SocSci elective,shared,social-science,32
 2023,Physics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,32
 2023,Physics,SSH,Writing core,Writing core,required:shared,writing-core,32
@@ -387,16 +389,16 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Electrical and Computer Engineering,SOE,SocSci or Hum elective,SocSci or Hum elective,shared,either,43
 2023,Electrical and Computer Engineering,SOE,Uncoded specialization laboratories and interdisciplinary project,Major choice,choice:list,,43
 2023,Electrical and Computer Engineering,SOE,Devices and circuits — Analog Circuit Design,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Devices and circuits — Design of Application Specific Electronic Circuits,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Devices and circuits — Electromagnetics,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Devices and circuits — Embedded Systems,Tech elective,list,,44
+2023,Electrical and Computer Engineering,SOE,Devices and circuits — Design of Application Specific Electronic Circuits,Tech elective,list,ELCE 459,44
+2023,Electrical and Computer Engineering,SOE,Devices and circuits — Electromagnetics,Tech elective,list,ELCE 350,44
+2023,Electrical and Computer Engineering,SOE,Devices and circuits — Embedded Systems,Tech elective,list,ROBT 305,44
 2023,Electrical and Computer Engineering,SOE,Devices and circuits — Fundamentals of Biomedical Engineering and Biophysics,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Devices and circuits — Fundamentals of Photonics,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Devices and circuits — Machine Learning with Python,Tech elective,list,,44
+2023,Electrical and Computer Engineering,SOE,Devices and circuits — Machine Learning with Python,Tech elective,list,ELCE 455,44
 2023,Electrical and Computer Engineering,SOE,Devices and circuits — Modern Characterizations for Semiconductor Industry,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Devices and circuits — Numerical Optimization Techniques for Engineers,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Devices and circuits — Reconfigurable Computing and FPGAs,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Devices and circuits — Solid State Devices,Tech elective,list,,44
+2023,Electrical and Computer Engineering,SOE,Devices and circuits — Solid State Devices,Tech elective,list,ELCE 204,44
 2023,Electrical and Computer Engineering,SOE,Optional internship,Tech elective,list,ELCE 399,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,ELCE 302,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems,Tech elective,list,ELCE 302L,44
@@ -405,33 +407,33 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Electric Drives and Motion Control Systems,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,"Power engineering and control systems — High Voltage, AC/DC, FACTS Devices",Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Linear Control Systems,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Machine Learning with Python,Tech elective,list,,44
+2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Machine Learning with Python,Tech elective,list,ELCE 455,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Modern Control Theory,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Power Electronics,Tech elective,list,,44
 2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Power Transmission and Distribution Systems,Tech elective,list,,44
-2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Renewable Energy and Electric Vehicles,Tech elective,list,,44
+2023,Electrical and Computer Engineering,SOE,Power engineering and control systems — Renewable Energy and Electric Vehicles,Tech elective,list,ELCE 452,44
 2023,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,CSCI 332,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,CSCI 333,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering,Tech elective,list,ELCE 305,45
-2023,Electrical and Computer Engineering,SOE,Computer engineering — Computer Networks Laboratory,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Computer engineering — Database Systems,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Computer engineering — Embedded Systems,Tech elective,list,,45
+2023,Electrical and Computer Engineering,SOE,Computer engineering — Computer Networks Laboratory,Tech elective,list,ELCE 304L,45
+2023,Electrical and Computer Engineering,SOE,Computer engineering — Database Systems,Tech elective,list,CSCI 341,45
+2023,Electrical and Computer Engineering,SOE,Computer engineering — Embedded Systems,Tech elective,list,ROBT 305,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering — Introduction to Computer Architecture,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering — Introduction to Image Processing and Computer Vision,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Computer engineering — Machine Learning with Python,Tech elective,list,,45
+2023,Electrical and Computer Engineering,SOE,Computer engineering — Machine Learning with Python,Tech elective,list,ELCE 455,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering — Numerical Optimization Techniques for Engineers,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering — Reconfigurable Computing and FPGAs,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Computer engineering — Software Engineering,Tech elective,list,,45
+2023,Electrical and Computer Engineering,SOE,Computer engineering — Software Engineering,Tech elective,list,CSCI 361,45
 2023,Electrical and Computer Engineering,SOE,Computer engineering — Wireless Sensor Networks,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100 !required",45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,CSCI 333,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Advanced Digital Signal Processing,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Antennas and Microwave,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Communications Systems,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Computer Networks Laboratory,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Digital Signal Processing,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Electromagnetics,Tech elective,list,,45
+2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Computer Networks Laboratory,Tech elective,list,ELCE 304L,45
+2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Digital Signal Processing,Tech elective,list,ELCE 307,45
+2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Electromagnetics,Tech elective,list,ELCE 350,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Fundamentals of Photonics,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Internet of Things,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Introduction to Image Processing and Computer Vision,Tech elective,list,,45
@@ -474,21 +476,21 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Mechanical and Aerospace Engineering,SOE,Aerospace engineering,Tech elective,list,MAE 451,48
 2023,Mechanical and Aerospace Engineering,SOE,Aerospace engineering,Tech elective,list,MAE 454,48
 2023,Mechanical and Aerospace Engineering,SOE,Aerospace engineering — Flight Mechanics,Tech elective,list,,48
-2023,Mechanical and Aerospace Engineering,SOE,Aerospace engineering — Vehicle Propulsion Systems,Tech elective,list,,48
-2023,Mechanical and Aerospace Engineering,SOE,Design and analysis — Advanced Topics in Computational Fluid Dynamics,Tech elective,list,,48
+2023,Mechanical and Aerospace Engineering,SOE,Aerospace engineering — Vehicle Propulsion Systems,Tech elective,list,MAE 351,48
+2023,Mechanical and Aerospace Engineering,SOE,Design and analysis — Advanced Topics in Computational Fluid Dynamics,Tech elective,list,MAE 460,48
 2023,Mechanical and Aerospace Engineering,SOE,Design and analysis — Computer Aided Geometric Design,Tech elective,list,,48
 2023,Mechanical and Aerospace Engineering,SOE,Design and analysis — Interdisciplinary Project (IDP),Tech elective,list,,48
-2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Additive Manufacturing,Tech elective,list,,48
-2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Materials and Manufacturing II,Tech elective,list,,48
+2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Additive Manufacturing,Tech elective,list,MAE 450,48
+2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Materials and Manufacturing II,Tech elective,list,MAE 456,48
 2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology,Tech elective,list,,48
-2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Structural Mechanics II,Tech elective,list,,48
+2023,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Structural Mechanics II,Tech elective,list,MAE 350,48
 2023,Mechanical and Aerospace Engineering,SOE,System dynamics and control — Advanced Control Systems and Industrial Automation,Tech elective,list,,48
 2023,Mechanical and Aerospace Engineering,SOE,System dynamics and control — Fundamentals of Multi-Body Dynamics,Tech elective,list,,48
 2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,CHME 454,48
 2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications,Tech elective,list,MAE 457,48
 2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications — Advanced Heat Transfer,Tech elective,list,,48
 2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications — Fire Engineering,Tech elective,list,,48
-2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications — Heating Ventilating & Air-Conditioning,Tech elective,list,,48
+2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications — Heating Ventilating & Air-Conditioning,Tech elective,list,MAE 467,48
 2023,Mechanical and Aerospace Engineering,SOE,Thermofluids and energy applications — Multiphase Systems,Tech elective,list,,48
 2023,Geology,SOE,Ethics,Ethics,list,PHIL 210,49
 2023,Geology,SOE,Kazakh,Kazakh,conditional:shared,kazakh,49
@@ -529,7 +531,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Geology,SOE,Required courses,Major req,list,GEOL 406,50
 2023,Geology,SOE,Required courses,Major req,list,SMG 200,50
 2023,Geology,SOE,Tech elective — Acid Gas Injection & CO2 Sequestration,Tech elective,list,,51
-2023,Geology,SOE,Tech elective — Exploration Geology & Geophysics,Tech elective,list,,51
+2023,Geology,SOE,Tech elective — Exploration Geology & Geophysics,Tech elective,list,GEOL 407,51
 2023,Geology,SOE,Tech elective — Geochemical Modeling of Water-Rock Systems,Tech elective,list,,51
 2023,Geology,SOE,Tech elective — Petroleum Systems and Basin Modelling,Tech elective,list,,51
 2023,Mining Engineering,SOE,Ethics,Ethics,list,PHIL 210,52
@@ -614,15 +616,15 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 408,56
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 200,56
 2023,Petroleum Engineering,SOE,Tech elective,Tech elective,list,SMG 400,57
-2023,Petroleum Engineering,SOE,Tech elective — Advanced Technologies in Drilling,Tech elective,list,,57
+2023,Petroleum Engineering,SOE,Tech elective — Advanced Technologies in Drilling,Tech elective,list,PETE 421,57
 2023,Petroleum Engineering,SOE,Tech elective — Gas Engineering,Tech elective,list,,57
 2023,Petroleum Engineering,SOE,Tech elective — Heavy Oil Resources and Recovery,Tech elective,list,,57
-2023,Petroleum Engineering,SOE,Tech elective — Introduction to Data Science and Machine Learning,Tech elective,list,,57
+2023,Petroleum Engineering,SOE,Tech elective — Introduction to Data Science and Machine Learning,Tech elective,list,PETE 410,57
 2023,Petroleum Engineering,SOE,Tech elective — Naturally Fractured Reservoirs,Tech elective,list,,57
 2023,Petroleum Engineering,SOE,Tech elective — Probability and Geostatistics,Tech elective,list,,57
 2023,Petroleum Engineering,SOE,Tech elective — Production Enhancement,Tech elective,list,,57
 2023,Petroleum Engineering,SOE,Tech elective — Reservoir Management,Tech elective,list,,57
-2023,Petroleum Engineering,SOE,Tech elective — Surface Facilities,Tech elective,list,,57
+2023,Petroleum Engineering,SOE,Tech elective — Surface Facilities,Tech elective,list,PETE 409,57
 2023,Computer Science,SCAI,Kazakh,Kazakh,conditional:shared,kazakh,59
 2023,Computer Science,SCAI,Kazakhstan history,Kazakhstan history,list,HST 100,59
 2023,Computer Science,SCAI,Required courses,Major req,list,CSCI 151,59
@@ -735,9 +737,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Mathematics,SCAI,Business,Business,list,BUS 101,68
 2023,Medical Sciences,SOM,Business,Business,list,BUS 101,71
 2023,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,71
+2023,Medical Sciences,SOM,Computing core,Computing core,choice:list,ENG 101,71
 2023,Medical Sciences,SOM,Biology elective,Major elective,choice:rule,dept:BIOL level>=300,71
 2023,Medical Sciences,SOM,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,71
-2023,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,list,,72
+2023,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,choice:list,PHIL 210,72
+2023,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,choice:list,PHIL 211,72
+2023,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,choice:list,PHIL 212,72
 2023,Medical Sciences,SOM,Kazakh,Kazakh,conditional:shared,kazakh,71
 2023,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,71
 2023,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,71
@@ -751,7 +756,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Medical Sciences,SOM,Required courses,Major req,list,NUSM 101,71
 2023,Medical Sciences,SOM,Required courses,Major req,list,PHYS 161,71
 2023,Medical Sciences,SOM,SocSci elective,SocSci elective,shared,social-science,71
-2023,Medical Sciences,SOM,SocSci or Hum elective,SocSci or Hum elective,shared,either,71
+2023,Medical Sciences,SOM,SSH elective,Major elective,elective:rule,"dept:ANT,CHEM,FRE,HST,KAZ,KFL,LING,PHIL,PHYS,PLS,REL,SOC,SPA,TUR,WCS,WLL !required",71
 2023,Medical Sciences,SOM,Writing core,Writing core,required:shared,writing-core,71
 2023,Medical Sciences,SOM,Writing core choice,Writing core,shared,writing-core-choice,71
 2023,Medical Sciences,SOM,Required courses,Major req,list,BIOL 355,72

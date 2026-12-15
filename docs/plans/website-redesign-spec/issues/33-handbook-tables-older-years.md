@@ -38,6 +38,222 @@ No code changes: if the engine needs one, note it in Comments and make it in a f
 
 ## Comments
 
+### 2026-12-15 Inferred codes
+
+Physics and Medical Sciences use the same year’s Anthropology Ethics options as `choice:list` rows. Each row cites the page that states the programme’s own requirement.
+
+The Medical Sciences “Any SSH course” rule replaces the humanities-or-social-science proxy for that slot. The separate Social Science elective still uses its shared list. The SSH rule excludes required courses and follows the school outlines (2021 p. 11, 2022 p. 5, 2023 p. 6 and 2024 p. 8). Chemistry and Physics are in SSH in all four outlines. The Turkic Studies prefix follows the 2021 department listing (p. 71) and the course list effective Fall 2021 (2023 p. 82 and 2024 p. 90). Biological Sciences, Economics and Mathematics are in SSH for 2021 and 2022.
+
+Computing accepts any CSCI course or `ENG 101 Programming for Engineers`, the non-CSCI engineering programming course identified in the handbook schedules and historical enrollment records.
+
+| Year | Requirement page | SSH rule |
+| --- | --- | --- |
+| 2021 | 69 | `dept:ANT,BIOL,CHEM,ECON,FRE,HST,KAZ,KFL,LING,MATH,PHIL,PHYS,PLS,REL,SOC,SPA,TUR,WCS,WLL !required` |
+| 2022 | 76 | `dept:ANT,BIOL,CHEM,ECON,FRE,HST,KAZ,KFL,LING,MATH,PHIL,PHYS,PLS,REL,SOC,SPA,TUR,WCS,WLL !required` |
+| 2023 | 71 | `dept:ANT,CHEM,FRE,HST,KAZ,KFL,LING,PHIL,PHYS,PLS,REL,SOC,SPA,TUR,WCS,WLL !required` |
+| 2024 | 81 | `dept:ANT,CHEM,FRE,HST,KAZ,KFL,LING,PHIL,PHYS,PLS,REL,SOC,SPA,TUR,WCS,WLL !required` |
+
+| Year | Programme | Title or requirement | Code | Match source |
+| --- | --- | --- | --- | --- |
+| 2021 | Electrical and Computer Engineering | Database Systems | `CSCI 341` | 2021 handbook p. 56 |
+| 2021 | Electrical and Computer Engineering | Digital Signal Processing | `ELCE 307` | 2021 handbook p. 47 |
+| 2021 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2021 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2021 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2021 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2021 handbook p. 59 |
+| 2021 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2021 handbook p. 59 |
+| 2021 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2021 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2021 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2021 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2021 | Electrical and Computer Engineering | Software Engineering | `CSCI 361` | 2021 handbook p. 56 |
+| 2021 | Electrical and Computer Engineering | Solid State Devices | `ELCE 204` | 2021 handbook p. 47 |
+| 2021 | Geology | Exploration Geology & Geophysics | `GEOL 407` | 2024 handbook p. 60 |
+| 2021 | Mechanical and Aerospace Engineering | Advanced Topics in Computational Fluid Dynamics | `MAE 460` | Spring 2025 enrollment database |
+| 2021 | Mechanical and Aerospace Engineering | Heating Ventilating & Air-Conditioning | `MAE 467` | Fall 2025 enrollment database |
+| 2021 | Mechanical and Aerospace Engineering | Materials and Manufacturing II | `MAE 456` | Spring 2025 enrollment database |
+| 2021 | Mechanical and Aerospace Engineering | Structural Mechanics II | `MAE 350` | Spring 2025 enrollment database |
+| 2021 | Mechanical and Aerospace Engineering | Vehicle Propulsion Systems | `MAE 351` | Spring 2025 enrollment database |
+| 2021 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 210` | 2021 handbook p. 15 (Anthropology) |
+| 2021 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 211` | 2021 handbook p. 15 (Anthropology) |
+| 2021 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 212` | 2021 handbook p. 15 (Anthropology) |
+| 2021 | Medical Sciences | Programming for Engineers | `ENG 101` | 2021 handbook p. 43 (engineering schedule) |
+| 2021 | Petroleum Engineering | Advanced Technologies in Drilling | `PETE 421` | 2025 handbook p. 68 |
+| 2021 | Petroleum Engineering | Surface Facilities | `PETE 409` | 2025 handbook p. 68 |
+| 2021 | Physics | School applied ethics course | `PHIL 210` | 2021 handbook p. 15 (Anthropology) |
+| 2021 | Physics | School applied ethics course | `PHIL 211` | 2021 handbook p. 15 (Anthropology) |
+| 2021 | Physics | School applied ethics course | `PHIL 212` | 2021 handbook p. 15 (Anthropology) |
+| 2022 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Database Systems | `CSCI 341` | 2022 handbook p. 60 |
+| 2022 | Electrical and Computer Engineering | Design of Application Specific Electronic Circuits | `ELCE 459` | Spring 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Digital Signal Processing | `ELCE 307` | 2022 handbook p. 53 |
+| 2022 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2022 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2022 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2022 handbook p. 64 |
+| 2022 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2022 handbook p. 64 |
+| 2022 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2022 | Electrical and Computer Engineering | Renewable Energy and Electric Vehicles | `ELCE 452` | Fall 2026 enrollment database |
+| 2022 | Electrical and Computer Engineering | Software Engineering | `CSCI 361` | 2022 handbook p. 60 |
+| 2022 | Electrical and Computer Engineering | Solid State Devices | `ELCE 204` | 2022 handbook p. 53 |
+| 2022 | Geology | Exploration Geology & Geophysics | `GEOL 407` | 2024 handbook p. 60 |
+| 2022 | Mechanical and Aerospace Engineering | Additive Manufacturing | `MAE 450` | Fall 2025 enrollment database |
+| 2022 | Mechanical and Aerospace Engineering | Advanced Topics in Computational Fluid Dynamics | `MAE 460` | Spring 2025 enrollment database |
+| 2022 | Mechanical and Aerospace Engineering | Heating Ventilating & Air-Conditioning | `MAE 467` | Fall 2025 enrollment database |
+| 2022 | Mechanical and Aerospace Engineering | Materials and Manufacturing II | `MAE 456` | Spring 2025 enrollment database |
+| 2022 | Mechanical and Aerospace Engineering | Structural Mechanics II | `MAE 350` | Spring 2025 enrollment database |
+| 2022 | Mechanical and Aerospace Engineering | Vehicle Propulsion Systems | `MAE 351` | Spring 2025 enrollment database |
+| 2022 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 210` | 2022 handbook p. 11 (Anthropology) |
+| 2022 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 211` | 2022 handbook p. 11 (Anthropology) |
+| 2022 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 212` | 2022 handbook p. 11 (Anthropology) |
+| 2022 | Medical Sciences | Programming for Engineers | `ENG 101` | 2022 handbook p. 46 (engineering schedule) |
+| 2022 | Petroleum Engineering | Advanced Technologies in Drilling | `PETE 421` | 2025 handbook p. 68 |
+| 2022 | Petroleum Engineering | Introduction to Data Science and Machine Learning | `PETE 410` | 2025 handbook p. 68 |
+| 2022 | Petroleum Engineering | Surface Facilities | `PETE 409` | 2025 handbook p. 68 |
+| 2022 | Physics | School applied ethics course | `PHIL 210` | 2022 handbook p. 11 (Anthropology) |
+| 2022 | Physics | School applied ethics course | `PHIL 211` | 2022 handbook p. 11 (Anthropology) |
+| 2022 | Physics | School applied ethics course | `PHIL 212` | 2022 handbook p. 11 (Anthropology) |
+| 2023 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2023 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2023 | Electrical and Computer Engineering | Database Systems | `CSCI 341` | 2023 handbook p. 60 |
+| 2023 | Electrical and Computer Engineering | Design of Application Specific Electronic Circuits | `ELCE 459` | Spring 2025 enrollment database |
+| 2023 | Electrical and Computer Engineering | Digital Signal Processing | `ELCE 307` | 2023 handbook p. 43 |
+| 2023 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2023 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2023 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2023 handbook p. 64 |
+| 2023 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2023 handbook p. 64 |
+| 2023 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2023 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2023 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2023 | Electrical and Computer Engineering | Renewable Energy and Electric Vehicles | `ELCE 452` | Fall 2026 enrollment database |
+| 2023 | Electrical and Computer Engineering | Software Engineering | `CSCI 361` | 2023 handbook p. 60 |
+| 2023 | Electrical and Computer Engineering | Solid State Devices | `ELCE 204` | 2023 handbook p. 43 |
+| 2023 | Geology | Exploration Geology & Geophysics | `GEOL 407` | 2024 handbook p. 60 |
+| 2023 | Mechanical and Aerospace Engineering | Additive Manufacturing | `MAE 450` | Fall 2025 enrollment database |
+| 2023 | Mechanical and Aerospace Engineering | Advanced Topics in Computational Fluid Dynamics | `MAE 460` | Spring 2025 enrollment database |
+| 2023 | Mechanical and Aerospace Engineering | Heating Ventilating & Air-Conditioning | `MAE 467` | Fall 2025 enrollment database |
+| 2023 | Mechanical and Aerospace Engineering | Materials and Manufacturing II | `MAE 456` | Spring 2025 enrollment database |
+| 2023 | Mechanical and Aerospace Engineering | Structural Mechanics II | `MAE 350` | Spring 2025 enrollment database |
+| 2023 | Mechanical and Aerospace Engineering | Vehicle Propulsion Systems | `MAE 351` | Spring 2025 enrollment database |
+| 2023 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 210` | 2023 handbook p. 14 (Anthropology) |
+| 2023 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 211` | 2023 handbook p. 14 (Anthropology) |
+| 2023 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 212` | 2023 handbook p. 14 (Anthropology) |
+| 2023 | Medical Sciences | Programming for Engineers | `ENG 101` | 2023 handbook p. 61 (engineering schedule) |
+| 2023 | Petroleum Engineering | Advanced Technologies in Drilling | `PETE 421` | 2025 handbook p. 68 |
+| 2023 | Petroleum Engineering | Introduction to Data Science and Machine Learning | `PETE 410` | 2025 handbook p. 68 |
+| 2023 | Petroleum Engineering | Surface Facilities | `PETE 409` | 2025 handbook p. 68 |
+| 2023 | Physics | School applied ethics course | `PHIL 210` | 2023 handbook p. 14 (Anthropology) |
+| 2023 | Physics | School applied ethics course | `PHIL 211` | 2023 handbook p. 14 (Anthropology) |
+| 2023 | Physics | School applied ethics course | `PHIL 212` | 2023 handbook p. 14 (Anthropology) |
+| 2024 | Business Administration | Capstone | `BBA 499` | 2025 handbook p. 15 |
+| 2024 | Business Administration | Data Analytics for Business | `BBA 208` | 2026 handbook p. 9 |
+| 2024 | Business Administration | Entrepreneurship | `BBA 230` | 2025 handbook p. 14 |
+| 2024 | Business Administration | Fundamentals of Marketing | `BBA 210` | 2025 handbook p. 14 |
+| 2024 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2024 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2024 | Electrical and Computer Engineering | Database Systems | `CSCI 341` | 2024 handbook p. 69 |
+| 2024 | Electrical and Computer Engineering | Design of Application Specific Electronic Circuits | `ELCE 459` | Spring 2025 enrollment database |
+| 2024 | Electrical and Computer Engineering | Digital Signal Processing | `ELCE 307` | 2024 handbook p. 52 |
+| 2024 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2024 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2024 handbook p. 52 |
+| 2024 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2024 handbook p. 73 |
+| 2024 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2024 handbook p. 73 |
+| 2024 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2024 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2024 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2024 | Electrical and Computer Engineering | Renewable Energy and Electric Vehicles | `ELCE 452` | Fall 2026 enrollment database |
+| 2024 | Electrical and Computer Engineering | Software Engineering | `CSCI 361` | 2024 handbook p. 69 |
+| 2024 | Electrical and Computer Engineering | Solid State Devices | `ELCE 204` | 2024 handbook p. 52 |
+| 2024 | Mechanical and Aerospace Engineering | Additive Manufacturing | `MAE 450` | Fall 2025 enrollment database |
+| 2024 | Mechanical and Aerospace Engineering | Advanced Topics in Computational Fluid Dynamics | `MAE 460` | Spring 2025 enrollment database |
+| 2024 | Mechanical and Aerospace Engineering | Heating Ventilating & Air-Conditioning | `MAE 467` | Fall 2025 enrollment database |
+| 2024 | Mechanical and Aerospace Engineering | Materials and Manufacturing II | `MAE 456` | Spring 2025 enrollment database |
+| 2024 | Mechanical and Aerospace Engineering | Structural Mechanics II | `MAE 350` | Spring 2025 enrollment database |
+| 2024 | Mechanical and Aerospace Engineering | Vehicle Propulsion Systems | `MAE 351` | Spring 2025 enrollment database |
+| 2024 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 210` | 2024 handbook p. 22 (Anthropology) |
+| 2024 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 211` | 2024 handbook p. 22 (Anthropology) |
+| 2024 | Medical Sciences | Ethics Core Curriculum Course | `PHIL 212` | 2024 handbook p. 22 (Anthropology) |
+| 2024 | Medical Sciences | Programming for Engineers | `ENG 101` | 2024 handbook p. 45 (engineering schedule) |
+| 2024 | Petroleum Engineering | Advanced Technologies in Drilling | `PETE 421` | 2025 handbook p. 68 |
+| 2024 | Petroleum Engineering | Introduction to Data Science and Machine Learning | `PETE 410` | 2025 handbook p. 68 |
+| 2024 | Petroleum Engineering | Surface Facilities | `PETE 409` | 2025 handbook p. 68 |
+| 2024 | Physics | School applied ethics course | `PHIL 210` | 2024 handbook p. 22 (Anthropology) |
+| 2024 | Physics | School applied ethics course | `PHIL 211` | 2024 handbook p. 22 (Anthropology) |
+| 2024 | Physics | School applied ethics course | `PHIL 212` | 2024 handbook p. 22 (Anthropology) |
+| 2025 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Database Systems | `CSCI 341` | 2025 handbook p. 71 |
+| 2025 | Electrical and Computer Engineering | Design of Application Specific Electronic Circuits | `ELCE 459` | Spring 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Digital Signal Processing | `ELCE 307` | 2025 handbook p. 54 |
+| 2025 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2025 handbook p. 54 |
+| 2025 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2025 handbook p. 54 |
+| 2025 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2025 handbook p. 76 |
+| 2025 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2025 handbook p. 76 |
+| 2025 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2025 | Electrical and Computer Engineering | Renewable Energy and Electric Vehicles | `ELCE 452` | Fall 2026 enrollment database |
+| 2025 | Electrical and Computer Engineering | Software Engineering | `CSCI 361` | 2025 handbook p. 71 |
+| 2025 | Electrical and Computer Engineering | Solid State Devices | `ELCE 204` | 2025 handbook p. 54 |
+| 2025 | Mechanical and Aerospace Engineering | Additive Manufacturing | `MAE 450` | Fall 2025 enrollment database |
+| 2025 | Mechanical and Aerospace Engineering | Advanced Topics in Computational Fluid Dynamics | `MAE 460` | Spring 2025 enrollment database |
+| 2025 | Mechanical and Aerospace Engineering | Heating Ventilating & Air-Conditioning | `MAE 467` | Fall 2025 enrollment database |
+| 2025 | Mechanical and Aerospace Engineering | Materials and Manufacturing II | `MAE 456` | Spring 2025 enrollment database |
+| 2025 | Mechanical and Aerospace Engineering | Structural Mechanics II | `MAE 350` | Spring 2025 enrollment database |
+| 2025 | Mechanical and Aerospace Engineering | Vehicle Propulsion Systems | `MAE 351` | Spring 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Computer Networks Laboratory | `ELCE 304L` | Fall 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Database Systems | `CSCI 341` | 2026 handbook p. 40 |
+| 2026 | Electrical and Computer Engineering | Design of Application Specific Electronic Circuits | `ELCE 459` | Spring 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Digital Signal Processing | `ELCE 307` | 2026 handbook p. 29 |
+| 2026 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2026 handbook p. 29 |
+| 2026 | Electrical and Computer Engineering | Electromagnetics | `ELCE 350` | 2026 handbook p. 29 |
+| 2026 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2026 handbook p. 43 |
+| 2026 | Electrical and Computer Engineering | Embedded Systems | `ROBT 305` | 2026 handbook p. 43 |
+| 2026 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Machine Learning with Python | `ELCE 455` | Spring 2025 enrollment database |
+| 2026 | Electrical and Computer Engineering | Renewable Energy and Electric Vehicles | `ELCE 452` | Fall 2026 enrollment database |
+| 2026 | Electrical and Computer Engineering | Software Engineering | `CSCI 361` | 2026 handbook p. 40 |
+| 2026 | Electrical and Computer Engineering | Solid State Devices | `ELCE 204` | 2026 handbook p. 29 |
+| 2026 | Mechanical and Aerospace Engineering | Additive Manufacturing | `MAE 450` | Fall 2025 enrollment database |
+| 2026 | Mechanical and Aerospace Engineering | Advanced Topics in Computational Fluid Dynamics | `MAE 460` | Spring 2025 enrollment database |
+| 2026 | Mechanical and Aerospace Engineering | Heating Ventilating & Air-Conditioning | `MAE 467` | Fall 2025 enrollment database |
+| 2026 | Mechanical and Aerospace Engineering | Materials and Manufacturing II | `MAE 456` | Spring 2025 enrollment database |
+| 2026 | Mechanical and Aerospace Engineering | Structural Mechanics II | `MAE 350` | Spring 2025 enrollment database |
+| 2026 | Mechanical and Aerospace Engineering | Vehicle Propulsion Systems | `MAE 351` | Spring 2025 enrollment database |
+| 2026 | Petroleum Engineering | Advanced Technologies in Drilling | `PETE 421` | 2025 handbook p. 68 |
+| 2026 | Petroleum Engineering | Introduction to Data Science and Machine Learning | `PETE 410` | 2025 handbook p. 68 |
+| 2026 | Petroleum Engineering | Surface Facilities | `PETE 409` | 2025 handbook p. 68 |
+
+Owner questions for the remaining titles
+
+- Does “Advanced Digital Signal Processing” refer to `ELCE 307` (Digital Signal Processing)?
+- Does “Advanced Heat Transfer” refer to `MAE 400` (Heat Transfer)?
+- Does “Communications Systems” refer to `ELCE 308` (Communication Systems)?
+- Does “Computer Aided Geometric Design” refer to `MAE 201` (Computer Aided Design)?
+- Does “Digital Image Processing” refer to `ROBT 310` (Image Processing)?
+- Does “Fundamentals of Photonics” refer to `ELCE 486` (Photonics for Engineering)?
+- Does “Interdisciplinary Project (IDP)” refer to `ELCE 311` (Interdisciplinary Design Project)?
+- Does “Introduction to Image Processing and Computer Vision” refer to `ROBT 310` (Image Processing)?
+- Does “Linear Control Systems” refer to `MAE 303` (Control Systems)?
+- Does “Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology” refer to `MAE 463` (Micro-Electro-Mechanical Systems and Microsystems Technology)?
+- Does “Modern Control Theory” refer to `ELCE 306` (Linear Control Theory)?
+- Does “Naturally Fractures Reservoirs” refer to “Naturally Fractured Reservoirs”?
+- Does “Numerical Optimization Techniques for Engineers” refer to `ELCE 458` (Numerical Optimization Techniques and Computer Applications)?
+- Does “Power Systems Operation and Control” refer to `ELCE 303` (Power System Analysis)?
+- Does “Probability and Geostatistics” refer to `ENG 201` (Applied Probability and Statistics)?
+- Does “RF and Microwave Circuit Design” refer to `ELCE 466` (RF and Microwave Circuits)?
+- Does “Renewable Energy and Storage Systems” refer to `ELCE 452` (Renewable Energy and Electric Vehicles)?
+- Does “Wireless Sensor Networks” refer to `ELCE 462` (Wireless Networks)?
+
+Open electives, approved lists and the duplicate-code exclusions remain in the year findings.
+
 ### 2026-12-15 Gemini fixes
 
 Pages refer to `source_page` in the tables. For 2021, this is the 1-based PDF
@@ -93,12 +309,6 @@ printed page number, which matches the 1-based PDF index.
   Processes` on 2021 PDF p. 45 (printed p. 46) and 2022 p. 48. `CEE 456` is
   a suspected correction with no corroborating occurrence in either handbook.
   The course code is unresolved.
-- Medical Sciences p. 69 (2021), p. 76 (2022), p. 71 (2023) and p. 81
-  (2024) print “Any SSH course” and “Any CSCI course or SEDS programming course.”
-  Exact school-wide and subject-within-school eligibility requires more than
-  the loader's course-code, department and level rules. Computing keeps its
-  CSCI rule. The Ethics rows on pp. 70, 77, 72 and 82 record the requirement
-  with blank course codes because those pages give no eligible codes.
 - The category tables can mark candidates for the Petroleum and Mechanical
   Engineering choices. Study-plan rows identify individual scheduled codes and
   cannot enforce one-of choices. The Nursing tags identify `BUS 101` as a choice,
@@ -228,62 +438,38 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
-- p. 70, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
-
-- p. 25, World Languages, Literature and Culture, Foreign-language elective eligibility.
-  Eligibility depends on language and level. The handbook supplies no exhaustive list.
-- p. 39, Physics, School applied ethics course. The handbook names the requirement and supplies no
-  course code.
-- p. 47, Electrical and Computer Engineering, Uncoded specialization laboratories and
-  interdisciplinary project. The grid names specialization laboratories and an interdisciplinary
-  project without usable codes for every option.
-- p. 49, Electrical and Computer Engineering, Selected BSc in Computer Science courses. The
-  handbook mentions selected Computer Science courses without specifying which codes qualify.
-- p. 59, Robotics Engineering, Advisor-approved 200-level technical electives. The handbook
-  requires adviser consent and supplies no approved code list.
-- p. 59, Robotics Engineering, Capstone Project II (duplicate printed ROBT 491). The page prints
-  the same code for the first and second capstone. The second code requires confirmation.
-- p. 48, Electrical and Computer Engineering, Devices and circuits titles without an unambiguous
-  Spring 2027 match — Analog Circuit Design, Electromagnetics, Embedded Systems, Fundamentals of
-  Biomedical Engineering and Biophysics, Fundamentals of Photonics, Machine Learning with Python,
-  Modern Characterizations for Semiconductor Industry, Numerical Optimization Techniques for
-  Engineers, RF and Microwave Circuit Design, Reconfigurable Computing and FPGAs, Solid State
-  Devices.
-- p. 48, Electrical and Computer Engineering, Power engineering and control systems titles without
-  an unambiguous Spring 2027 match — Electric Drives and Motion Control Systems, Electromagnetics,
-  High Voltage, AC/DC, FACTS Devices, Linear Control Systems, Machine Learning with Python, Modern
-  Control Theory, Numerical Optimization Techniques for Engineers, Power Electronics, Power Systems
-  Operation and Control, Power Transmission and Distribution Systems, Renewable Energy and Storage
-  Systems.
-- p. 49, Electrical and Computer Engineering, Computer engineering titles without an unambiguous
-  Spring 2027 match — Computer Architecture, Database Systems, Digital Image Processing, Embedded
-  Systems, Machine Learning with Python, Numerical Optimization Techniques for Engineers,
-  Reconfigurable Computing and FPGAs, Software Engineering, Wireless Sensor Networks.
-- p. 49, Electrical and Computer Engineering, Signal processing and communications systems titles
-  without an unambiguous Spring 2027 match — Advanced Digital Signal Processing, Antennas and
-  Microwave, Communications Systems, Digital Image Processing, Digital Signal Processing,
-  Electromagnetics, Fundamentals of Photonics, Machine Learning with Python, Numerical Optimization
-  Techniques for Engineers, Wireless Sensor Networks.
-- p. 55, Mechanical and Aerospace Engineering, Aerospace engineering titles without an unambiguous
-  Spring 2027 match — Flight Mechanics, Vehicle Propulsion Systems.
-- p. 55, Mechanical and Aerospace Engineering, Design and analysis titles without an unambiguous
-  Spring 2027 match — Advanced Topics in Computational Fluid Dynamics, Computer Aided Geometric
-  Design.
-- p. 55, Mechanical and Aerospace Engineering, Materials and manufacturing titles without an
-  unambiguous Spring 2027 match — Materials and Manufacturing II, Structural Mechanics II.
-- p. 55, Mechanical and Aerospace Engineering, System dynamics and control titles without an
-  unambiguous Spring 2027 match — Advanced Control Systems and Industrial Automation, Fundamentals
-  of Multi-Body Dynamics, Oscillations of Mechanical Systems.
-- p. 55, Mechanical and Aerospace Engineering, Thermofluids and energy applications titles without
-  an unambiguous Spring 2027 match — Advanced Heat Transfer, Fire Engineering, Heating Ventilating
-  & Air-Conditioning.
-- p. 63, Petroleum Engineering, Tech elective titles without an unambiguous Spring 2027 match —
-  Advanced Technologies in Drilling, Heavy Oil Resources and Recovery, Naturally Fractures
-  Reservoirs, Probability and Geostatistics, Production Enhancement, Reservoir Management, Surface
-  Facilities.
-- p. 65, Geology, Tech elective titles without an unambiguous Spring 2027 match — Acid Gas
-  Injection & CO2 Sequestration, Exploration Geology & Geophysics, Geochemical Modeling of Water-
-  Rock Systems, Petroleum Systems and Basin Modelling.
+- p. 47, Electrical and Computer Engineering, Uncoded specialization laboratories and interdisciplinary
+  project. The grouped options lack a complete coded list.
+- p. 48, Electrical and Computer Engineering, Power Electronics. ROBT 307 and ELCE 354 have the same
+  title, with no documented cross-list or renumbering.
+- p. 48, Electrical and Computer Engineering, titles without a unique exact match — Analog Circuit
+  Design; Electric Drives and Motion Control Systems; Fundamentals of Biomedical Engineering and
+  Biophysics; Fundamentals of Photonics; High Voltage, AC/DC, FACTS Devices; Linear Control Systems;
+  Modern Characterizations for Semiconductor Industry; Modern Control Theory; Numerical Optimization
+  Techniques for Engineers; Power Systems Operation and Control; Power Transmission and Distribution
+  Systems; RF and Microwave Circuit Design; Reconfigurable Computing and FPGAs; Renewable Energy and
+  Storage Systems.
+- p. 49, Electrical and Computer Engineering, Selected BSc in Computer Science courses. The handbook does
+  not identify the approved courses.
+- p. 49, Electrical and Computer Engineering, titles without a unique exact match — Advanced Digital
+  Signal Processing; Antennas and Microwave; Communications Systems; Computer Architecture; Digital Image
+  Processing; Fundamentals of Photonics; Numerical Optimization Techniques for Engineers; Reconfigurable
+  Computing and FPGAs; Wireless Sensor Networks.
+- p. 65, Geology, titles without a unique exact match — Acid Gas Injection & CO2 Sequestration;
+  Geochemical Modeling of Water-Rock Systems; Petroleum Systems and Basin Modelling.
+- p. 55, Mechanical and Aerospace Engineering, titles without a unique exact match — Advanced Control
+  Systems and Industrial Automation; Advanced Heat Transfer; Computer Aided Geometric Design; Fire
+  Engineering; Flight Mechanics; Fundamentals of Multi-Body Dynamics; Oscillations of Mechanical Systems.
+- p. 63, Petroleum Engineering, Production Enhancement. PETE 401 names Production Enhancement (2025 p.
+  68) and Reservoir Simulation (2021 p. 63).
+- p. 63, Petroleum Engineering, titles without a unique exact match — Heavy Oil Resources and Recovery;
+  Naturally Fractures Reservoirs; Probability and Geostatistics; Reservoir Management.
+- p. 59, Robotics Engineering, Advisor-approved 200-level technical electives. Adviser approval is
+  required.
+- p. 59, Robotics Engineering, Capstone Project II. The 2024 handbook (p. 72) suggests ROBT 492. The
+  duplicate ROBT 491 second slot remains open by owner decision.
+- p. 25, World Languages, Literature and Culture, Foreign-language elective eligibility. Eligibility
+  depends on language and level. The handbook supplies no exhaustive list.
 
 - Named degree coverage includes SSH, SEDS, SMG and SOM. The SMG minor pathways
   (p. 66) and the minor versions of mapped degrees have no separate profile mapping.
@@ -351,66 +537,40 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
-- p. 77, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
-
-- p. 21, World Languages, Literature and Culture, Foreign-language elective eligibility.
-  Eligibility depends on language and level. The handbook supplies no exhaustive list.
-- p. 42, Physics, School applied ethics course. The handbook names the requirement and supplies no
-  course code.
-- p. 53, Electrical and Computer Engineering, Uncoded specialization laboratories and
-  interdisciplinary project. The grid names specialization laboratories and an interdisciplinary
-  project without usable codes for every option.
-- p. 63, Robotics Engineering, Capstone Project II (duplicate printed ROBT 491). The page prints
-  the same code for the first and second capstone. The second code requires confirmation.
-- p. 63, Robotics Engineering, Technical electives link with no major course list. The handbook
-  points to a separate list and supplies no codes in this section.
-- p. 67, Geology, Environmental Geochemistry (duplicate printed GEOL 309). The handbook assigns the
-  printed code to two distinct titles. This course needs a confirmed code.
-- p. 67, Geology, Geology of Ore Deposits (duplicate printed GEOL 401). The same page also prints
-  `GEOL 401 Petroleum Geology and Geochemistry`. A distinct code is unresolved.
-- p. 54, Electrical and Computer Engineering, Devices and circuits titles without an unambiguous
-  Spring 2027 match — Analog Circuit Design, Design of Application Specific Electronic Circuits,
-  Electromagnetics, Embedded Systems, Fundamentals of Biomedical Engineering and Biophysics,
-  Fundamentals of Photonics, Machine Learning with Python, Modern Characterizations for
-  Semiconductor Industry, Numerical Optimization Techniques for Engineers, Reconfigurable Computing
-  and FPGAs, Solid State Devices.
-- p. 54, Electrical and Computer Engineering, Power engineering and control systems titles without
-  an unambiguous Spring 2027 match — Electric Drives and Motion Control Systems, High Voltage,
-  AC/DC, FACTS Devices, Linear Control Systems, Machine Learning with Python, Modern Control
-  Theory, Numerical Optimization Techniques for Engineers, Power Electronics, Power Transmission
-  and Distribution Systems, Renewable Energy and Electric Vehicles.
-- p. 55, Electrical and Computer Engineering, Computer engineering titles without an unambiguous
-  Spring 2027 match — Computer Networks Laboratory, Database Systems, Embedded Systems,
-  Introduction to Computer Architecture, Introduction to Image Processing and Computer Vision,
-  Machine Learning with Python, Numerical Optimization Techniques for Engineers, Reconfigurable
-  Computing and FPGAs, Software Engineering, Wireless Sensor Networks.
-- p. 55, Electrical and Computer Engineering, Signal processing and communications systems titles
-  without an unambiguous Spring 2027 match — Advanced Digital Signal Processing, Antennas and
-  Microwave, Communications Systems, Computer Networks Laboratory, Digital Signal Processing,
-  Electromagnetics, Fundamentals of Photonics, Internet of Things, Introduction to Image Processing
-  and Computer Vision, Machine Learning with Python, Numerical Optimization Techniques for
-  Engineers, Wireless Sensor Networks.
-- p. 58, Mechanical and Aerospace Engineering, Aerospace engineering titles without an unambiguous
-  Spring 2027 match — Flight Mechanics, Vehicle Propulsion Systems.
-- p. 58, Mechanical and Aerospace Engineering, Design and analysis titles without an unambiguous
-  Spring 2027 match — Advanced Topics in Computational Fluid Dynamics, Computer Aided Geometric
-  Design, Interdisciplinary Project (IDP).
-- p. 58, Mechanical and Aerospace Engineering, Materials and manufacturing titles without an
-  unambiguous Spring 2027 match — Additive Manufacturing, Materials and Manufacturing II,
-  Structural Mechanics II.
-- p. 58, Mechanical and Aerospace Engineering, System dynamics and control titles without an
-  unambiguous Spring 2027 match — Advanced Control Systems and Industrial Automation, Fundamentals
-  of Multi-Body Dynamics.
-- p. 58, Mechanical and Aerospace Engineering, Thermofluids and energy applications titles without
-  an unambiguous Spring 2027 match — Advanced Heat Transfer, Fire Engineering, Heating Ventilating
-  & Air-Conditioning.
-- p. 68, Geology, Tech elective titles without an unambiguous Spring 2027 match — Acid Gas
-  Injection & CO2 Sequestration, Exploration Geology & Geophysics, Geochemical Modeling of Water-
-  Rock Systems, Petroleum Systems and Basin Modelling.
-- p. 74, Petroleum Engineering, Tech elective titles without an unambiguous Spring 2027 match —
-  Advanced Technologies in Drilling, Heavy Oil Resources and Recovery, Introduction to Data Science
-  and Machine Learning, Naturally Fractured Reservoirs, Probability and Geostatistics, Production
-  Enhancement, Reservoir Management, Surface Facilities.
+- p. 53, Electrical and Computer Engineering, Uncoded specialization laboratories and interdisciplinary
+  project. The grouped options lack a complete coded list.
+- p. 54, Electrical and Computer Engineering, Power Electronics. ROBT 307 and ELCE 354 have the same
+  title, with no documented cross-list or renumbering.
+- p. 54, Electrical and Computer Engineering, titles without a unique exact match — Analog Circuit
+  Design; Electric Drives and Motion Control Systems; Fundamentals of Biomedical Engineering and
+  Biophysics; Fundamentals of Photonics; High Voltage, AC/DC, FACTS Devices; Linear Control Systems;
+  Modern Characterizations for Semiconductor Industry; Modern Control Theory; Numerical Optimization
+  Techniques for Engineers; Power Transmission and Distribution Systems; Reconfigurable Computing and
+  FPGAs.
+- p. 55, Electrical and Computer Engineering, titles without a unique exact match — Advanced Digital
+  Signal Processing; Antennas and Microwave; Communications Systems; Fundamentals of Photonics; Internet
+  of Things; Introduction to Computer Architecture; Introduction to Image Processing and Computer Vision;
+  Numerical Optimization Techniques for Engineers; Reconfigurable Computing and FPGAs; Wireless Sensor
+  Networks.
+- p. 67, Geology, Environmental Geochemistry. 2023 p. 50 prints GEOL 309 and 2024 p. 60 prints GEOL 308.
+  The duplicate GEOL 309 second title remains open by owner decision.
+- p. 67, Geology, Geology of Ore Deposits. 2021 p. 65 and 2024 p. 59 suggest GEOL 305. The duplicate GEOL
+  401 second title remains open by owner decision.
+- p. 68, Geology, titles without a unique exact match — Acid Gas Injection & CO2 Sequestration;
+  Geochemical Modeling of Water-Rock Systems; Petroleum Systems and Basin Modelling.
+- p. 58, Mechanical and Aerospace Engineering, titles without a unique exact match — Advanced Control
+  Systems and Industrial Automation; Advanced Heat Transfer; Computer Aided Geometric Design; Fire
+  Engineering; Flight Mechanics; Fundamentals of Multi-Body Dynamics; Interdisciplinary Project (IDP).
+- p. 74, Petroleum Engineering, Production Enhancement. PETE 401 names Production Enhancement (2025 p.
+  68) and Reservoir Simulation (2021 p. 63).
+- p. 74, Petroleum Engineering, titles without a unique exact match — Heavy Oil Resources and Recovery;
+  Naturally Fractured Reservoirs; Probability and Geostatistics; Reservoir Management.
+- p. 63, Robotics Engineering, Capstone Project II. The 2024 handbook (p. 72) suggests ROBT 492. The
+  duplicate ROBT 491 second slot remains open by owner decision.
+- p. 63, Robotics Engineering, Technical electives link with no major course list. The handbook points to
+  a separate list.
+- p. 21, World Languages, Literature and Culture, Foreign-language elective eligibility. Eligibility
+  depends on language and level. The handbook supplies no exhaustive list.
 
 - Named degree coverage includes SSH, SEDS, SMG and SOM. French and Francophone
   Studies (p. 23) is a minor-only programme with no profile mapping. Other
@@ -485,60 +645,39 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
-- p. 72, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
-
-- p. 22, World Languages, Literature and Culture, Foreign-language elective eligibility.
-  Eligibility depends on language and level. The handbook supplies no exhaustive list.
-- p. 32, Physics, School applied ethics course. The handbook names the requirement and supplies no
-  course code.
-- p. 43, Electrical and Computer Engineering, Uncoded specialization laboratories and
-  interdisciplinary project. The grid names specialization laboratories and an interdisciplinary
-  project without usable codes for every option.
-- p. 63, Robotics Engineering, Capstone Project II (duplicate printed ROBT 491). The page prints
-  the same code for the first and second capstone. The second code requires confirmation.
-- p. 44, Electrical and Computer Engineering, Devices and circuits titles without an unambiguous
-  Spring 2027 match — Analog Circuit Design, Design of Application Specific Electronic Circuits,
-  Electromagnetics, Embedded Systems, Fundamentals of Biomedical Engineering and Biophysics,
-  Fundamentals of Photonics, Machine Learning with Python, Modern Characterizations for
-  Semiconductor Industry, Numerical Optimization Techniques for Engineers, Reconfigurable Computing
-  and FPGAs, Solid State Devices.
-- p. 44, Electrical and Computer Engineering, Power engineering and control systems titles without
-  an unambiguous Spring 2027 match — Electric Drives and Motion Control Systems, High Voltage,
-  AC/DC, FACTS Devices, Linear Control Systems, Machine Learning with Python, Modern Control
-  Theory, Numerical Optimization Techniques for Engineers, Power Electronics, Power Transmission
-  and Distribution Systems, Renewable Energy and Electric Vehicles.
-- p. 45, Electrical and Computer Engineering, Computer engineering titles without an unambiguous
-  Spring 2027 match — Computer Networks Laboratory, Database Systems, Embedded Systems,
-  Introduction to Computer Architecture, Introduction to Image Processing and Computer Vision,
-  Machine Learning with Python, Numerical Optimization Techniques for Engineers, Reconfigurable
-  Computing and FPGAs, Software Engineering, Wireless Sensor Networks.
-- p. 45, Electrical and Computer Engineering, Signal processing and communications systems titles
-  without an unambiguous Spring 2027 match — Advanced Digital Signal Processing, Antennas and
-  Microwave, Communications Systems, Computer Networks Laboratory, Digital Signal Processing,
-  Electromagnetics, Fundamentals of Photonics, Internet of Things, Introduction to Image Processing
-  and Computer Vision, Numerical Optimization Techniques for
-  Engineers, Wireless Sensor Networks.
-- p. 48, Mechanical and Aerospace Engineering, Aerospace engineering titles without an unambiguous
-  Spring 2027 match — Flight Mechanics, Vehicle Propulsion Systems.
-- p. 48, Mechanical and Aerospace Engineering, Design and analysis titles without an unambiguous
-  Spring 2027 match — Advanced Topics in Computational Fluid Dynamics, Computer Aided Geometric
-  Design, Interdisciplinary Project (IDP).
-- p. 48, Mechanical and Aerospace Engineering, Materials and manufacturing titles without an
-  unambiguous Spring 2027 match — Additive Manufacturing, Materials and Manufacturing II, Micro-
-  Electro-Mechanical Systems (MEMS) and Microsystems Technology, Structural Mechanics II.
-- p. 48, Mechanical and Aerospace Engineering, System dynamics and control titles without an
-  unambiguous Spring 2027 match — Advanced Control Systems and Industrial Automation, Fundamentals
-  of Multi-Body Dynamics.
-- p. 48, Mechanical and Aerospace Engineering, Thermofluids and energy applications titles without
-  an unambiguous Spring 2027 match — Advanced Heat Transfer, Fire Engineering, Heating Ventilating
-  & Air-Conditioning, Multiphase Systems.
-- p. 51, Geology, Tech elective titles without an unambiguous Spring 2027 match — Acid Gas
-  Injection & CO2 Sequestration, Exploration Geology & Geophysics, Geochemical Modeling of Water-
-  Rock Systems, Petroleum Systems and Basin Modelling.
-- p. 57, Petroleum Engineering, Tech elective titles without an unambiguous Spring 2027 match —
-  Advanced Technologies in Drilling, Gas Engineering, Heavy Oil Resources and Recovery,
-  Introduction to Data Science and Machine Learning, Naturally Fractured Reservoirs, Probability
-  and Geostatistics, Production Enhancement, Reservoir Management, Surface Facilities.
+- p. 43, Electrical and Computer Engineering, Uncoded specialization laboratories and interdisciplinary
+  project. The grouped options lack a complete coded list.
+- p. 44, Electrical and Computer Engineering, Power Electronics. ROBT 307 and ELCE 354 have the same
+  title, with no documented cross-list or renumbering.
+- p. 44, Electrical and Computer Engineering, titles without a unique exact match — Analog Circuit
+  Design; Electric Drives and Motion Control Systems; Fundamentals of Biomedical Engineering and
+  Biophysics; Fundamentals of Photonics; High Voltage, AC/DC, FACTS Devices; Linear Control Systems;
+  Modern Characterizations for Semiconductor Industry; Modern Control Theory; Numerical Optimization
+  Techniques for Engineers; Power Transmission and Distribution Systems; Reconfigurable Computing and
+  FPGAs.
+- p. 45, Electrical and Computer Engineering, titles without a unique exact match — Advanced Digital
+  Signal Processing; Antennas and Microwave; Communications Systems; Fundamentals of Photonics; Internet
+  of Things; Introduction to Computer Architecture; Introduction to Image Processing and Computer Vision;
+  Numerical Optimization Techniques for Engineers; Reconfigurable Computing and FPGAs; Wireless Sensor
+  Networks.
+- p. 51, Geology, titles without a unique exact match — Acid Gas Injection & CO2 Sequestration;
+  Geochemical Modeling of Water-Rock Systems; Petroleum Systems and Basin Modelling.
+- p. 48, Mechanical and Aerospace Engineering, Multiphase Systems. CHME 453 and MAE 462 have the same
+  title, with no documented cross-list or renumbering.
+- p. 48, Mechanical and Aerospace Engineering, titles without a unique exact match — Advanced Control
+  Systems and Industrial Automation; Advanced Heat Transfer; Computer Aided Geometric Design; Fire
+  Engineering; Flight Mechanics; Fundamentals of Multi-Body Dynamics; Interdisciplinary Project (IDP);
+  Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology.
+- p. 57, Petroleum Engineering, Gas Engineering. PETE 408 names Gas Engineering (2025 p. 68) and Enhanced
+  Oil Recovery (2022 p. 73 and 2023 p. 56).
+- p. 57, Petroleum Engineering, Production Enhancement. PETE 401 names Production Enhancement (2025 p.
+  68) and Reservoir Simulation (2021 p. 63).
+- p. 57, Petroleum Engineering, titles without a unique exact match — Heavy Oil Resources and Recovery;
+  Naturally Fractured Reservoirs; Probability and Geostatistics; Reservoir Management.
+- p. 63, Robotics Engineering, Capstone Project II. The 2024 handbook (p. 72) suggests ROBT 492. The
+  duplicate ROBT 491 second slot remains open by owner decision.
+- p. 22, World Languages, Literature and Culture, Foreign-language elective eligibility. Eligibility
+  depends on language and level. The handbook supplies no exhaustive list.
 
 - Named degree coverage includes GSB, SSH, SOE, SCAI and SOM. SEDS and SMG
   remain in the programme prose and have canonical school mappings. French
@@ -617,62 +756,41 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
-- p. 82, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
-
-- p. 14, Business Administration, Business elective examples without a qualifying code list. The
-  handbook gives examples and supplies no definitive approved course list.
-- p. 30, World Languages, Literature and Culture, Foreign-language elective eligibility.
-  Eligibility depends on language and level. The handbook supplies no exhaustive list.
-- p. 41, Physics, School applied ethics course. The handbook names the requirement and supplies no
-  course code.
-- p. 52, Electrical and Computer Engineering, Uncoded specialization laboratories and
-  interdisciplinary project. The grid names specialization laboratories and an interdisciplinary
-  project without usable codes for every option.
-- p. 59, Geology, Sedimentary Petrology (duplicate printed GEOL 301). The handbook assigns the
-  printed code to two distinct titles. This course needs a confirmed code.
-- p. 13, Business Administration, Business major core titles without an unambiguous Spring 2027
-  match — Business Communication, Capstone, Data Analytics for Business, Entrepreneurship,
-  Fundamentals of Marketing.
-- p. 53, Electrical and Computer Engineering, Devices and circuits titles without an unambiguous
-  Spring 2027 match — Analog Circuit Design, Design of Application Specific Electronic Circuits,
-  Electromagnetics, Embedded Systems, Fundamentals of Biomedical Engineering and Biophysics,
-  Fundamentals of Photonics, Machine Learning with Python, Modern Characterizations for
-  Semiconductor Industry, Numerical Optimization Techniques for Engineers, Reconfigurable Computing
-  and FPGAs, Solid State Devices.
-- p. 53, Electrical and Computer Engineering, Power engineering and control systems titles without
-  an unambiguous Spring 2027 match — Electric Drives and Motion Control Systems, High Voltage,
-  AC/DC, FACTS Devices, Linear Control Systems, Machine Learning with Python, Modern Control
-  Theory, Numerical Optimization Techniques for Engineers, Power Electronics, Power Transmission
-  and Distribution Systems, Renewable Energy and Electric Vehicles.
-- p. 54, Electrical and Computer Engineering, Computer engineering titles without an unambiguous
-  Spring 2027 match — Computer Networks Laboratory, Database Systems, Embedded Systems,
-  Introduction to Computer Architecture, Introduction to Image Processing and Computer Vision,
-  Machine Learning with Python, Numerical Optimization Techniques for Engineers, Reconfigurable
-  Computing and FPGAs, Software Engineering, Wireless Sensor Networks.
-- p. 54, Electrical and Computer Engineering, Signal processing and communications systems titles
-  without an unambiguous Spring 2027 match — Advanced Digital Signal Processing, Antennas and
-  Microwave, Communications Systems, Computer Networks Laboratory, Digital Signal Processing,
-  Electromagnetics, Fundamentals of Photonics, Internet of Things, Introduction to Image Processing
-  and Computer Vision, Numerical Optimization Techniques for
-  Engineers, Wireless Sensor Networks.
-- p. 57, Mechanical and Aerospace Engineering, Aerospace engineering titles without an unambiguous
-  Spring 2027 match — Flight Mechanics, Vehicle Propulsion Systems.
-- p. 57, Mechanical and Aerospace Engineering, Design and analysis titles without an unambiguous
-  Spring 2027 match — Advanced Topics in Computational Fluid Dynamics, Computer Aided Geometric
-  Design, Interdisciplinary Project (IDP).
-- p. 57, Mechanical and Aerospace Engineering, Materials and manufacturing titles without an
-  unambiguous Spring 2027 match — Additive Manufacturing, Materials and Manufacturing II, Micro-
-  Electro-Mechanical Systems (MEMS) and Microsystems Technology, Structural Mechanics II.
-- p. 57, Mechanical and Aerospace Engineering, System dynamics and control titles without an
-  unambiguous Spring 2027 match — Advanced Control Systems and Industrial Automation, Fundamentals
-  of Multi-Body Dynamics.
-- p. 57, Mechanical and Aerospace Engineering, Thermofluids and energy applications titles without
-  an unambiguous Spring 2027 match — Advanced Heat Transfer, Fire Engineering, Heating Ventilating
-  & Air-Conditioning, Multiphase Systems.
-- p. 66, Petroleum Engineering, Tech elective titles without an unambiguous Spring 2027 match —
-  Advanced Technologies in Drilling, Gas Engineering, Heavy Oil Resources and Recovery,
-  Introduction to Data Science and Machine Learning, Naturally Fractured Reservoirs, Probability
-  and Geostatistics, Production Enhancement, Reservoir Management, Surface Facilities.
+- p. 13, Business Administration, Business Communication. BBA 202 names Business Communication (2026 p.
+  11) and Data Analysis (2025 p. 14).
+- p. 14, Business Administration, Business elective examples without a qualifying code list. The handbook
+  gives examples without a definitive approved list.
+- p. 52, Electrical and Computer Engineering, Uncoded specialization laboratories and interdisciplinary
+  project. The grouped options lack a complete coded list.
+- p. 53, Electrical and Computer Engineering, Power Electronics. ROBT 307 and ELCE 354 have the same
+  title, with no documented cross-list or renumbering.
+- p. 53, Electrical and Computer Engineering, titles without a unique exact match — Analog Circuit
+  Design; Electric Drives and Motion Control Systems; Fundamentals of Biomedical Engineering and
+  Biophysics; Fundamentals of Photonics; High Voltage, AC/DC, FACTS Devices; Linear Control Systems;
+  Modern Characterizations for Semiconductor Industry; Modern Control Theory; Numerical Optimization
+  Techniques for Engineers; Power Transmission and Distribution Systems; Reconfigurable Computing and
+  FPGAs.
+- p. 54, Electrical and Computer Engineering, titles without a unique exact match — Advanced Digital
+  Signal Processing; Antennas and Microwave; Communications Systems; Fundamentals of Photonics; Internet
+  of Things; Introduction to Computer Architecture; Introduction to Image Processing and Computer Vision;
+  Numerical Optimization Techniques for Engineers; Reconfigurable Computing and FPGAs; Wireless Sensor
+  Networks.
+- p. 59, Geology, Sedimentary Petrology. 2021 p. 64 and 2025 p. 61 suggest GEOL 203. The duplicate GEOL
+  301 second title remains open by owner decision.
+- p. 57, Mechanical and Aerospace Engineering, Multiphase Systems. CHME 453 and MAE 462 have the same
+  title, with no documented cross-list or renumbering.
+- p. 57, Mechanical and Aerospace Engineering, titles without a unique exact match — Advanced Control
+  Systems and Industrial Automation; Advanced Heat Transfer; Computer Aided Geometric Design; Fire
+  Engineering; Flight Mechanics; Fundamentals of Multi-Body Dynamics; Interdisciplinary Project (IDP);
+  Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology.
+- p. 66, Petroleum Engineering, Gas Engineering. PETE 408 names Gas Engineering (2025 p. 68) and Enhanced
+  Oil Recovery (2022 p. 73 and 2023 p. 56).
+- p. 66, Petroleum Engineering, Production Enhancement. PETE 401 names Production Enhancement (2025 p.
+  68) and Reservoir Simulation (2021 p. 63).
+- p. 66, Petroleum Engineering, titles without a unique exact match — Heavy Oil Resources and Recovery;
+  Naturally Fractured Reservoirs; Probability and Geostatistics; Reservoir Management.
+- p. 30, World Languages, Literature and Culture, Foreign-language elective eligibility. Eligibility
+  depends on language and level. The handbook supplies no exhaustive list.
 
 - Named degree coverage includes GSB, SSH, SOE, SCAI and SOM. SOM lists BSc in
   Nursing on p. 80 and supplies no Nursing degree or schedule pages in this
