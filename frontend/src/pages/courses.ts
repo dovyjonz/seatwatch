@@ -4,7 +4,7 @@ import {
     type Column, type ListCourse, type Summary,
 } from '../components/courseList';
 import { textButton } from '../components/controls';
-import { showDataFailure, updateHeaderTerm } from '../components/header';
+import { currentTerm, showDataFailure, updateHeaderTerm } from '../components/header';
 import { startWatchPage } from '../components/miniapp';
 import { seatsCaption } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
@@ -15,7 +15,7 @@ import {
     COURSE_PAGE_SIZE, courseChoices, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState, switchCoursesTerm,
 } from '../model/coursesFilter.mjs';
 import { compareSemesters, formatNumber } from '../model/format.mjs';
-import { allHandbookTags, profileHandbook } from '../model/handbookTags.mjs';
+import { filterHandbookCourses, handbookOptions, handbookScope, selectedHandbookTags } from '../model/handbookTags.mjs';
 import { comparePriorCourse, loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { getSlotState } from '../model/slots.mjs';
 import { getManifestUrl } from '../urlSlugs.mjs';
@@ -57,6 +57,7 @@ function startCourses() {
     let draw: (sortLabel?: string) => void;
     let shown = COURSE_PAGE_SIZE;
     let rowListeners: AbortController;
+    let lastHandbookScope: string | null | undefined;
     const rows = new Map<string, HTMLTableRowElement>();
 
     function resetRows() {
@@ -180,19 +181,15 @@ function startCourses() {
             const handbookPrograms = Object.fromEntries(Object.entries(tags?.programs ?? {}).map(
                 ([year, programs]) => [year, Object.keys(programs)],
             ));
-            const scopes = new Map<string, { year: string; program: string; tags: import("../model/handbookTags.mjs").ProgramTags }>(Object.entries(tags?.programs ?? {}).flatMap(([year, programs]) =>
-                Object.entries(programs).map(([program, tags]) => [`${year}|${program}`, { year, program, tags }] as const),
-            ));
-            let scope = scopes.get(filters.tagProgram);
+            const canBrowse = Boolean(Object.keys(handbookPrograms).length);
+            const profileTerm = currentTerm()?.label ?? summary.semester;
+            let scope: ReturnType<typeof handbookScope>;
             const profileControl = createProfileControl(programs ?? {}, profile, next => {
                 profile = next;
-                if (!profile) scope = undefined;
                 applyProfile();
                 update({});
             }, profileApi, signal, entryYears);
             const register = listRegistration(summary, state, term, priorities, forecast);
-            const allTags = allHandbookTags(tags);
-            let handbook: ReturnType<typeof profileHandbook>;
 
             function applyProfile() {
                 highlightProfileSlots(strip, summary, profile);
@@ -202,11 +199,7 @@ function startCourses() {
                     Object.assign(filters, setCourseChoices(filters, 'verdict', []));
                     if (filters.sort.replace(/^-/, '') === 'slot') filters.sort = 'code';
                 }
-                handbook = scope?.tags ?? (profile ? profileHandbook(tags, profile) : allTags);
-                filters.tagProgram = scope ? `${scope.year}|${scope.program}` : '';
-                const selectedTags = courseChoices(filters, 'tag').filter(tag => handbook?.tags.includes(tag));
-                Object.assign(filters, setCourseChoices(filters, 'tag', selectedTags));
-                ui.setProfile(Boolean(profile), handbook?.tags ?? [], Boolean(profileControl && scopes.size));
+                ui.setProfile(Boolean(profile));
                 if (profile && ui.profileHint.contains(document.activeElement)) ui.tag.focus({ preventScroll: true });
                 ui.profileHint.hidden = Boolean(profile || !registrationVisible || !profileControl);
                 if (!ui.profileHint.hidden) {
@@ -219,12 +212,12 @@ function startCourses() {
             function browseHandbook() {
                 profileControl?.open(ui.tag, {
                     programs: handbookPrograms,
-                    selected: scope ?? null,
+                    selected: scope?.browsing && scope.tags ? scope : null,
                     onSelect(choice) {
-                        scope = choice ? scopes.get(`${choice.year}|${choice.program}`) : undefined;
-                        Object.assign(filters, setCourseChoices(filters, 'tag', []));
-                        applyProfile();
-                        update({});
+                        const tagProgram = choice ? `${choice.year}|${choice.program}` : '';
+                        const nextScope = handbookScope(tags, profile, profileTerm, tagProgram);
+                        const selection = scope?.key === nextScope?.key ? {} : setCourseChoices(filters, 'tag', []);
+                        update({ ...selection, tagProgram });
                     },
                 });
             }
@@ -238,16 +231,29 @@ function startCourses() {
             }
 
             draw = (sortLabel?: string) => {
-                writeUrl();
-                ui.sync();
+                scope = handbookScope(tags, profile, profileTerm, filters.tagProgram);
+                const handbook = scope?.tags ?? null;
+                if (!scope?.browsing) filters.tagProgram = '';
+                const selected = selectedHandbookTags(scope, lastHandbookScope, courseChoices(filters, 'tag'));
+                lastHandbookScope = scope?.key ?? null;
+                Object.assign(filters, setCourseChoices(filters, 'tag', selected));
                 const capacity = courseChoices(filters, 'capacity');
-                const filtered = filterCourses(courses, filters, state.termState, watch.has, handbook)
+                const candidates = filterCourses(courses, filters, state.termState, watch.has)
                     .filter((course: ListCourse) => {
                         const comparison = comparisons.get(course.code);
                         return (!filters.watched || watch.has(course.code))
                             && (!filters.newProfessor || comparison.newProfessor)
                             && (!capacity.length || capacity.includes(comparison.seatDirection));
                     }) as ListCourse[];
+                const options = handbookOptions(handbook, candidates);
+                const scopeLabel = scope ? `${scope.browsing ? 'Other program · ' : ''}${scope.program} · ${scope.year} entry` : '';
+                const scopeNote = scope?.tags ? scopeLabel + (options.length ? '' : ' · No matching requirements')
+                    : scope ? `${scopeLabel} · Handbook unavailable`
+                    : canBrowse ? 'Set your major or choose Other program…' : 'Handbook unavailable for this term';
+                ui.setHandbook(handbook?.tags ?? [], options, scopeNote, canBrowse);
+                writeUrl();
+                ui.sync();
+                const filtered = filterHandbookCourses(candidates, handbook, selected);
                 const sort = filters.sort.replace(/^-/, '');
                 const direction = courseSortDirection(filters.sort, state.termState);
                 if (sort === 'code') filtered.sort((a, b) => (direction === 'ascending' ? 1 : -1)

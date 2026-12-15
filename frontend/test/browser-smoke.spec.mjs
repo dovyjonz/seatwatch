@@ -1028,17 +1028,25 @@ async function routeFixturePriorities(page, { forecast = false, full = false, li
     manifest.priorities = { schemaVersion: 1, url };
     if (tags) {
         const tagsUrl = '/data/blobs/fixture-tags.json';
-        manifest.tags = { schemaVersion: 1, url: tagsUrl };
+        manifest.tags = { schemaVersion: 2, url: tagsUrl };
+        const technical = { id: 'Tech elective', label: 'Technical elective', group: 'elective' };
         await routeFixtureBlob(page, manifest.tags, tagsUrl, {
-            schemaVersion: 1, semester: manifest.semester,
-            profileYears: [2026, 2025, null, null, null],
+            schemaVersion: 2, semester: manifest.semester,
             profileMap: {
-                2026: { 'Computer Science': 'Computer Science' },
-                2025: { Physics: 'Physics' },
+                2026: { SCAI: { 'Computer Science': 'Computer Science' } },
+                2025: { SCAI: { 'Computer Science': 'Computer Science' }, SSH: { Physics: 'Physics' } },
             },
             programs: {
-                2026: { 'Computer Science': { tags: ['Tech elective'], courses: { 'MATH 161': [0] } } },
-                2025: { Physics: { tags: ['NatSci elective'], courses: { 'PHYS 101': [0] } } },
+                2026: { 'Computer Science': {
+                    tags: [technical, { id: 'Kazakh', label: 'Kazakh language', group: 'core' },
+                        { id: 'Major req', label: 'Major requirements', group: 'major' }],
+                    courses: { 'MATH 161': [0], 'PHYS 101': [2], 'KAZ 100': [1], 'KAZ 368': [1] },
+                } },
+                2025: {
+                    'Computer Science': { tags: [technical], courses: { 'MATH 161': [0] } },
+                    Physics: { tags: [{ id: 'NatSci elective', label: 'Natural Sciences elective', group: 'elective' }],
+                        courses: { 'PHYS 101': [0] } },
+                },
             },
         });
     }
@@ -1101,7 +1109,7 @@ async function routeFixturePriorities(page, { forecast = false, full = false, li
     await routeFixtureBlob(page, manifest.priorities, url, priorities);
 }
 
-test('Counts as follows the profile and lets readers browse a different handbook', async ({ page }) => {
+test('Counts as orders and counts offerings for the profile and lets readers browse a different handbook', async ({ page }) => {
     await routeFixturePriorities(page, { tags: true });
     const chipRow = page.locator('#course-handbook-tags');
     await page.goto(courseRoute);
@@ -1120,9 +1128,9 @@ test('Counts as follows the profile and lets readers browse a different handbook
     await expect(filter).toBeEnabled();
     await expect(page.getByRole('columnheader', { name: 'At your slot' })).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'My slot', exact: true })).toBeHidden();
-    await filter.fill('Tech elective');
-    await filter.press('Enter');
-    await expect(page.locator('[data-course-row] .course-code')).toHaveText(['MATH 161']);
+    const options = page.locator('#programmes option');
+    const optionValues = () => options.evaluateAll(entries => entries.map(option => option.value));
+    await expect.poll(optionValues).toEqual(['Other program…']);
     await page.getByRole('button', { name: 'Set profile', exact: true }).click();
     const dialog = page.locator('#profile .profile-body');
     await expect(dialog).toBeVisible();
@@ -1130,18 +1138,43 @@ test('Counts as follows the profile and lets readers browse a different handbook
     await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
     await dialog.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByRole('button', { name: 'Set profile', exact: true })).toBeHidden();
+    await expect(page.locator('#counts-as-scope')).toHaveText('Computer Science · 2026 entry');
+    const allOptions = ['Major requirements (1)', 'Core Curriculum · Kazakh language (2)', 'Electives · Technical elective (1)', 'Other program…'];
+    await expect.poll(optionValues).toEqual(allOptions);
 
     const courseLinks = page.locator('[data-course-row] .course-code');
-    await filter.fill('Tech elective');
+    await filter.fill('Technical elective');
     await filter.press('Enter');
     await expect(courseLinks).toHaveText(['MATH 161']);
     await expect(page).toHaveURL(/\?tag=Tech\+elective$/);
+    await expect.poll(optionValues).toEqual(allOptions);
+    const search = page.locator('#global-search');
+    await search.fill('KAZ');
+    await expect.poll(optionValues).toEqual(['Core Curriculum · Kazakh language (2)', 'Other program…']);
+    await expect(page.getByRole('button', { name: 'Remove Counts as Technical elective filter' })).toBeVisible();
+    await search.fill('');
     await page.reload();
-    await expect(page.locator('.active-filters')).toContainText('Counts as Tech elective');
+    await expect(page.locator('.active-filters')).toContainText('Counts as Technical elective');
     await expect(courseLinks).toHaveText(['MATH 161']);
     await courseLinks.first().click();
     await expect(chipRow).toBeVisible();
-    await expect(chipRow.getByText('Tech elective', { exact: true })).toBeVisible();
+    await expect(chipRow.getByText('Technical elective', { exact: true })).toBeVisible();
+
+    await page.goto(`${overviewRoute}courses/?tag=Tech+elective`);
+    await reveal();
+    await expect(page.locator('.active-filters')).toContainText('Counts as Technical elective');
+    await page.locator('#profile > summary').click();
+    await dialog.getByRole('button', { name: 'Edit profile' }).click();
+    await dialog.getByRole('combobox', { name: 'Year' }).selectOption('2');
+    await dialog.getByRole('button', { name: 'Save profile' }).click();
+    await expect(page.locator('#counts-as-scope')).toHaveText('Computer Science · 2025 entry');
+    await expect.poll(optionValues).toEqual(['Electives · Technical elective (1)', 'Other program…']);
+    await expect(page.getByRole('button', { name: 'Remove Counts as Technical elective filter' })).toHaveCount(0);
+
+    await page.locator('#profile > summary').click();
+    await dialog.getByRole('button', { name: 'Edit profile' }).click();
+    await dialog.getByRole('combobox', { name: 'Year' }).selectOption('1');
+    await dialog.getByRole('button', { name: 'Save profile' }).click();
 
     await page.goto(`${overviewRoute}courses/`);
     await reveal();
@@ -1151,16 +1184,17 @@ test('Counts as follows the profile and lets readers browse a different handbook
     await browse.getByRole('combobox', { name: 'Entry year' }).selectOption('2025');
     await browse.getByRole('combobox', { name: 'Program' }).selectOption('Physics');
     await browse.getByRole('button', { name: 'Apply' }).click();
-    await filter.fill('NatSci elective');
+    await expect(page.locator('#counts-as-scope')).toHaveText('Other program · Physics · 2025 entry');
+    await filter.fill('Natural Sciences elective');
     await filter.press('Enter');
     await expect(courseLinks).toHaveText(['PHYS 101']);
     await page.reload();
-    await expect(page.locator('.active-filters')).toContainText('Counts as NatSci elective');
+    await expect(page.locator('.active-filters')).toContainText('Counts as Natural Sciences elective');
     await expect(courseLinks).toHaveText(['PHYS 101']);
     await expect(page.locator('#profile > summary')).toBeVisible();
     await courseLinks.first().click();
     await expect(page.locator('.course-title .kit-tag')).toBeVisible();
-    await expect(chipRow).toBeHidden();
+    await expect(chipRow.getByText('Major requirements', { exact: true })).toBeVisible();
 });
 
 test('Profile, course registration and overrides work across the Course and Courses pages', async ({ page }) => {
