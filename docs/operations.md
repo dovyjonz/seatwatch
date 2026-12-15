@@ -7,10 +7,11 @@ Commands: `make help` and `seatwatch --help`. Times use `Asia/Almaty`. Never pri
 
 | Item | Value |
 |---|---|
-| Google Cloud project / VM / zone | `registrarmonitor` / `instance-20260501-152532` / `us-east1-c` |
-| OS | Debian 12 |
-| Project root | `/home/dmitry_s_ivanenko/seatwatch` |
-| Runtime user / SSH operator / shared group | `dmitry_s_ivanenko` / `spook` / `seatwatch` |
+| Host | OVH VPS `51.68.225.15`, shared with MusicRoomBot (see [Shared host](#shared-host)) |
+| Former host, stopped 15 Dec 2026 | Google Cloud `registrarmonitor` / `instance-20260501-152532` / `us-east1-c` |
+| OS | Ubuntu 24.04 |
+| Project root | `/srv/seatwatch` |
+| Runtime user / SSH operator / shared group | `seatwatch` / `ubuntu` / `seatwatch` |
 
 | Unit | Purpose |
 |---|---|
@@ -33,7 +34,7 @@ Run it as the SSH operator, naming the runtime account, so the units run as that
 user and not as the operator:
 
 ```bash
-RUNTIME_USER=dmitry_s_ivanenko scripts/setup_vps.sh
+RUNTIME_USER=seatwatch scripts/setup_vps.sh
 ```
 
 The scheduler and bot units run `.venv/bin/seatwatch` directly (no `uv run`, so no
@@ -284,15 +285,15 @@ A unit-file copy or `daemon-reload` does not authorize enablement or startup.
 
 ### Safe inspection
 
-Validate the exact leaf command with `--help` and set `PROJECT_ID` to the GCP
-project ID in the table above. Preview SSH with `--dry-run` first. Keep journal
-queries to one named unit and a bounded time or line count.
+Keep journal queries to one named unit and a bounded time or line count.
 
 ```bash
-gcloud compute ssh instance-20260501-152532 --project "$PROJECT_ID" \
-  --zone us-east1-c --quiet --dry-run \
-  --command="sudo -n systemctl show seatwatch.service --property=ActiveState --property=SubState --property=UnitFileState --property=MainPID --no-pager"
+ssh ubuntu@51.68.225.15 "systemctl show seatwatch.service --property=ActiveState --property=SubState --property=UnitFileState --property=MainPID --no-pager"
 ```
+
+Run the CLI there as the runtime user, from `/srv/seatwatch`:
+`sudo -u seatwatch .venv/bin/seatwatch ...`. As `ubuntu` it cannot read `.env`, and it
+would leave files the services cannot write.
 
 ## Shared host
 

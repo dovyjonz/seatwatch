@@ -1,6 +1,6 @@
 # Combined cutover to OVH: runbook
 
-Status: reviewed (Gemini, 15 Dec 2026), not run. Owner, 15 Dec 2026: deploy the redesign directly on the OVH
+Status: **done 15 Dec 2026**, 15:18–15:40; the bot was offline about 4 minutes. Owner, 15 Dec 2026: deploy the redesign directly on the OVH
 VPS instead of on GCP first. Replaces slice 5 of the [OVH migration](ovh-vps-migration-spec.md),
 ticket 13 of the website redesign and steps 2–6 of estimator ticket 07.
 
@@ -14,6 +14,20 @@ Must finish well before Tue 22 Dec 09:00 (P1 opens). All times are Almaty.
   `registrar-chain.pem`. `seatwatch` lingers, its user manager has the `memory` controller,
   and `.env` sets `LITESTREAM_REPLICA_SUFFIX=-ovh` and `WEBSITE__BUILD_MEMORY_MAX=1G`.
 - GCP: **not checked**. Revision, unit state, Litestream version and data size are unknown.
+
+## Result
+
+- OVH runs `53df6e74`. Four `seatwatch*` units active and enabled, no restarts. Site Worker
+  version `475ba3fd`; the one before it was `cefb6273`.
+- All seven databases matched GCP by SHA-256. The bot database went from schema v1 to v3 with
+  its 45 subscriptions.
+- GCP's scheduler had been inactive, so `poll` and `baseline` ran (before step 9, to publish
+  fresh data). Snapshot 3 is the Spring 2027 baseline.
+- The GCP VM is stopped, not deleted. The laptop copy is `~/seatwatch-cutover-backup-20261215/`.
+- Not checked: OVH control panel backup age, Healthchecks.io dashboard, and the Mini App,
+  `/profile` and `/watches` in a real Telegram client.
+- The registrar changed the priority list after the forecast was built (ECON 120 tiers;
+  ELCE 355 became ELCE 350). Rebuild the forecast by 21 Dec.
 
 ## Order
 
