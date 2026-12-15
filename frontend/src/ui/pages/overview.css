@@ -43,7 +43,8 @@
 .watch-list .section-bars { gap: 2px; }
 .watch-list .course-link { display: flex; min-inline-size: 0; }
 #overview-loading { min-block-size: 20rem; }
-.overview-graph-plot { min-block-size: 12rem; }
+/* Same height as the finished graph, so nothing below moves when it loads. */
+.overview-graph-plot { min-block-size: 312px; }
 
 .watch-content > p:has(a), .watch-content > p:has(a) a, .dept-detail a { min-block-size: var(--target); }
 .watch-content > p:has(a) a { display: inline-flex; align-items: center; }
@@ -68,6 +69,7 @@
 .dept-detail .sort-header .sort-arrow { inset-inline-end: auto; inset-inline-start: calc(100% + var(--s1) / 4); }
 .dept-detail .num .sort-header .sort-arrow { inset-inline: 0 auto; }
 @container surface (width < 600px) {
+  .overview-graph-plot { min-block-size: 332px; }
   .page--overview .activity-table, .watch-content, .dept-detail { --target: 44px; }
   .dept-table .dept-name { width: 6.75rem; }
   .dept-table .num { width: 3.25rem; }

@@ -494,7 +494,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .watch-control { --target: 44px; }
   .slotline .slot-text { flex-wrap: wrap; white-space: normal; }
   .slotline .slot-text time { white-space: nowrap; }
-  .top[data-page=overview] ~ .slot-shell .slot-skeleton { min-block-size: 66px; }
+  .top[data-page=overview] ~ .slot-shell:has(.slot-skeleton) .slot-skeleton { min-block-size: 44px; }
   .chrome-bar #profile { margin-inline-start: auto; }
   #theme .profile-body { inset-inline: auto 0; }
   .chrome-bar:has([aria-controls=courses-table]) #theme .profile-body {
