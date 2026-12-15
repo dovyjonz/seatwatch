@@ -1,8 +1,7 @@
 # Site redesign: spec
 
-Status: phase A done (checkpoint 3 approved 14 Dec; gate G evidence in `evidence/`). Phase B
-(migration) in progress, not split: B0 built 14 Dec; B1 built 14 Dec (merged ad59f885); B2, B3 and B4 done. Target: redesign go/no-go Mon 21 Dec 12:00, its own
-cutover before registration opens Tue 22 Dec 09:00 (Decision 1).
+Status: built and live since 15 Dec 2026 ([record](../ovh-combined-cutover.md)), ahead of the
+21 Dec date in §4 and Decision 1. Left: the full ledger check (AC 13).
 Source: owner-approved direction `mockup.html` (12 Dec 2026) and the handoff
 `~/Code/seatwatch/.scratch/round3/redesign/handoff.md`, both untracked in the main checkout.
 Owner feedback: T3 threads "Dashboard Design Consolidation" and "Round 3 Design

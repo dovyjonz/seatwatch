@@ -1,6 +1,6 @@
 # Stagger heavy work on the VM: spec
 
-Status: slices 1 and 2 built, not deployed. Due before the Thu 17 Dec cutover.
+Status: slices 1 and 2 live since 15 Dec 2026, on the OVH VPS.
 Source: owner request, 2026-12-11: heavy work must not run at the same time as other heavy
 work or during important polling.
 Checked: code at `d60d18f9`. Not checked: the VM itself. Build times there have not been

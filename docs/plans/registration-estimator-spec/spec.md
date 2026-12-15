@@ -1,9 +1,8 @@
 # Registration estimator: spec
 
-Status: in progress. 01 and 02 resolved 2026-12-09 (with redesign 28); 10 (v8 upgrade), 03, 05, 06, 08 and 09 are ready; 04 is wontfix, replaced by
-the redesign's round-3 tickets 29 and 30 (2026-12-09). 07 (production) is ready-for-human
-and is folded into the website redesign's cutover. 08 can only run after Spring 2027
-round 3 (24 Dec 2026) has data.
+Status: live since 15 Dec 2026 ([record](../ovh-combined-cutover.md)). 01–03, 05, 06, 09 and 10
+are resolved; 04 is wontfix, replaced by redesign tickets 29 and 30. Left: 07's forecast rebuild
+by Mon 21 Dec, and 08, which needs Spring 2027 round 3 data (24 Dec 2026).
 Source: owner request 2026-12-05: an estimator that answers "will I be able to register
 this course, will it fill very quickly, quickly or slowly, might it be dropped later".
 Research ran 2026-12-05 to 06 in this conversation. Its record is `evidence/research.md`,

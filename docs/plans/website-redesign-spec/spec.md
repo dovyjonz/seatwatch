@@ -1,11 +1,8 @@
 # Website redesign: spec
 
-Status: in progress. Rounds 1–2 resolved (01–12, 14–20); 21 merged into 23. Round 3 (§14):
-ticket 28 resolved (`d0bdd4b0`, 2026-12-09); tickets 22, 23, 24
-and 31 resolved (2026-12-11); 25–27, 29, 30, 32 and 33 ready-for-agent; 30 also
-waits for estimator ticket 03 (01 and 02 resolved); 33 ends with the owner's review of the
-handbook tables (tags + study plans). Ticket 13, the production cutover, is ready-for-human: it
-needs the owner's explicit authorization for each production action.
+Status: live since 15 Dec 2026, with the site redesign ([record](../ovh-combined-cutover.md)).
+Tickets 01–32 are resolved, except 21 (merged into 23) and 25 (wontfix). Left: closing ticket 33
+(handbook tables for entry years 2021–2024).
 Source: design `https://claude.ai/artifact/5AL7og52UXPG2TKJcMDcyz`, version
 `1796400687-fb0a`, page "One visual language". It has six artboards: SysHome,
 SysCourse, SysCourses, SysPhoneHome, SysPhoneCourse and SysEvents. All values are

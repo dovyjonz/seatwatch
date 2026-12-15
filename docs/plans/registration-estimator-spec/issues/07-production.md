@@ -1,7 +1,7 @@
 # 07: Final forecast and production
 
-Status: ready-for-human
-Blocked by: 03, 05, 06, 10; redesign tickets 29 and 30 and the [site redesign](../../site-redesign/spec.md) go/no-go (runs inside redesign 13's cutover window); the owner's explicit authorization for each step
+Status: ready-for-human. Steps 2–6 were replaced by the 15 Dec cutover; a forecast rebuild and the bot check are left (see Comments)
+Blocked by: the owner's explicit authorization for each step
 Size: subtle
 Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
 Milestone: Cutover
@@ -48,3 +48,4 @@ If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest
 
 - 2026-12-10: updated `Blocked by` (replaced wontfix 04 with 03, 10, redesign 29/30) and step 1 for the v8 build.
 - 2026-12-10 (Claude review fixes): made Dec 16 a data-only rebuild (thresholds locked in ticket 10) with explicit fallback to ticket 10's accepted build, removed circular `Blocked by: 13`, and noted `data/priorities/` refresh for the Undeclared-year fix.
+- 2026-12-15: the estimator went live with the [combined cutover](../../ovh-combined-cutover.md), which replaced steps 2–6. Left: rebuild the forecast by Mon 21 Dec, because the registrar changed the priority list after the build (ECON 120 tiers; ELCE 355 became ELCE 350), copy it to the VPS and publish; then check `/profile` and `/watches` in Telegram.

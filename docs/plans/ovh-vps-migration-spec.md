@@ -1,7 +1,7 @@
 # Move production to the OVH VPS: spec
 
-Status: slice 3a built, not deployed; 3b ready-for-agent after the freeze; slices 1, 2, 4, 5, 6
-ready-for-human. Cutover Fri 18 Dec, before Spring 2027 registration opens (Tue 22 Dec 09:00).
+Status: production moved on 15 Dec 2026 (slice 5; [record](ovh-combined-cutover.md)). Left: 3b
+(ready-for-agent) and 6 (ready-for-human), both after the freeze, from Sun 24 Jan.
 Source: owner request, 2026-12-12; read-only inspection of the VPS the same day; Gemini 4
 Neon review the same day (findings checked and folded in).
 Checked: repo at `ce2e2f00`; the OVH VPS (`51.68.225.15`). Not checked: the GCP VM's
