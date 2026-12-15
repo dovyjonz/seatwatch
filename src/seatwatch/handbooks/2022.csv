@@ -450,7 +450,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Fundamentals of Photonics,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Machine Learning with Python,Tech elective,list,ELCE 455,54
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Modern Characterizations for Semiconductor Industry,Tech elective,list,,54
-2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Numerical Optimization Techniques for Engineers,Tech elective,list,,54
+2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,54
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Reconfigurable Computing and FPGAs,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Devices and circuits — Solid State Devices,Tech elective,list,ELCE 204,54
 2022,Electrical and Computer Engineering,SEDS,Optional internship,Tech elective,list,ELCE 399,54
@@ -463,7 +463,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Linear Control Systems,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Machine Learning with Python,Tech elective,list,ELCE 455,54
 2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Modern Control Theory,Tech elective,list,,54
-2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,54
+2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,54
 2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Power Electronics,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Power Transmission and Distribution Systems,Tech elective,list,,54
 2022,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Renewable Energy and Electric Vehicles,Tech elective,list,ELCE 452,54
@@ -476,7 +476,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Computer engineering — Introduction to Computer Architecture,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Computer engineering — Introduction to Image Processing and Computer Vision,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Computer engineering — Machine Learning with Python,Tech elective,list,ELCE 455,55
-2022,Electrical and Computer Engineering,SEDS,Computer engineering — Numerical Optimization Techniques for Engineers,Tech elective,list,,55
+2022,Electrical and Computer Engineering,SEDS,Computer engineering — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,55
 2022,Electrical and Computer Engineering,SEDS,Computer engineering — Reconfigurable Computing and FPGAs,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Computer engineering — Software Engineering,Tech elective,list,CSCI 361,55
 2022,Electrical and Computer Engineering,SEDS,Computer engineering — Wireless Sensor Networks,Tech elective,list,,55
@@ -484,7 +484,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems,Tech elective,list,CSCI 333,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Advanced Digital Signal Processing,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Antennas and Microwave,Tech elective,list,,55
-2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Communications Systems,Tech elective,list,,55
+2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Communications Systems,Tech elective,list,ELCE 308,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Computer Networks Laboratory,Tech elective,list,ELCE 304L,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Digital Signal Processing,Tech elective,list,ELCE 307,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Electromagnetics,Tech elective,list,ELCE 350,55
@@ -492,7 +492,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Internet of Things,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Introduction to Image Processing and Computer Vision,Tech elective,list,,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Machine Learning with Python,Tech elective,list,ELCE 455,55
-2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,55
+2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,55
 2022,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Wireless Sensor Networks,Tech elective,list,,55
 2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 210,56
 2022,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,choice:list,PHIL 211,56
@@ -534,7 +534,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Mechanical and Aerospace Engineering,SEDS,Aerospace engineering — Vehicle Propulsion Systems,Tech elective,list,MAE 351,58
 2022,Mechanical and Aerospace Engineering,SEDS,Design and analysis — Advanced Topics in Computational Fluid Dynamics,Tech elective,list,MAE 460,58
 2022,Mechanical and Aerospace Engineering,SEDS,Design and analysis — Computer Aided Geometric Design,Tech elective,list,,58
-2022,Mechanical and Aerospace Engineering,SEDS,Design and analysis — Interdisciplinary Project (IDP),Tech elective,list,,58
+2022,Mechanical and Aerospace Engineering,SEDS,Design and analysis — Interdisciplinary Project (IDP),Tech elective,list,ELCE 311,58
 2022,Mechanical and Aerospace Engineering,SEDS,Materials and manufacturing — Additive Manufacturing,Tech elective,list,MAE 450,58
 2022,Mechanical and Aerospace Engineering,SEDS,Materials and manufacturing — Materials and Manufacturing II,Tech elective,list,MAE 456,58
 2022,Mechanical and Aerospace Engineering,SEDS,Materials and manufacturing — Structural Mechanics II,Tech elective,list,MAE 350,58

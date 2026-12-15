@@ -435,7 +435,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Electrical and Computer Engineering,SOE,Devices and circuits — Fundamentals of Photonics,Tech elective,list,,53
 2024,Electrical and Computer Engineering,SOE,Devices and circuits — Machine Learning with Python,Tech elective,list,ELCE 455,53
 2024,Electrical and Computer Engineering,SOE,Devices and circuits — Modern Characterizations for Semiconductor Industry,Tech elective,list,,53
-2024,Electrical and Computer Engineering,SOE,Devices and circuits — Numerical Optimization Techniques for Engineers,Tech elective,list,,53
+2024,Electrical and Computer Engineering,SOE,Devices and circuits — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,53
 2024,Electrical and Computer Engineering,SOE,Devices and circuits — Reconfigurable Computing and FPGAs,Tech elective,list,,53
 2024,Electrical and Computer Engineering,SOE,Devices and circuits — Solid State Devices,Tech elective,list,ELCE 204,53
 2024,Electrical and Computer Engineering,SOE,Optional internship,Tech elective,list,ELCE 399,53
@@ -448,7 +448,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Linear Control Systems,Tech elective,list,,53
 2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Machine Learning with Python,Tech elective,list,ELCE 455,53
 2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Modern Control Theory,Tech elective,list,,53
-2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,53
+2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,53
 2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Power Electronics,Tech elective,list,,53
 2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Power Transmission and Distribution Systems,Tech elective,list,,53
 2024,Electrical and Computer Engineering,SOE,Power engineering and control systems — Renewable Energy and Electric Vehicles,Tech elective,list,ELCE 452,53
@@ -461,7 +461,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Electrical and Computer Engineering,SOE,Computer engineering — Introduction to Computer Architecture,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Computer engineering — Introduction to Image Processing and Computer Vision,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Computer engineering — Machine Learning with Python,Tech elective,list,ELCE 455,54
-2024,Electrical and Computer Engineering,SOE,Computer engineering — Numerical Optimization Techniques for Engineers,Tech elective,list,,54
+2024,Electrical and Computer Engineering,SOE,Computer engineering — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,54
 2024,Electrical and Computer Engineering,SOE,Computer engineering — Reconfigurable Computing and FPGAs,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Computer engineering — Software Engineering,Tech elective,list,CSCI 361,54
 2024,Electrical and Computer Engineering,SOE,Computer engineering — Wireless Sensor Networks,Tech elective,list,,54
@@ -469,14 +469,14 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems,Tech elective,list,CSCI 333,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Advanced Digital Signal Processing,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Antennas and Microwave,Tech elective,list,,54
-2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Communications Systems,Tech elective,list,,54
+2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Communications Systems,Tech elective,list,ELCE 308,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Computer Networks Laboratory,Tech elective,list,ELCE 304L,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Digital Signal Processing,Tech elective,list,ELCE 307,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Electromagnetics,Tech elective,list,ELCE 350,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Fundamentals of Photonics,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Internet of Things,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Introduction to Image Processing and Computer Vision,Tech elective,list,,54
-2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,54
+2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,ELCE 458,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Wireless Sensor Networks,Tech elective,list,,54
 2024,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,55
 2024,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 211,55
@@ -517,10 +517,10 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Mechanical and Aerospace Engineering,SOE,Aerospace engineering — Vehicle Propulsion Systems,Tech elective,list,MAE 351,57
 2024,Mechanical and Aerospace Engineering,SOE,Design and analysis — Advanced Topics in Computational Fluid Dynamics,Tech elective,list,MAE 460,57
 2024,Mechanical and Aerospace Engineering,SOE,Design and analysis — Computer Aided Geometric Design,Tech elective,list,,57
-2024,Mechanical and Aerospace Engineering,SOE,Design and analysis — Interdisciplinary Project (IDP),Tech elective,list,,57
+2024,Mechanical and Aerospace Engineering,SOE,Design and analysis — Interdisciplinary Project (IDP),Tech elective,list,ELCE 311,57
 2024,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Additive Manufacturing,Tech elective,list,MAE 450,57
 2024,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Materials and Manufacturing II,Tech elective,list,MAE 456,57
-2024,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology,Tech elective,list,,57
+2024,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology,Tech elective,list,MAE 463,57
 2024,Mechanical and Aerospace Engineering,SOE,Materials and manufacturing — Structural Mechanics II,Tech elective,list,MAE 350,57
 2024,Mechanical and Aerospace Engineering,SOE,System dynamics and control — Advanced Control Systems and Industrial Automation,Tech elective,list,,57
 2024,Mechanical and Aerospace Engineering,SOE,System dynamics and control — Fundamentals of Multi-Body Dynamics,Tech elective,list,,57

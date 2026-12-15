@@ -231,26 +231,22 @@ Computing accepts any CSCI course or `ENG 101 Programming for Engineers`, the no
 | 2026 | Petroleum Engineering | Introduction to Data Science and Machine Learning | `PETE 410` | 2025 handbook p. 68 |
 | 2026 | Petroleum Engineering | Surface Facilities | `PETE 409` | 2025 handbook p. 68 |
 
-Owner questions for the remaining titles
+Near matches (owner, 2026-12-15)
 
-- Does “Advanced Digital Signal Processing” refer to `ELCE 307` (Digital Signal Processing)?
-- Does “Advanced Heat Transfer” refer to `MAE 400` (Heat Transfer)?
-- Does “Communications Systems” refer to `ELCE 308` (Communication Systems)?
-- Does “Computer Aided Geometric Design” refer to `MAE 201` (Computer Aided Design)?
-- Does “Digital Image Processing” refer to `ROBT 310` (Image Processing)?
-- Does “Fundamentals of Photonics” refer to `ELCE 486` (Photonics for Engineering)?
-- Does “Interdisciplinary Project (IDP)” refer to `ELCE 311` (Interdisciplinary Design Project)?
-- Does “Introduction to Image Processing and Computer Vision” refer to `ROBT 310` (Image Processing)?
-- Does “Linear Control Systems” refer to `MAE 303` (Control Systems)?
-- Does “Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology” refer to `MAE 463` (Micro-Electro-Mechanical Systems and Microsystems Technology)?
-- Does “Modern Control Theory” refer to `ELCE 306` (Linear Control Theory)?
-- Does “Naturally Fractures Reservoirs” refer to “Naturally Fractured Reservoirs”?
-- Does “Numerical Optimization Techniques for Engineers” refer to `ELCE 458` (Numerical Optimization Techniques and Computer Applications)?
-- Does “Power Systems Operation and Control” refer to `ELCE 303` (Power System Analysis)?
-- Does “Probability and Geostatistics” refer to `ENG 201` (Applied Probability and Statistics)?
-- Does “RF and Microwave Circuit Design” refer to `ELCE 466` (RF and Microwave Circuits)?
-- Does “Renewable Energy and Storage Systems” refer to `ELCE 452` (Renewable Energy and Electric Vehicles)?
-- Does “Wireless Sensor Networks” refer to `ELCE 462` (Wireless Networks)?
+Accepted for 2021–2024 and filled in. The year findings below still name these titles as empty:
+
+- “Communications Systems” is `ELCE 308`.
+- “Micro-Electro-Mechanical Systems (MEMS) and Microsystems Technology” is `MAE 463`.
+- “Interdisciplinary Project (IDP)” is `ELCE 311`.
+- “RF and Microwave Circuit Design” is `ELCE 466`.
+- “Numerical Optimization Techniques for Engineers” is `ELCE 458`.
+
+Left empty: “Naturally Fractured Reservoirs” (no code in any handbook or database) and the
+titles that may name a different course: Advanced Digital Signal Processing, Advanced Heat
+Transfer, Computer Aided Geometric Design, Digital Image Processing, Fundamentals of
+Photonics, Introduction to Image Processing and Computer Vision, Linear Control Systems,
+Modern Control Theory, Power Systems Operation and Control, Probability and Geostatistics,
+Renewable Energy and Storage Systems, Wireless Sensor Networks.
 
 Open electives, approved lists and the duplicate-code exclusions remain in the year findings.
 
