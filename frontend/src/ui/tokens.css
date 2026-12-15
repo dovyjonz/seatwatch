@@ -30,6 +30,7 @@
   --s6: 24px; --s8: 32px; --s12: 48px;
   --gutters: var(--s6);
   --target: 32px;
+  --line: 22px; /* t-body line height: what a text control adds to the layout */
   --section-code-width: 72px;
   --row: 36px;
   --motion-enter: 160ms;

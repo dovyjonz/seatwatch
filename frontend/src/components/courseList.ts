@@ -1,6 +1,6 @@
 import { courseToSlug } from '../urlSlugs.mjs';
 import { formatCapacityDeltas, formatDelta, formatNumber } from '../model/format.mjs';
-import { forecastTimestampText, reasons } from '../model/forecast.mjs';
+import { fillsByText, forecastTimestampText, reasons } from '../model/forecast.mjs';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, type Profile } from '../model/profile.mjs';
 import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
@@ -9,6 +9,8 @@ import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
 import { seatStatus } from '../model/status.mjs';
 import type { loadSemesterManifest, loadCourseIndex, loadForecast } from '../manifestData.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
+import { appendInstructors, sentences } from './courseMarkup';
+import { forecastExplanation } from './forecastExplanation';
 import { textButton } from './controls';
 import { renderPageWatchToggle } from './miniapp';
 import type { loadRegistrationData } from './profileControl';
@@ -51,19 +53,9 @@ type ListOptions = {
     query?: string; rows?: Map<string, HTMLTableRowElement>; notes?: (course: ListCourse) => string[]; signal: AbortSignal;
 };
 
-const names: Record<string, string> = {
-    ANT: 'Anthropology', BIOL: 'Biology', CHEM: 'Chemistry', CSCI: 'Computer Science',
-    ECON: 'Economics', ENG: 'Engineering', HST: 'History', MATH: 'Mathematics',
-    PHYS: 'Physics', SOC: 'Sociology', WCS: 'Writing and Communication',
-};
 const ordering = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-const slotDate = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
 const number = formatNumber;
-export const departmentName = (code: string) => Object.hasOwn(names, code) ? names[code] : code;
-export const compareDepartments = (a: string, b: string) => ordering.compare(departmentName(a), departmentName(b));
+export const compareDepartments = (a: string, b: string) => ordering.compare(a, b);
 export const currentSlot = (state: SlotState) => {
     const milestone = state.milestones[state.buildMilestoneIndex ?? -1];
     return milestone?.label === 'Drop' ? milestone : state.slots[state.buildOpenSlotIndex ?? -1];
@@ -116,13 +108,11 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
     if (!registration || !options.priorities) return holder;
     const slot = registration.slot;
     const name = slot ? (slotLabel(slot)) : registration.label;
-    if (slot) holder.title = slotDate.format(toInstant(slot.time));
-    if (registration.overridden) holder.title += `${holder.title ? ' · ' : ''}Slot set by you`;
     const mini = phone && options.watching && options.watch.kind === 'miniapp';
     const spread = prediction && prediction.count < prediction.total
         ? `${number(prediction.count)} of ${number(prediction.total)} ${verdict} at your slot.` : '';
-    const fills = prediction?.latest ? `Usually fills by ${prediction.latest}.` : '';
-    const detail = [name && (spread || fills) ? `${name}.` : name, spread, fills].filter(Boolean).join(' ');
+    const fill = prediction?.best.outcome && fillsByText(prediction.best.fullBy, prediction.best.outcome, name);
+    const detail = sentences(name, spread, fill);
     const shownVerdict = verdict ?? (registration.status === 'round' && options.forecast ? 'forecast unavailable' : null);
     holder.append(verdictTag(shownVerdict, Boolean(prediction)));
     if (mini && (detail || prediction)) {
@@ -142,14 +132,8 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
         const evidence = disclosure('Why', 'mini-watch-why', why);
         evidence.dataset.watchForecast = course.code;
         holder.append(evidence);
-    } else if (phone ? detail : name) {
-        holder.append(' ', element('span', phone ? detail : name, 'meta'));
-    }
-    if (registration.overridden) {
-        const star = element('span', '★', 'meta');
-        star.title = 'Slot set by you';
-        star.setAttribute('aria-label', star.title);
-        holder.append(' ', star);
+    } else if (name) {
+        holder.append(' ', element('span', name, 'meta'));
     }
     return holder;
 }
@@ -195,8 +179,7 @@ function professorMatch(course: ListCourse, query: string) {
         .filter(name => normalizeCourseText(name).includes(match));
     if (!matches.length) return;
     const note = element('span', 'Taught by ', 'meta prof-match');
-    note.title = matches.join(', ');
-    matches.forEach((name, index) => note.append(index ? ', ' : '', element('mark', name)));
+    appendInstructors(note, matches, 'mark');
     return note;
 }
 
@@ -226,10 +209,9 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     const cluster = element('span', '', 'cluster');
     if (watched) {
         const label = element('span', `Watching ${watched}`, 'meta watched-inline');
-        label.title = label.textContent;
         cluster.append(label);
     }
-    if (sections.length <= 12) cluster.append(renderSectionBars(sections));
+    cluster.append(renderSectionBars(sections));
     cluster.append(element('span', count, 'meta'));
     if (state.termState !== 'before') cluster.append(trend(course, options, false));
     if (live && course.seatsLeftDelta) {
@@ -239,7 +221,6 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     lower.append(cluster);
     phone.append(line, lower);
     const watchLabel = element('span', watched || 'All', watched ? '' : 'meta');
-    if (watched) watchLabel.title = `Sections ${watched}`;
 
     const row = renderCourseTableRow({
         code: course.code, title: course.title, href: `/courses/${term}/${encodeURIComponent(courseToSlug(course.code))}/`,
@@ -288,7 +269,7 @@ export function renderCourseList(options: ListOptions) {
         header.setAttribute('role', 'columnheader');
         if (key && sort === key) header.setAttribute('aria-sort', direction);
         if (!key || !onSort) continue;
-        const control = textButton('', 'sort-header');
+        const control = textButton('', 'sort-header hit');
         control.dataset.courseSort = key;
         const caption = element('span', label, 'sort-label');
         const arrow = element('span', '↑', 'sort-arrow');
@@ -306,7 +287,7 @@ export function renderCourseList(options: ListOptions) {
             heading.className = 'dept-row';
             const size = `${number(group.count)} ${group.count === 1 ? 'course' : 'courses'}`;
             const meta = state.termState === 'before' ? size : `${number(group.full)} of ${size} full`;
-            const cell = element('th', `${departmentName(group.department)}, ${meta}`);
+            const cell = element('th', `${group.department}, ${meta}`);
             cell.colSpan = columns.length;
             cell.scope = 'rowgroup';
             heading.append(cell);
@@ -327,27 +308,21 @@ export function listLegend(options: Pick<ListOptions, 'groups' | 'state' | 'prio
     const { groups, state, priorities, watching } = options;
     const rows = groups.flatMap(group => group.rows);
     const legend = element('p', '', 'legend meta');
-    const add = (text: string, className = '') => legend.append(legend.childElementCount ? ' ' : '', element('span', text, className));
-    add('Each bar fills as seats are taken in a section.', 'section-bars-key');
+    const notes = ['Each bar shows the share of seats taken in one section. To see seats left in each section, open a course.'];
+    const add = (text: string) => notes.push(text);
     const live = state.termState === 'live' && inSlot(state);
-    if (live) add(`${live} shows how seats left changed since that slot opened.`, 'desktop-only');
+    if (live) add(`${live} shows how seats left changed since that slot opened.`);
     if (state.termState !== 'before' && rows.some(row => row.spark.some(value => value !== null))) {
-        add(watching ? (priorities ? 'Seats taken lines mark your slot in yellow.' : 'Lines show seats taken by slot.')
-            : `Seats taken lines tick each registration slot. The dot marks ${live ? 'the latest update' : 'the last slot'}.${priorities ? ' Yellow marks your slot.' : ''}`);
+        add(watching ? (priorities ? 'Yellow marks your slot.' : 'Lines show seats taken by slot.')
+            : `Each tick on a Seats taken line is a registration slot. The dot marks ${live ? 'the latest update' : 'the last slot'}.${priorities ? ' Yellow marks your slot.' : ''}`);
     }
-    if (rows.some(row => row.registration?.overridden)) add('★ marks a slot you set.');
     if (state.termState !== 'before' && rows.some(row => !row.spark.some(value => value !== null))) {
-        add('Dash means no seat history.', 'desktop-only');
+        add('A dash means no seat history.');
     }
+    legend.textContent = sentences(...notes);
     return legend;
 }
 
 export function listForecastSource(forecast: Forecast) {
-    const notes = Object.entries(forecast.thresholds).flatMap(([round, cuts]) => Array.isArray(cuts)
-        ? [`Priority ${round} uses ${Math.round(cuts[0] * 100)}% for Likely open${cuts[1] === null
-            ? '' : ` and ${Math.round(cuts[1] * 100)}% for Likely full`}.`] : []);
-    const source = element('div', '', 'forecast-provenance');
-    const details = disclosure('How the forecast works', '', element('p', notes.join(' '), 'meta'));
-    source.append(element('p', `${forecastTimestampText(forecast)}.`, 'meta'), details);
-    return source;
+    return disclosure('How the forecast works', 'forecast-provenance', forecastExplanation(forecast));
 }

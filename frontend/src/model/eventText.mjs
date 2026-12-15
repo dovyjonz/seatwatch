@@ -1,3 +1,4 @@
+import { sectionTypeName } from './sectionTypes.mjs';
 import { formatDuration } from './format.mjs';
 
 const almaty = { timeZone: 'Asia/Almaty' };
@@ -145,7 +146,7 @@ function describe(change, context) {
             };
         case 'typeChanged': {
             const type = typeSuffix(section);
-            const name = context.sectionTypeNames?.[type] ?? type;
+            const name = sectionTypeName({ sectionTypeNames: context.sectionTypeNames ?? {} }, type);
             return {
                 colour: 'mu', watch: `now ${name.toLowerCase()}`,
                 watchSection: related, overview: `Type ${typeSuffix(related)} → ${type}`,

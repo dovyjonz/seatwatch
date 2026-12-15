@@ -47,8 +47,10 @@ def render_watch_forecast(
         lines.append(
             f"Your slot: {slot} — {forecast.verdict}" if slot else forecast.verdict
         )
-    if forecast.show_fills_by:
-        lines.append(fills_by_text(forecast.fills_by, None))
+    if forecast.show_fills_by and (
+        fill := fills_by_text(forecast.fills_by, forecast.verdict, forecast.slot)
+    ):
+        lines.append(f"{fill}.")
     lines.extend(f"· {reason}" for reason in forecast.reasons[:2])
     return "".join(f"\n{escape(line)}" for line in lines)
 

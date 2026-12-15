@@ -63,11 +63,12 @@ def save_priorities(
     created_at: str | None,
     *,
     pdf: bytes | None = None,
+    archived: bool = False,
 ) -> bool:
     document: PriorityDocument = {
         "schemaVersion": 1,
         "semester": semester,
-        "fetchedAt": fetched_at.isoformat(timespec="seconds"),
+        "fetchedAt": None if archived else fetched_at.isoformat(timespec="seconds"),
         "pdfCreatedAt": created_at,
         "programs": parsed.programs,
         "courses": parsed.courses,

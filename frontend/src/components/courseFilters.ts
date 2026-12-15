@@ -1,4 +1,4 @@
-import { compareDepartments, departmentName } from './courseList';
+import { compareDepartments } from './courseList';
 import { selectControl, textButton } from './controls';
 import { element, disclosure, tab } from './sectionLayout';
 import { formatNumber } from '../model/format.mjs';
@@ -48,10 +48,9 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     const { filters, departments, total, onChange, onClear } = options;
     const departmentCodes = Object.keys(departments).sort(compareDepartments);
     const entries = [['', total] as const, ...departmentCodes.map(code => [code, departments[code]] as const)];
-    const deptLabel = (code: string) => code ? departmentName(code) : 'All';
+    const deptLabel = (code: string) => code || 'All';
     const deptHeading = element('p', '', 'dep-heading meta');
-    const capacity = element('span', 'Capacity', 'num');
-    capacity.title = 'Total section capacity';
+    const capacity = element('span', 'Total seats', 'num');
     deptHeading.append(element('span', 'Department'));
     if (options.showMeters) {
         deptHeading.classList.add('has-meter');
@@ -82,7 +81,7 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         deps.append(group);
     }
     nav.replaceChildren(deptHeading, deps);
-    if (options.showMeters) nav.append(element('p', 'Bar shows share of seats taken.', 'meta dep-legend'));
+    if (options.showMeters) nav.append(element('p', 'Each bar shows the share of seats taken.', 'meta dep-legend'));
 
     const departmentRow = element('div', '', 'filter-row dep-picker');
     const departmentLabel = element('label', 'Department', 'muted');
@@ -155,7 +154,7 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     tag.name = 'tag';
     tag.id = 'counts-as';
     tag.setAttribute('list', 'programmes');
-    tag.placeholder = 'Programme or requirement';
+    tag.placeholder = 'Program or requirement';
     tag.autocomplete = 'off';
     const field = element('label', '', 'search');
     field.append(tag);
@@ -193,11 +192,11 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
     });
 
     const more = disclosure('More filters', 'more-filters');
-    const slotRow = options.registration ? choices('My slot', 'slot', slots) : null;
+    const slotRow = options.registration ? choices('Your priority', 'slot', slots) : null;
     if (slotRow) more.append(slotRow);
     more.append(programme, choices('Seats changed', 'capacity', capacities, !options.priorAvailable));
     if (options.priorTerm) {
-        more.append(element('p', `Professor and capacity changes compare ${options.currentTerm} with ${options.priorTerm}.`, 'meta'));
+        more.append(element('p', `New professor and Seats changed compare ${options.currentTerm} with ${options.priorTerm}.`, 'meta'));
     }
     const grid = element('div', '', 'filter-grid');
     grid.append(simple, more);
@@ -233,7 +232,7 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         if (filters.d) chip('d', deptLabel(filters.d), { d: '' }, 'dept-chip');
         for (const [key, label] of checks) if (filters[key]) chip(key, label, { [key]: false });
         const selections = {
-            level: ['Level', courseLevelOptions], verdict: ['', verdicts], slot: ['My slot', slots],
+            level: ['Level', courseLevelOptions], verdict: ['', verdicts], slot: ['Your priority', slots],
             tag: ['Counts as', []], capacity: ['Seats changed', capacities],
         } as const;
         let advanced = 0;

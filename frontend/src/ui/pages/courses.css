@@ -4,7 +4,7 @@
 .sidebar > nav { flex: 1 0 176px; }
 .sidebar > .results { flex: 999 1 0; min-inline-size: 60%; }
 .deps { list-style: none; padding: 0; }
-.deps li { display: grid; align-content: center; min-block-size: 32px; border-block-end: 1px solid var(--rule); }
+.deps li { display: grid; align-content: center; }
 .deps .tab:focus-visible { outline-offset: -2px; }
 .deps .tab, .dep-heading {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-items: start;
@@ -16,7 +16,6 @@
 .dep-meter { display: block; block-size: 100%; background: var(--bar-fill); inline-size: var(--share); }
 .dep-legend { margin-block: var(--s2); }
 .filter-block { container: course-filters / inline-size; --filter-label: 7rem; margin-block-end: var(--s4); }
-.more-filters > summary { min-block-size: var(--target); }
 .filter-row {
   display: grid; grid-template-columns: var(--filter-label) minmax(0, 1fr);
   column-gap: var(--s2); align-items: start;
@@ -61,9 +60,8 @@
   .dep-picker { display: grid !important; }
 }
 .page--courses { display: grid; gap: var(--s8); align-content: start; }
-.page--courses .filter-block summary { min-block-size: var(--target); }
 .page--courses .empty-results { display: grid; gap: var(--s2); }
-.page--courses .empty-results .tbtn, .course-more .tbtn, .active-filters .tbtn,
+.page--courses .empty-results .tbtn, .active-filters .tbtn,
 .course-profile-hint .tbtn, .programme-options .tbtn { min-block-size: var(--target); }
 .course-more { margin-block-start: var(--s2); }
 .page--courses #courses-loading { min-block-size: 14rem; }
@@ -73,13 +71,20 @@
   .page--courses { padding-block-start: var(--s4); row-gap: var(--s6); }
   .pagehead { row-gap: var(--s2); }
   .filter-block { --target: 44px; }
-  .all-filters > summary { display: inline-flex; min-block-size: var(--target); }
+  .all-filters > summary { display: inline-flex; }
   .all-filters:not([open])::details-content { display: none; }
-  .all-filters[open] > summary { margin-block-end: var(--s2); }
+  .all-filters[open] > summary { margin-block-end: var(--s4); }
   .more-filters > summary { display: none; }
   .more-filters::details-content { display: block; content-visibility: visible; }
   .page--courses .dept-chip { display: inline-flex; }
-  .filter-row { grid-template-columns: minmax(0, 1fr); margin-block-end: var(--s2); }
+  /* Each label sits close to its own options; the targets reach into the space around them. */
+  .filter-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--s1); margin-block-end: var(--s4); }
+  .filter-options { row-gap: calc(var(--target) - var(--line)); }
+  .filter-options > button, [aria-labelledby=filter-slot] .filter-options > button { min-block-size: 0; justify-content: start; }
+  .filter-options .tab-label { justify-items: start; }
+  .filter-options > label, .filter-row select, .programme-options .search {
+    position: relative; margin-block: calc((var(--line) - var(--target)) / 2);
+  }
   .filter-row > :first-child { min-block-size: 0; }
 }
 }
@@ -103,7 +108,6 @@
 }
 
 @layer page-layout {
-#courses-terms .tab { min-block-size: var(--target); }
 @container surface (width < 600px) {
   #courses-terms { --target: 44px; }
 }

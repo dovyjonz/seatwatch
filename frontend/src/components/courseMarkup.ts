@@ -76,3 +76,15 @@ export function tabs<T extends string>(name: string, panel: HTMLElement, options
     group.append(...buttons);
     return group;
 }
+
+export function sentences(...parts: (string | false | null | undefined)[]) {
+    return parts.filter((part): part is string => Boolean(part)).map(part =>
+        /[.!?]$/.test(part) ? part : `${part}.`).join(' ');
+}
+
+export function appendInstructors(target: HTMLElement, names: string[], tag: 'span' | 'mark' = 'span') {
+    names.forEach((name, index) => {
+        if (index) target.append(' ');
+        target.append(element(tag, name + (index < names.length - 1 ? ',' : ''), 'instructor-name'));
+    });
+}

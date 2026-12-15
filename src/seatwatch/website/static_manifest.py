@@ -46,7 +46,7 @@ SUMMARY_SCHEMA_VERSION = 3
 DEPARTMENT_SCHEMA_VERSION = 4
 COURSE_INDEX_SCHEMA_VERSION = 2
 # Republish existing terms when compatible changes add fields to these schemas.
-PUBLICATION_REVISION = 2
+PUBLICATION_REVISION = 3
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
@@ -1424,10 +1424,12 @@ def publish_semester(
             PRIORITIES_SCHEMA_VERSION,
             _canonical_bytes(build_public_priorities(priorities, semester)),
         )
-        optional_payloads["tags"] = (
-            TAGS_SCHEMA_VERSION,
-            _canonical_bytes(build_public_tags(semester, wire_summary["courses"])),
-        )
+        # Offline archive imports supply historical priorities only.
+        if priorities["fetchedAt"] is not None:
+            optional_payloads["tags"] = (
+                TAGS_SCHEMA_VERSION,
+                _canonical_bytes(build_public_tags(semester, wire_summary["courses"])),
+            )
     optional_hashes = {
         key: _sha256(payload) for key, (_, payload) in optional_payloads.items()
     }

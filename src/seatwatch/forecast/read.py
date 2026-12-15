@@ -341,16 +341,21 @@ def fills_by(section: dict[str, Any], thresholds: dict[str, Any]) -> str | None:
     return None
 
 
-def fills_by_text(full_by: str | None, your_slot: str | None) -> str:
-    if full_by is None:
-        return "usually has seats"
-    if your_slot == OPENING:
-        return "usually still open at your slot, fills later"
-    if your_slot not in SLOTS:
-        return f"usually fills by {full_by}"
-    if SLOTS.index(full_by) <= SLOTS.index(your_slot):
-        return "often full by the time your slot opens"
-    return "usually still open at your slot, fills later"
+def fills_by_text(
+    full_by: str | None, outcome: str | None, your_slot: str | None
+) -> str | None:
+    if outcome and outcome not in ("likely open", "risky", "likely full"):
+        return None
+    if not full_by:
+        return None if outcome == "likely full" else "Might not fill"
+    if not outcome:
+        return f"Often full by {full_by}"
+    at = SLOTS.index(your_slot) if your_slot in SLOTS else -1
+    by = SLOTS.index(full_by)
+    agrees = (
+        by > at if outcome == "likely open" else outcome == "likely full" and by <= at
+    )
+    return f"Often full by {full_by}" if agrees else None
 
 
 def _demand(
@@ -365,9 +370,15 @@ def _demand(
     else:
         ahead = sum(p1) + sum(p2[7 - index :])
     if ahead:
-        text = f"About {ahead} students with earlier priority register before your slot"
-        return f"{text}, for {capacity} seats" if capacity is not None else text
-    return "No earlier priority group before your slot" if sum(p1) else None
+        step = 100 if ahead >= 1000 else 10 if ahead >= 100 else 1
+        count = int(ahead / step + 0.5) * step
+        text = f"About {count:,} students can register before you."
+        return (
+            f"{text} This section has {capacity:,} seats."
+            if capacity is not None
+            else text
+        )
+    return "No other students are expected to register before you." if sum(p1) else None
 
 
 def reasons(
@@ -385,20 +396,18 @@ def reasons(
     season = semester.split()[0]
     wording = {}
     if history := facts.get("history"):
-        precedent = f" as {history['as']}" if history.get("as") else ""
-        professor = (
-            f" with {history['prof']}"
+        course_code = f" under {history['as']}" if history.get("as") else ""
+        sections = (
+            f"the sections taught by {history['prof']}"
             if history.get("match") == "instructor" and history.get("prof")
-            else " (other professor)"
+            else "similar sections"
         )
         outcome = (
-            f"full by {history['fullBy']}"
+            f"at least half of {sections}{course_code} were full by {history['fullBy']}"
             if history.get("fullBy")
-            else "seats left through P3"
+            else f"fewer than half of {sections}{course_code} were full at any slot"
         )
-        wording["history"] = (
-            f"Last {history['term'].split()[0]}{precedent}{professor}: {outcome}"
-        )
+        wording["history"] = f"In {history['term']}, {outcome}."
     elif new := facts.get("new"):
         group = " ".join(
             filter(
@@ -410,19 +419,16 @@ def reasons(
             )
         )
         wording["new"] = (
-            f"New course: estimated from similar {group + ' ' if group else ''}courses, so less certain"
+            f"This section has no history to compare with, so the estimate uses similar {group + ' ' if group else ''}courses."
         )
     if seats := facts.get("seats"):
-        direction = "down" if seats["cap"] < seats["prevCap"] else "up"
         previous_capacity = seats["prevCap"]
         if int(previous_capacity) == previous_capacity:
             previous_capacity = int(previous_capacity)
         current_capacity = int(seats["cap"])
         wording["seats"] = (
-            f"{current_capacity} seats, {direction} from {previous_capacity} last {season}"
+            f"This section has {current_capacity:,} seats. Similar sections averaged {previous_capacity:,} last {season}."
         )
-        if capacity is None:
-            capacity = current_capacity
     slot = (
         slot_result["slot"]
         if slot_result and slot_result["status"] == "round"
@@ -431,14 +437,18 @@ def reasons(
     if (live := prediction.get("live")) and (slot is None or slot in live["p"]):
         percent = int(live["fill"] * 100 + 0.5)
         wording["live"] = (
-            f"Now {percent}% full; {live['sibFull']} of {live['siblings']} sections full"
+            f"This section is now {percent}% full. {live['sibFull']} of {live['siblings']} sections are full."
         )
-    if demand := _demand(course, slot, capacity):
+    if demand := _demand(course, slot, None if seats else capacity):
         wording["demand"] = demand
     if course["changed"]:
-        wording["priority"] = f"Priority list changed since last {season}"
+        wording["priority"] = (
+            f"The priority list changed since last {season}, so the forecast is less certain."
+        )
     if (popular := facts.get("popular")) and popular.get("prof"):
-        wording["popular"] = f"{popular['prof']}'s sections usually fill in round 1"
+        wording["popular"] = (
+            f"At least half of {popular['prof']}'s past sections were full when P2 opened."
+        )
     return [wording[code] for code in REASON_ORDER if code in wording][
         : max(0, min(limit, 3))
     ]

@@ -21,7 +21,7 @@ help:
 		'  bootstrap       Install the pinned Python and Node dependencies' \
 		'  check-fast      Run Ruff format check, Ruff lint, ty, and pytest' \
 		'  check           Run check-fast plus frontend lint, typecheck, unit tests, and build' \
-		'  test-browser    Run Chromium smoke tests against generated output' \
+		'  test-browser    Run Chromium and iPhone WebKit smoke tests against generated output' \
 		'  design-audit   Audit generated pages (SITE=<directory>)' \
 		'  site-generate   Build the dashboard and generate the site (frontend/public)' \
 		'  site-sizes      Report generated site data sizes and check budgets' \
@@ -58,7 +58,7 @@ site-sizes:
 test-browser:
 	$(NPM) --prefix frontend run build
 	$(UV) run python scripts/generate_smoke_site.py
-	$(NPM) --prefix frontend exec -- playwright install chromium
+	$(NPM) --prefix frontend exec -- playwright install chromium webkit
 	SEATWATCH_SITE_DIR=../output/generated-site-smoke/site \
 		PLAYWRIGHT_HTML_OUTPUT_DIR="$(CURDIR)/output/playwright/report" \
 		$(NPM) --prefix frontend run test:e2e -- --output ../output/playwright/test-results

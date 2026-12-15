@@ -177,7 +177,7 @@ def test_shared_spring_course_verdict(case):
 def test_shared_fills_by(case):
     full_by = fills_by({"p": case["probabilities"]}, VECTORS["thresholds"])
     assert full_by == case["fullBy"]
-    assert fills_by_text(full_by, case["slot"]) == case["expected"]
+    assert fills_by_text(full_by, case["outcome"], case["slot"]) == case["expected"]
 
 
 @pytest.mark.parametrize("case", VECTORS["reasons"], ids=lambda case: case["name"])
@@ -360,12 +360,12 @@ def test_cli_uses_current_priorities_and_sorts_by_risk(forecast_inputs, capsys):
     assert "2L" in higher_risk
     assert "P1 Y3" in higher_risk
     assert all(text in lower_risk for text in ("1L", "Kim", "20", "P1 Y3"))
-    assert "usually fills by P1 Y1" in lower_risk
+    assert "Often full by P1 Y1" in lower_risk
     priorities.unlink()
     assert run_command(args) == 0
     result = capsys.readouterr().out
     assert "unknown" in result
-    assert "usually fills by P1 Y1" in result
+    assert "Often full by P1 Y1" in result
 
 
 def test_site_publishes_optional_forecast_and_refreshes_for_priority_edits(

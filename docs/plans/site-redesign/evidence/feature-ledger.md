@@ -251,7 +251,7 @@ The header carries navigation, search, profile and theme on each route. Only dep
 | 180 | At slot answer N of M sections open, total seats, slot not open or deadline not reached | `frontend/src/components/heatmap.ts:100` | heatmap answers from detail history | Course, Sections by slot readout | 2 | before/during/after | kept | 07, 23 |
 | 181 | Other term answer, no matching slot or Not offered in prior term | `frontend/src/components/heatmap.ts:117`, `frontend/src/components/heatmap.ts:122` | Prior term answers and matched slot label | Course, Sections by slot readout | 2 | before/during/after | kept | 07, 27 |
 | 182 | Removed by slot or before P1, with lost seats; fixed With seats N/total footer | `frontend/src/components/heatmap.ts:207` | detail events, change rows and heatmap history | Course, Sections by slot footer | 2 | before/during/after | kept | 06, 27 |
-| 183 | Phone hides Professor and desktop-only readout, adjusts colspan and retains marker legend | `frontend/src/components/heatmap.ts:86`, `frontend/src/ui/pages/course.css:325` | Viewport and heatmap state | Course, Sections by slot, phone | 1 | before/during/after | kept | 07, 24 |
+| 183 | Phone and Mini App give professors a full-width line below section data and keep readouts. Matrix shows sticky Section plus slot columns (owner, 15 Dec 2026) | `frontend/src/components/heatmap.ts:86`, `frontend/src/ui/pages/course.css:325` | Viewport and heatmap state | Course, Sections by slot, phone | 1 | before/during/after | kept | 07, 24 |
 | 184 | Heatmap sort survives changes to term, filters and column | `frontend/src/components/heatmap.ts:122`, `frontend/src/components/heatmap.ts:220` | Selected term, column and sort | Course, Sections by slot | 1 | before/during/after | kept | 27 |
 | 185 | History answer used a seat-delta grouping line; current answer reports open sections and summed seats | `frontend/src/components/heatmap.ts:100` | Heatmap answers and prior term history | Course, Sections by slot readout | 2 | before/during/after | kept | 07, 27 |
 
@@ -459,10 +459,10 @@ Each row covers a distinct copy template or labelled value, including tooltip an
 | Course, Sections by slot, empty cells legend | A dash means no count or estimate is available for that slot. | Missing probability or observation, phase and eligibility | 164, 172, 176, 177, 180 |
 | Course, Every slot/history | {percent full chance/seats left/dash} and {n}/{observed sections} with seats | Forecast probabilities and section history; slot and access | 172, 176, 180, 182 |
 | Course, Every slot/history, readout | {slot}: {n} of {observed sections} {likely open/open, {seats} seats} | Eligible forecast section bands or observed positive remaining count and sum | 172, 174, 180, 185 |
-| Course, Every slot/history, readout | {slot}: {Before your slot/Slot not open yet/Deadline not reached yet/No seat count recorded} | Selected milestone versus access and snapshot, missing observation | 175–177, 180, 181 |
+| Course, Every slot/history, readout | {slot}: {forecast or seats left; dash explained in readout} (owner, 15 Dec 2026) | Selected milestone versus access and snapshot, missing observation | 175–177, 180, 181 |
 | Course, Every slot, removal | Removed {before {first round}/in {slot}}: {section}{ ({signed n} seat(s))} | Removed event, prior capacity/enrollment, event timestamp and slot | 165, 182 |
 | Course, history empty | No {prior term} section history for this course. | Missing course in prior-term department detail | 181, 216 |
-| Course, Professors, summary | {prior term} shows when all of a professor’s sections filled. | Prior-term section history grouped by normalized instructor | 167, 170 |
+| Course, Professors, summary | The {prior term} column shows the first slot when all sections taught by that professor were full. | Prior-term section history grouped by normalized instructor | 167, 170 |
 | Course, Professors, numeric cells | {professor}, {n} sections, {n} seats left | Current sections, assignment, and enrollment/capacity | 169 |
 | Overview/Course, graph axes and table | {seat count}, {percent}, {taken/capacity}, {prior count} ({prior percent}), or dash | Observed series and formatted seat/share scale | 43, 47, 186, 188, 192, 200 |
 | Overview/Course, graph legend | {term} | `summary.semester` of the current series | 47, 188 |

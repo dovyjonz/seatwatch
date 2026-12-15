@@ -4,7 +4,7 @@ import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { getDayWindow, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
 import { courseToSlug } from '../urlSlugs.mjs';
 import { textButton } from './controls';
-import { compareDepartments, deltaText, departmentName, inSlot, type SlotState, type Summary } from './courseList';
+import { compareDepartments, deltaText, inSlot, type SlotState, type Summary } from './courseList';
 import { disclosure, element, gridTable, pageSection, tab, tableRow } from './sectionLayout';
 
 const number = formatNumber;
@@ -17,7 +17,7 @@ export function slotRecap(summary: Summary, state: SlotState) {
     const first = state.slots[0];
     const section = pageSection('slots-so-far', 'Slots so far');
     if (state.termState === 'before') {
-        section.append(element('p', first ? `Starts ${day(first.time)} ${formatTime(first.time)}.` : 'Registration opening time is unavailable.'));
+        section.append(element('p', first ? `Starts ${day(first.time)} ${formatTime(first.time)}.` : 'The registration opening time isn’t available.'));
         return section;
     }
     const milestones = recapMilestones(state.milestones);
@@ -141,7 +141,7 @@ export function sectionChanges(summary: Summary, state: SlotState, term: string)
                 rows.slice(5).forEach(entry => add(entry, true));
             }
         }
-        body.replaceChildren(element('p', 'Seat changes are totalled per slot, so a drop and a re-add in the same slot cancel out.', 'meta'), table);
+        body.replaceChildren(element('p', 'Each slot shows the net change, so a seat dropped and retaken in the same slot isn’t shown.', 'meta'), table);
     }
     for (const [kind, label] of kinds) {
         const count = entries.filter(row => row.kind === kind).length;
@@ -179,7 +179,7 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
     let ascending = true;
     const percent = (totals: Totals) => totals.capacity ? 100 * totals.enrolled / totals.capacity : 0;
     function value(code: string, totals: Totals, column: number) {
-        return [departmentName(code), null, percent(totals), totals.fullSections,
+        return [code, null, percent(totals), totals.fullSections,
             totals.capacity - totals.enrolled, totals.seatsLeftDelta][column];
     }
     function render() {
@@ -192,7 +192,7 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
                 ? left - right : compareDepartments(a, b)) || compareDepartments(a, b);
         });
         for (const [code, totals] of [['All', all] as const, ...departments]) {
-            const link = element('a', departmentName(code), 'hit');
+            const link = element('a', code, 'hit');
             link.title = link.textContent;
             link.href = `/semesters/${term}/courses/${code === 'All' ? '' : `?d=${encodeURIComponent(code)}`}`;
             const bar = element('i');
@@ -207,7 +207,7 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
     for (const [index, [label]] of columns.entries()) {
         if (!label) continue;
         const header = table.tHead.rows[0].cells[index];
-        const button = textButton('', 'sort-header');
+        const button = textButton('', 'sort-header hit');
         const caption = element('span', label, 'sort-label');
         const arrow = element('span', '↑', 'sort-arrow');
         arrow.setAttribute('aria-hidden', 'true');

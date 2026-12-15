@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from typing import Any, TypedDict
 
-SECTION_TYPE_NAMES = {
+_LEGACY_TYPE_NAMES = {
     "L": "Lecture",
     "S": "Seminar",
     "R": "Recitation",
@@ -15,8 +15,17 @@ SECTION_TYPE_NAMES = {
     "Lb": "Lab",
     "Int": "Internship",
     "P": "Project",
-    "IS": "Independent Study",
+    "IS": "Independent study",
     "T": "Tutorial",
+}
+SECTION_TYPE_NAMES = {
+    **{code.upper(): name for code, name in _LEGACY_TYPE_NAMES.items()},
+    "PLB": "Lab",
+    "CHLB": "Chemistry lab",
+    "CLB": "Computer lab",
+    "WSH": "Workshop",
+    "CLINPRACT": "Clinical practice",
+    "ACTLEARN": "Active learning",
 }
 
 
@@ -35,7 +44,7 @@ class _TypeTotals(_Totals):
 def normalize_section_type(value: object) -> str:
     """Return the canonical public name for a registrar section type."""
     text = re.sub(r"\s+", " ", str(value or "Other").strip())
-    return SECTION_TYPE_NAMES.get(text, text) or "Other"
+    return SECTION_TYPE_NAMES.get(text.upper(), text) or "Other"
 
 
 def _plural_type(value: str, count: int) -> str:
@@ -55,8 +64,13 @@ def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any
             "sectionCount": 0,
         }
     )
+    compact_types: dict[str, str] = {}
     for section in sections.values():
-        section_type = normalize_section_type(section.get("type", section.get("t")))
+        raw_type = str(section.get("type", section.get("t")) or "Other")
+        raw_label = re.sub(r"\s+", " ", raw_type.strip()) or "Other"
+        section_type = normalize_section_type(raw_label)
+        # Keep the existing registrar abbreviations in channel headings.
+        compact_types[section_type] = _LEGACY_TYPE_NAMES.get(raw_label, raw_label)
         enrollment = int(section.get("currentEnrollment", section.get("ce", 0)) or 0)
         capacity = int(section.get("currentCapacity", section.get("cc", 0)) or 0)
         remaining = max(capacity - enrollment, 0)
@@ -101,10 +115,13 @@ def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any
         if available == 0:
             if len(limiting) == 1:
                 subject = f"all {limiting[0]} sections are"
-                compact = f"{limiting[0].upper()} FULL"
+                compact = f"{compact_types[limiting[0]].upper()} FULL"
             elif len(limiting) == 2:
                 subject = f"all {limiting[0]} and {limiting[1]} sections are"
-                compact = f"{limiting[0].upper()} + {limiting[1].upper()} FULL"
+                compact = (
+                    " + ".join(sorted(compact_types[value] for value in limiting))
+                    + " FULL"
+                )
             else:
                 subject = f"all required {'/'.join(limiting)} sections are"
                 compact = "MULTIPLE TYPES FULL"

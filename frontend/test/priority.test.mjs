@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { courseRound, createPriorityLookup, registrationFor } from '../src/model/priority.mjs';
+import { courseRound, createPriorityLookup, priorityChanges, profileInTerm, registrationFor } from '../src/model/priority.mjs';
 import { readOverrides, readProfile, saveOverride, saveProfile } from '../src/model/profile.mjs';
 
 const vectors = JSON.parse(readFileSync(new URL('../../tests/fixtures/priorities/round_cases.json', import.meta.url), 'utf8'));
@@ -124,4 +124,58 @@ test('priority grid gives Year 5 its own tier when the registrar lists it (expli
     const grid = priorityGrid({ tiers: [[cee(3)], [cee(4)], [cee(5)], []] }, {},
         { school: 'SOE', major: 'Civil and Environmental Engineering', year: 5 });
     assert.deepEqual(grid.rows[grid.yours].rounds, [3, 2, 1, null, null]);
+});
+
+test('priority changes look each student up under the school they had that term', () => {
+    const rule = (school, major = null) => ({ school, major, year: null, undeclared: false });
+    const aliases = { schools: { SEDS: { 'Computer Science': 'SCAI' } } };
+    const previous = {
+        aliases, programs: { SCAI: ['Computer Science', 'Undeclared'], SEDS: ['Undeclared'], SSH: ['Economics', 'Physics', 'Undeclared'] },
+        course: { tiers: [[rule('SEDS'), rule('SSH', 'Physics')], [], [rule('SSH')], []] },
+    };
+    const current = {
+        aliases, programs: { GSB: ['Economics', 'Undeclared'], SCAI: ['Computer Science'], SSH: ['Physics', 'Undeclared'] },
+        course: { tiers: [[rule('GSB', 'Economics'), rule('SSH', 'Physics')], [rule('SCAI'), rule('GSB'), rule('SSH')], [], []] },
+    };
+    const economist = { school: 'GSB', major: 'Economics', year: 2, undeclared: false };
+    assert.equal(profileInTerm(economist, previous).school, 'SSH');
+    const changes = priorityChanges(current, previous, economist);
+    const row = label => changes.rows.find(item => item.label === label);
+    // Economics moved from SSH to GSB: P3 as an SSH major then, not "no slot".
+    assert.deepEqual([row('Economics').oldRounds[0], row('Economics').rounds[0]], [3, 1]);
+    assert.deepEqual([row('Computer Science').oldRounds[0], row('Computer Science').rounds[0]], [1, 2]);
+    assert.deepEqual([row('Physics').oldRounds[0], row('Physics').rounds[0]], [1, 1]);
+    assert.equal(changes.rows[changes.yours], row('Economics'));
+    assert.ok(!changes.rows.some(item => /SEDS/.test(item.label)));
+    assert.equal(changes.changed, true);
+    assert.equal(priorityChanges(current, current).changed, false);
+});
+
+test('priority changes keep majors the current list names without a school', () => {
+    const rule = (school, major) => ({ school, major, year: null, undeclared: false });
+    const previous = { programs: { SSH: ['Chemistry', 'Physics'] }, course: { tiers: [[], [rule('SSH', null)]] } };
+    const current = { programs: { SSH: ['Physics'] },
+        course: { tiers: [[rule(null, 'Chemistry'), rule(null, 'History')], [rule('SSH', null)]] } };
+    assert.deepEqual(priorityChanges(current, previous).rows.map(row => [row.label, row.oldRounds[0], row.rounds[0]]),
+        [['Chemistry', 2, 1], ['History', null, 1], ['Physics', 2, 2]]);
+});
+
+test('undeclared students are looked up under their school’s former name', () => {
+    const rule = school => ({ school, major: null, year: null, undeclared: false });
+    const aliases = { schools: { SEDS: { 'Computer Science': 'SCAI', 'Civil Engineering': 'SOE' }, SMG: { Geology: 'SOE' } } };
+    const scai = { school: 'SCAI', major: null, year: 1, undeclared: true };
+    const soe = { ...scai, school: 'SOE' };
+    const term = tiers => ({ aliases, course: { tiers } });
+    assert.equal(profileInTerm(scai, term([[rule('SEDS')]])).school, 'SEDS');
+    assert.equal(profileInTerm(scai, term([[rule('SEDS')], [rule('SCAI')]])).school, 'SCAI');
+    assert.equal(profileInTerm(soe, term([[rule('SEDS'), rule('SMG')]])).school, 'SEDS');
+    // A rule for one major says nothing about undeclared students.
+    assert.equal(profileInTerm(scai, term([[{ ...rule('SCAI'), major: 'Computer Science' }], [rule('SEDS')]])).school, 'SEDS');
+    // Two former schools with different slots give no single answer.
+    assert.equal(profileInTerm(soe, term([[rule('SEDS')], [rule('SMG')]])), null);
+
+    const programs = { SOE: ['Undeclared'], SCAI: ['Computer Science', 'Undeclared'] };
+    const changes = priorityChanges({ aliases, programs, course: { tiers: [[], [rule('SCAI'), rule('SOE')]] } },
+        { ...term([[rule('SEDS')], [rule('SMG')]]), programs }, soe);
+    assert.deepEqual(changes.rows.map(row => [row.label, row.oldRounds[0], row.rounds[0]]), [['SCAI', 1, 2]]);
 });

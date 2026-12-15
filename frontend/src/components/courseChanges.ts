@@ -78,7 +78,7 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
             groups.set(entry.slotIndex, group);
         }
         const nodes = [];
-        if (visible.length) nodes.push(element('p', 'Seat changes are totalled per slot, so a drop and a re-add in the same slot cancel out.', 'meta'));
+        if (visible.length) nodes.push(element('p', 'Each slot shows the net change, so a seat dropped and retaken in the same slot isn’t shown.', 'meta'));
         for (const [index, entries] of groups) {
             const label = slotName(index);
             const heading = element('h3', label);

@@ -1,3 +1,4 @@
+import { formatNumber } from './format.mjs';
 export const FORECAST_SCHEMA_VERSION = 1;
 export const LIVE_SCHEMA_VERSION = 1;
 const FIRST_SLOT = 'P1 Y4+';
@@ -184,13 +185,14 @@ export function fillsBy(section, thresholds) {
     return SLOTS.find((slot, index) => slotProbability(section, slot, index) >= thresholds.fillsBy) ?? null;
 }
 
-export function fillsByText(fullBy, yourSlot) {
-    if (fullBy === null) return 'usually has seats';
-    if (yourSlot === FIRST_SLOT) return 'usually still open at your slot, fills later';
-    const index = SLOTS.indexOf(yourSlot);
-    if (index < 0) return `usually fills by ${fullBy}`;
-    if (SLOTS.indexOf(fullBy) <= index) return 'often full by the time your slot opens';
-    return 'usually still open at your slot, fills later';
+export function fillsByText(fullBy, outcome, yourSlot) {
+    if (outcome && !['likely open', 'risky', 'likely full'].includes(outcome)) return null;
+    if (!fullBy) return outcome === 'likely full' ? null : 'Might not fill';
+    if (!outcome) return `Often full by ${fullBy}`;
+    const at = SLOTS.indexOf(yourSlot);
+    const by = SLOTS.indexOf(fullBy);
+    const agrees = outcome === 'likely open' ? by > at : outcome === 'likely full' && by <= at;
+    return agrees ? `Often full by ${fullBy}` : null;
 }
 
 function sum(counts) {
@@ -206,23 +208,27 @@ function demandReason(course, slot, capacity) {
         ? sum(course.p1.slice(3 - index))
         : sum(course.p1) + sum(course.p2.slice(7 - index));
     if (ahead) {
-        const text = `About ${ahead} students with earlier priority register before your slot`;
-        return capacity === null ? text : `${text}, for ${capacity} seats`;
+        const step = ahead >= 1000 ? 100 : ahead >= 100 ? 10 : 1;
+        const count = formatNumber(Math.round(ahead / step) * step);
+        const text = `About ${count} students can register before you.`;
+        return capacity === null ? text : `${text} This section has ${formatNumber(capacity)} seats.`;
     }
-    return sum(course.p1) ? 'No earlier priority group before your slot' : null;
+    return sum(course.p1) ? 'No other students are expected to register before you.' : null;
 }
 
 function historyReason(history) {
-    const precedent = history.as ? ` as ${history.as}` : '';
-    const professor = history.match === 'instructor' && history.prof
-        ? ` with ${history.prof}` : ' (other professor)';
-    const outcome = history.fullBy ? `full by ${history.fullBy}` : 'seats left through P3';
-    return `Last ${history.term.trim().split(/\s+/)[0]}${precedent}${professor}: ${outcome}`;
+    const course = history.as ? ` under ${history.as}` : '';
+    const sections = history.match === 'instructor' && history.prof
+        ? `the sections taught by ${history.prof}` : 'similar sections';
+    const outcome = history.fullBy
+        ? `at least half of ${sections}${course} were full by ${history.fullBy}`
+        : `fewer than half of ${sections}${course} were full at any slot`;
+    return `In ${history.term}, ${outcome}.`;
 }
 
 function liveReason(live, slot) {
     if (!live || (slot !== null && !Object.hasOwn(live.p, slot))) return null;
-    return `Now ${Math.round(live.fill * 100)}% full; ${live.sibFull} of ${live.siblings} sections full`;
+    return `This section is now ${Math.round(live.fill * 100)}% full. ${live.sibFull} of ${live.siblings} sections are full.`;
 }
 
 export function reasons(slotResult, course, section, limit = 3, { semester, capacity = null }) {
@@ -241,18 +247,16 @@ export function reasons(slotResult, course, section, limit = 3, { semester, capa
     } else if (newCourse) {
         const group = [newCourse.dept, newCourse.level ? `${newCourse.level}-level` : '']
             .filter(Boolean).join(' ');
-        wording.push(`New course: estimated from similar ${group ? `${group} ` : ''}courses, so less certain`);
+        wording.push(`This section has no history to compare with, so the estimate uses similar ${group ? `${group} ` : ''}courses.`);
     }
     const seats = facts.get('seats');
     if (seats) {
-        const direction = seats.cap < seats.prevCap ? 'down' : 'up';
-        wording.push(`${seats.cap} seats, ${direction} from ${seats.prevCap} last ${season}`);
-        capacity ??= seats.cap;
+        wording.push(`This section has ${formatNumber(seats.cap)} seats. Similar sections averaged ${formatNumber(seats.prevCap)} last ${season}.`);
     }
-    const demand = demandReason(course, slot, capacity);
+    const demand = demandReason(course, slot, seats ? null : capacity);
     if (demand) wording.push(demand);
-    if (course.changed) wording.push(`Priority list changed since last ${season}`);
+    if (course.changed) wording.push(`The priority list changed since last ${season}, so the forecast is less certain.`);
     const popular = facts.get('popular');
-    if (popular?.prof) wording.push(`${popular.prof}'s sections usually fill in round 1`);
+    if (popular?.prof) wording.push(`At least half of ${popular.prof}'s past sections were full when P2 opened.`);
     return wording.slice(0, Math.max(0, Math.min(limit, 3)));
 }

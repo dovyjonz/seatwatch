@@ -21,6 +21,7 @@ from ..website.config import semester_sort_key, semester_to_slug
 from .read import (
     apply_live_forecast,
     fills_by,
+    fills_by_text,
     forecast_path,
     forecast_timestamp_text,
     live_forecast_path,
@@ -129,9 +130,7 @@ def show(args: Namespace) -> None:
                         str(live.capacity) if live else "—",
                         slot_label,
                         label or "—",
-                        f"usually fills by {full_by}"
-                        if full_by
-                        else "usually has seats",
+                        fills_by_text(full_by, label, slot) or "—",
                     ),
                 )
             )

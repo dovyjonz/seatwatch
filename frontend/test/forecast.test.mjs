@@ -58,7 +58,7 @@ for (const entry of vectors.courseVerdicts) {
     });
 }
 
-test('best outcome and latest fill use forecasted open sections of the limiting type', () => {
+test('best outcome and its fill slot use forecasted open sections of the limiting type', () => {
     const course = { sections: {
         '1L': { p: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] },
         '1R': { p: [0.1, 0.1, 0.1, 0.5, 0.8, 0.8, 0.8, 0.8] },
@@ -75,7 +75,7 @@ test('best outcome and latest fill use forecasted open sections of the limiting 
     ];
     const prediction = courseForecast(vectors, course, slot, summary, { limitingType: 'Recitation', sections });
     assert.equal(prediction.best.outcome, 'risky');
-    assert.equal(prediction.latest, 'P2 Y2');
+    assert.equal(prediction.best.fullBy, 'P2 Y2');
     assert.equal(prediction.count, 1);
     assert.equal(prediction.total, 2);
 });
@@ -84,7 +84,7 @@ for (const entry of vectors.fillsBy) {
     test(`shared fills by: ${entry.slot} / ${entry.fullBy}`, () => {
         const fullBy = fillsBy({ p: entry.probabilities }, thresholds);
         assert.equal(fullBy, entry.fullBy);
-        assert.equal(fillsByText(fullBy, entry.slot), entry.expected);
+        assert.equal(fillsByText(fullBy, entry.outcome, entry.slot), entry.expected);
     });
 }
 
@@ -138,3 +138,20 @@ for (const entry of vectors.liveCases) {
         assert.equal(forecastTimestampText(forecast), entry.timestamp);
     });
 }
+
+test('fill captions agree for every outcome and pair of reader and fill slots', () => {
+    const possibilities = {
+        'likely open': [false, false, true, true],
+        risky: [false, false, false, true],
+        'likely full': [true, true, false, false],
+    };
+    for (const [outcome, captions] of Object.entries(possibilities)) {
+        for (const [readerIndex, reader] of ['P1 Y4+', ...vectors.slots].entries()) {
+            for (const [fillIndex, slot] of [null, ...vectors.slots].entries()) {
+                const direction = slot ? Math.sign(fillIndex - readerIndex) + 1 : 3;
+                const answer = captions[direction] ? slot ? `Often full by ${slot}` : 'Might not fill' : null;
+                assert.equal(fillsByText(slot, outcome, reader), answer);
+            }
+        }
+    }
+});

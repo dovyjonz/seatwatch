@@ -1,9 +1,9 @@
 import { currentTerm, publishedTerms, showDataFailure } from '../components/header';
 import '../ui/pages/course.css';
 import { renderCourseChanges } from '../components/courseChanges';
-import { type Change, type CourseTerm, type Detail, courseEventContext, departmentLabel } from '../components/courseData';
+import { type Change, type CourseTerm, type Detail, courseEventContext } from '../components/courseData';
 import { element } from '../components/courseMarkup';
-import { renderArchivedPriorityList } from '../components/coursePriorityGrid';
+import { renderArchivedPriorityList, renderCoursePriorityList } from '../components/coursePriorityGrid';
 import { renderCourseProfessors } from '../components/courseProfessors';
 import { renderCourseSections, seatTag } from '../components/courseSections';
 import { renderCourseVerdict } from '../components/courseVerdict';
@@ -12,15 +12,15 @@ import { createProfileControl, loadRegistrationData } from '../components/profil
 import { renderRegistrationGraph } from '../components/registrationGraph';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderKitTag } from '../components/tags';
-import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
+import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadPrioritiesForTerm, loadSemesterManifest } from '../manifestData.mjs';
 import { graphMarkers } from '../model/eventText.mjs';
 import { courseTagLabels, handbookScope } from '../model/handbookTags.mjs';
 import { loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
-import { createPriorityLookup, priorityGrid, registrationFor } from '../model/priority.mjs';
+import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, saveOverride, type Profile } from '../model/profile.mjs';
 import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
 import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
-import { getManifestUrl } from '../urlSlugs.mjs';
+import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
 async function renderCourse() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
@@ -110,11 +110,14 @@ async function renderCourse() {
         const forecastData = forecastCourse ? { data: forecast, course: forecastCourse } : undefined;
         const priorYear = priorYearTerm(summary.semester);
         const priorName = publishedTerms().some(({ label }) => label === priorYear) ? priorYear : undefined;
+        const previousPriorities = priorities && priorName
+            ? loadPrioritiesForTerm(`/data/${semesterToSlug(priorName)}/manifest.json`).catch(() => null)
+            : Promise.resolve(null);
         const gone = !Object.keys(detail.s).length;
         document.getElementById('course-title').textContent = course.title;
         document.getElementById('course-tag').replaceWith(seatTag(course.left, course.capacity, gone, false, state.termState === 'before'));
         if (crumb[1]) {
-            crumb[1].textContent = departmentLabel(course.department);
+            crumb[1].textContent = course.department;
             crumb[1].href = `${coursesUrl}?d=${encodeURIComponent(course.department)}`;
         }
         const store = watchForTerm(summary);
@@ -159,14 +162,15 @@ async function renderCourse() {
             graph?.replaceWith(next);
             graph = next;
         }
+        const previousDisclosure = { open: false };
         function redrawVerdict(focus?: 'override' | 'reset') {
             const result = registration();
             const root = document.getElementById('course-register');
             if (!root) return;
-            const grid = priorities && priorityGrid(priorities.courses[code], priorities.aliases, profile, priorities.programs);
+            const priorityList = priorities && renderCoursePriorityList(code, priorities, profile, result, priorYear, previousPriorities, previousDisclosure);
             if (!result) {
-                if (grid?.rows.length) root.replaceWith(renderArchivedPriorityList(code, grid, profile,
-                    priorities.fetchedAt, root instanceof HTMLDetailsElement && root.open));
+                if (priorities?.courses[code]) root.replaceWith(renderArchivedPriorityList(priorityList,
+                    root instanceof HTMLDetailsElement && root.open));
                 else root.remove();
                 return;
             }
@@ -177,9 +181,9 @@ async function renderCourse() {
                 sections: Object.entries(detail.s).map(([name, sec]) => [name, sec.t, sec.ce, sec.cc]),
             }) : null;
             root.replaceWith(renderCourseVerdict({
-                registration: result, slot, forecast: forecastData, prediction, fetchedAt: priorities.fetchedAt,
+                registration: result, slot, forecast: forecastData, prediction, priorityList,
                 seats: { ...course, gone, openTime: state.slots[state.browserOpenSlotIndex]?.time },
-                code, profile, viewProfessors, grid,
+                viewProfessors,
                 openPanel, focus, openProfile: profileControl.open,
                 setOverride(value) {
                     override = value;

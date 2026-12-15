@@ -22,6 +22,11 @@ def add_commands(parser: argparse.ArgumentParser) -> None:
     parse = commands.add_parser("parse", help="Parse a registrar PDF offline")
     parse.add_argument("pdf", type=Path)
     parse.add_argument("--semester", required=True)
+    parse.add_argument(
+        "--archived",
+        action="store_true",
+        help="Import a PDF with an unknown fetch date",
+    )
 
     show = commands.add_parser("show", help="Show eligibility for a student profile")
     show.add_argument("--semester", required=True)
@@ -143,7 +148,9 @@ def run_command(args: argparse.Namespace) -> int:
     directory = root / semester_to_slug(semester)
     if args.priorities_command == "parse":
         parsed, created_at = parse_pdf(args.pdf)
-        save_priorities(directory, semester, parsed, now, created_at)
+        save_priorities(
+            directory, semester, parsed, now, created_at, archived=args.archived
+        )
         _print_counts(parsed)
     else:
         _show(args, semester, directory)
