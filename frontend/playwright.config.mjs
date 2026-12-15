@@ -8,7 +8,7 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
-            testMatch: ['browser-smoke.spec.mjs', 'design-audit.spec.mjs', 'reduced-motion.spec.mjs'],
+            testMatch: ['browser-smoke.spec.mjs', 'design-audit.spec.mjs', 'reduced-motion.spec.mjs', 'publish-gap.spec.mjs'],
             use: {
                 browserName: 'chromium',
                 launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -17,7 +17,7 @@ export default defineConfig({
         },
         {
             name: 'iphone',
-            testMatch: 'iphone.spec.mjs',
+            testMatch: ['iphone.spec.mjs', 'publish-gap.spec.mjs'],
             use: devices['iPhone 14'],
         },
     ],

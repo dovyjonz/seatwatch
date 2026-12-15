@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+    <script>{% filter trim %}{% include "asset-retry.js.jinja" %}{% endfilter %}</script>
     {% if miniapp_api_url %}<meta name="miniapp-api" content="{{ miniapp_api_url }}">{% endif %}
     <title>{% block title %}{{ page_title or "SeatWatch" }}{% endblock %}</title>
     <meta name="description" content="{% block description %}{{ page_description }}{% endblock %}">
