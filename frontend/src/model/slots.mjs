@@ -103,7 +103,8 @@ export function getDayWindow(summary, now = Date.now()) {
 }
 
 export function slotLabel({ kind, label, round, group }) {
-    return kind === 'deadline' ? label : `${round} ${group}`;
+    if (kind === 'deadline') return label;
+    return group === 'ALL' ? round : `${round} ${group}`;
 }
 
 function yearNumber(text) {

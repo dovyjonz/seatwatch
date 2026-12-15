@@ -10,6 +10,7 @@ from seatwatch.handbooks.loader import (
     load_study_plans,
 )
 from seatwatch.handbooks.resolve import resolve_program
+from seatwatch.website.tags import build_public_tags
 
 PROGRAM = "Example"
 COURSES = (
@@ -60,7 +61,7 @@ def _row(kind, item, tag="Elective", program=PROGRAM):
         ),
         ("dept:ROBT !dept:CSCI", set()),
         ("dept:CHEM level>=300", set()),
-        ("dept:CSCI level>=300 !code:ROBT 302", {"CSCI 301/ROBT 301"}),
+        ("dept:CSCI level>=300 !code:ROBT 302", set()),
     ],
 )
 def test_resolves_rules_against_each_course_alias(rule, expected):
@@ -169,6 +170,70 @@ def test_2026_cs_and_core_spot_checks():
     assert resolved.categories["Tech elective", "Tech elective"] == named | {"CSCI 350"}
     assert resolved.tags["SCAI 101"] == {"AI literacy"}
     assert resolved.tags["CSCI 231"] == {"Major req"}
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+@pytest.mark.parametrize("program", ["Computer Science", "Robotics Engineering"])
+def test_required_physics_excludes_elective_matches(year, program):
+    result = resolve_program(
+        load_handbook(year), program, ["PHYS 161", "PHYS 162", "PHYS 270"]
+    )
+
+    assert result.tags["PHYS 161"] == result.tags["PHYS 162"] == {"Major req"}
+    assert "NatSci elective" in result.tags["PHYS 270"]
+    if program == "Computer Science":
+        assert "Tech elective" in result.tags["PHYS 270"]
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+def test_ece_specialization_options_still_count_as_technical_electives(year):
+    book = load_handbook(year)
+    rows = [row for row in book.rows if row.item == "ELCE 302"]
+    assert any(row.requirement_type == "choice" for row in rows)
+
+    result = resolve_program(book, "Electrical and Computer Engineering", ["ELCE 302"])
+    assert result.tags["ELCE 302"] == {"Major req", "Tech elective"}
+
+
+def test_fixed_requirements_exclude_equivalent_courses_from_literal_and_shared_electives():
+    shared = _row("list", "ASC 201", program="writing")
+    book = _handbook(
+        _row("list", "WCS 200", "Major req"),
+        _row("list", "ASC 201", "Literal elective"),
+        _row("shared", "writing", "Shared elective"),
+        shared={"writing": (shared,)},
+        equivalents={"WCS 200": "ASC 201"},
+    )
+    assert resolve_program(book, PROGRAM, ["ASC 201/WRIT 201"]).tags == {
+        "ASC 201/WRIT 201": {"Major req"}
+    }
+
+
+def test_published_cs_tags_keep_source_cohort_and_conditional_core_labels():
+    data = build_public_tags(
+        "Spring 2027", {"WCS 150/ASC 100", "WCS 210/ASC 200", "ANT 140", "PHIL 210"}
+    )
+    earlier = data["programs"][2025]["Computer Science"]
+    newer = data["programs"][2026]["Computer Science"]
+
+    def tags_for(scope, code):
+        return {scope["tags"][index]["id"] for index in scope["courses"].get(code, [])}
+
+    assert tags_for(earlier, "ANT 140") == {"SocSci elective"}
+    assert not tags_for(newer, "ANT 140")
+    assert "SocSci elective" not in {tag["id"] for tag in newer["tags"]}
+    assert tags_for(newer, "WCS 150/ASC 100") == {"English for Academic Purposes"}
+    assert tags_for(newer, "WCS 210/ASC 200") == {"ASC 200"}
+    assert {
+        "id": "English for Academic Purposes",
+        "label": "English for Academic Purposes (conditional on IELTS)",
+        "group": "core",
+    } in newer["tags"]
+    assert {
+        "id": "Ethics",
+        "label": "Ethics",
+        "group": "core",
+    } in newer["tags"]
 
 
 def test_2025_writing_core():

@@ -6,7 +6,7 @@ import {
     validateLiveForecast,
 } from './model/forecast.mjs';
 import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
-import { TAGS_SCHEMA_VERSION } from './model/handbookTags.mjs';
+import { handbookGroups, TAGS_SCHEMA_VERSION } from './model/handbookTags.mjs';
 import { seatMovementKind } from './model/seatMovement.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
 
@@ -906,30 +906,40 @@ export async function loadHandbookTags(manifest, manifestUrl, { fetchImpl = fetc
     if (payload.semester !== manifest.semester) throw new Error('Tags must match the semester');
     const programs = requireRecord(payload.programs, 'tags.programs');
     const profileMap = requireRecord(payload.profileMap, 'tags.profileMap');
-    const profileYears = requireArray(payload.profileYears, 'tags.profileYears');
-    if (profileYears.length !== 5 || profileYears.some(year => year !== null
-        && (!Number.isInteger(year) || !Object.hasOwn(programs, year)))) {
-        throw new Error('Invalid profile handbook years');
-    }
     for (const [year, value] of Object.entries(programs)) {
         const programsForYear = requireRecord(value, 'handbook programs');
-        const majors = requireRecord(profileMap[year], 'handbook majors');
-        if (!/^\d{4}$/.test(year) || Object.values(majors).some(program =>
-            typeof program !== 'string' || !Object.hasOwn(programsForYear, program))) {
-            throw new Error('Invalid handbook program mapping');
-        }
-        for (const value of Object.values(programsForYear)) {
-            const entry = requireRecord(value, 'handbook program');
-            const tags = requireArray(entry.tags, 'handbook tag labels');
-            if (tags.some(tag => typeof tag !== 'string' || !tag)) throw new Error('Invalid handbook tag label');
-            for (const indices of Object.values(requireRecord(entry.courses, 'tagged courses'))) {
-                if (!Array.isArray(indices) || indices.some(index => !isValidTimestampIndex(index, tags.length))) {
-                    throw new Error('Invalid handbook tag index');
-                }
+        const schools = requireRecord(profileMap[year], 'handbook schools');
+        if (!/^\d{4}$/.test(year)) throw new Error('Invalid handbook year');
+        for (const majors of Object.values(schools)) {
+            if (Object.values(requireRecord(majors, 'handbook majors')).some(program =>
+                typeof program !== 'string' || !Object.hasOwn(programsForYear, program))) {
+                throw new Error('Invalid handbook program mapping');
             }
         }
+        for (const value of Object.values(programsForYear)) {
+            validateHandbookProgram(value);
+        }
     }
-    return { profileYears, profileMap, programs };
+    return { profileMap, programs };
+}
+
+function validateHandbookProgram(value) {
+    const entry = requireRecord(value, 'handbook program');
+    const tags = requireArray(entry.tags, 'handbook tags');
+    const ids = new Set();
+    for (const value of tags) {
+        const tag = requireRecord(value, 'handbook tag');
+        if (typeof tag.id !== 'string' || !tag.id || ids.has(tag.id)
+            || typeof tag.label !== 'string' || !tag.label || !Object.hasOwn(handbookGroups, tag.group)) {
+            throw new Error('Invalid handbook tag');
+        }
+        ids.add(tag.id);
+    }
+    for (const indices of Object.values(requireRecord(entry.courses, 'tagged courses'))) {
+        if (!Array.isArray(indices) || indices.some(index => !isValidTimestampIndex(index, tags.length))) {
+            throw new Error('Invalid handbook tag index');
+        }
+    }
 }
 
 /**

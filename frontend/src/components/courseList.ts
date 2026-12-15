@@ -1,5 +1,5 @@
 import { courseToSlug } from '../urlSlugs.mjs';
-import { formatDelta, formatNumber } from '../model/format.mjs';
+import { formatCapacityDeltas, formatDelta, formatNumber } from '../model/format.mjs';
 import { forecastTimestampText, reasons } from '../model/forecast.mjs';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, type Profile } from '../model/profile.mjs';
@@ -113,18 +113,16 @@ function verdictTag(verdict: string, forecast = false) {
 function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) {
     const { registration, prediction, verdict } = course;
     const holder = element('div', '', phone ? 'phone-verdict' : 'list-verdict');
-    if (!registration) return holder;
+    if (!registration || !options.priorities) return holder;
     const slot = registration.slot;
-    const name = slot ? (slot.group === 'ALL' ? slot.round : slotLabel(slot)) : registration.label;
+    const name = slot ? (slotLabel(slot)) : registration.label;
     if (slot) holder.title = `${slotDate.format(toInstant(slot.time))} Astana`;
     if (registration.overridden) holder.title += `${holder.title ? ' · ' : ''}Slot set by you`;
     const mini = phone && options.watching && options.watch.kind === 'miniapp';
-    const detail = [
-        name,
-        prediction && prediction.count < prediction.total
-            ? `${number(prediction.count)} of ${number(prediction.total)} ${verdict} at your slot.` : '',
-        prediction?.latest ? `Usually fills by ${prediction.latest}.` : '',
-    ].filter(Boolean).join(' ');
+    const spread = prediction && prediction.count < prediction.total
+        ? `${number(prediction.count)} of ${number(prediction.total)} ${verdict} at your slot.` : '';
+    const fills = prediction?.latest ? `Usually fills by ${prediction.latest}.` : '';
+    const detail = [name && (spread || fills) ? `${name}.` : name, spread, fills].filter(Boolean).join(' ');
     const shownVerdict = verdict ?? (registration.status === 'round' && options.forecast ? 'forecast unavailable' : null);
     holder.append(verdictTag(shownVerdict, Boolean(prediction)));
     if (mini && (detail || prediction)) {
@@ -165,9 +163,10 @@ function seatsLabel(course: ListCourse, options: ListOptions) {
         ? `${limit ? limit + ': ' : ''}${low ? 'Only ' : ''}${number(course.left)} left` : status.text,
     course.left > 0 ? (low ? 'risky' : 'open') : status.className === 'full' ? 'full' : undefined);
     tag.dataset.status = '';
-    if (!course.capDeltas.length) return tag;
+    const capChange = formatCapacityDeltas(course.capDeltas);
+    if (!capChange) return tag;
     const content = element('span');
-    content.append(tag, ' ', element('span', `cap ${course.capDeltas.map(deltaText).join(' ')}`, 'meta'));
+    content.append(tag, ' ', element('span', `cap ${capChange}`, 'meta'));
     return content;
 }
 
@@ -349,10 +348,6 @@ export function listForecastSource(forecast: Forecast) {
             ? '' : ` and ${Math.round(cuts[1] * 100)}% for Likely full`}.`] : []);
     const source = element('div', '', 'forecast-provenance forecast-source');
     const details = disclosure('How the forecast works', 'forecast-explanation', element('p', notes.join(' '), 'meta'));
-    details.id = 'forecast-explanation';
-    const stamp = element('a', forecastTimestampText(forecast), 'meta hit action');
-    stamp.href = '#forecast-explanation';
-    stamp.addEventListener('click', () => { details.open = true; });
-    source.append(stamp, details);
+    source.append(element('p', `${forecastTimestampText(forecast)}.`, 'meta'), details);
     return source;
 }

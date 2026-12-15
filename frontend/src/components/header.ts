@@ -213,6 +213,15 @@ function initSearch(header: HTMLElement) {
 
 const header = document.querySelector<HTMLElement>('.top');
 if (header) {
+    const root = document.documentElement;
+    window.addEventListener('pointerdown', () => { root.dataset.pointerFocus = ''; });
+    window.addEventListener('keydown', () => { delete root.dataset.pointerFocus; });
+    document.addEventListener('click', event => {
+        const details = event.target instanceof Element && event.target.closest('summary')?.parentElement;
+        if (!(details instanceof HTMLDetailsElement)) return;
+        details.classList.toggle('reveal', event.detail > 0 && !details.open);
+    }, true);
+
     const theme = header.querySelector<HTMLDetailsElement>('#theme');
     if (theme) initTheme(theme);
     initSearch(header);

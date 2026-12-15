@@ -83,67 +83,66 @@ function typeSuffix(section) {
     return section.replace(/^\d+/, '');
 }
 
-function describeCut(over, count, at) {
+function describeCut(over, count) {
     const excess = over ? `over by ${number.format(over)}` : '';
     const suffix = excess ? `, ${excess}` : '';
     return {
-        colour: 'dn', chip: `Cap ${count}${suffix || at}`,
+        colour: 'dn',
         watch: `cap ${count}${suffix}`, marker: count, overview: 'Cut', overviewValue: count, overviewSuffix: suffix,
     };
 }
 
-function describeProfessorReplacement(change, context, at) {
+function describeProfessorReplacement(change, context) {
     const { old } = change;
     const since = context.termState === 'ended' ? '' : delta(seatsSince(change, context));
     const suffix = since ? `${since} since` : '';
     const was = `, was ${old}${suffix ? `, ${suffix}` : ''}`;
     return {
-        colour: 'people', chip: `New${at}${was}`, history: `New professor, ${change.new}${was}`,
+        colour: 'people', history: `New professor, ${change.new}${was}`,
         strike: old, watch: 'new professor', marker: 'prof',
         overview: 'New professor', overviewValue: suffix,
         overviewColour: since.startsWith('−') ? 'dn' : 'up',
     };
 }
 
-function describe(change, context, time = '') {
+function describe(change, context) {
     const { kind, section, value, old, over, related } = change;
     const count = delta(value);
-    const at = time ? ` ${time}` : '';
     switch (kind) {
         case 'capRaised':
             return {
-                colour: 'up', chip: `Cap ${count}${at}`, watch: `cap ${count}`,
+                colour: 'up', watch: `cap ${count}`,
                 marker: count, overview: 'Raised', overviewValue: count,
             };
         case 'capCut':
-            return describeCut(over, count, at);
+            return describeCut(over, count);
         case 'capReverted': {
             const text = `Cap ${delta(Math.abs(value))} then ${delta(-Math.abs(value))}`;
             return {
-                colour: 'mu', chip: text, history: text,
+                colour: 'mu', history: text,
                 marker: '', overview: 'Cap changed and reverted',
             };
         }
         case 'added':
             return {
-                colour: 'up', chip: `Added${at}`, watch: `added ${count}`,
+                colour: 'up', watch: `added ${count}`,
                 marker: count, overview: 'Added', overviewValue: count,
             };
         case 'removed': {
             const loss = delta(-Math.abs(value));
             return {
-                colour: 'dn', chip: `Removed${at}`, watch: `removed ${loss}`,
+                colour: 'dn', watch: `removed ${loss}`,
                 marker: loss, overview: 'Removed', overviewValue: loss,
             };
         }
         case 'moved':
             return {
-                colour: 'mu', chip: `Moved from ${related}${at}`, watch: `moved to ${section}`,
+                colour: 'mu', watch: `moved to ${section}`,
                 watchSection: related, marker: 'moved', overview: `Moved ${related} → ${section}`,
             };
         case 'replaced':
             return {
-                colour: 'mu', chip: `Replaces ${related}, cap ${count}`,
+                colour: 'mu',
                 watch: `→ ${section}, ${count}`, watchSection: related,
                 changeColour: value > 0 ? 'up' : 'dn', marker: count,
                 overview: `Replaced ${related} → ${section}`, overviewValue: count,
@@ -152,28 +151,28 @@ function describe(change, context, time = '') {
             const type = typeSuffix(section);
             const name = context.sectionTypeNames?.[type] ?? type;
             return {
-                colour: 'mu', chip: `Was ${related}`, watch: `now ${name.toLowerCase()}`,
+                colour: 'mu', watch: `now ${name.toLowerCase()}`,
                 watchSection: related, overview: `Type ${typeSuffix(related)} → ${type}`,
             };
         }
         case 'profAssigned':
             return {
-                colour: 'people', chip: `Assigned${at}`, watch: 'professor assigned',
+                colour: 'people', watch: 'professor assigned',
                 marker: 'prof', overview: 'Professor assigned', history: `Professor assigned, ${change.new}`,
             };
         case 'profReplaced':
-            return describeProfessorReplacement(change, context, at);
+            return describeProfessorReplacement(change, context);
         case 'profNowTBA': {
             const text = `Now TBA, was ${old}`;
             return {
-                colour: 'people', chip: text, history: text, strike: old,
+                colour: 'people', history: text, strike: old,
                 watch: 'professor now TBA', marker: 'prof', overview: 'Professor removed',
             };
         }
         case 'coTeacher': {
             const { names, action } = coTeacherChange(change);
             return {
-                colour: 'people', chip: `${names}${at}`, watch: names, history: `Co-teacher, ${names}`,
+                colour: 'people', watch: names, history: `Co-teacher, ${names}`,
                 marker: 'prof', overview: `Co-teacher ${action}`,
             };
         }
@@ -206,27 +205,6 @@ function capBatch(changes) {
 
 function batchDelta(changes) {
     return delta(changes.reduce((sum, change) => sum + change.value, 0));
-}
-
-/**
- * Section chips for one section, in display order.
- *
- * Context uses the change list's ISO timestamps and chronological registration slots.
- * `now` is the display reference (defaults to the latest observation). `sectionHistory` is
- * keyed by course code, then section code, with chronological {timestampIdx, enrollment} points.
- * All returned text is plain text. `strike` identifies the former name to render in <s>.
- */
-export function sectionChips(changes, context) {
-    const ordered = activeChanges(classified(changes), context).toSorted(chipOrder);
-    const timesShown = new Set();
-    const chips = ordered.slice(0, 2).map(change => {
-        const time = timesShown.has(change.t) ? '' : eventTime(change, context);
-        const { chip, colour, strike } = describe(change, context, time);
-        if (time && chip.includes(time)) timesShown.add(change.t);
-        return { text: chip, className: colour, ...(strike ? { strike } : {}) };
-    });
-    if (ordered.length > 2) chips.push({ text: moreText(ordered.length - 2), className: 'mu' });
-    return chips;
 }
 
 /** Watch notes for one course. The first note names the section. */
@@ -316,7 +294,7 @@ export function overviewRows(changes, context) {
     });
 }
 
-/** One unabridged entry for All changes, including events whose chips expired. */
+/** One unabridged entry for All changes, including events outside the current slot. */
 export function allChangesEntry(change, context) {
     const description = describe(change, context);
     if (!description && change.kind !== 'filled') return null;

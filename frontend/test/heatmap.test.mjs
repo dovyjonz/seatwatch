@@ -15,9 +15,9 @@ const live = ['1S', '3S', '4S', '6S', '7S', '8S', '9S', '12S', '14S', '15S', '16
 const run = (i, e, c = 50) => ({ i, e, c });
 const section = (name, ...h) => ({ in: name, ce: h.at(-1).e, cc: h.at(-1).c, h, t: 'S' });
 const change = (section, t, kind, fields = {}) => ({ course: 'PHIL 210', section, t, kind, ...fields });
-const context = { slots, timestamps, termState: 'live', now: Date.parse(timestamps.at(-1)) };
+const now = Date.parse(timestamps.at(-1));
 
-test('SysCourse-shaped terms give slot-start seats, counts, removal totals and event marks', () => {
+test('SysCourse-shaped terms give slot-start seats, counts, and removal totals', () => {
     const spring = buildHeatmapTerm({
         detail: {
             s: Object.fromEntries(live.map((code, index) => [code, code === '17S'
@@ -26,13 +26,9 @@ test('SysCourse-shaped terms give slot-start seats, counts, removal totals and e
             ev: [{ et: 'section_added', sc: '17S', timestampIdx: 3 }],
         },
         timestamps, asOf: timestamps.at(-1), milestones: slots,
-        context: { ...context, timestamps: [...timestamps, '2026-01-13T03:02:00Z'] },
+        changeTimestamps: [...timestamps, '2026-01-13T03:02:00Z'],
         changes: [
             ...removed.map((code, index) => change(code, index % 2 ? 0 : 5, 'removed', { value: index === 2 ? -40 : -50 })),
-            change('1S', 2, 'profReplaced', { old: 'Old Instructor', new: 'Test Instructor' }),
-            change('1S', 2, 'capRaised', { value: 1 }),
-            change('1S', 2, 'capCut', { value: -3 }),
-            change('17S', 3, 'added', { value: 50 }),
         ],
     });
     assert.deepEqual(spring.rows.map(row => row.code), live);
@@ -41,10 +37,6 @@ test('SysCourse-shaped terms give slot-start seats, counts, removal totals and e
     assert.equal(spring.rows.at(-1).cells[0].left, null);
     assert.equal(spring.rows.at(-1).cells[1].left, 50);
     assert.equal(spring.rows.at(-1).cells[3].left, null);
-    assert.deepEqual(spring.rows[0].cells[0].marks, ['professor', 'added', 'cut']);
-    assert.match(spring.rows[0].cells[0].events[0], /New professor, Test Instructor, was Old Instructor/);
-    assert.match(spring.rows[0].cells[0].events[1], /Raised \+1/);
-    assert.deepEqual(spring.rows.at(-1).cells[1].marks, ['added']);
     assert.deepEqual(spring.removals, ['Removed before P1: 2S, 5S, 10S, 11S, 13S (−240 seats)']);
     assert.deepEqual(spring.answers[0], { value: '6 of 12', description: 'sections open, 150 seats', count: '6/12' });
     assert.deepEqual(spring.answers[1], { value: '1 of 12', description: 'sections open, 50 seats', count: '1/12' });
@@ -56,7 +48,7 @@ test('SysCourse-shaped terms give slot-start seats, counts, removal totals and e
         detail: { s: Object.fromEntries(fallCodes.map(code => [code, section('Test Instructor', run(0, 40, 40))])), ev: [] },
         timestamps, asOf: slots[3].time, milestones: fallSlots,
         changes: ['2L', '4L', '6L', '15L'].map(code => change(code, 0, 'removed', { value: -40 })),
-        context: { ...context, slots: fallSlots, termState: 'ended' },
+        changeTimestamps: timestamps,
     });
     assert.equal(fall.rows.length, 11);
     assert.deepEqual(fall.removals, ['Removed before P1: 2L, 4L, 6L, 15L (−160 seats)']);
@@ -74,7 +66,7 @@ test('removal groups include raw removal events and prefer classified losses for
             ],
         },
         timestamps, asOf: timestamps.at(-1), milestones: slots,
-        context: { ...context, timestamps: ['2026-01-13T03:02:00Z', ...timestamps] },
+        changeTimestamps: ['2026-01-13T03:02:00Z', ...timestamps],
         changes: [change('5S', 2, 'removed', { value: -40 })],
     });
     assert.deepEqual(model.removals, [
@@ -85,7 +77,7 @@ test('removal groups include raw removal events and prefer classified losses for
 
 test('default column uses Your slot, then the browser open slot, then the first slot', () => {
     const summary = { milestones: slots, asOf: timestamps.at(-1), openSlotIndex: 2, termEnd: '2026-01-20T00:00:00Z' };
-    const state = getSlotState(summary, { now: context.now });
+    const state = getSlotState(summary, { now });
     assert.equal(defaultHeatmapColumn(state, 'P1 Y1'), 3);
     assert.equal(defaultHeatmapColumn(state, 'P1 Y2'), 2);
     assert.equal(defaultHeatmapColumn(state, null), state.browserOpenSlotIndex);
@@ -99,7 +91,7 @@ test('Drop and Close columns use their last observed seats and count future Clos
     const milestones = [slot, drop, close];
     const timestamps = [slot.time, '2026-01-13T04:55:00Z', '2026-01-13T06:55:00Z', '2026-01-13T07:05:00Z'];
     const detail = { s: { '1S': section('Test Instructor', run(0, 0), run(1, 25), run(2, 50), run(3, 45)) }, ev: [] };
-    const data = { detail, timestamps, changes: [], context: { ...context, slots: [slot] }, milestones };
+    const data = { detail, timestamps, changes: [], changeTimestamps: timestamps, milestones };
     const future = buildHeatmapTerm({ ...data, asOf: timestamps[2] });
     assert.deepEqual(future.rows[0].cells.map(cell => cell.left), [50, 25, null]);
     assert.deepEqual(future.answers.map(answer => answer.count), ['1/1', '1/1', '']);

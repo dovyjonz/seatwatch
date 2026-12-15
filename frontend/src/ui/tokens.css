@@ -1,4 +1,4 @@
-@layer tokens, base, components, pages, kit;
+@layer tokens, base, components, kit, pages, page-layout;
 
 @layer tokens {
 :root {

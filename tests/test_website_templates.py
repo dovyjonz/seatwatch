@@ -207,7 +207,7 @@ def test_course_shell_uses_its_own_entry_and_clean_canonical(tmp_path):
         'Limited by labs."' in html
     )
     assert 'class="page page--course"' in html
-    assert html.count("<h1>") == 1
+    assert html.count('<h1 class="course-title">') == 1
     assert "modalOverlay" not in html
     assert 'href="/semesters/fall-2026/courses/?d=ANT"' in html
     assert 'value="fall-2025" aria-pressed="false"' in html
@@ -234,7 +234,9 @@ def test_removed_course_shell_keeps_preview_and_links_to_courses(tmp_path):
     assert 'content="https://seatwatch.fyi/courses/fall-2026/ant-140/"' in html
     assert 'id="course-unavailable" class="state-message">' in html
     assert "ANT 140 isn't offered in Fall 2026." in html
-    assert 'href="/semesters/fall-2026/courses/">Browse Courses</a>' in html
+    assert (
+        'href="/semesters/fall-2026/courses/" class="action">Browse Courses</a>' in html
+    )
     assert html.count('name="term" value=') == 1
 
 

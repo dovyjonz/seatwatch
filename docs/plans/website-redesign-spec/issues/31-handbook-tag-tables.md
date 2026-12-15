@@ -70,6 +70,15 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
 
 ## Comments
 
+- 2026-12-15: The CSV `kind` field accepts an optional requirement prefix, as in
+  `choice:list` for alternatives and `conditional:list` for a placement-dependent
+  requirement such as ASC 100. Use `required:` for unconditional requirements
+  and `elective:` for electives when an explicit override is needed. Plain
+  `list` defaults to required for Major requirements and Core Curriculum tags.
+  Plain `rule` and `shared` default to choice in those groups. Other tags
+  default to elective. Mark literal alternatives even if only one course is
+  offered. Put a shared list's prefix on the programme row that references it.
+
 - 2026-12-10: unified handbook study-plan extraction (`plans/2026.csv`, `plans/2025.csv`, `load_study_plans()`) into this ticket's single pass so estimator v8 (ticket 10) shares the same parsed tables without OCR-ing the PDFs twice; clarified academic year `Fall X -> Spring X+1 -> Summer X+1` and updated stale `forecast/equivalents.py` note (`c05ff204`).
 - 2026-12-10 (Claude review fix): took study-plan extraction off v8's critical path (estimator Decision 23 dropped `D` from v8 for Spring 2027); keep study plans as cheap extra output for post-Spring-2027 testing, never blocking site tags.
 

@@ -127,7 +127,7 @@ def resolve_program(
     required_courses = {
         code
         for row, contents in rows
-        if row.tag == "Major req"
+        if row.requirement_type == "required"
         for item in contents
         if item.item
         for code in _matches(item, catalog, set(), equivalents)
@@ -142,6 +142,8 @@ def resolve_program(
             matches = (
                 _matches(item, catalog, required, equivalents) if item.item else set()
             )
+            if row.requirement_type == "elective":
+                matches = {code for code in matches if not catalog[code] & required}
             category.update(matches)
             if not matches:
                 result.unmatched.append(item)

@@ -104,6 +104,6 @@ main.wrap { padding-block: var(--s8) var(--s12); }
 :where(button, summary, a, select, label:has(input)) { touch-action: manipulation; }
 :where(button, summary, select) { user-select: none; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 }

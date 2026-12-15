@@ -1,5 +1,6 @@
 import { toInstant } from './slots.mjs';
 import { seatStatus } from './status.mjs';
+import { filterHandbookCourses } from './handbookTags.mjs';
 
 const courseLevels = [0, 100, 200, 300, 400, 500];
 /** @type {[value: string, label: string][]} */
@@ -31,7 +32,7 @@ export function parseCoursesState(search) {
         seats: params.get('seats') === '1',
         sort: sorts.includes(sort?.replace(/^-/, '')) ? sort : defaults.sort,
         term: params.get('term') ?? defaults.term,
-        slot: ['open', 'p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
+        slot: ['p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
         likely: params.get('likely') === '1',
         tag: params.get('tag') ?? defaults.tag,
         tagProgram: params.get('tagProgram') ?? defaults.tagProgram,
@@ -63,9 +64,7 @@ export function courseSortDirection(sort, termState) {
 }
 
 function matchesSlotFilter(registration, filter) {
-    if (!filter) return true;
-    if (filter === 'open') return registration?.status !== 'notListed';
-    return registration?.status === 'round' && registration.round <= (filter === 'p1' ? 1 : filter === 'p2' ? 2 : 3);
+    return registration?.status === 'round' && filter === `p${registration.round}`;
 }
 
 export function courseChoices(state, key) {
@@ -87,6 +86,8 @@ export function setCourseChoices(state, key, values) {
 }
 
 /**
+ * @template {{ code: string }} T
+ * @param {T[]} courses
  * @param {(code: string) => boolean} [isWatched]
  * @param {import('./handbookTags.mjs').ProgramTags | null} [handbook]
  */
@@ -96,14 +97,12 @@ export function filterCourses(courses, state, termState, isWatched = () => false
     const slots = courseChoices(state, 'slot');
     const verdicts = courseChoices(state, 'verdict');
     const tags = courseChoices(state, 'tag');
-    const tagIndexes = tags.map(tag => handbook?.tags.indexOf(tag) ?? -1);
     const rows = courses.filter(course =>
         (!state.d || course.department === state.d)
         && (!levels.length || levels.some(level => level === 500 ? course.level >= 500 : course.level === level))
         && (!state.seats || course.left > 0)
         && (!slots.length || slots.some(slot => matchesSlotFilter(course.registration, slot)))
         && (!verdicts.length || verdicts.includes(course.verdict))
-        && (!tags.length || tagIndexes.some(index => handbook?.courses[course.code]?.includes(index)))
         && (!query || normalize([course.code, course.title, ...course.instructors].join(' ')).includes(query)),
     );
 
@@ -127,7 +126,7 @@ export function filterCourses(courses, state, termState, isWatched = () => false
         }
     }
 
-    return rows.sort((a, b) => {
+    return filterHandbookCourses(rows, handbook, tags).sort((a, b) => {
         const left = sortValue(a);
         const right = sortValue(b);
         const compare = left === undefined || right === undefined ? Number(left === undefined) - Number(right === undefined)

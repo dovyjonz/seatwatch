@@ -37,6 +37,13 @@ export function sectionTypeName(summary, value) {
     return (Object.hasOwn(summary.sectionTypeNames, type) ? summary.sectionTypeNames[type] : type) || 'Other';
 }
 
+export function sectionGroupName(type) {
+    return {
+        Lecture: 'Lectures', Recitation: 'Recitations', Seminar: 'Seminars', Lab: 'Labs', Laboratory: 'Labs',
+        PLB: 'Labs', INT: 'Internships', Internship: 'Internships', Tutorial: 'Tutorials',
+    }[type] ?? type;
+}
+
 export function shortSectionType(summary, value) {
     const name = sectionTypeName(summary, value);
     return Object.values(summary.sectionTypeNames).includes(name) ? name.slice(0, 3) : name;

@@ -4,7 +4,13 @@ import json
 from shutil import copytree, rmtree
 from unittest.mock import patch
 
-from seed_smoke_data import SMOKE_ROOT, SMOKE_SEMESTER, SMOKE_SEMESTERS, smoke_clocks
+from seed_smoke_data import (
+    SMOKE_ROOT,
+    SMOKE_SEMESTER,
+    SMOKE_SEMESTERS,
+    seed_spring_priority_course,
+    smoke_clocks,
+)
 from seed_smoke_data import main as seed_smoke_data
 
 from seatwatch.config import get_settings
@@ -47,6 +53,17 @@ def main() -> None:
     with patch.object(site, "build_frontend_assets", return_value=True):
         if not site.generate(force=True):
             raise SystemExit("Failed to generate deterministic browser-test site")
+
+    # Publish the Spring Course regression fixture after the shared Fall fixture.
+    spring = "Spring 2027"
+    settings.semesters = {
+        spring: seed_spring_priority_course(data_dir),
+        **SMOKE_SEMESTERS,
+    }
+    site.generate_semester_page(
+        spring, publication_semesters=[spring, *SMOKE_SEMESTERS]
+    )
+    settings.semesters = SMOKE_SEMESTERS
 
     semester = semester_to_slug(SMOKE_SEMESTER)
     shell_route = f"/semesters/{semester}/shell/"

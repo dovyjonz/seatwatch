@@ -13,7 +13,7 @@ import {
     loadSemesterManifest,
     validateManifest,
 } from '../src/manifestData.mjs';
-import { courseTagLabels, profileHandbook } from '../src/model/handbookTags.mjs';
+import { courseTagLabels, handbookScope } from '../src/model/handbookTags.mjs';
 
 const SEMESTER = 'Summer 2026';
 const textEncoder = new TextEncoder();
@@ -964,7 +964,7 @@ test('forecast is optional and fetched as a verified v1 blob', async () => {
         () => validateManifest({ ...manifest, forecast: { ...forecast, schemaVersion: 2 } }),
         UnsupportedSchemaError,
     );
-    validateManifest({ ...manifest, forecast, forecastLive: forecast, priorities: forecast, tags: forecast });
+    validateManifest({ ...manifest, forecast, forecastLive: forecast, priorities: forecast, tags: { ...forecast, schemaVersion: 2 } });
     assert.throws(() => validateManifest({ ...manifest, forecastLive: {} }), /schemaVersion/);
 });
 
@@ -1040,22 +1040,23 @@ test('the optional priorities blob verifies the digest and expands shared tier r
 test('the verified handbook blob supplies course labels for the selected profile', async () => {
     const manifestUrl = 'https://example.test/data/fall-2026/manifests/build.json';
     const payload = {
-        schemaVersion: 1, semester: 'Fall 2026',
-        profileYears: [2026, 2023, 2023, 2023, null],
-        profileMap: { 2026: { 'Computer Science': 'CS' }, 2023: { 'Computer Science': 'CS' } },
+        schemaVersion: 2, semester: 'Fall 2026',
+        profileMap: { 2026: { SCAI: { 'Computer Science': 'CS' } }, 2023: { SCAI: { 'Computer Science': 'CS' } } },
         programs: {
-            2026: { CS: { tags: ['Tech elective'], courses: { 'CSCI 305': [0] } } },
-            2023: { CS: { tags: ['Major req'], courses: { 'CSCI 305': [0] } } },
+            2026: { CS: { tags: [{ id: 'Tech elective', label: 'Technical elective', group: 'elective' }], courses: { 'CSCI 305': [0] } } },
+            2023: { CS: { tags: [{ id: 'Major req', label: 'Major requirements', group: 'major' }], courses: { 'CSCI 305': [0] } } },
         },
     };
     const blob = await artifact(payload, '../../blobs/tags.json');
-    const manifest = { semester: payload.semester, tags: { schemaVersion: 1, ...blob.reference } };
+    const manifest = { semester: payload.semester, tags: { schemaVersion: 2, ...blob.reference } };
     const result = await loadHandbookTags(manifest, manifestUrl, {
         fetchImpl: async () => bytesResponse(blob), cryptoImpl: webcrypto,
     });
     const profile = { school: 'SCAI', major: 'Computer Science', undeclared: false };
-    assert.deepEqual(courseTagLabels(profileHandbook(result, { ...profile, year: 1 }), 'CSCI 305'), ['Tech elective']);
-    assert.deepEqual(courseTagLabels(profileHandbook(result, { ...profile, year: 4 }), 'CSCI 305'), ['Major req']);
-    assert.deepEqual(courseTagLabels(profileHandbook(result, { ...profile, year: 5 }), 'CSCI 305'), []);
-    assert.deepEqual(courseTagLabels(profileHandbook(result, null), 'CSCI 305'), []);
+    const labels = selected => courseTagLabels(handbookScope(result, selected, manifest.semester)?.tags ?? null, 'CSCI 305');
+    assert.deepEqual(labels({ ...profile, year: 1 }), ['Technical elective']);
+    assert.deepEqual(labels({ ...profile, year: 4 }), ['Major requirements']);
+    assert.deepEqual(labels({ ...profile, year: 2 }), []);
+    assert.deepEqual(labels({ ...profile, year: 5 }), []);
+    assert.deepEqual(labels(null), []);
 });

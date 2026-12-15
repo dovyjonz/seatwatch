@@ -2,13 +2,15 @@ import { currentTerm, showDataFailure } from '../components/header';
 import { startWatchPage } from '../components/miniapp';
 import { departmentActivity, seatsCaption, sectionChanges, slotRecap } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
-import { disclosure, element, pageSection } from '../components/sectionLayout';
+import { element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
-import { fillGraphLegend, renderStepGraph } from '../components/stepGraph';
+import { alignSlotObservations, renderRegistrationGraph, slotObservations } from '../components/registrationGraph';
+import type { renderSlotChart } from '../components/slotChart';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
-import { graphSchedule } from '../model/graphScale.mjs';
-import { getSlotState, toInstant } from '../model/slots.mjs';
+import { heatmapColumns } from '../model/heatmap.mjs';
+import { profileYear } from '../model/priority.mjs';
+import { getSlotState, openSlotAt, slotLabel, toInstant, yearInGroup } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 import type { Summary } from '../components/courseList';
 import '../ui/pages/overview.css';
@@ -17,29 +19,9 @@ function graphData(summary: Summary) {
     const timestamps: string[] = summary.semesterHistory.timestamps;
     const runs: [number, number, number][] = summary.semesterHistory.runs;
     return {
-        ...graphSchedule(summary),
-        taken: runs.map(([index, enrolled]) => [toInstant(timestamps[index]), enrolled] as const),
-        capacity: runs.map(([index, , capacity]) => [toInstant(timestamps[index]), capacity] as const),
+        taken: runs.map(([index, enrolled]): [number, number] => [toInstant(timestamps[index]), enrolled]),
+        capacity: runs.map(([index, , capacity]): [number, number] => [toInstant(timestamps[index]), capacity]),
     };
-}
-
-function renderOverviewGraph(
-    el: HTMLElement, summary: Summary, state: ReturnType<typeof getSlotState>, previous?: Summary,
-) {
-    const { milestones, termEnd, taken, capacity } = graphData(summary);
-    fillGraphLegend(el.closest('section').querySelector('.graph-legend'), {
-        taken: state.termState !== 'before', prevName: previous?.semester,
-    });
-    el.replaceChildren();
-    renderStepGraph(el, {
-        milestones,
-        termEnd,
-        now: Math.min(toInstant(summary.asOf), state.now),
-        termState: state.termState as Parameters<typeof renderStepGraph>[1]['termState'],
-        series: { taken, capacity, prev: previous && graphData(previous) },
-        ariaName: 'All courses',
-        prevName: previous?.semester,
-    });
 }
 
 async function initOverview() {
@@ -64,25 +46,23 @@ async function initOverview() {
     const term = semesterToSlug(summary.semester);
     const options = { isLatest: isLatest === 'true', now: Date.now(), manifestStale: loaded.stale };
     const state = getSlotState(summary, options);
-    const [{ priorities, programs, entryYears }, profile] = await Promise.all([loadRegistrationData(loaded), loadProfile()]);
+    const [{ priorities, programs, entryYears }, initialProfile] = await Promise.all([loadRegistrationData(loaded), loadProfile()]);
+    let profile = initialProfile;
     const strip = renderSlotStrip(summary, options);
     const watching = renderWatching(loaded, state, watchForTerm(summary), priorities, profile);
     createProfileControl(programs ?? {}, profile, next => {
+        profile = next;
         highlightProfileSlots(strip, summary, next);
         watching.updateProfile(next);
+        if (graphReady) drawGraph();
     }, profileApi, undefined, entryYears);
     highlightProfileSlots(strip, summary, profile);
     slots.replaceWith(strip);
 
-    const graph = element('div', '', 'overview-graph-plot');
-    graph.id = 'overview-graph';
-    graph.append(element('div', '', 'loading-line'));
-    const legend = element('p', '', 'graph-legend meta');
+    let graph = pageSection('registration-graph', 'Seats taken by slot',
+        element('div', '', 'overview-graph-plot loading-line'));
+    let graphReady = false;
     const recap = slotRecap(summary, state);
-    const slotDelta = summary.slotRecap.at(-1)?.seatsLeftDelta;
-    const graphSection = pageSection('seats-by-slot', 'Seats taken by slot',
-        element('p', seatsCaption({ ...summary.totals, seatsLeftDelta: slotDelta }, state), 'meta section-caption'),
-        legend, graph);
     const latest = currentTerm();
     if (isLatest === 'false' && latest && latest.label !== summary.semester) {
         const notice = element('p', `Archived semester. Showing ${summary.semester} at close. `, 'state-message');
@@ -92,12 +72,12 @@ async function initOverview() {
         notice.append(link);
         root.append(notice);
     }
-    if (state.termState === 'before') root.append(watching.section, graphSection, recap, sectionChanges(summary, state, term));
+    if (state.termState === 'before') root.append(watching.section, graph, recap, sectionChanges(summary, state, term));
     else if (state.termState === 'live') {
-        root.append(recap, sectionChanges(summary, state, term), graphSection, watching.section, departmentActivity(summary, state, term));
+        root.append(recap, sectionChanges(summary, state, term), graph, watching.section, departmentActivity(summary, state, term));
     } else {
         const switcher = element('div', '', 'switcher');
-        switcher.append(graphSection, recap);
+        switcher.append(graph, recap);
         root.append(switcher, watching.section, departmentActivity(summary, state, term));
     }
     loading.remove();
@@ -108,23 +88,43 @@ async function initOverview() {
         try {
             previous = (await loadSemesterManifest(previousUrl)).summary as Summary;
         } catch {
-            graph.replaceChildren(renderLoadError(summary.semester));
+            graph.querySelector('.loading-line').replaceWith(renderLoadError(summary.semester));
             return;
         }
     }
-    // B4 replaces this render call with the shared registration graph.
-    renderOverviewGraph(graph, summary, state, previous);
-    const observationTable = graph.querySelector<HTMLTableElement>('table.graph-visually-hidden');
-    if (observationTable) {
-        observationTable.className = 'grid-table graph-observations';
-        const label = element('span', observationTable.caption.textContent, 'sr-only');
-        observationTable.caption.replaceChildren(label);
-        for (const row of observationTable.rows) {
-            for (const cell of Array.from(row.cells).slice(1)) cell.classList.add('num');
-        }
-        graph.after(disclosure('Graph data', 'chart-data', observationTable));
+    const milestones = heatmapColumns(summary.milestones);
+    const before = state.termState === 'before';
+    const asOf = Math.min(toInstant(summary.asOf), state.now);
+    const current = before ? [] : slotObservations(milestones, asOf, graphData(summary));
+    const prior = previous ? alignSlotObservations(milestones, heatmapColumns(previous.milestones),
+        toInstant(previous.asOf), graphData(previous)) : [];
+    const currentSlot = state.termState === 'live' ? openSlotAt(milestones, asOf) ?? undefined : undefined;
+    const caption = seatsCaption({ ...summary.totals, seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta }, state);
+
+    function drawGraph() {
+        const readerSlot = profile ? milestones.findIndex(slot => slot.kind === 'slot' && yearInGroup(profileYear(profile.year), slot.group)) : undefined;
+        const chart: Parameters<typeof renderSlotChart>[0] = {
+            slots: milestones.map(slot => ({ label: slotLabel(slot), time: slot.time, round: slot.round })),
+            views: [{ label: 'All courses', current, prior }],
+            currentTerm: summary.semester,
+            priorTerm: previous?.semester,
+            currentSlot,
+            readerSlot,
+            ended: state.termState === 'ended',
+            annotatePrior: before,
+            caption,
+        };
+        const useSeats = graph.querySelector('[role=tab][aria-selected=true]')?.textContent === 'Seats';
+        const dataOpen = graph.querySelector<HTMLDetailsElement>('.chart-data')?.open;
+        const next = renderRegistrationGraph(chart);
+        if (useSeats) next.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
+        if (dataOpen) next.querySelector<HTMLDetailsElement>('.chart-data').open = true;
+        graph.replaceWith(next);
+        graph = next;
     }
-    graph.querySelector('.graph-visually-hidden')?.classList.add('sr-only');
+
+    graphReady = true;
+    drawGraph();
 }
 
 void initOverview();
