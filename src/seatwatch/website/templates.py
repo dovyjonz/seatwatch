@@ -56,7 +56,7 @@ def _format_astana_timestamp(value: str | None) -> str | None:
     timestamp = datetime.fromisoformat(value.replace(" ", "T"))
     if timestamp.tzinfo is not None:
         timestamp = timestamp.astimezone(ASTANA_TIMEZONE)
-    return f"{timestamp.day} {timestamp.strftime('%b')}, {timestamp.strftime('%H:%M')} Astana time"
+    return f"{timestamp.day} {timestamp.strftime('%b')}, {timestamp.strftime('%H:%M')}"
 
 
 def _get_asset_info(

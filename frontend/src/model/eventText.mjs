@@ -18,10 +18,6 @@ const rank = {
     capRaised: 2, capCut: 2, capReverted: 2, added: 2,
 };
 
-const graphColours = {
-    people: 'var(--ink)', dn: 'var(--down)', up: 'var(--up)', mu: 'var(--ink-2)',
-};
-
 function delta(value) {
     return value ? signed.format(value).replace('-', '−') : '';
 }
@@ -233,10 +229,7 @@ export function mergeGraphMarkers(markers) {
     const first = markers[0];
     if (markers.length < 2) return first ?? null;
     const count = markers.reduce((sum, marker) => sum + (marker.count ?? 1), 0);
-    const colour = Object.values(graphColours).find(candidate => (
-        markers.some(marker => marker.colour === candidate)
-    ));
-    return { t: first.t, colour, label: `${number.format(count)} changes`, count };
+    return { t: first.t, label: `${number.format(count)} changes`, count };
 }
 
 /** Markers in chronological order. Geometry and lane placement belong to the graph. */
@@ -245,15 +238,12 @@ export function graphMarkers(changes, context) {
     return [...Map.groupBy(visible, change => change.t).values()].flatMap(group => {
         const t = timestamp(group[0], context);
         if (capBatch(group)) {
-            return [{ t, colour: graphColours.up, label: `${number.format(group.length)} sections`, count: group.length }];
+            return [{ t, label: `${number.format(group.length)} sections`, count: group.length }];
         }
         const markers = group.flatMap(change => {
             const description = describe(change, context);
             if (description.marker === undefined) return [];
-            return [{
-                t, colour: graphColours[description.changeColour ?? description.colour],
-                label: description.marker,
-            }];
+            return [{ t, label: description.marker }];
         });
         const marker = mergeGraphMarkers(markers);
         return marker ? [marker] : [];

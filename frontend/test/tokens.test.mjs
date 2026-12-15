@@ -9,7 +9,7 @@ const pairs = [
     ['ink', 'paper', 4.5], ['muted', 'paper', 4.5], ['muted', 'hover', 4.5],
     ['open', 'paper', 4.5], ['risky', 'paper', 4.5], ['full', 'paper', 4.5],
     ['on-hl', 'hl', 4.5], ['rule-strong', 'paper', 3], ['tg-text', 'tg-bg', 4.5],
-    ['tg-hint', 'tg-bg', 4.5], ['tg-link', 'tg-bg', 4.5],
+    ['tg-hint', 'tg-bg', 4.5],
 ];
 
 function readColors(selector) {

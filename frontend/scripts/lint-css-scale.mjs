@@ -1,11 +1,11 @@
-import { readFile } from 'node:fs/promises';
+import { glob, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import postcss from 'postcss';
 
 const frontend = join(import.meta.dirname, '..');
 const kit = 'src/ui/kit.css';
-const files = ['src/ui/tokens.css', 'src/ui/base.css', kit, 'src/ui/pages/overview.css', 'src/ui/pages/courses.css', 'src/ui/pages/course.css'];
+const files = (await Array.fromAsync(glob('src/**/*.css', { cwd: frontend }))).sort();
 export const FONT_SIZES = [13, 15, 17, 22, 24, 26, 28];
 const weights = ['normal', '400', '600'];
 const motion = ['transform', 'opacity'];

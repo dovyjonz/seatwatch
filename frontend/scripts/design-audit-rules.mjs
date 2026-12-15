@@ -1,12 +1,12 @@
 // Runs in the browser via page.evaluate.
-export function measureRules({ checks, scope }) {
+export function measureRules({ checks }) {
     const enabled = new Set(checks);
     const findings = [];
     const control = 'a[href], button, summary, select, input, [role=button], [role=tab]';
     const markedInline = '[data-audit-gap], .course-title, .course-link, .slot-text, .crumb';
     const sectionHead = '.shead, [data-section-head]';
     const all = selector => [...document.querySelectorAll(selector)].filter(element =>
-        (!scope || element.closest(scope)) && !element.closest('.sr-only, .visually-hidden, .tg-bar, [data-mockup-chrome]')
+        !element.closest('.sr-only, .visually-hidden, .tg-bar, [data-mockup-chrome]')
         && visible(element));
     const css = element => getComputedStyle(element);
     const bounds = element => element.getBoundingClientRect();

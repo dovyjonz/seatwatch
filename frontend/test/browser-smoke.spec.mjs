@@ -284,7 +284,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await courseLink.click();
     await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/$/);
     await expect(page.getByRole('button', { name: 'Watching MATH 161', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#course-register .register-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
+    await expect(page.locator('#course-register .verdict-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
     const table = page.getByRole('table', { name: 'Sections by slot' });
     const rightGap = await table.evaluate(node => {
         const watch = node.querySelector('tbody td.section-watch');
@@ -296,7 +296,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     const panel = page.locator('#course-register');
     await panel.getByRole('button', { name: 'Not right?' }).click();
     await panel.getByRole('button', { name: 'P1', exact: true }).click();
-    await expect(panel.locator('.register-slot')).toHaveText(/^At your slot, P1 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
+    await expect(panel.locator('.verdict-slot')).toHaveText(/^At your slot, P1 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
     expect(await storedProfile()).toEqual(profile);
     expect(await page.evaluate(() => document.referrer)).toBe('');
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(true);
@@ -1220,8 +1220,8 @@ test('Profile, course registration and overrides work across the Course and Cour
     await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
     await dialog.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.locator('#profile > summary')).toBeFocused();
-    await expect(panel.locator('.register-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
-    await expect(panel.locator('.forecast-tag')).toHaveCount(0);
+    await expect(panel.locator('.verdict-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
+    await expect(panel.locator('[data-forecast]')).toHaveCount(0);
     await expect(page.getByRole('columnheader', { name: 'At your slot' })).toHaveCount(0);
     await panel.getByRole('button', { name: 'Why', exact: true }).click();
     await expect(panel).toContainText('Why P2: 3 year UG SCAI Computer Science');
@@ -1232,7 +1232,7 @@ test('Profile, course registration and overrides work across the Course and Cour
     await panel.getByRole('button', { name: 'Not right?' }).click();
     await panel.getByRole('button', { name: 'P1', exact: true }).click();
     await expect(panel).toContainText('Set by you');
-    await expect(panel.locator('.register-slot')).toHaveText(/^At your slot, P1 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
+    await expect(panel.locator('.verdict-slot')).toHaveText(/^At your slot, P1 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
     await expect(heatmap.locator('thead [data-active]')).toHaveText('P1 Y3');
     await page.reload();
     await panel.getByRole('button', { name: 'Not right?' }).click();
@@ -1246,13 +1246,13 @@ test('Profile, course registration and overrides work across the Course and Cour
     await page.goto(courseRoute);
     await panel.getByRole('button', { name: 'Not right?' }).click();
     await panel.getByRole('button', { name: 'Reset' }).click();
-    await expect(panel.locator('.register-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
+    await expect(panel.locator('.verdict-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
     await expect(panel.getByText('Set by you')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
     await page.goto(overviewRoute);
     await expect(page.getByRole('table', { name: 'Watched courses' }).locator('td.verdict-c')).toContainText('P2 Y3');
-    await expect(page.locator('#watching .forecast-tag')).toHaveCount(0);
+    await expect(page.locator('#watching [data-forecast]')).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/kaz-368/');
     await expect(panel.getByRole('heading', { name: 'Permission only' })).toBeVisible();
@@ -1280,7 +1280,7 @@ test('Profile, course registration and overrides work across the Course and Cour
     await expect(math.locator('.phone-verdict')).toContainText('P2 Y3');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await page.goto(courseRoute);
-    await expect(panel.locator('.register-slot')).toBeVisible();
+    await expect(panel.locator('.verdict-slot')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     await page.clock.setFixedTime(new Date(clocks.live));
@@ -1411,9 +1411,9 @@ test('Current seats and opened slots take precedence over a forecast', async ({ 
     const section = page.getByRole('table', { name: 'Sections by slot' }).getByRole('row')
         .filter({ has: page.getByRole('rowheader', { name: '1R', exact: true }) });
     await expect(panel.getByRole('heading', { name: 'Full', exact: true })).toBeVisible();
-    await expect(panel.locator('.forecast-tag')).toHaveCount(0);
+    await expect(panel.locator('[data-forecast]')).toHaveCount(0);
     await expect(section.getByText('Full', { exact: true })).toBeVisible();
-    await expect(section.locator('.forecast-tag')).toHaveCount(0);
+    await expect(section.locator('[data-forecast]')).toHaveCount(0);
 
     await page.clock.setFixedTime(new Date(clocks.live));
     await page.reload();

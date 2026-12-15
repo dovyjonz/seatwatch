@@ -138,7 +138,7 @@ export function renderSlotStrip(
     const line = node('span', '', 'slot-text');
     const action = node('span', 'All slots', 'slot-action');
     action.append(chevron());
-    const stamp = node('span', `Data from ${shortDay(summary.asOf)} ${formatTime(toInstant(summary.asOf))}, Astana time`, 'stamp meta');
+    const stamp = node('span', `Data from ${shortDay(summary.asOf)} ${formatTime(toInstant(summary.asOf))}`, 'stamp meta');
     heading.append(line, action, stamp);
     details.append(heading);
     strip.append(details);
