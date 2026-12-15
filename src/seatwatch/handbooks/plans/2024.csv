@@ -1,0 +1,465 @@
+handbook_year,program,study_year,term,course,source_page
+2024,Economics,1,Fall,ECON 101,11
+2024,Economics,1,Fall,ECON 102,11
+2024,Economics,1,Fall,HST 100,11
+2024,Economics,1,Fall,WCS 150,11
+2024,Economics,1,Spring,ECON 101,11
+2024,Economics,1,Spring,ECON 102,11
+2024,Economics,1,Spring,HST 100,11
+2024,Economics,1,Spring,MATH 161,11
+2024,Economics,1,Spring,WCS 150,11
+2024,Business Administration,1,Fall,BUS 101,15
+2024,Business Administration,1,Fall,ECON 101,15
+2024,Business Administration,1,Fall,HST 100,15
+2024,Business Administration,1,Fall,MATH 161,15
+2024,Business Administration,1,Fall,WCS 150,15
+2024,Business Administration,1,Spring,ACCT 201,15
+2024,Business Administration,1,Spring,ECON 102,15
+2024,Business Administration,2,Fall,FIN 201,15
+2024,Anthropology,1,Fall,ANT 175,23
+2024,Anthropology,1,Fall,HST 100,23
+2024,Anthropology,1,Fall,SOC 201,23
+2024,Anthropology,1,Fall,WCS 150,23
+2024,Anthropology,1,Spring,ANT 160,23
+2024,Anthropology,1,Spring,HST 100,23
+2024,Anthropology,1,Spring,WCS 150,23
+2024,History,1,Fall,HST 100,25
+2024,History,1,Fall,WCS 150,25
+2024,History,1,Spring,HST 100,25
+2024,History,1,Spring,WCS 150,25
+2024,Political Science and International Relations,1,Fall,HST 100,27
+2024,Political Science and International Relations,1,Fall,WCS 150,27
+2024,Political Science and International Relations,1,Spring,HST 100,27
+2024,Political Science and International Relations,1,Spring,PLS 140,27
+2024,Political Science and International Relations,1,Spring,PLS 150,27
+2024,Political Science and International Relations,1,Spring,WCS 150,27
+2024,Sociology,1,Fall,HST 100,29
+2024,Sociology,1,Fall,SOC 101,29
+2024,Sociology,1,Fall,SOC 201,29
+2024,Sociology,1,Fall,WCS 150,29
+2024,Sociology,1,Spring,HST 100,29
+2024,Sociology,1,Spring,WCS 150,29
+2024,"World Languages, Literature and Culture",1,Fall,HST 100,31
+2024,"World Languages, Literature and Culture",1,Fall,LING 131,31
+2024,"World Languages, Literature and Culture",1,Fall,WCS 150,31
+2024,"World Languages, Literature and Culture",1,Fall,WLL 110,31
+2024,"World Languages, Literature and Culture",1,Spring,HST 100,31
+2024,"World Languages, Literature and Culture",1,Spring,LING 131,31
+2024,"World Languages, Literature and Culture",1,Spring,WCS 150,31
+2024,"World Languages, Literature and Culture",1,Spring,WLL 110,31
+2024,Chemistry,1,Fall,CHEM 101,38
+2024,Chemistry,1,Fall,CHEM 101L,38
+2024,Chemistry,1,Fall,HST 100,38
+2024,Chemistry,1,Fall,MATH 161,38
+2024,Chemistry,1,Fall,WCS 150,38
+2024,Chemistry,1,Spring,CHEM 102,38
+2024,Chemistry,1,Spring,HST 100,38
+2024,Chemistry,1,Spring,MATH 162,38
+2024,Chemistry,1,Spring,WCS 150,38
+2024,Chemistry,2,Fall,CHEM 211,38
+2024,Chemistry,2,Fall,CHEM 211L,38
+2024,Chemistry,2,Fall,CHEM 220,38
+2024,Chemistry,2,Fall,PHIL 210,38
+2024,Chemistry,2,Fall,PHYS 161,38
+2024,Chemistry,2,Spring,CHEM 212,38
+2024,Chemistry,2,Spring,CHEM 250,38
+2024,Chemistry,2,Spring,MATH 274,38
+2024,Chemistry,3,Fall,BUS 101,39
+2024,Chemistry,3,Fall,CHEM 331,39
+2024,Chemistry,3,Fall,CHEM 341,39
+2024,Chemistry,3,Fall,CHEM 380,39
+2024,Chemistry,3,Spring,CHEM 320,39
+2024,Chemistry,3,Spring,CHEM 320L,39
+2024,Chemistry,3,Spring,CHEM 332,39
+2024,Chemistry,3,Spring,CHEM 332L,39
+2024,Chemistry,3,Spring,CHEM 350,39
+2024,Chemistry,3,Spring,CHEM 350L,39
+2024,Chemistry,4,Fall,CHEM 488,39
+2024,Chemistry,4,Spring,CHEM 489,39
+2024,Physics,1,Fall,CSCI 151,42
+2024,Physics,1,Fall,HST 100,42
+2024,Physics,1,Fall,MATH 161,42
+2024,Physics,1,Fall,PHYS 161,42
+2024,Physics,1,Fall,WCS 150,42
+2024,Physics,1,Spring,HST 100,42
+2024,Physics,1,Spring,MATH 162,42
+2024,Physics,1,Spring,MATH 273,42
+2024,Physics,1,Spring,PHYS 162,42
+2024,Physics,1,Spring,WCS 150,42
+2024,Physics,2,Fall,MATH 263,42
+2024,Physics,2,Fall,MATH 274,42
+2024,Physics,2,Fall,PHYS 221,42
+2024,Physics,2,Fall,PHYS 261,42
+2024,Physics,2,Spring,PHYS 222,42
+2024,Physics,2,Spring,PHYS 270,42
+2024,Physics,2,Spring,PHYS 280,42
+2024,Physics,3,Fall,PHYS 315,43
+2024,Physics,3,Fall,PHYS 361,43
+2024,Physics,3,Fall,PHYS 395,43
+2024,Physics,4,Fall,PHYS 452,43
+2024,Physics,4,Fall,PHYS 498,43
+2024,Civil and Environmental Engineering,1,Fall,ENG 100,45
+2024,Civil and Environmental Engineering,1,Fall,ENG 101,45
+2024,Civil and Environmental Engineering,1,Fall,HST 100,45
+2024,Civil and Environmental Engineering,1,Fall,MATH 161,45
+2024,Civil and Environmental Engineering,1,Fall,PHYS 161,45
+2024,Civil and Environmental Engineering,1,Fall,WCS 150,45
+2024,Civil and Environmental Engineering,1,Spring,ENG 102,45
+2024,Civil and Environmental Engineering,1,Spring,HST 100,45
+2024,Civil and Environmental Engineering,1,Spring,MATH 162,45
+2024,Civil and Environmental Engineering,1,Spring,PHYS 162,45
+2024,Civil and Environmental Engineering,1,Spring,WCS 150,45
+2024,Civil and Environmental Engineering,2,Fall,CEE 200,45
+2024,Civil and Environmental Engineering,2,Fall,CEE 201,45
+2024,Civil and Environmental Engineering,2,Fall,CEE 204,45
+2024,Civil and Environmental Engineering,2,Fall,ENG 200,45
+2024,Civil and Environmental Engineering,2,Fall,MAE 200,45
+2024,Civil and Environmental Engineering,2,Spring,CEE 202,45
+2024,Civil and Environmental Engineering,2,Spring,CEE 203,45
+2024,Civil and Environmental Engineering,2,Spring,ENG 201,45
+2024,Civil and Environmental Engineering,2,Spring,ENG 202,45
+2024,Civil and Environmental Engineering,2,Spring,WCS 210,45
+2024,Civil and Environmental Engineering,3,Fall,CEE 300,46
+2024,Civil and Environmental Engineering,3,Fall,CEE 302,46
+2024,Civil and Environmental Engineering,3,Fall,CEE 304,46
+2024,Civil and Environmental Engineering,3,Fall,CEE 306,46
+2024,Civil and Environmental Engineering,3,Fall,ECON 120,46
+2024,Civil and Environmental Engineering,3,Spring,BUS 101,46
+2024,Civil and Environmental Engineering,3,Spring,CEE 301,46
+2024,Civil and Environmental Engineering,3,Spring,CEE 303,46
+2024,Civil and Environmental Engineering,3,Spring,CEE 305,46
+2024,Civil and Environmental Engineering,4,Fall,CEE 400,46
+2024,Civil and Environmental Engineering,4,Fall,ENG 400,46
+2024,Civil and Environmental Engineering,4,Spring,CEE 401,46
+2024,Civil and Environmental Engineering,4,Spring,ENG 400,46
+2024,Chemical and Materials Engineering,1,Fall,ENG 100,48
+2024,Chemical and Materials Engineering,1,Fall,ENG 101,48
+2024,Chemical and Materials Engineering,1,Fall,MATH 161,48
+2024,Chemical and Materials Engineering,1,Fall,PHYS 161,48
+2024,Chemical and Materials Engineering,1,Fall,WCS 150,48
+2024,Chemical and Materials Engineering,1,Spring,ENG 103,48
+2024,Chemical and Materials Engineering,1,Spring,HST 100,48
+2024,Chemical and Materials Engineering,1,Spring,MATH 162,48
+2024,Chemical and Materials Engineering,1,Spring,PHYS 162,48
+2024,Chemical and Materials Engineering,2,Fall,CHME 200,48
+2024,Chemical and Materials Engineering,2,Fall,CHME 201,48
+2024,Chemical and Materials Engineering,2,Fall,CHME 222,48
+2024,Chemical and Materials Engineering,2,Fall,ENG 200,48
+2024,Chemical and Materials Engineering,2,Fall,WCS 210,48
+2024,Chemical and Materials Engineering,2,Spring,CHME 202,48
+2024,Chemical and Materials Engineering,2,Spring,CHME 203,48
+2024,Chemical and Materials Engineering,2,Spring,ENG 201,48
+2024,Chemical and Materials Engineering,2,Spring,ENG 202,48
+2024,Chemical and Materials Engineering,3,Fall,BUS 101,49
+2024,Chemical and Materials Engineering,3,Fall,CHME 300,49
+2024,Chemical and Materials Engineering,3,Fall,CHME 301,49
+2024,Chemical and Materials Engineering,3,Fall,CHME 302,49
+2024,Chemical and Materials Engineering,3,Spring,CHME 303,49
+2024,Chemical and Materials Engineering,3,Spring,CHME 304,49
+2024,Chemical and Materials Engineering,3,Spring,CHME 305,49
+2024,Chemical and Materials Engineering,3,Spring,CHME 352,49
+2024,Chemical and Materials Engineering,3,Spring,ECON 120,49
+2024,Chemical and Materials Engineering,4,Fall,CHME 400,49
+2024,Chemical and Materials Engineering,4,Fall,CHME 401,49
+2024,Chemical and Materials Engineering,4,Fall,ENG 400,49
+2024,Chemical and Materials Engineering,4,Spring,CHME 402,49
+2024,Chemical and Materials Engineering,4,Spring,CHME 403,49
+2024,Chemical and Materials Engineering,4,Spring,ENG 400,49
+2024,Electrical and Computer Engineering,1,Fall,ENG 100,51
+2024,Electrical and Computer Engineering,1,Fall,ENG 101,51
+2024,Electrical and Computer Engineering,1,Fall,HST 100,51
+2024,Electrical and Computer Engineering,1,Fall,MATH 161,51
+2024,Electrical and Computer Engineering,1,Fall,PHYS 161,51
+2024,Electrical and Computer Engineering,1,Fall,WCS 150,51
+2024,Electrical and Computer Engineering,1,Spring,ENG 103,51
+2024,Electrical and Computer Engineering,1,Spring,HST 100,51
+2024,Electrical and Computer Engineering,1,Spring,MATH 162,51
+2024,Electrical and Computer Engineering,1,Spring,PHYS 162,51
+2024,Electrical and Computer Engineering,1,Spring,WCS 150,51
+2024,Electrical and Computer Engineering,2,Fall,ELCE 200,51
+2024,Electrical and Computer Engineering,2,Fall,ELCE 203,51
+2024,Electrical and Computer Engineering,2,Fall,ELCE 203L,51
+2024,Electrical and Computer Engineering,2,Fall,ENG 200,51
+2024,Electrical and Computer Engineering,2,Spring,ELCE 201,51
+2024,Electrical and Computer Engineering,2,Spring,ELCE 201L,51
+2024,Electrical and Computer Engineering,2,Spring,ELCE 202,51
+2024,Electrical and Computer Engineering,2,Spring,ELCE 202L,51
+2024,Electrical and Computer Engineering,2,Spring,ENG 201,51
+2024,Electrical and Computer Engineering,2,Spring,WCS 210,51
+2024,Electrical and Computer Engineering,3,Fall,ELCE 204,52
+2024,Electrical and Computer Engineering,3,Fall,ELCE 301,52
+2024,Electrical and Computer Engineering,3,Fall,ELCE 301L,52
+2024,Electrical and Computer Engineering,3,Fall,ELCE 304,52
+2024,Electrical and Computer Engineering,3,Fall,ELCE 306,52
+2024,Electrical and Computer Engineering,3,Fall,ELCE 307,52
+2024,Electrical and Computer Engineering,3,Spring,ELCE 300,52
+2024,Electrical and Computer Engineering,3,Spring,ELCE 300L,52
+2024,Electrical and Computer Engineering,3,Spring,ELCE 302,52
+2024,Electrical and Computer Engineering,3,Spring,ELCE 303,52
+2024,Electrical and Computer Engineering,3,Spring,ELCE 305,52
+2024,Electrical and Computer Engineering,4,Fall,ENG 400,52
+2024,Electrical and Computer Engineering,4,Spring,BUS 101,52
+2024,Electrical and Computer Engineering,4,Spring,ENG 400,52
+2024,Mechanical and Aerospace Engineering,1,Fall,ENG 100,55
+2024,Mechanical and Aerospace Engineering,1,Fall,ENG 101,55
+2024,Mechanical and Aerospace Engineering,1,Fall,HST 100,55
+2024,Mechanical and Aerospace Engineering,1,Fall,MATH 161,55
+2024,Mechanical and Aerospace Engineering,1,Fall,PHYS 161,55
+2024,Mechanical and Aerospace Engineering,1,Fall,WCS 150,55
+2024,Mechanical and Aerospace Engineering,1,Spring,ENG 102,55
+2024,Mechanical and Aerospace Engineering,1,Spring,HST 100,55
+2024,Mechanical and Aerospace Engineering,1,Spring,MATH 162,55
+2024,Mechanical and Aerospace Engineering,1,Spring,PHYS 162,55
+2024,Mechanical and Aerospace Engineering,1,Spring,WCS 150,55
+2024,Mechanical and Aerospace Engineering,2,Fall,CEE 200,55
+2024,Mechanical and Aerospace Engineering,2,Fall,ENG 200,55
+2024,Mechanical and Aerospace Engineering,2,Fall,MAE 201,55
+2024,Mechanical and Aerospace Engineering,2,Fall,MAE 202,55
+2024,Mechanical and Aerospace Engineering,2,Fall,WCS 210,55
+2024,Mechanical and Aerospace Engineering,2,Spring,ENG 201,55
+2024,Mechanical and Aerospace Engineering,2,Spring,ENG 202,55
+2024,Mechanical and Aerospace Engineering,2,Spring,MAE 205,55
+2024,Mechanical and Aerospace Engineering,2,Spring,MAE 206,55
+2024,Mechanical and Aerospace Engineering,3,Fall,BUS 101,56
+2024,Mechanical and Aerospace Engineering,3,Fall,MAE 300,56
+2024,Mechanical and Aerospace Engineering,3,Fall,MAE 301,56
+2024,Mechanical and Aerospace Engineering,3,Fall,MAE 303,56
+2024,Mechanical and Aerospace Engineering,3,Fall,MAE 307,56
+2024,Mechanical and Aerospace Engineering,3,Spring,ECON 120,56
+2024,Mechanical and Aerospace Engineering,3,Spring,MAE 302,56
+2024,Mechanical and Aerospace Engineering,3,Spring,MAE 305,56
+2024,Mechanical and Aerospace Engineering,3,Spring,MAE 306,56
+2024,Mechanical and Aerospace Engineering,4,Fall,ENG 400,56
+2024,Mechanical and Aerospace Engineering,4,Fall,MAE 400,56
+2024,Mechanical and Aerospace Engineering,4,Fall,MAE 401,56
+2024,Geology,1,Fall,CHEM 101,58
+2024,Geology,1,Fall,CHEM 101L,58
+2024,Geology,1,Fall,HST 100,58
+2024,Geology,1,Fall,MATH 161,58
+2024,Geology,1,Fall,PHYS 161,58
+2024,Geology,1,Fall,SMG 100,58
+2024,Geology,1,Fall,WCS 150,58
+2024,Geology,1,Spring,GEOL 101,58
+2024,Geology,1,Spring,HST 100,58
+2024,Geology,1,Spring,MATH 162,58
+2024,Geology,1,Spring,PHYS 162,58
+2024,Geology,1,Spring,WCS 150,58
+2024,Geology,2,Fall,GEOL 201,58
+2024,Geology,2,Fall,GEOL 202,58
+2024,Geology,2,Fall,PHIL 210,58
+2024,Geology,2,Spring,ENG 101,58
+2024,Geology,2,Spring,GEOL 204,58
+2024,Geology,2,Spring,GEOL 205,58
+2024,Geology,2,Spring,GEOL 301,58
+2024,Geology,3,Fall,GEOL 302,59
+2024,Geology,3,Fall,GEOL 303,59
+2024,Geology,3,Fall,GEOL 305,59
+2024,Geology,3,Fall,SMG 200,59
+2024,Geology,3,Spring,GEOL 304,59
+2024,Geology,3,Spring,GEOL 306,59
+2024,Geology,3,Spring,GEOL 307,59
+2024,Geology,3,Spring,GEOL 309,59
+2024,Geology,3,Spring,WCS 210,59
+2024,Geology,4,Fall,GEOL 310,59
+2024,Geology,4,Fall,GEOL 401,59
+2024,Geology,4,Fall,GEOL 402,59
+2024,Geology,4,Fall,GEOL 404,59
+2024,Geology,4,Spring,BUS 101,59
+2024,Geology,4,Spring,GEOL 403,59
+2024,Geology,4,Spring,GEOL 405,59
+2024,Mining Engineering,1,Fall,CHEM 101,61
+2024,Mining Engineering,1,Fall,HST 100,61
+2024,Mining Engineering,1,Fall,MATH 161,61
+2024,Mining Engineering,1,Fall,PHYS 161,61
+2024,Mining Engineering,1,Fall,SMG 100,61
+2024,Mining Engineering,1,Fall,WCS 150,61
+2024,Mining Engineering,1,Spring,GEOL 101,61
+2024,Mining Engineering,1,Spring,HST 100,61
+2024,Mining Engineering,1,Spring,MATH 162,61
+2024,Mining Engineering,1,Spring,PHYS 162,61
+2024,Mining Engineering,1,Spring,WCS 150,61
+2024,Mining Engineering,2,Fall,ENG 200,61
+2024,Mining Engineering,2,Fall,PETE 201,61
+2024,Mining Engineering,2,Fall,ROBT 201,61
+2024,Mining Engineering,2,Fall,SMG 210,61
+2024,Mining Engineering,2,Spring,ENG 101,61
+2024,Mining Engineering,2,Spring,MATH 310,61
+2024,Mining Engineering,2,Spring,MINE 200,61
+2024,Mining Engineering,2,Spring,PHIL 210,61
+2024,Mining Engineering,2,Spring,WCS 210,61
+2024,Mining Engineering,3,Fall,GEOL 201,62
+2024,Mining Engineering,3,Fall,GEOL 305,62
+2024,Mining Engineering,3,Fall,MINE 301,62
+2024,Mining Engineering,3,Fall,MINE 302,62
+2024,Mining Engineering,3,Fall,SMG 200,62
+2024,Mining Engineering,3,Spring,MINE 303,62
+2024,Mining Engineering,3,Spring,MINE 304,62
+2024,Mining Engineering,3,Spring,MINE 305,62
+2024,Mining Engineering,3,Spring,MINE 306,62
+2024,Mining Engineering,3,Spring,MINE 307,62
+2024,Mining Engineering,4,Fall,MINE 401,62
+2024,Mining Engineering,4,Fall,MINE 402,62
+2024,Mining Engineering,4,Fall,MINE 405,62
+2024,Mining Engineering,4,Fall,MINE 489,62
+2024,Mining Engineering,4,Spring,BUS 101,62
+2024,Mining Engineering,4,Spring,MINE 403,62
+2024,Mining Engineering,4,Spring,MINE 404,62
+2024,Mining Engineering,4,Spring,MINE 490,62
+2024,Petroleum Engineering,1,Fall,CHEM 101,64
+2024,Petroleum Engineering,1,Fall,HST 100,64
+2024,Petroleum Engineering,1,Fall,MATH 161,64
+2024,Petroleum Engineering,1,Fall,PHYS 161,64
+2024,Petroleum Engineering,1,Fall,SMG 100,64
+2024,Petroleum Engineering,1,Fall,WCS 150,64
+2024,Petroleum Engineering,1,Spring,GEOL 101,64
+2024,Petroleum Engineering,1,Spring,HST 100,64
+2024,Petroleum Engineering,1,Spring,MATH 162,64
+2024,Petroleum Engineering,1,Spring,PHYS 162,64
+2024,Petroleum Engineering,1,Spring,WCS 150,64
+2024,Petroleum Engineering,2,Fall,CEE 200,64
+2024,Petroleum Engineering,2,Fall,ENG 200,64
+2024,Petroleum Engineering,2,Fall,PETE 201,64
+2024,Petroleum Engineering,2,Fall,ROBT 201,64
+2024,Petroleum Engineering,2,Fall,SMG 210,64
+2024,Petroleum Engineering,2,Spring,ENG 101,64
+2024,Petroleum Engineering,2,Spring,PETE 202,64
+2024,Petroleum Engineering,2,Spring,PETE 203,64
+2024,Petroleum Engineering,2,Spring,PETE 204,64
+2024,Petroleum Engineering,2,Spring,WCS 210,64
+2024,Petroleum Engineering,3,Fall,MATH 310,65
+2024,Petroleum Engineering,3,Fall,PETE 301,65
+2024,Petroleum Engineering,3,Fall,PETE 302,65
+2024,Petroleum Engineering,3,Fall,PETE 303,65
+2024,Petroleum Engineering,3,Fall,PETE 304,65
+2024,Petroleum Engineering,3,Spring,PETE 305,65
+2024,Petroleum Engineering,3,Spring,PETE 306,65
+2024,Petroleum Engineering,3,Spring,PETE 307,65
+2024,Petroleum Engineering,3,Spring,PETE 311,65
+2024,Petroleum Engineering,4,Fall,GEOL 401,65
+2024,Petroleum Engineering,4,Fall,PETE 400,65
+2024,Petroleum Engineering,4,Fall,PETE 405,65
+2024,Petroleum Engineering,4,Fall,SMG 200,65
+2024,Petroleum Engineering,4,Spring,BUS 101,65
+2024,Petroleum Engineering,4,Spring,PETE 404,65
+2024,Petroleum Engineering,4,Spring,PETE 407,65
+2024,Computer Science,1,Fall,CSCI 151,68
+2024,Computer Science,1,Fall,HST 100,68
+2024,Computer Science,1,Fall,MATH 161,68
+2024,Computer Science,1,Fall,PHYS 161,68
+2024,Computer Science,1,Fall,WCS 150,68
+2024,Computer Science,1,Spring,CSCI 152,68
+2024,Computer Science,1,Spring,HST 100,68
+2024,Computer Science,1,Spring,MATH 162,68
+2024,Computer Science,1,Spring,PHYS 162,68
+2024,Computer Science,1,Spring,WCS 150,68
+2024,Computer Science,2,Fall,CSCI 231,68
+2024,Computer Science,2,Fall,CSCI 235,68
+2024,Computer Science,2,Fall,MATH 251,68
+2024,Computer Science,2,Fall,MATH 273,68
+2024,Computer Science,2,Spring,CSCI 270,68
+2024,Computer Science,2,Spring,CSCI 272,68
+2024,Computer Science,2,Spring,MATH 321,68
+2024,Computer Science,2,Spring,ROBT 206,68
+2024,Computer Science,3,Fall,CSCI 341,69
+2024,Computer Science,3,Fall,CSCI 361,69
+2024,Computer Science,3,Fall,CSCI 390,69
+2024,Computer Science,3,Spring,BUS 101,69
+2024,Computer Science,3,Spring,CSCI 307,69
+2024,Computer Science,3,Spring,CSCI 332,69
+2024,Computer Science,3,Spring,CSCI 333,69
+2024,Computer Science,4,Fall,CSCI 408,69
+2024,Computer Science,4,Spring,CSCI 409,69
+2024,Robotics Engineering,1,Fall,CSCI 151,71
+2024,Robotics Engineering,1,Fall,MATH 161,71
+2024,Robotics Engineering,1,Fall,PHYS 161,71
+2024,Robotics Engineering,1,Fall,WCS 150,71
+2024,Robotics Engineering,1,Spring,CSCI 152,71
+2024,Robotics Engineering,1,Spring,HST 100,71
+2024,Robotics Engineering,1,Spring,MATH 162,71
+2024,Robotics Engineering,1,Spring,PHYS 162,71
+2024,Robotics Engineering,2,Fall,MATH 273,71
+2024,Robotics Engineering,2,Fall,ROBT 201,71
+2024,Robotics Engineering,2,Fall,ROBT 203,71
+2024,Robotics Engineering,2,Fall,ROBT 205,71
+2024,Robotics Engineering,2,Spring,MATH 274,71
+2024,Robotics Engineering,2,Spring,ROBT 202,71
+2024,Robotics Engineering,2,Spring,ROBT 204,71
+2024,Robotics Engineering,2,Spring,ROBT 206,71
+2024,Robotics Engineering,3,Fall,ROBT 301,72
+2024,Robotics Engineering,3,Fall,ROBT 303,72
+2024,Robotics Engineering,3,Spring,ROBT 304,72
+2024,Robotics Engineering,3,Spring,ROBT 312,72
+2024,Robotics Engineering,3,Spring,ROBT 391,72
+2024,Robotics Engineering,4,Fall,PHIL 210,72
+2024,Robotics Engineering,4,Fall,ROBT 403,72
+2024,Robotics Engineering,4,Fall,ROBT 491,72
+2024,Robotics Engineering,4,Spring,BUS 101,72
+2024,Robotics Engineering,4,Spring,ROBT 402,72
+2024,Robotics Engineering,4,Spring,ROBT 492,72
+2024,Mathematics,1,Fall,HST 100,77
+2024,Mathematics,1,Fall,MATH 161,77
+2024,Mathematics,1,Fall,WCS 150,77
+2024,Mathematics,1,Spring,HST 100,77
+2024,Mathematics,1,Spring,MATH 162,77
+2024,Mathematics,1,Spring,WCS 150,77
+2024,Mathematics,2,Fall,MATH 251,77
+2024,Mathematics,2,Fall,MATH 263,77
+2024,Mathematics,2,Fall,MATH 273,77
+2024,Mathematics,2,Spring,MATH 274,77
+2024,Mathematics,2,Spring,MATH 321,77
+2024,Mathematics,2,Spring,PHIL 210,77
+2024,Mathematics,3,Fall,BUS 101,78
+2024,Mathematics,4,Spring,MATH 499,78
+2024,Medical Sciences,1,Fall,BIOL 110,81
+2024,Medical Sciences,1,Fall,CHEM 101,81
+2024,Medical Sciences,1,Fall,NUSM 101,81
+2024,Medical Sciences,1,Fall,WCS 150,81
+2024,Medical Sciences,1,Spring,BIOL 120,81
+2024,Medical Sciences,1,Spring,BIOL 120L,81
+2024,Medical Sciences,1,Spring,CHEM 101,81
+2024,Medical Sciences,1,Spring,CHEM 102,81
+2024,Medical Sciences,1,Spring,MATH 161,81
+2024,Medical Sciences,2,Fall,CHEM 211,81
+2024,Medical Sciences,2,Fall,PHYS 161,81
+2024,Medical Sciences,2,Spring,BIOL 341,81
+2024,Medical Sciences,2,Spring,BUS 101,81
+2024,Medical Sciences,2,Spring,CHEM 341,81
+2024,Medical Sciences,2,Spring,HST 100,81
+2024,Medical Sciences,3,Fall,BIOL 355,82
+2024,Medical Sciences,3,Fall,NUSM 301,82
+2024,Medical Sciences,3,Fall,NUSM 302,82
+2024,Medical Sciences,3,Fall,NUSM 303,82
+2024,Medical Sciences,3,Spring,NUSM 310,82
+2024,Medical Sciences,4,Fall,NUSM 401,82
+2024,Medical Sciences,4,Fall,NUSM 402,82
+2024,Medical Sciences,4,Fall,NUSM 403,82
+2024,Medical Sciences,4,Fall,NUSM 405,82
+2024,Medical Sciences,4,Fall,NUSM 408,82
+2024,Medical Sciences,4,Spring,NUSM 404,82
+2024,Medical Sciences,4,Spring,NUSM 406,82
+2024,Medical Sciences,4,Spring,NUSM 407,82
+2024,Biological Sciences,1,Fall,BIOL 105,88
+2024,Biological Sciences,1,Fall,CHEM 101,88
+2024,Biological Sciences,1,Fall,HST 100,88
+2024,Biological Sciences,1,Fall,MATH 161,88
+2024,Biological Sciences,1,Fall,WCS 150,88
+2024,Biological Sciences,1,Spring,BIOL 110,88
+2024,Biological Sciences,1,Spring,CHEM 102,88
+2024,Biological Sciences,1,Spring,HST 100,88
+2024,Biological Sciences,1,Spring,PHYS 161,88
+2024,Biological Sciences,1,Spring,WCS 150,88
+2024,Biological Sciences,2,Fall,BIOL 120,88
+2024,Biological Sciences,2,Fall,CHEM 211,88
+2024,Biological Sciences,2,Fall,MATH 310,88
+2024,Biological Sciences,2,Spring,BIOL 230,88
+2024,Biological Sciences,2,Spring,BIOL 341,88
+2024,Biological Sciences,2,Spring,CHEM 212,88
+2024,Biological Sciences,2,Spring,CHEM 341,88
+2024,Biological Sciences,2,Spring,PHYS 162,88
+2024,Biological Sciences,3,Fall,BIOL 305,89
+2024,Biological Sciences,3,Fall,BIOL 355,89
+2024,Biological Sciences,3,Fall,BIOL 370,89
+2024,Biological Sciences,3,Fall,BUS 101,89
+2024,Biological Sciences,3,Spring,BIOL 301,89
+2024,Biological Sciences,3,Spring,BIOL 310,89
+2024,Biological Sciences,3,Spring,BIOL 321,89

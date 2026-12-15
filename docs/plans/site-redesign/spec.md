@@ -663,3 +663,7 @@ Phase B:
 - 2026-12-14 (lead): B1 merged as ad59f885 (#140). B2 (Overview, Watching) and B3 (Courses) built by one worker in one PR, a deviation from one PR per slice: both pages share the mockup list table. Gemini rendered review: 5 findings fixed (Level Any, one-line phone titles, Courses phone search row, Department activity bars at 390, checkbox gap); its design-audit exemptions (.course-name/.prof-match/[data-search-copy], sr-only tables) judged legitimate.
 - 2026-12-14 (lead): B4 built: Course page from the mockup, shared `renderRegistrationGraph` (components/registrationGraph.ts; Overview mounts it next), priority list as the owner-approved cohort x year grid (rule 37), which uses the same explicit-Y5 matcher as verdicts. Gemini rendered review: phone graph deadline labels, professors/sections tables at 390, rule 21 caption, permission-only verdict fixed. On the Courses list the star means a course-level watch; the Course page button reads "Watching" when any section is watched.
 - 2026-12-15: B2 merged in #141 (`12485e27`), B3 in #142 (`db691bb1`), and B4 in #143 (`ef64a3e8`).
+- 2026-12-15: Counts as fixes merged in #144 (`9ffbf8c9`). The picker uses the exact
+  entry cohort and programme, groups requirements, Core Curriculum and electives, and
+  counts distinct offered courses after other filters. Unconditional requirements take
+  precedence over elective matches. Choice and conditional requirements stay distinct.

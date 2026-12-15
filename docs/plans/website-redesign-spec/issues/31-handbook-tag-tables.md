@@ -70,6 +70,9 @@ old framework. Ticket 33 adds 2021–2024 with the same format and no code chang
 
 ## Comments
 
+- 2026-12-15: Filled title-only 2025 and 2026 rows that share a confirmed match with the
+  older handbooks. See the dated match table in [ticket 33](33-handbook-tables-older-years.md#2026-12-15-inferred-codes).
+
 - 2026-12-15: The CSV `kind` field accepts an optional requirement prefix, as in
   `choice:list` for alternatives and `conditional:list` for a placement-dependent
   requirement such as ASC 100. Use `required:` for unconditional requirements
@@ -203,43 +206,34 @@ Empty rows in the review output:
 - p. 18, Physical Chemistry I laboratory (duplicate printed code) — the page repeats a code for
   distinct courses.
 - p. 30, Computer engineering titles without an unambiguous Spring 2027 catalog match — Computer
-  Networks, Computer Networks Laboratory, Introduction to Computer Architecture, Reconfigurable
-  Computing and FPGAs, Embedded Systems, Software Engineering, Operating Systems, Database
-  Systems, Introduction to Image Processing and Computer Vision, Wireless Sensor Networks,
-  Numerical Optimization Techniques for Engineers, Machine Learning with Python.
-- p. 30, Devices and circuits titles without an unambiguous Spring 2027 catalog match — Solid
-  State Devices, Modern Characterizations for Semiconductor Industry, Fundamentals of Photonics,
-  Electromagnetics, Analog Circuit Design, Design of Application Specific Electronic Circuits,
-  Reconfigurable Computing and FPGAs, Embedded Systems, Fundamentals of Biomedical Engineering
-  and Biophysics, Numerical Optimization Techniques for Engineers, Machine Learning with Python.
-- p. 30, Power engineering and control systems titles without an unambiguous Spring 2027 catalog
-  match — Linear Control Systems, Renewable Energy and Electric Vehicles, Power Transmission and
-  Distribution Systems, High Voltage, AC/DC, FACTS Devices, Industrial Automation, Electric
-  Drives and Motion Control Systems, Power Electronics, Modern Control Theory, Numerical
-  Optimization Techniques for Engineers, Machine Learning with Python.
-- p. 30, Signal processing and communications systems titles without an unambiguous Spring 2027
-  catalog match — Digital Signal Processing, Computer Networks, Computer Networks Laboratory,
-  Internet of Things, Electromagnetics, Fundamentals of Photonics, Introduction to Image
-  Processing and Computer Vision, Wireless Sensor Networks, Antennas and Microwave, Advanced
-  Digital Signal Processing, Numerical Optimization Techniques for Engineers, Machine Learning
-  with Python.
-- p. 32, Aerospace engineering titles without an unambiguous Spring 2027 catalog match — Vehicle
-  Propulsion Systems, Flight Mechanics, Introduction to Aerospace Propulsion.
-- p. 32, Design and analysis titles without an unambiguous Spring 2027 catalog match — Computer
-  Aided Geometric Design, Advanced Topics in Computational Fluid Dynamics, Interdisciplinary
-  Project - IDP.
+  Networks, Introduction to Computer Architecture, Reconfigurable Computing and FPGAs, Operating Systems,
+  Introduction to Image Processing and Computer Vision, Wireless Sensor Networks, Numerical Optimization
+  Techniques for Engineers.
+- p. 30, Devices and circuits titles without an unambiguous Spring 2027 catalog match — Modern
+  Characterizations for Semiconductor Industry, Fundamentals of Photonics, Analog Circuit Design,
+  Reconfigurable Computing and FPGAs, Fundamentals of Biomedical Engineering and Biophysics, Numerical
+  Optimization Techniques for Engineers.
+- p. 30, Power engineering and control systems titles without an unambiguous Spring 2027 catalog match —
+  Linear Control Systems, Power Transmission and Distribution Systems, High Voltage, AC/DC, FACTS
+  Devices, Industrial Automation, Electric Drives and Motion Control Systems, Power Electronics, Modern
+  Control Theory, Numerical Optimization Techniques for Engineers.
+- p. 30, Signal processing and communications systems titles without an unambiguous Spring 2027 catalog
+  match — Computer Networks, Internet of Things, Fundamentals of Photonics, Introduction to Image
+  Processing and Computer Vision, Wireless Sensor Networks, Antennas and Microwave, Advanced Digital
+  Signal Processing, Numerical Optimization Techniques for Engineers.
+- p. 32, Aerospace engineering titles without an unambiguous Spring 2027 catalog match — Flight
+  Mechanics, Introduction to Aerospace Propulsion.
+- p. 32, Design and analysis titles without an unambiguous Spring 2027 catalog match — Computer Aided
+  Geometric Design, Interdisciplinary Project - IDP.
 - p. 32, Materials and manufacturing titles without an unambiguous Spring 2027 catalog match —
-  Structural Mechanics II, Materials and Manufacturing II, Additive Manufacturing, Micro-
-  Electro-Mechanical Systems (MEMS) and Microsystems technology.
+  Micro-Electro-Mechanical Systems (MEMS) and Microsystems technology.
 - p. 32, System dynamics and control titles without an unambiguous Spring 2027 catalog match —
   Fundamentals of Multi-Body Dynamics, Advanced Control Systems and Industrial Automation.
-- p. 32, Thermofluids and energy applications titles without an unambiguous Spring 2027 catalog
-  match — Heating Ventilating & Air-Conditioning, Fire Engineering, Advanced Heat Transfer,
-  Transport Phenomena and Operations, Multiphase Systems.
-- p. 38, Petroleum engineering electives titles without an unambiguous Spring 2027 catalog match
-  — Advanced Technologies in Drilling, Heavy Oil Resources and Recovery, Naturally Fractured
-  Reservoirs, Production Enhancement, Reservoir Management, Surface Facilities, Probability and
-  Geostatistics, Introduction to Data Science and Machine Learning, Gas Engineering.
+- p. 32, Thermofluids and energy applications titles without an unambiguous Spring 2027 catalog match —
+  Fire Engineering, Advanced Heat Transfer, Transport Phenomena and Operations, Multiphase Systems.
+- p. 38, Petroleum engineering electives titles without an unambiguous Spring 2027 catalog match — Heavy
+  Oil Resources and Recovery, Naturally Fractured Reservoirs, Production Enhancement, Reservoir
+  Management, Probability and Geostatistics, Gas Engineering.
 - Open Box on pp. 9, 12, 14, 15, 16, 18, 21, 25, 27, 29, 31, 33, 35, 37, 40, 42, 44, 47, 49 —
   the pages specify no qualifying codes.
 
@@ -291,39 +285,31 @@ legacy medical codes.
 
 Empty rows in the review output:
 
-- p. 55, Devices and circuits titles without an unambiguous Spring 2027 catalog match — Solid
-  State Devices, Modern Characterizations for Semiconductor Industry, Fundamentals of Photonics,
-  Electromagnetics, Analog Circuit Design, Design of Application Specific Electronic Circuits,
-  Reconfigurable Computing and FPGAs, Embedded Systems, Fundamentals of Biomedical Engineering
-  and Biophysics, Numerical Optimization Techniques for Engineers, Machine Learning with Python.
-- p. 55, Power engineering and control systems titles without an unambiguous Spring 2027 catalog
-  match — Linear Control Systems, Renewable Energy and Electric Vehicles, Power Transmission and
-  Distribution Systems, High Voltage, AC/DC, FACTS Devices, Industrial Automation, Electric
-  Drives and Motion Control Systems, Power Electronics, Modern Control Theory, Numerical
-  Optimization Techniques for Engineers, Machine Learning with Python.
+- p. 55, Devices and circuits titles without an unambiguous Spring 2027 catalog match — Modern
+  Characterizations for Semiconductor Industry, Fundamentals of Photonics, Analog Circuit Design,
+  Reconfigurable Computing and FPGAs, Fundamentals of Biomedical Engineering and Biophysics, Numerical
+  Optimization Techniques for Engineers.
+- p. 55, Power engineering and control systems titles without an unambiguous Spring 2027 catalog match —
+  Linear Control Systems, Power Transmission and Distribution Systems, High Voltage, AC/DC, FACTS
+  Devices, Industrial Automation, Electric Drives and Motion Control Systems, Power Electronics, Modern
+  Control Theory, Numerical Optimization Techniques for Engineers.
 - p. 56, Computer engineering titles without an unambiguous Spring 2027 catalog match — Computer
-  Networks, Computer Networks Laboratory, Introduction to Computer Architecture, Reconfigurable
-  Computing and FPGAs, Embedded Systems, Software Engineering, Operating Systems, Database
-  Systems, Introduction to Image Processing and Computer Vision, Wireless Sensor Networks,
-  Numerical Optimization Techniques for Engineers, Machine Learning with Python.
-- p. 56, Signal processing and communications systems titles without an unambiguous Spring 2027
-  catalog match — Digital Signal Processing, Computer Networks, Computer Networks Laboratory,
-  Internet of Things, Electromagnetics, Fundamentals of Photonics, Introduction to Image
-  Processing and Computer Vision, Wireless Sensor Networks, Antennas and Microwave, Advanced
-  Digital Signal Processing, Numerical Optimization Techniques for Engineers, Machine Learning
-  with Python.
-- p. 59, Aerospace engineering titles without an unambiguous Spring 2027 catalog match — Vehicle
-  Propulsion Systems, Flight Mechanics, Introduction to Aerospace Propulsion.
-- p. 59, Design and analysis titles without an unambiguous Spring 2027 catalog match — Computer
-  Aided Geometric Design, Advanced Topics in Computational Fluid Dynamics, Interdisciplinary
-  Project - IDP.
+  Networks, Introduction to Computer Architecture, Reconfigurable Computing and FPGAs, Operating Systems,
+  Introduction to Image Processing and Computer Vision, Wireless Sensor Networks, Numerical Optimization
+  Techniques for Engineers.
+- p. 56, Signal processing and communications systems titles without an unambiguous Spring 2027 catalog
+  match — Computer Networks, Internet of Things, Fundamentals of Photonics, Introduction to Image
+  Processing and Computer Vision, Wireless Sensor Networks, Antennas and Microwave, Advanced Digital
+  Signal Processing, Numerical Optimization Techniques for Engineers.
+- p. 59, Aerospace engineering titles without an unambiguous Spring 2027 catalog match — Flight
+  Mechanics, Introduction to Aerospace Propulsion.
+- p. 59, Design and analysis titles without an unambiguous Spring 2027 catalog match — Computer Aided
+  Geometric Design, Interdisciplinary Project - IDP.
 - p. 59, Materials and manufacturing titles without an unambiguous Spring 2027 catalog match —
-  Structural Mechanics II, Materials and Manufacturing II, Additive Manufacturing, Micro-
-  Electro-Mechanical Systems (MEMS) and Microsystems technology.
+  Micro-Electro-Mechanical Systems (MEMS) and Microsystems technology.
 - p. 59, System dynamics and control titles without an unambiguous Spring 2027 catalog match —
   Fundamentals of Multi-Body Dynamics, Advanced Control Systems and Industrial Automation.
-- p. 59, Thermofluids and energy applications titles without an unambiguous Spring 2027 catalog
-  match — Heating Ventilating & Air-Conditioning, Fire Engineering, Advanced Heat Transfer,
-  Transport Phenomena and Operations, Multiphase Systems.
+- p. 59, Thermofluids and energy applications titles without an unambiguous Spring 2027 catalog match —
+  Fire Engineering, Advanced Heat Transfer, Transport Phenomena and Operations, Multiphase Systems.
 
 </details>
