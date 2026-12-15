@@ -158,5 +158,5 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
         if ((event.target as Element).closest('a[href^="#changes-"]')?.getAttribute('href') === location.hash) revealFragment();
     });
     update();
-    return { root, revealFragment, kinds, visible: visibleChanges };
+    return { root, revealFragment, visible: visibleChanges };
 }

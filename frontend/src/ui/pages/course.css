@@ -24,17 +24,7 @@
   .page--course .section-caption .kit-tag { font-weight: 600; }
   .page--course .section-list .heat-code { white-space: nowrap; }
   .page--course .section-list .section-watch .hit::before { inset: 0; }
-  .page--course .section-list .section-chips { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
-  .section-change.up { color: var(--ink); }
-  .section-change.dn { color: var(--ink); }
-  .heat-cell .heat-mark { color: inherit; font: inherit; position: relative; }
-  .heat-professor-mark .heat-mark::after, .heat-added-mark .heat-mark::after, .heat-cut-mark .heat-mark::after {
-    content: ""; position: absolute; inset-inline-end: var(--s1); inset-block-start: var(--s1);
-    inline-size: var(--s1); block-size: var(--s1); background: currentColor;
-  }
-  .heat-professor-mark .heat-mark::after { border-radius: 50%; }
-  .heat-cut-mark .heat-mark::after { block-size: 2px; }
-  .heat-other-term:empty, .heat-event-readout:empty { display: none; }
+  .heat-other-term:empty { display: none; }
   .change-log { margin-block-start: var(--s2); }
   .change-log h3 { font: var(--t-meta); font-weight: 600; margin-block: var(--s2) var(--s1); }
   .change-list { list-style: none; padding: 0; }

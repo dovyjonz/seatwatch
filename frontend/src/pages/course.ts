@@ -139,10 +139,7 @@ async function renderCourse() {
         const removals = payload.changes.filter((change: Change) => change.course === code && change.kind === 'removed');
         const removalTime = gone && removals.length ? Math.max(...removals.map((change: Change) =>
             toInstant(payload.changeTimestamps[change.t]))) : undefined;
-        const changes = renderCourseChanges(code, data, state, visible => {
-            sections.update(registration(), changes.kinds());
-            redrawGraph(visible);
-        });
+        const changes = renderCourseChanges(code, data, state, redrawGraph);
         let graph: HTMLElement;
         function redrawGraph(visible: Change[]) {
             const previousType = graph?.querySelector('.graph-types [aria-pressed=true]')?.textContent;
@@ -188,18 +185,18 @@ async function renderCourse() {
                     saveOverride(term.value, code, value);
                     updateProfile();
                     redrawVerdict(value ? 'reset' : 'override');
-                    sections.update(registration(), changes.kinds());
+                    sections.update(registration());
                     redrawGraph(changes.visible());
                 },
             }));
         }
         updateCourse = () => {
             redrawVerdict();
-            sections.update(registration(), changes.kinds());
+            sections.update(registration());
             redrawGraph(changes.visible());
         };
         redrawVerdict();
-        const rows = sections.update(registration(), changes.kinds());
+        const rows = sections.update(registration());
         redrawGraph(changes.visible());
         const comparison = prior && professors;
         const ordered = state.termState === 'before' ? [rows, comparison, graph, changes.root]

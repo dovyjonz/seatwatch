@@ -271,7 +271,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .section-list .section-watch { inline-size: var(--target); }
 .section-list :is(th, td).section-watch { padding-inline: 0; }
 .section-list .section-watch .star { block-size: var(--target); }
-.section-list .section-watch .star:focus-visible, .heat-mark:focus-visible { outline-offset: -2px; }
+.section-list .section-watch .star:focus-visible { outline-offset: -2px; }
 .section-list th:not(.num) .sort-arrow { inset-inline-start: auto; inset-inline-end: calc(var(--s1) / 2); }
 .section-list th:not(.num) .sort-label { display: block; padding-inline-end: calc(var(--s2) + var(--s1) / 2); }
 .section-list .prof-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -391,6 +391,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-rounds { font: var(--t-meta); color: var(--muted); display: grid; margin-inline-start: var(--axis); text-align: center; }
 @container surface (width < 600px) {
   .chart-rounds { column-gap: calc(var(--s1) / 4); }
+  .chart-rounds > span:last-of-type { padding-inline-start: var(--s1); }
 }
 .chart-jump { white-space: nowrap; }
 .chart-dates { grid-column: 1 / -1; display: flex; justify-content: flex-end; }

@@ -1470,18 +1470,8 @@ test('Course heatmap bolds the active column and labels slots before a section w
     await expect(active).toHaveCSS('font-weight', '600');
     await expect(active).toHaveCSS('box-shadow', 'none');
     await expect(active).toHaveCSS('border-inline-width', '0px');
-    await heatmap.locator('thead').getByRole('button', { name: 'P3', exact: true }).click();
-    const marked = lateSection.locator('.heat-added-mark');
-    await expect(marked).toHaveCSS('box-shadow', 'none');
-    await expect(marked.getByRole('button')).toHaveAccessibleName(/Added|added/);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(early).toHaveText('—');
-    await expect(marked).toHaveCSS('box-shadow', 'none');
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/courses/summer-2026/math-161/');
-    await everySlot(page);
-    await expect(heatmap.getByRole('button', { name: /Cap\+/ })).toHaveCount(0);
 });
 
 async function sortCourseColumns(table, count) {
@@ -1614,7 +1604,7 @@ test('Course handles absent terms and load errors', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
 });
 
-test('Course uses classified chips and keeps removed rows after live rows', async ({ page }) => {
+test('Course shows classified changes in the log and keeps removed rows after live rows', async ({ page }) => {
     const pointerPath = '/data/fall-2026/manifest.json';
     const pointer = readSiteJson(pointerPath.slice(1));
     const manifest = pointer.currentManifest;
@@ -1647,24 +1637,14 @@ test('Course uses classified chips and keeps removed rows after live rows', asyn
     }
     updateBlobReference();
     await page.goto(courseRoute);
-    const firstLecture = page.getByRole('table', { name: 'Sections by slot' }).getByRole('row')
-        .filter({ has: page.getByRole('rowheader', { name: '1L', exact: true }) });
-    await expect(firstLecture.locator('.section-chips > *')).toHaveCount(3);
-    await expect(firstLecture.locator('s')).toHaveText('Former Professor');
-    const more = firstLecture.getByRole('link', { name: '+1 more for section 1L' });
-    await expect(more).toHaveAttribute('href', '#changes-1L');
     const history = page.locator('#changes .all-changes');
     const heatmap = await everySlot(page);
-    const marked = heatmap.getByRole('button', { name: /^1L, P3,/ });
-    await marked.hover();
-    await expect(heatmap.locator('.heat-event-readout')).toContainText('New professor, Test Instructor, was Former Professor');
-    await page.locator('#sections-by-slot-title').hover();
-    await expect(heatmap.locator('.heat-event-readout')).toBeEmpty();
-    await marked.focus();
-    await expect(heatmap.locator('.heat-event-readout')).toContainText('Cut −2');
+    await expect(heatmap.locator('.legend')).not.toContainText(/New professor|Seats added|Seats cut/);
+    await expect(heatmap.locator('.heat-mark')).toHaveCount(0);
     await expect(history).toHaveJSProperty('open', false);
     await heatmap.getByRole('tab', { name: 'Current' }).click();
-    await more.click();
+    await history.locator('summary').first().click();
+    await history.getByRole('link', { name: 'Changes for 1L', exact: true }).click();
     await expect(page).toHaveURL(`${courseRoute}#changes-1L`);
     await expect(history).toHaveJSProperty('open', true);
     await expect(history.locator('#changes-1L')).toBeFocused();
@@ -2170,11 +2150,8 @@ test('Heatmap column and term picks stay local, and a filter change keeps them',
     const descending = await codes.allTextContents();
     await page.locator('#changes .all-changes > summary').click();
     const chip = page.getByRole('button', { name: 'Seats added (1)' });
-    await expect(heatmap.locator('td.heat-added-mark')).toHaveCount(1);
     await chip.click();
     await expect(chip).toBeFocused();
-    await expect(heatmap.locator('td.heat-added-mark')).toHaveCount(1);
-    await expect(heatmap.locator('td.heat-professor-mark')).toHaveCount(0);
     expect(await codes.allTextContents()).toEqual(descending);
     await expect(heatmap.locator('th.heat-code[aria-sort]')).toHaveAttribute('aria-sort', 'descending');
     await expect(picked).toHaveText('P1 Y2');
@@ -2187,26 +2164,19 @@ test('Heatmap column and term picks stay local, and a filter change keeps them',
     await expect(heatmap.locator('.heat-other-term')).toHaveText(/^Fall 2026: /);
 });
 
-test('Course change kinds filter the log and markings together, and follow the reader', async ({ page }) => {
+test('Course change kinds filter the log and follow the reader', async ({ page }) => {
     await routeCourseChanges(page);
     await page.goto(courseRoute);
-    const sections = page.getByRole('table', { name: 'Sections by slot' });
     const assigned = page.getByRole('button', { name: 'Professor assigned (1)' });
-    await expect(sections.locator('.section-change')).toHaveText([/^Assigned/, /^Cap \+5/]);
-    const heatmap = await everySlot(page);
     await page.locator('#changes .all-changes > summary').click();
     const filters = page.getByRole('group', { name: 'Change type', exact: true });
     const all = filters.getByRole('button', { name: 'All', exact: true });
     await expect(all).toHaveAttribute('aria-pressed', 'true');
     await expect(assigned).toHaveAttribute('aria-pressed', 'false');
-    await expect(heatmap.locator('td.heat-professor-mark')).toHaveCount(1);
     await assigned.click();
     await expect(filters.locator('[aria-pressed=true]')).toHaveText('Professor assigned (1)');
-    await expect(heatmap.locator('td.heat-professor-mark')).toHaveCount(1);
-    await expect(heatmap.locator('td.heat-added-mark')).toHaveCount(0);
     await expect(page.locator('#changes li').filter({ hasText: /Professor assigned/i })).toHaveCount(1);
-    await heatmap.getByRole('tab', { name: 'Current', exact: true }).click();
-    await expect(sections.locator('.section-change')).toHaveText([/^Assigned/]);
+    await expect(page.locator('#changes li').filter({ hasText: /Raised \+5/ })).toHaveCount(0);
 
     await page.goto('/courses/fall-2026/ant-233/');
     await expect(page.locator('h1')).toContainText('ANT 233');

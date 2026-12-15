@@ -1,15 +1,13 @@
-import { filterChanges } from '../model/changeFilter.mjs';
 import { verdict } from '../model/forecast.mjs';
 import { formatDelta, formatNumber } from '../model/format.mjs';
-import { buildHeatmapTerm, heatmapColumns, otherTermSummary, removedSections } from '../model/heatmap.mjs';
-import { sectionChips } from '../model/eventText.mjs';
+import { buildHeatmapTerm, heatmapColumns, otherTermSummary } from '../model/heatmap.mjs';
 import { forecastSlot, sectionForecast } from '../model/registrationForecast.mjs';
 import { sectionSlotSeatsLeftDelta } from '../model/seatMovement.mjs';
 import { compareSections, sectionGroupName, sectionTypeName } from '../model/sectionTypes.mjs';
-import { getSlotState, openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
+import { openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
 import { seatStatus } from '../model/status.mjs';
 import { renderKitTag } from './tags';
-import { type Change, type CourseTerm, type SlotState, courseEventContext } from './courseData';
+import { type Change, type CourseTerm, type SlotState } from './courseData';
 import { element, section, tabs } from './courseMarkup';
 import { type Forecast, type Registration, sentenceCase, verdictTone } from './courseVerdict';
 import { renderSlotHeatmap } from './slotHeatmap';
@@ -28,28 +26,6 @@ type Context = {
 };
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
-
-function sectionChanges(code: string, changes: Change[], context: ReturnType<typeof courseEventContext>['context']) {
-    const chips = sectionChips(changes, context);
-    if (!chips.length) return;
-    const group = element('div', '', 'section-chips meta');
-    for (const chip of chips.slice(0, 2)) {
-        const note = element('span', chip.text, `section-change ${chip.className}`);
-        if ('strike' in chip) {
-            const start = chip.text.indexOf(chip.strike);
-            if (start >= 0) note.replaceChildren(chip.text.slice(0, start), element('s', chip.strike), chip.text.slice(start + chip.strike.length));
-        }
-        group.append(note);
-    }
-    if (chips.length > 2) {
-        const text = chips[2].text;
-        const link = element('a', text, 'action');
-        link.href = `#changes-${encodeURIComponent(code)}`;
-        link.setAttribute('aria-label', `${text} for section ${code}`);
-        group.append(link);
-    }
-    return group;
-}
 
 export function seatTag(left: number, capacity: number, removed = false, count = false, before = false) {
     const status = before && !removed && left > 0 && left === capacity
@@ -80,7 +56,6 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
     wideSections.addEventListener('change', draw);
     let mode: Mode = 'at';
     let registration: Registration | null;
-    let kinds: string[] = [];
     let sort: Heatmap['sort'];
     const expandedGroups = new Set<string>();
     let selectedLabel: string;
@@ -88,18 +63,12 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
     let root = section('sections-by-slot', 'Sections by slot');
 
     function historyModel(data: CourseTerm) {
-        const clock = data === term ? state : getSlotState(data.summary, { isLatest: false, now: state.now });
-        const { context, eventIndex } = courseEventContext(code, data, clock);
-        const changes = data.payload.changes.filter((change: Change) => change.course === code);
-        const indexed = changes.map((change: Change) => ({ ...change, t: eventIndex.get(change.t) }));
-        const visible = filterChanges(indexed, kinds);
         const { summary, detail, payload } = data;
-        const slots = heatmapColumns(summary.milestones);
-        const snapshot = buildHeatmapTerm({
+        const changes = payload.changes.filter((change: Change) => change.course === code);
+        return buildHeatmapTerm({
             detail, timestamps: payload.timestamps, asOf: summary.asOf,
-            milestones: summary.milestones, context, changes: indexed, marked: visible,
+            milestones: summary.milestones, changes, changeTimestamps: payload.changeTimestamps,
         });
-        return { slots, snapshot, changes, visible, context };
     }
 
     function draw() {
@@ -117,7 +86,8 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         }
         const old = data !== term;
         const { summary, course, detail, payload } = data;
-        const { slots, snapshot, changes, visible, context } = historyModel(data);
+        const snapshot = historyModel(data);
+        const { slots } = snapshot;
         const priorSnapshot = (old ? term : prior) ? historyModel(old ? term : prior) : null;
         const readerLabel = registration?.slot && slotLabel(registration.slot);
         const reader = readerLabel ? slots.findIndex(slot => slotLabel(slot) === readerLabel) : -1;
@@ -155,11 +125,8 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                         : fullAt ? fullSlot === null ? 'Before P1' : slotLabel(slots[fullSlot]) : 'Never full',
                 timingValue: live ? gain[sectionCode] ?? null : access === 'Permission only' ? null : prediction?.fullBy
                     ? forecast.data.slots.indexOf(prediction.fullBy) : fullSlot,
-                changes: sectionChanges(sectionCode, visible.filter(change => change.section === sectionCode), context),
                 observations: matrix ? slots.map((slot, index) => {
                     const observation = modelRows.get(sectionCode)?.cells[index];
-                    const events = observation?.events;
-                    const marks = observation?.marks;
                     const label = slotLabel(slot);
                     const beforeReader = !old && reader >= 0 && index < reader && !clock.opened;
                     if (beforeReader) return { label: '—', fill: null, unavailableReason: 'Before your slot' };
@@ -168,14 +135,14 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                     if (!old && registration?.status === 'round' && left > 0 && estimated && forecastIndex >= 0
                         && toInstant(slot.time) > toInstant(summary.asOf)) {
                         const probability = estimated.live?.p[label] ?? estimated.p[forecastIndex];
-                        if (probability != null) return { label: percent.format(probability), fill: probability, marks, events };
+                        if (probability != null) return { label: percent.format(probability), fill: probability };
                     }
                     if (observation?.left == null) return {
-                        label: '—', fill: null, events, marks,
+                        label: '—', fill: null,
                         unavailableReason: toInstant(slot.time) <= toInstant(summary.asOf) ? 'Not offered yet' : snapshot.answers[index].description,
                     };
                     return { label: formatNumber(observation.left), fill: observation.capacity
-                        ? 1 - observation.left / observation.capacity : 0, marks, events };
+                        ? 1 - observation.left / observation.capacity : 0 };
                 }) : [],
             };
             const type = sectionTypeName(summary, sec.t);
@@ -184,7 +151,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             list.push(row);
             groups.set(group, list);
         }
-        const removed = removedSections(detail, payload.timestamps, changes, payload.changeTimestamps);
+        const { removed } = snapshot;
         if (removed.size) {
             groups.set('Removed sections', [...removed].map(([code, removal]) => {
                 const status = seatTag(0, 0, true);
@@ -238,7 +205,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             removals: snapshot.removals,
             watch: name => Object.hasOwn(term.detail.s, name) && !removed.has(name) ? watch(name, renderSignal.signal) : undefined,
             comparison: priorName && (index => otherTermSummary({
-                name: old ? term.summary.semester : priorName, slots: priorSnapshot?.slots ?? [], data: priorSnapshot?.snapshot ?? null,
+                name: old ? term.summary.semester : priorName, slots: priorSnapshot?.slots ?? [], data: priorSnapshot,
             }, slotLabel(slots[index]))),
         });
 
@@ -278,22 +245,16 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             legend.append(shading);
             if (timing) legend.append(element('span', timing));
             if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${slotLabel(slots[reader])}`));
-            if (snapshot.rows.some(row => row.cells.some(cell => cell.events.length))) {
-                for (const [mark, label] of [['professor', 'New professor'], ['added', 'Seats added'], ['cut', 'Seats cut']]) {
-                    legend.append(element('span', label, `heat-${mark}-mark`));
-                }
-            }
             if (forecastMode || (live && !old)) legend.append(element('span', 'A dash means no count or estimate is available for that slot.'));
         } else legend.textContent = `Bars show seats taken out of capacity${forecastMode ? ' at publication' : ''}. ${timing}`.trim();
         panel.replaceChildren(caption, table, legend);
     }
 
-    function update(nextRegistration: Registration | null, nextKinds: string[]) {
+    function update(nextRegistration: Registration | null) {
         if (registration?.label !== nextRegistration?.label) {
             selectedLabel = undefined;
         }
         registration = nextRegistration;
-        kinds = nextKinds;
         const name = registration?.status ? 'At your slot' : ended ? 'At close' : live ? 'Current' : 'Timetable';
         const choices: [Mode, string][] = [['at', name], ['every', 'Every slot']];
         if (priorName) choices.push(['history', priorName]);

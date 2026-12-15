@@ -4,7 +4,6 @@ import { chevron, textButton } from './controls';
 
 type Observation = {
     label: string; fill: number | null; unavailableReason?: string;
-    marks?: readonly string[]; events?: readonly string[];
 };
 type HeatmapRow = {
     section: string;
@@ -16,7 +15,6 @@ type HeatmapRow = {
     timing: string;
     timingValue: number | null;
     observations: readonly Observation[];
-    changes?: Node;
     removed?: boolean;
 };
 type SortKey = 'section' | 'professor' | 'enrolled' | 'statusValue' | 'timingValue';
@@ -98,7 +96,6 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, sho
     const readout = element('p', 'meta heat-readout');
     readout.setAttribute('role', 'status');
     const otherTerm = element('p', 'meta heat-other-term');
-    const eventText = element('p', 'meta heat-event-readout');
     function select(index: number) {
         activeColumn = index;
         for (const cell of table.querySelectorAll<HTMLTableCellElement>('[data-column]')) {
@@ -202,7 +199,6 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, sho
                 const name = element('span', 'prof-name', data.professor || 'Instructor pending');
                 name.title = name.textContent;
                 instructor.append(name);
-                if (data.changes) instructor.append(data.changes);
                 row.append(instructor);
             }
             const count = element('td', 'num heat-seats');
@@ -230,21 +226,6 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, sho
                 const observation = data.observations[index];
                 const cell = element('td', 'heat-cell', observation?.label ?? '—');
                 cell.dataset.column = String(index);
-                if (observation?.events?.length) {
-                    const description = observation.events.join('. ');
-                    const marker = textButton(observation.label, 'hit');
-                    marker.classList.add('heat-mark');
-                    marker.setAttribute('aria-label', `${data.section}, ${columns[index].label}, ${observation.label}. ${description}`);
-                    const show = () => { eventText.textContent = description; };
-                    const hide = () => { eventText.textContent = ''; };
-                    marker.addEventListener('focus', show);
-                    marker.addEventListener('blur', hide);
-                    marker.addEventListener('pointerenter', show);
-                    marker.addEventListener('pointerleave', hide);
-                    marker.addEventListener('click', () => { select(index); onSelect?.(index); show(); });
-                    for (const mark of observation.marks ?? []) cell.classList.add(`heat-${mark}-mark`);
-                    cell.replaceChildren(marker);
-                }
                 if (observation?.unavailableReason) cell.title = observation.unavailableReason;
                 if (observation?.fill != null) {
                     const { share, inverse } = heatmapFillTone(observation.fill);
@@ -308,7 +289,7 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, sho
     }
     scroller.append(table);
     region.append(scroller);
-    if (matrix) region.append(readout, otherTerm, eventText);
+    if (matrix) region.append(readout, otherTerm);
     if (removals?.length) {
         const list = element('ul', 'heat-removals meta');
         for (const removal of removals) list.append(element('li', '', removal));
