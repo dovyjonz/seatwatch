@@ -412,3 +412,126 @@ def test_published_profiles_use_current_schools_for_every_handbook():
             assert (
                 profile_map[year][current_schools[program.major]][program.major] == name
             )
+
+
+@pytest.mark.parametrize(
+    ("year", "ethics_page"), [(2021, 70), (2022, 77), (2023, 72), (2024, 82)]
+)
+def test_medical_sciences_electives_include_eligible_core_biology(year, ethics_page):
+    book = load_handbook(year)
+    result = resolve_program(
+        book, "Medical Sciences", ["BIOL 120", "BIOL 355", "PHYS 151"]
+    )
+
+    expected_biology = {"BIOL 355"} if year >= 2023 else {"BIOL 120", "BIOL 355"}
+    assert result.categories["Biology elective", "Major elective"] == expected_biology
+    assert result.categories.get(("Physics elective", "NatSci elective")) == (
+        {"PHYS 151"} if year == 2021 else None
+    )
+    assert any(
+        row.tag == "Ethics" and row.source_page == ethics_page and not row.item
+        for row in result.unmatched
+    )
+
+
+@pytest.mark.parametrize("year", [2022, 2023, 2024])
+def test_chemical_engineering_research_practice_is_required(year):
+    book = load_handbook(year)
+    result = resolve_program(book, "Chemical and Materials Engineering", ["CHME 352"])
+
+    assert "Major req" in result.tags["CHME 352"]
+    assert "Major choice" not in result.tags["CHME 352"]
+
+
+@pytest.mark.parametrize(
+    ("year", "chemistry_page", "robotics_page", "ece_page"),
+    [(2023, 27, 63, 45), (2024, 36, 72, 54)],
+)
+def test_older_engineering_choices_and_page_citations(
+    year, chemistry_page, robotics_page, ece_page
+):
+    book = load_handbook(year)
+    mechanical = resolve_program(
+        book, "Mechanical and Aerospace Engineering", ["MAE 300", "MAE 305", "MAE 454"]
+    )
+    petroleum = resolve_program(book, "Petroleum Engineering", ["CEE 200", "SMG 210"])
+
+    assert "Major req" in mechanical.tags["MAE 300"]
+    assert "Major choice" not in mechanical.tags["MAE 300"]
+    assert "Major choice" in mechanical.tags["MAE 305"]
+    assert "Major req" not in mechanical.tags["MAE 305"]
+    assert "Major choice" in mechanical.tags["MAE 454"]
+    assert petroleum.tags == {"CEE 200": {"Major choice"}, "SMG 210": {"Major choice"}}
+
+    for program, page in [
+        ("Chemistry", chemistry_page),
+        ("Robotics Engineering", robotics_page),
+    ]:
+        assert [
+            row.source_page
+            for row in book.rows
+            if (row.program, row.tag) == (program, "Kazakh")
+        ] == [page]
+    assert [
+        row.category
+        for row in book.rows
+        if row.program == "Electrical and Computer Engineering"
+        and row.source_page == ece_page
+        and "Machine Learning with Python" in row.category
+    ] == ["Computer engineering — Machine Learning with Python"]
+
+
+@pytest.mark.parametrize(
+    ("year", "program", "course", "page"),
+    [
+        (2023, "Geology", "GEOL 406", 50),
+        (2023, "Petroleum Engineering", "PETE 407", 56),
+        (2023, "History", "HST 498", 16),
+        (2024, "History", "HST 498", 24),
+    ],
+)
+def test_older_missing_required_courses(year, program, course, page):
+    book = load_handbook(year)
+    result = resolve_program(book, program, [course])
+    assert result.tags[course] == {"Major req"}
+    assert any(
+        row.program == program and row.item == course and row.source_page == page
+        for row in book.rows
+    )
+
+
+def test_2023_psir_electives_exclude_pls_495():
+    result = resolve_program(
+        load_handbook(2023),
+        "Political Science and International Relations",
+        ["PLS 421", "PLS 495"],
+    )
+
+    assert result.tags == {"PLS 421": {"Major elective"}}
+
+
+@pytest.mark.parametrize(("year", "page"), [(2022, 78), (2023, 73)])
+def test_nursing_business_is_one_choice_tag(year, page):
+    book = load_handbook(year)
+    rows = [
+        row for row in book.rows if row.program == "Nursing" and row.item == "BUS 101"
+    ]
+
+    assert [(row.requirement_type, row.source_page) for row in rows] == [
+        ("choice", page)
+    ]
+
+
+def test_older_handbook_unprinted_codes_and_geology_duplicate():
+    book_2021 = load_handbook(2021)
+    book_2022 = load_handbook(2022)
+
+    assert all(row.item != "ELCE 399" for row in book_2021.rows)
+    assert all(row.item != "WCS 270" for row in book_2022.shared["writing-core-choice"])
+    assert any(
+        row.category == "Geology of Ore Deposits (duplicate printed GEOL 401)"
+        and row.program == "Geology"
+        and row.source_page == 67
+        and not row.item
+        for row in book_2022.rows
+    )

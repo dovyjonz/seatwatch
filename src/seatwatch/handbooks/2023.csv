@@ -54,7 +54,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Anthropology,SSH,Writing core choice,Writing core,shared,writing-core-choice,14
 2023,History,SSH,Advanced history electives,Major elective,rule,dept:HST level>=300 level<500 !code:HST 100 !required,16
 2023,History,SSH,Business,Business,list,BUS 101,16
-2023,History,SSH,Capstone elective option,Major elective,choice:rule,dept:HST level>=400 level<500,16
+2023,History,SSH,Capstone elective option,Major elective,choice:rule,dept:HST level>=400 level<500 !required,16
 2023,History,SSH,Capstone options,Major choice,choice:list,HST 499,16
 2023,History,SSH,Computing core,Computing core,rule,dept:CSCI,16
 2023,History,SSH,Elementary history electives,Major elective,rule,dept:HST level>=100 level<200 !code:HST 100 !required,16
@@ -75,7 +75,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,History,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-hst,16
 2023,History,SSH,Writing core,Writing core,required:shared,writing-core,16
 2023,History,SSH,Writing core choice,Writing core,shared,writing-core-choice,16
-2023,Political Science and International Relations,SSH,Advanced PSIR elective,Major elective,rule,dept:PLS level>=400 level<500 !required,18
+2023,Political Science and International Relations,SSH,Advanced PSIR elective,Major elective,rule,dept:PLS level>=400 level<500 !required !code:PLS 495,18
 2023,Political Science and International Relations,SSH,Business,Business,list,BUS 101,18
 2023,Political Science and International Relations,SSH,Computing core,Computing core,rule,dept:CSCI,18
 2023,Political Science and International Relations,SSH,Ethics,Ethics,choice:list,PHIL 210,18
@@ -91,7 +91,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 210,18
 2023,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 211,18
 2023,Political Science and International Relations,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",18
-2023,Political Science and International Relations,SSH,PSIR elective,Major elective,rule,dept:PLS level>=200 level<500 !required,18
+2023,Political Science and International Relations,SSH,PSIR elective,Major elective,rule,dept:PLS level>=200 level<500 !required !code:PLS 495,18
 2023,Political Science and International Relations,SSH,SocSci elective,SocSci elective,shared,social-science-non-pls,18
 2023,Political Science and International Relations,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-pls,18
 2023,Political Science and International Relations,SSH,Writing core,Writing core,required:shared,writing-core,18
@@ -185,7 +185,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Chemistry,SSH,Business,Business,list,BUS 101,28
 2023,Chemistry,SSH,Computing core,Computing core,rule,dept:CSCI,28
 2023,Chemistry,SSH,Ethics,Ethics,list,PHIL 210,28
-2023,Chemistry,SSH,Kazakh,Kazakh,conditional:shared,kazakh,28
+2023,Chemistry,SSH,Kazakh,Kazakh,conditional:shared,kazakh,27
 2023,Chemistry,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,29
 2023,Chemistry,SSH,Math core,Math core,list,MATH 161,28
 2023,Chemistry,SSH,Required physics,Major req,list,PHYS 161,28
@@ -315,7 +315,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Chemical and Materials Engineering,SOE,Writing core choice,Writing core,required:list,WCS 210,39
 2023,Chemical and Materials Engineering,SOE,Business,Business,list,BUS 101,40
 2023,Chemical and Materials Engineering,SOE,Business,Business,list,ECON 120,40
-2023,Chemical and Materials Engineering,SOE,Discipline core options,Major choice,choice:list,CHME 352,40
+2023,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 352,40
 2023,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 300,40
 2023,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 301,40
 2023,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 302,40
@@ -435,7 +435,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Fundamentals of Photonics,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Internet of Things,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Introduction to Image Processing and Computer Vision,Tech elective,list,,45
-2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Machine Learning with Python,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,45
 2023,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Wireless Sensor Networks,Tech elective,list,,45
 2023,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,46
@@ -462,13 +461,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Mechanical and Aerospace Engineering,SOE,Writing core choice,Writing core,required:list,WCS 210,46
 2023,Mechanical and Aerospace Engineering,SOE,Business,Business,list,BUS 101,47
 2023,Mechanical and Aerospace Engineering,SOE,Business,Business,list,ECON 120,47
-2023,Mechanical and Aerospace Engineering,SOE,Discipline core options,Major choice,choice:list,MAE 300,47
-2023,Mechanical and Aerospace Engineering,SOE,Discipline core options,Major choice,choice:list,MAE 454,47
+2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 300,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 400,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 301,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 302,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 303,47
-2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 305,47
+2023,Mechanical and Aerospace Engineering,SOE,Discipline core options,Major choice,choice:list,MAE 305/MAE 454,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 306,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 307,47
 2023,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 400,47
@@ -528,6 +526,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Geology,SOE,Required courses,Major req,list,GEOL 403,50
 2023,Geology,SOE,Required courses,Major req,list,GEOL 404,50
 2023,Geology,SOE,Required courses,Major req,list,GEOL 405,50
+2023,Geology,SOE,Required courses,Major req,list,GEOL 406,50
 2023,Geology,SOE,Required courses,Major req,list,SMG 200,50
 2023,Geology,SOE,Tech elective — Acid Gas Injection & CO2 Sequestration,Tech elective,list,,51
 2023,Geology,SOE,Tech elective — Exploration Geology & Geophysics,Tech elective,list,,51
@@ -580,7 +579,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Petroleum Engineering,SOE,Ethics,Ethics,list,PHIL 210,55
 2023,Petroleum Engineering,SOE,Kazakh,Kazakh,conditional:shared,kazakh,55
 2023,Petroleum Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,55
-2023,Petroleum Engineering,SOE,Required courses,Major req,list,CEE 200,55
+2023,Petroleum Engineering,SOE,Discipline core options,Major choice,choice:list,CEE 200/SMG 210,55
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,CHEM 101,55
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,CHEM 101L,55
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,ENG 101,55
@@ -596,7 +595,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,PHYS 162,55
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,ROBT 201,55
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 100,55
-2023,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 210,55
 2023,Petroleum Engineering,SOE,Writing core,Writing core,required:shared,writing-core,55
 2023,Petroleum Engineering,SOE,Writing core choice,Writing core,required:list,WCS 210,55
 2023,Petroleum Engineering,SOE,Business,Business,list,BUS 101,56
@@ -612,6 +610,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 311,56
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 400,56
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 404,56
+2023,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 407,56
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,PETE 408,56
 2023,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 200,56
 2023,Petroleum Engineering,SOE,Tech elective,Tech elective,list,SMG 400,57
@@ -666,7 +665,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 407,61
 2023,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 414,61
 2023,Computer Science,SCAI,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,61
-2023,Robotics Engineering,SCAI,Kazakh,Kazakh,conditional:shared,kazakh,62
+2023,Robotics Engineering,SCAI,Kazakh,Kazakh,conditional:shared,kazakh,63
 2023,Robotics Engineering,SCAI,Kazakhstan history,Kazakhstan history,list,HST 100,62
 2023,Robotics Engineering,SCAI,Required courses,Major req,list,CSCI 151,62
 2023,Robotics Engineering,SCAI,Required courses,Major req,list,CSCI 152,62
@@ -736,7 +735,9 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Mathematics,SCAI,Business,Business,list,BUS 101,68
 2023,Medical Sciences,SOM,Business,Business,list,BUS 101,71
 2023,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,71
+2023,Medical Sciences,SOM,Biology elective,Major elective,choice:rule,dept:BIOL level>=300,71
 2023,Medical Sciences,SOM,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,71
+2023,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,list,,72
 2023,Medical Sciences,SOM,Kazakh,Kazakh,conditional:shared,kazakh,71
 2023,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,71
 2023,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,71
@@ -766,7 +767,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Medical Sciences,SOM,Required courses,Major req,list,NUSM 406,72
 2023,Medical Sciences,SOM,Required courses,Major req,list,NUSM 407,72
 2023,Medical Sciences,SOM,Required courses,Major req,list,NUSM 408,72
-2023,Nursing,SOM,Business,Business,list,BUS 101,73
+2023,Nursing,SOM,Business,Business,choice:list,BUS 101,73
 2023,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 090,73
 2023,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 091,73
 2023,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 101,73
@@ -788,7 +789,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2023,Nursing,SOM,Social science requirement,SocSci elective,required:list,SOC 101,73
 2023,Nursing,SOM,Writing core,Writing core,required:shared,writing-core,73
 2023,Nursing,SOM,Writing core choice,Writing core,shared,writing-core-choice,73
-2023,Nursing,SOM,Business,Business,list,BUS 101,74
 2023,Nursing,SOM,Ethics,Ethics,list,NUR 321,74
 2023,Nursing,SOM,Required courses,Major req,list,NUR 121,74
 2023,Nursing,SOM,Required courses,Major req,list,NUR 205,74

@@ -86,7 +86,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Anthropology,SSH,Writing core choice,Writing core,shared,writing-core-choice,22
 2024,History,SSH,Advanced history electives,Major elective,rule,dept:HST level>=300 level<500 !code:HST 100 !required,24
 2024,History,SSH,Business,Business,list,BUS 101,24
-2024,History,SSH,Capstone elective option,Major elective,choice:rule,dept:HST level>=400 level<500,24
+2024,History,SSH,Capstone elective option,Major elective,choice:rule,dept:HST level>=400 level<500 !required,24
 2024,History,SSH,Capstone options,Major choice,choice:list,HST 499,24
 2024,History,SSH,Computing core,Computing core,choice:list,ENG 101,24
 2024,History,SSH,Computing core,Computing core,rule,dept:CSCI,24
@@ -102,6 +102,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,History,SSH,Math core,Math core,rule,dept:MATH,24
 2024,History,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",24
 2024,History,SSH,Research methods,Major req,list,HST 274/WLL 274,24
+2024,History,SSH,Senior colloquium,Major req,list,HST 498,24
 2024,History,SSH,Senior history electives,Major elective,rule,dept:HST level>=400 level<500 !code:HST 100 !required,24
 2024,History,SSH,SocSci elective,SocSci elective,shared,social-science,24
 2024,History,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-hst,24
@@ -221,7 +222,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Chemistry,SSH,Computing core options,Computing core,choice:list,CSCI 115,38
 2024,Chemistry,SSH,Computing core options,Computing core,choice:list,CSCI 151,38
 2024,Chemistry,SSH,Ethics,Ethics,list,PHIL 210,37
-2024,Chemistry,SSH,Kazakh,Kazakh,conditional:shared,kazakh,37
+2024,Chemistry,SSH,Kazakh,Kazakh,conditional:shared,kazakh,36
 2024,Chemistry,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,38
 2024,Chemistry,SSH,Math core,Math core,list,MATH 161,37
 2024,Chemistry,SSH,Required physics,Major req,list,PHYS 161,37
@@ -351,7 +352,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Chemical and Materials Engineering,SOE,Writing core choice,Writing core,required:list,WCS 210,48
 2024,Chemical and Materials Engineering,SOE,Business,Business,list,BUS 101,49
 2024,Chemical and Materials Engineering,SOE,Business,Business,list,ECON 120,49
-2024,Chemical and Materials Engineering,SOE,Discipline core options,Major choice,choice:list,CHME 352,49
+2024,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 352,49
 2024,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 300,49
 2024,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 301,49
 2024,Chemical and Materials Engineering,SOE,Required courses,Major req,list,CHME 302,49
@@ -473,7 +474,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Fundamentals of Photonics,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Internet of Things,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Introduction to Image Processing and Computer Vision,Tech elective,list,,54
-2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Machine Learning with Python,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,54
 2024,Electrical and Computer Engineering,SOE,Signal processing and communications systems — Wireless Sensor Networks,Tech elective,list,,54
 2024,Mechanical and Aerospace Engineering,SOE,Ethics,Ethics,choice:list,PHIL 210,55
@@ -500,13 +500,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Mechanical and Aerospace Engineering,SOE,Writing core choice,Writing core,required:list,WCS 210,55
 2024,Mechanical and Aerospace Engineering,SOE,Business,Business,list,BUS 101,56
 2024,Mechanical and Aerospace Engineering,SOE,Business,Business,list,ECON 120,56
-2024,Mechanical and Aerospace Engineering,SOE,Discipline core options,Major choice,choice:list,MAE 300,56
-2024,Mechanical and Aerospace Engineering,SOE,Discipline core options,Major choice,choice:list,MAE 454,56
+2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 300,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,ENG 400,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 301,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 302,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 303,56
-2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 305,56
+2024,Mechanical and Aerospace Engineering,SOE,Discipline core options,Major choice,choice:list,MAE 305/MAE 454,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 306,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 307,56
 2024,Mechanical and Aerospace Engineering,SOE,Required courses,Major req,list,MAE 400,56
@@ -620,7 +619,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Petroleum Engineering,SOE,Ethics,Ethics,list,PHIL 210,64
 2024,Petroleum Engineering,SOE,Kazakh,Kazakh,conditional:shared,kazakh,64
 2024,Petroleum Engineering,SOE,Kazakhstan history,Kazakhstan history,list,HST 100,64
-2024,Petroleum Engineering,SOE,Required courses,Major req,list,CEE 200,64
+2024,Petroleum Engineering,SOE,Discipline core options,Major choice,choice:list,CEE 200/SMG 210,64
 2024,Petroleum Engineering,SOE,Required courses,Major req,list,CHEM 101,64
 2024,Petroleum Engineering,SOE,Required courses,Major req,list,CHEM 101L,64
 2024,Petroleum Engineering,SOE,Required courses,Major req,list,ENG 101,64
@@ -636,7 +635,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Petroleum Engineering,SOE,Required courses,Major req,list,PHYS 162,64
 2024,Petroleum Engineering,SOE,Required courses,Major req,list,ROBT 201,64
 2024,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 100,64
-2024,Petroleum Engineering,SOE,Required courses,Major req,list,SMG 210,64
 2024,Petroleum Engineering,SOE,Writing core,Writing core,required:shared,writing-core,64
 2024,Petroleum Engineering,SOE,Writing core choice,Writing core,required:list,WCS 210,64
 2024,Petroleum Engineering,SOE,Business,Business,list,BUS 101,65
@@ -707,7 +705,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 407,70
 2024,Computer Science,SCAI,Tech elective,Tech elective,list,ROBT 414,70
 2024,Computer Science,SCAI,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,70
-2024,Robotics Engineering,SCAI,Kazakh,Kazakh,conditional:shared,kazakh,71
+2024,Robotics Engineering,SCAI,Kazakh,Kazakh,conditional:shared,kazakh,72
 2024,Robotics Engineering,SCAI,Kazakhstan history,Kazakhstan history,list,HST 100,71
 2024,Robotics Engineering,SCAI,Required courses,Major req,list,CSCI 151,71
 2024,Robotics Engineering,SCAI,Required courses,Major req,list,CSCI 152,71
@@ -782,7 +780,9 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2024,Mathematics,SCAI,Business,Business,list,BUS 101,78
 2024,Medical Sciences,SOM,Business,Business,list,BUS 101,81
 2024,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,81
+2024,Medical Sciences,SOM,Biology elective,Major elective,choice:rule,dept:BIOL level>=300,81
 2024,Medical Sciences,SOM,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,81
+2024,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,list,,82
 2024,Medical Sciences,SOM,Kazakh,Kazakh,conditional:shared,kazakh,81
 2024,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,81
 2024,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,81

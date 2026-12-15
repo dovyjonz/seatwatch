@@ -560,7 +560,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,writing-core-choice,,Writing core choice,Writing core,list,WCS 240,82
 2022,writing-core-choice,,Writing core choice,Writing core,list,WCS 250,82
 2022,writing-core-choice,,Writing core choice,Writing core,list,WCS 260,82
-2022,writing-core-choice,,Writing core choice,Writing core,list,WCS 270,82
 2023,social-science,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC",82
 2023,social-science-non-ant,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:ANT",82
 2023,social-science-non-econ,,SocSci elective,SocSci elective,rule,"dept:ANT,ECON,PLS,SOC !dept:ECON",82

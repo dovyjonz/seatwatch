@@ -369,7 +369,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Chemical and Materials Engineering,SEDS,Writing core choice,Writing core,required:list,WCS 210,49
 2022,Chemical and Materials Engineering,SEDS,Business,Business,list,BUS 101,50
 2022,Chemical and Materials Engineering,SEDS,Business,Business,list,ECON 120,50
-2022,Chemical and Materials Engineering,SEDS,Discipline core options,Major choice,choice:list,CHME 352,50
+2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 352,50
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 300,50
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 301,50
 2022,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 302,50
@@ -584,7 +584,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 310,61
 2022,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 407,61
 2022,Computer Science,SEDS,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,61
-2022,Robotics Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,62
+2022,Robotics Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,63
 2022,Robotics Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,62
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 151,62
 2022,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 152,62
@@ -649,6 +649,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Geology,SMG,Environmental Geochemistry (duplicate printed GEOL 309),Major req,list,,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 310,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 401,67
+2022,Geology,SMG,Geology of Ore Deposits (duplicate printed GEOL 401),Major req,list,,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 403,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 404,67
 2022,Geology,SMG,Required courses,Major req,list,GEOL 405,67
@@ -749,7 +750,9 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Petroleum Engineering,SMG,Tech elective — Surface Facilities,Tech elective,list,,74
 2022,Medical Sciences,SOM,Business,Business,list,BUS 101,76
 2022,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,76
+2022,Medical Sciences,SOM,Biology elective,Major elective,choice:rule,dept:BIOL,76
 2022,Medical Sciences,SOM,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,76
+2022,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,list,,77
 2022,Medical Sciences,SOM,Kazakh,Kazakh,conditional:shared,kazakh,76
 2022,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,76
 2022,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,76
@@ -779,7 +782,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Medical Sciences,SOM,Required courses,Major req,list,NUSM 406,77
 2022,Medical Sciences,SOM,Required courses,Major req,list,NUSM 407,77
 2022,Medical Sciences,SOM,Required courses,Major req,list,NUSM 408,77
-2022,Nursing,SOM,Business,Business,list,BUS 101,78
+2022,Nursing,SOM,Business,Business,choice:list,BUS 101,78
 2022,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 090,78
 2022,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 091,78
 2022,Nursing,SOM,Discipline core options,Major choice,choice:list,CHEM 101,78
@@ -801,7 +804,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2022,Nursing,SOM,Social science requirement,SocSci elective,required:list,SOC 101,78
 2022,Nursing,SOM,Writing core,Writing core,required:shared,writing-core,78
 2022,Nursing,SOM,Writing core choice,Writing core,shared,writing-core-choice,78
-2022,Nursing,SOM,Business,Business,list,BUS 101,79
 2022,Nursing,SOM,Ethics,Ethics,list,NUR 321,79
 2022,Nursing,SOM,Required courses,Major req,list,NUR 121,79
 2022,Nursing,SOM,Required courses,Major req,list,NUR 205,79

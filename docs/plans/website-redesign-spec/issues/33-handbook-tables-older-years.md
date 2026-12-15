@@ -38,6 +38,91 @@ No code changes: if the engine needs one, note it in Comments and make it in a f
 
 ## Comments
 
+### 2026-12-15 Gemini fixes
+
+Pages refer to `source_page` in the tables. For 2021, this is the 1-based PDF
+index, one less than the printed page number. The 2022–2024 citations use the
+printed page number, which matches the 1-based PDF index.
+
+- **2021:** PDF p. 48 prints the ECE elective headings and title lists and omits
+  the optional internship. Removed `ELCE 399`. P. 69 prints any Physics course,
+  any BIOL course including a core course, and any SSH course. Added the
+  Physics and Biology rules. P. 70 prints an uncoded Ethics Core Curriculum
+  Course (6 ECTS). Added an empty Ethics row. Robotics p. 59 prints Kazakh
+  Language in both Year 3 terms. Moved the citation from p. 58.
+- **2022:** P. 50 prints standalone `CHME 352 Research Practice` in Year 3 Spring.
+  Marked it required. P. 67 prints `GEOL 401` for Petroleum Geology and
+  Geochemistry and Geology of Ore Deposits. Kept the first coded entry and
+  flagged the second as an unresolved duplicate. Pp. 76–77 print any BIOL
+  course including a core course, any SSH course, and uncoded Ethics. Added
+  the Biology rule and Ethics row. Pp. 78–79 print `BUS 101` as an alternative
+  to writing or other core courses. Retained one Business choice citing p. 78.
+  P. 82 prints `WCS 150` and `WCS 200` through `WCS 260` by tens.
+  Removed `WCS 270` from the shared choice list. Robotics p. 63 prints
+  Kazakh Language in both Year 3 terms. Moved the citation from p. 62.
+- **2023:** P. 18 explicitly excludes `PLS 495` from PSIR electives. Added
+  the exclusion to both rules. Chemistry p. 27 and Robotics p. 63 print the
+  Kazakh requirements. Corrected citations from pp. 28 and 62. P. 40 prints
+  standalone `CHME 352 Research Practice`. Marked it required. On p. 45
+  Machine Learning with Python appears in Computer Engineering and the
+  corresponding Signal Processing and Communications Systems cell is blank.
+  Removed the extra row and deficiency entry. P. 47 prints standalone
+  `MAE 300` and `MAE 305 OR MAE 454`. Marked the first required and the
+  other two as alternatives. Added `GEOL 406 Geodynamics` from p. 50 and
+  `PETE 407 Capstone Design Project II` from p. 56 as required. P. 55 prints
+  `CEE 200 (SMG 210)` in one 6-ECTS cell. Marked it as one choice. Pp. 71–72
+  print any BIOL course at 300 level or above including a core course, any
+  SSH course, and uncoded Ethics. Added the Biology rule and Ethics row.
+  Pp. 73–74 print `BUS 101` as an alternative to writing or other core
+  courses. Retained one Business choice citing p. 73.
+- **2024:** P. 24 prints `HST 498 Senior Colloquium`. Added it as required.
+  Chemistry p. 36 and Robotics p. 72 print the Kazakh requirements. Corrected
+  citations from pp. 37 and 71. P. 49 prints standalone `CHME 352 Research
+  Practice`. Marked it required. P. 54 prints Machine Learning with Python
+  in Computer Engineering and leaves the corresponding Signal Processing
+  cell blank. Removed the extra row and deficiency entry. P. 56 prints
+  standalone `MAE 300` and `MAE 305 OR MAE 454`. Marked the first required
+  and the other two as alternatives. P. 64 prints `CEE 200 / SMG 210` in one
+  6-ECTS cell. Marked it as one choice. Pp. 81–82 print any BIOL course at 300
+  level or above including a core course, any SSH course, and uncoded Ethics.
+  Added the Biology rule and Ethics row.
+
+**Deficiencies and decisions**
+
+- Civil and Environmental Engineering prints `EE 456 Membrane Separation
+  Processes` on 2021 PDF p. 45 (printed p. 46) and 2022 p. 48. `CEE 456` is
+  a suspected correction with no corroborating occurrence in either handbook.
+  The course code is unresolved.
+- Medical Sciences p. 69 (2021), p. 76 (2022), p. 71 (2023) and p. 81
+  (2024) print “Any SSH course” and “Any CSCI course or SEDS programming course.”
+  Exact school-wide and subject-within-school eligibility requires more than
+  the loader's course-code, department and level rules. Computing keeps its
+  CSCI rule. The Ethics rows on pp. 70, 77, 72 and 82 record the requirement
+  with blank course codes because those pages give no eligible codes.
+- The category tables can mark candidates for the Petroleum and Mechanical
+  Engineering choices. Study-plan rows identify individual scheduled codes and
+  cannot enforce one-of choices. The Nursing tags identify `BUS 101` as a choice,
+  while the remaining graduation-core alternatives depend on the student's
+  record. The loader resolves `CHME 352` by code and cannot distinguish
+  required Research Practice from the other course with the same printed code.
+- Cross-year checks rejected carrying the MAE and Petroleum changes back to
+  2021/2022. MAE PDF pp. 54 and 57 print standalone `MAE 300` and `MAE 305`.
+  Petroleum pp. 62 and 72 print standalone `CEE 200`. 2021 CHME PDF p. 51
+  does not print Research Practice. 2021 ECE PDF p. 49 and 2022 p. 55 both
+  explicitly list Machine Learning with Python under Signal Processing and
+  Communications Systems. History already had `HST 498` in the three older
+  years. The 2023 p. 16 and 2024 p. 24 grids print the required
+  `HST 498` colloquium separately from the `HST 499` or 400-level elective
+  capstone choice. Both alternate-elective rules now exclude required
+  courses. PSIR p. 21 (2021) and p. 26 (2024) omit the `PLS 495` exception.
+  P. 17 (2022) prints the exception and its rules already exclude it.
+- Retained the documented 2024 catalog title matches for the uncoded BBA
+  core (p. 13), ECE lab and electives (pp. 52–54), MAE electives (p. 57)
+  and Petroleum Engineering Economics (p. 66). The pages identify those
+  courses by title. The existing open-elective findings identify slots with
+  no qualifying code list. The already flagged duplicate Geology and Robotics
+  codes remain unresolved.
+
 - 2026-12-10: extended to emit `plans/2021.csv`…`2024.csv` in the same pass (2021/2022 native text via `handbook.py` pattern, 2024 seeded from `plans2024.csv`, 2023 alongside OCR) so estimator v8 (ticket 10) gets full cohort coverage for Fall 2025 / Spring 2026 backtests and Spring 2027 Y3–Y4 without a second OCR pass.
 - 2026-12-10 (Claude review fix): took study-plan extraction off v8's critical path (estimator Decision 23 dropped `D` from v8 for Spring 2027); keep as cheap optional output without delaying category tags.
 
@@ -143,6 +228,8 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
+- p. 70, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
+
 - p. 25, World Languages, Literature and Culture, Foreign-language elective eligibility.
   Eligibility depends on language and level. The handbook supplies no exhaustive list.
 - p. 39, Physics, School applied ethics course. The handbook names the requirement and supplies no
@@ -217,6 +304,9 @@ Empty rows in the review output:
   `MINE 402` and `MAE 307` have no Spring match. The `WCS 150`, `WCS 210`
   and `BUS 101` title differences are described for all cohorts.
 
+- p. 69, Medical Sciences, any SSH course and the SEDS programming alternative have no code list. The loader cannot match these school-specific rules.
+- PDF p. 45 (printed p. 46), Civil and Environmental Engineering prints `EE 456 Membrane Separation Processes`. `CEE 456` is a suspected typo correction with no same-handbook corroboration.
+
 </details>
 
 <details>
@@ -261,6 +351,8 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
+- p. 77, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
+
 - p. 21, World Languages, Literature and Culture, Foreign-language elective eligibility.
   Eligibility depends on language and level. The handbook supplies no exhaustive list.
 - p. 42, Physics, School applied ethics course. The handbook names the requirement and supplies no
@@ -274,6 +366,8 @@ Empty rows in the review output:
   points to a separate list and supplies no codes in this section.
 - p. 67, Geology, Environmental Geochemistry (duplicate printed GEOL 309). The handbook assigns the
   printed code to two distinct titles. This course needs a confirmed code.
+- p. 67, Geology, Geology of Ore Deposits (duplicate printed GEOL 401). The same page also prints
+  `GEOL 401 Petroleum Geology and Geochemistry`. A distinct code is unresolved.
 - p. 54, Electrical and Computer Engineering, Devices and circuits titles without an unambiguous
   Spring 2027 match — Analog Circuit Design, Design of Application Specific Electronic Circuits,
   Electromagnetics, Embedded Systems, Fundamentals of Biomedical Engineering and Biophysics,
@@ -340,6 +434,9 @@ Empty rows in the review output:
   `MAE 307` Engineering Dynamics II (p. 57) has no Spring entry.
   The `WCS 150`, `WCS 210` and `BUS 101` title differences are described for all cohorts.
 
+- p. 76, Medical Sciences, any SSH course and the SEDS programming alternative have no code list. The loader cannot match these school-specific rules.
+- p. 48, Civil and Environmental Engineering prints `EE 456 Membrane Separation Processes`. `CEE 456` is a suspected typo correction with no same-handbook corroboration.
+
 </details>
 
 <details>
@@ -388,6 +485,8 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
+- p. 72, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
+
 - p. 22, World Languages, Literature and Culture, Foreign-language elective eligibility.
   Eligibility depends on language and level. The handbook supplies no exhaustive list.
 - p. 32, Physics, School applied ethics course. The handbook names the requirement and supplies no
@@ -417,7 +516,7 @@ Empty rows in the review output:
   without an unambiguous Spring 2027 match — Advanced Digital Signal Processing, Antennas and
   Microwave, Communications Systems, Computer Networks Laboratory, Digital Signal Processing,
   Electromagnetics, Fundamentals of Photonics, Internet of Things, Introduction to Image Processing
-  and Computer Vision, Machine Learning with Python, Numerical Optimization Techniques for
+  and Computer Vision, Numerical Optimization Techniques for
   Engineers, Wireless Sensor Networks.
 - p. 48, Mechanical and Aerospace Engineering, Aerospace engineering titles without an unambiguous
   Spring 2027 match — Flight Mechanics, Vehicle Propulsion Systems.
@@ -457,7 +556,7 @@ Empty rows in the review output:
 - Catalog title audit: `PHYS 270` is Computational Physics (pp. 31 and 61)
   and Introduction to Scientific Computing and Data Analysis in Spring 2027.
   `CHME 352` is Process Design for Environmental Applications (p. 41) and
-  Research Practice in Spring 2027. `MAE 205` is Materials and Manufacturing I
+  Research Practice (p. 40 and in Spring 2027). `MAE 205` is Materials and Manufacturing I
   (p. 46) and Manufacturing Processes in Spring 2027. `MINE 403` is Coal
   Mining (p. 53) and Mine Risk Management in Spring 2027. `BIOL 492` is
   Directed Study in Biology (p. 78) and Research Experience in Biology in
@@ -470,6 +569,8 @@ Empty rows in the review output:
   these Igneous and metamorphic petrology, Geodynamics and Geostatistics.
   The listed codes require a cohort-specific mapping decision.
   The `WCS 150`, `WCS 210` and `BUS 101` title differences are described for all cohorts.
+
+- p. 71, Medical Sciences, any SSH course and the SEDS programming alternative have no code list. The loader cannot match these school-specific rules.
 
 </details>
 
@@ -516,6 +617,8 @@ Rules with no eligible catalog entry:
 
 Empty rows in the review output:
 
+- p. 82, Medical Sciences, Ethics Core Curriculum Course (6 ECTS). The code is unspecified.
+
 - p. 14, Business Administration, Business elective examples without a qualifying code list. The
   handbook gives examples and supplies no definitive approved course list.
 - p. 30, World Languages, Literature and Culture, Foreign-language elective eligibility.
@@ -550,7 +653,7 @@ Empty rows in the review output:
   without an unambiguous Spring 2027 match — Advanced Digital Signal Processing, Antennas and
   Microwave, Communications Systems, Computer Networks Laboratory, Digital Signal Processing,
   Electromagnetics, Fundamentals of Photonics, Internet of Things, Introduction to Image Processing
-  and Computer Vision, Machine Learning with Python, Numerical Optimization Techniques for
+  and Computer Vision, Numerical Optimization Techniques for
   Engineers, Wireless Sensor Networks.
 - p. 57, Mechanical and Aerospace Engineering, Aerospace engineering titles without an unambiguous
   Spring 2027 match — Flight Mechanics, Vehicle Propulsion Systems.
@@ -589,7 +692,7 @@ Empty rows in the review output:
 - Catalog title audit: `PHYS 270` is Computational Physics (pp. 40 and 70)
   and Introduction to Scientific Computing and Data Analysis in Spring 2027.
   `CHME 352` is Process Design for Environmental Applications (p. 50) and
-  Research Practice in Spring 2027. `MAE 205` is Materials and Manufacturing I
+  Research Practice (p. 49 and in Spring 2027). `MAE 205` is Materials and Manufacturing I
   (p. 55) and Manufacturing Processes in Spring 2027. `MINE 403` is Coal
   Mining (p. 62) and Mine Risk Management in Spring 2027. `BIOL 492` is
   Directed Study in Biology (pp. 84 and 89) and Research Experience in Biology
@@ -601,5 +704,7 @@ Empty rows in the review output:
   Hydrogeology and `GEOL 308` Environmental Geochemistry. The latter has no
   Spring match. The `WCS 150`, `WCS 210`
   and `BUS 101` title differences are described for all cohorts.
+
+- p. 81, Medical Sciences, any SSH course and the SEDS programming alternative have no code list. The loader cannot match these school-specific rules.
 
 </details>

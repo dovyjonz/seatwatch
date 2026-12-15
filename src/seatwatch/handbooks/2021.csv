@@ -431,7 +431,6 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2021,Electrical and Computer Engineering,SEDS,Devices and circuits — RF and Microwave Circuit Design,Tech elective,list,,48
 2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Reconfigurable Computing and FPGAs,Tech elective,list,,48
 2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Solid State Devices,Tech elective,list,,48
-2021,Electrical and Computer Engineering,SEDS,Optional internship,Tech elective,list,ELCE 399,48
 2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems,Tech elective,list,ELCE 303,48
 2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems,Tech elective,list,ELCE 355,48
 2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems,Tech elective,list,ROBT 308,48
@@ -608,7 +607,7 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2021,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 310,57
 2021,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 407,57
 2021,Computer Science,SEDS,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,57
-2021,Robotics Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,58
+2021,Robotics Engineering,SEDS,Kazakh,Kazakh,conditional:shared,kazakh,59
 2021,Robotics Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,58
 2021,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 151,58
 2021,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 152,58
@@ -818,9 +817,12 @@ handbook_year,program,school,category,tag,kind,item,source_page
 2021,Nursing,SOM,Writing core choice,Writing core,choice:list,WCS 200,68
 2021,Medical Sciences,SOM,Business,Business,list,BUS 101,69
 2021,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,69
+2021,Medical Sciences,SOM,Biology elective,Major elective,choice:rule,dept:BIOL,69
 2021,Medical Sciences,SOM,Discipline core options,Major choice,choice:list,BIOL 341/CHEM 341,69
+2021,Medical Sciences,SOM,Ethics Core Curriculum Course,Ethics,list,,70
 2021,Medical Sciences,SOM,Kazakh,Kazakh,conditional:shared,kazakh,69
 2021,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,69
+2021,Medical Sciences,SOM,Physics elective,NatSci elective,rule,dept:PHYS,69
 2021,Medical Sciences,SOM,Math core,Math core,rule,dept:MATH,69
 2021,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,69
 2021,Medical Sciences,SOM,Required courses,Major req,list,BIOL 120,69
