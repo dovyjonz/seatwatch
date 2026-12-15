@@ -1,6 +1,7 @@
+import { sentences } from '../components/courseMarkup';
 import { choiceKeys, courseFilters, readMultipleFilters, type Filters } from '../components/courseFilters';
 import {
-    compareDepartments, courseListData, departmentName, listForecastSource, listLegend, listRegistration, renderCourseList,
+    compareDepartments, courseListData, listForecastSource, listLegend, listRegistration, renderCourseList,
     type Column, type ListCourse, type Summary,
 } from '../components/courseList';
 import { textButton } from '../components/controls';
@@ -268,7 +269,7 @@ function startCourses() {
                 }
                 const groups = page.groups.map(group => ({ ...group, ...matchedGroups.get(group.department) }));
                 const headline = `${number(filtered.length)} ${filtered.length === 1 ? 'course' : 'courses'}`
-                    + (filters.d ? ` in ${departmentName(filters.d)}` : '');
+                    + (filters.d ? ` in ${filters.d}` : '');
                 const q = filters.q.trim();
                 const searchCaption = q ? `${number(filtered.length)} ${filtered.length === 1 ? 'course matches' : 'courses match'} “${q}”` : '';
                 const section = pageSection('results', headline);
@@ -286,12 +287,11 @@ function startCourses() {
                             if (enrolled >= capacity) totals.fullSections++;
                         }
                     }
-                    if (searchCaption) {
-                        const caption = element('p', searchCaption, 'meta section-caption');
-                        caption.dataset.searchCopy = '';
-                        section.append(caption);
-                    }
-                    section.append(element('p', `${number(withSeats)} with seats${state.termState === 'ended' ? ' at close' : ''}. ${seatsCaption(totals, state)}`, 'meta section-caption'));
+                    const caption = element('p', sentences(searchCaption,
+                        `${number(withSeats)} with seats${state.termState === 'ended' ? ' at close' : ''}`,
+                        seatsCaption(totals, state)), 'meta section-caption');
+                    if (searchCaption) caption.dataset.searchCopy = '';
+                    section.append(caption);
                     const options = {
                         groups, summary, state, term, watch, forecast, priorities: registrationVisible && Boolean(profile), sort, direction,
                         onSort, query: q, signal: rowListeners.signal, rows,

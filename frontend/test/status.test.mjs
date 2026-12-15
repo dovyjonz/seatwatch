@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { limitingTypeLabel, sectionTypeName, shortSectionType } from '../src/model/sectionTypes.mjs';
+import { limitingTypeLabel, sectionTypeName, sectionGroupName, compareSections } from '../src/model/sectionTypes.mjs';
 import { seatStatus } from '../src/model/status.mjs';
 
 // availability.SECTION_TYPE_NAMES as the summary emits it.
 const summary = {
     sectionTypeNames: {
         L: 'Lecture', S: 'Seminar', R: 'Recitation', D: 'Discussion', B: 'Lab', Lb: 'Lab',
-        Int: 'Internship', P: 'Project', IS: 'Independent Study', T: 'Tutorial',
+        Int: 'Internship', P: 'Project', IS: 'Independent study', T: 'Tutorial',
     },
 };
 
@@ -34,7 +34,7 @@ test('section type names come from the summary, as normalize_section_type does',
     assert.equal(sectionTypeName(summary, 'L'), 'Lecture');
     assert.equal(sectionTypeName(summary, ' Lb '), 'Lab');
     assert.equal(sectionTypeName(summary, 'Lecture'), 'Lecture');
-    assert.equal(sectionTypeName(summary, 'Wsh'), 'Wsh');
+    assert.equal(sectionTypeName(summary, 'Wsh'), 'Workshop');
     assert.equal(sectionTypeName(summary, 'Clin  Pract'), 'Clin Pract');
     assert.equal(sectionTypeName(summary, ''), 'Other');
     assert.equal(sectionTypeName(summary, null), 'Other');
@@ -44,22 +44,15 @@ test('section type names come from the summary, as normalize_section_type does',
 test('the limiting type is named only when it is not the lecture', () => {
     assert.equal(limitingTypeLabel(summary, { limitingType: 'Lecture' }), '');
     assert.equal(limitingTypeLabel(summary, { limitingType: 'L' }), '');
-    assert.equal(limitingTypeLabel(summary, { limitingType: 'Recitation' }), 'Rec');
+    assert.equal(limitingTypeLabel(summary, { limitingType: 'Recitation' }), 'Recitation');
     assert.equal(limitingTypeLabel(summary, { limitingType: 'B' }), 'Lab');
     assert.equal(limitingTypeLabel(summary, { limitingType: null }), '');
 });
 
-test('short section type labels follow the design for registrar codes and canonical names', () => {
-    const expected = {
-        L: 'Lec', S: 'Sem', B: 'Lab', R: 'Rec', T: 'Tut', Int: 'Int',
-        P: 'Pro', IS: 'Ind', D: 'Dis',
-    };
-    for (const [code, label] of Object.entries(expected)) {
-        assert.equal(shortSectionType(summary, code), label, code);
-        assert.equal(shortSectionType(summary, summary.sectionTypeNames[code]), label, code);
-    }
-    assert.equal(shortSectionType(summary, ' Lb '), 'Lab');
-    assert.equal(shortSectionType(summary, 'ClinPract'), 'ClinPract');
-    assert.equal(shortSectionType({ sectionTypeNames: { P: 'Practicum' } }, 'P'), 'Pra');
-    assert.equal(shortSectionType(summary, 'OtherType'), 'OtherType');
+test('registrar lab subtypes retain separate, readable groups in natural order', () => {
+    assert.equal(sectionGroupName(sectionTypeName(summary, 'CLB')), 'Computer labs');
+    assert.equal(sectionGroupName(sectionTypeName(summary, 'ChLb')), 'Chemistry labs');
+    assert.equal(sectionGroupName(sectionTypeName(summary, 'PLb')), 'Labs');
+    assert.deepEqual(['10CLB', '1R', '2CLB', '3L'].sort((a, b) => compareSections(a, b)),
+        ['3L', '1R', '2CLB', '10CLB']);
 });

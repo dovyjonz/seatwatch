@@ -109,9 +109,8 @@ function timetable(milestones: readonly Milestone[], active: number | null, ende
             const label = formatTime(toInstant(slot.time));
             const date = laterDay ? `${compactDate.format(toInstant(slot.time))} ` : '';
             const when = time(slot.time, date + label);
-            when.title = `${slotLabel(slot)}, ${shortDay(slot.time)} ${label}`;
-            when.setAttribute('aria-label', when.title);
-            if (!single && !laterDay && slot.group && slot.group !== expected) cell.append(`${slot.group} `);
+            when.setAttribute('aria-label', `${slotLabel(slot)}, ${shortDay(slot.time)} ${label}`);
+            if (!single && slot.group && slot.group !== expected) cell.append(`${slot.group} `);
             cell.append(when, you);
         }
         if (column < groups.length) row.insertCell().colSpan = groups.length - column;
@@ -150,7 +149,7 @@ export function renderSlotStrip(
     }
 
     if (termState === 'live' && (stale || options.manifestStale)) {
-        strip.append(node('p', `Data as of ${formatAstanaTime(summary.asOf, now)}. Seats update here when the registrar file changes.`, 'slot-stale meta'));
+        strip.append(node('p', `Data as of ${formatAstanaTime(summary.asOf, now)}. Seat counts update when the registrar publishes a new file.`, 'slot-stale meta'));
     }
     updateSlotLine(strip, summary, state, -1);
     return strip;
@@ -206,7 +205,7 @@ export function highlightProfileSlots(strip: HTMLElement, summary: SlotSummary, 
 }
 
 export function renderLoadError(semester: string) {
-    const message = 'Registration data could not load.';
+    const message = 'Couldn’t load registration data.';
     const block = node('div', '', 'state-message cluster');
     const reload = textButton('Reload');
     reload.addEventListener('click', () => location.reload());

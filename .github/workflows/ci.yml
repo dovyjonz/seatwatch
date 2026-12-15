@@ -129,9 +129,9 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: npm ci --prefix frontend
 
-      - name: Install Chromium
+      - name: Install Chromium and WebKit
         if: steps.changes.outputs.run == 'true'
-        run: npm --prefix frontend exec -- playwright install --with-deps chromium
+        run: npm --prefix frontend exec -- playwright install --with-deps chromium webkit
 
       - name: Browser smoke
         if: steps.changes.outputs.run == 'true'

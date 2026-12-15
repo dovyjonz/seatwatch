@@ -4,7 +4,7 @@
 .switcher > :first-child { flex-grow: 2; }
 .switcher > :last-child { flex-grow: 1; }
 .slot-recap .recap-bar { width: 100%; }
-.recap-table td, .recap-table tbody th { height: 22px; white-space: nowrap; }
+.recap-table td, .recap-table tbody th { white-space: nowrap; }
 .recap-bar i { display: block; height: 8px; inline-size: var(--share); background: var(--bar-fill); }
 .recap-bar [data-you] { background: var(--hl-mark); }
 .slot-recap, .activity-table { table-layout: fixed; }
@@ -18,14 +18,12 @@
   .activity-table th.activity-seats, .dept-table th:is(.dept-left, .dept-gain) { white-space: normal; }
 }
 .activity-table a.hit { display: inline-flex; align-items: center; gap: var(--s1);
-  min-inline-size: var(--target); min-block-size: var(--target);
+  min-inline-size: var(--target);
 }
 .activity-table th[scope=row] { font-weight: 400; }
 .activity-table .activity-time time { white-space: nowrap; }
 .activity-table tbody:not(:has(.activity-more[open])) .activity-extra { display: none; }
 #changes .activity-table { margin-block-start: var(--s2); }
-.activity-more > summary { min-block-size: var(--target); }
-#changes .activity-more[open] > summary { margin-block-end: var(--s2); }
 @container surface (width < 600px) {
   .activity-table .activity-time { width: 3.5rem; }
   .activity-table .activity-change { width: 6rem; }
@@ -46,10 +44,10 @@
 /* Same height as the finished graph, so nothing below moves when it loads. */
 .overview-graph-plot { min-block-size: 312px; }
 
-.watch-content > p:has(a), .watch-content > p:has(a) a, .dept-detail a { min-block-size: var(--target); }
+.watch-content > p:has(a), .watch-content > p:has(a) a { min-block-size: var(--target); }
 .watch-content > p:has(a) a { display: inline-flex; align-items: center; }
 .dept-detail tbody th a {
-  display: block; align-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: block; align-content: center; white-space: nowrap;
 }
 .dept-detail tbody th a::before { inset-inline: 0; }
 .watch-actions :is(summary, button), .dept-detail > summary { min-block-size: var(--target); }

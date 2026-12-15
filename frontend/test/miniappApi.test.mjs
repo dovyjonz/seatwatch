@@ -61,7 +61,7 @@ test('the Mini App client returns watch state and keeps API failures free of cre
     await assert.rejects(expired('GET', '/watches'), /^Error: Telegram session expired\./);
     const unreachable = createMiniAppRequest(api, session, async () => { throw new Error('sensitive details'); });
     await assert.rejects(unreachable('POST', '/watches', { course: 'MATH 161' }),
-        /^Error: Could not update your watches\. Try again\.$/);
+        /^Error: Couldn’t update your watches\. Try again\.$/);
 });
 
 test('the authenticated profile client reads, changes the year, and clears the bot profile', async () => {
@@ -96,7 +96,7 @@ test('profile responses accept skipped programs and reject malformed data', asyn
     const request = createMiniAppRequest(api, session, async () => Response.json({ profile }));
     assert.deepEqual(await request('GET', '/profile'), { profile });
     const invalid = createMiniAppRequest(api, session, async () => Response.json({ profile: { year: 3 } }));
-    await assert.rejects(invalid('GET', '/profile'), /Could not load your Telegram profile/);
+    await assert.rejects(invalid('GET', '/profile'), /Couldn’t load your Telegram profile/);
 });
 
 const watch = (course, section = '', id = `${course}/${section}`) => ({

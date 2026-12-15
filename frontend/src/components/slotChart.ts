@@ -1,6 +1,7 @@
 import { formatNumber, formatTime } from '../model/format.mjs';
 import { indexedStepPath } from '../model/slotChart.mjs';
 import { toInstant } from '../model/slots.mjs';
+import { sentences } from './courseMarkup';
 import { chevron, textButton } from './controls';
 
 type Slot = { label: string; time: string; round?: string | null };
@@ -201,7 +202,7 @@ export function renderSlotChart({
     const table = element('table', 'grid-table');
     table.createCaption().textContent = 'Seats taken and capacity at the end of each slot';
     table.caption.className = 'sr-only';
-    const instruction = element('p', 'meta', 'Use the arrow keys to read each slot. A dash means no seat count is available.');
+    const instruction = element('p', 'meta', 'A dash means no seat count is available.');
     const chartData = element('div');
     chartData.append(instruction, table);
     details.append(summary, chartData);
@@ -231,13 +232,13 @@ export function renderSlotChart({
         const prior = view.prior[index];
         const caption = !current && !slot.round && !ended ? 'Scheduled'
             : current ? pointText(current) : ended ? 'No seat count recorded' : 'No seat count yet';
-        readout.replaceChildren(summary, ` · ${caption}`);
+        readout.replaceChildren(summary, `. ${sentences(caption)}`);
         if (priorTerm && view.prior.some(Boolean)) {
             const actual = useSeats ? formatNumber(prior?.taken ?? 0)
                 : prior ? percent.format(prior.taken / prior.capacity) : '';
-            readout.append(`, ${priorTerm}${view.current.length ? ` ${prior ? actual : 'no seat count recorded'}` : ''}`);
+            readout.append(` ${sentences(`${priorTerm}${view.current.length ? ` ${prior ? actual : 'no seat count recorded'}` : ''}`)}`);
         }
-        if (view.unavailable?.[index]) readout.append(' · Registration unavailable.');
+        if (view.unavailable?.[index]) readout.append(' A required section type is full.');
     }
 
     function draw() {
@@ -288,15 +289,14 @@ export function renderSlotChart({
         }
         if (marks.childElementCount) {
             const item = element('span', 'unavailable-key');
-            item.append(element('i', 'key-unavailable'), ' Registration unavailable: a required section type is full');
+            item.append(element('i', 'key-unavailable'), ' Registration isn’t possible: a required section type is full');
             legend.append(item);
         }
         const reader = slots[readerSlot];
+        const notes: string[] = [];
         if (reader && !ended) {
             marks.append(svg('rect', { class: 'chart-band', 'data-you': '', x: readerSlot * 100, y: 0, width: 100, height: 100 }));
-            const item = element('span', '', `Yellow band: your slot, ${reader.label}`);
-            item.dataset.you = '';
-            legend.append(item);
+            notes.push(`The yellow band marks your slot, ${reader.label}`);
         }
         if (currentSlot !== undefined && !ended) {
             const item = element('span');
@@ -306,6 +306,8 @@ export function renderSlotChart({
             item.append(key, ' Now');
             legend.append(item);
         }
+
+        if (notes.length) legend.append(sentences(...notes));
 
         share.setAttribute('aria-selected', String(!useSeats));
         seats.setAttribute('aria-selected', String(useSeats));
@@ -367,7 +369,7 @@ export function renderSlotChart({
     graphic.addEventListener('pointerup', () => { pointer = undefined; });
     graphic.addEventListener('pointercancel', () => { pointer = undefined; show(-1); });
     graphic.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') show(-1); });
-    graphic.addEventListener('lostpointercapture', () => { pointer = undefined; show(-1); });
+    graphic.addEventListener('lostpointercapture', () => { pointer = undefined; });
     graphic.addEventListener('blur', () => show(-1));
     graphic.addEventListener('keydown', event => {
         const last = slots.length - 1;

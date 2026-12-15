@@ -97,7 +97,7 @@ export function renderWatching(
                 message.append(link, '.');
                 nodes.push(message);
             } else {
-                nodes.push(element('p', 'Telegram watches are unavailable until registration data is available.'));
+                nodes.push(element('p', 'Your Telegram watches appear when registration data is available.'));
             }
         } else if (!codes.size) {
             const link = element('a', 'Courses', 'hit action');

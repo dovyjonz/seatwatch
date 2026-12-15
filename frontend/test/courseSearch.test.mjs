@@ -37,3 +37,9 @@ test('late and misspelled title matches keep the matching word visible', () => {
         assert.equal(searchCourses([course], query)[0].reason, '…neuroscience');
     }
 });
+
+test('professor suggestions show the matching name in a shared section', () => {
+    const courses = [{ code: 'BUS 101', title: 'Innovation and Entrepreneurship',
+        instructors: ['Saniya Barbolova, Zharaskhan Temirkhanov, Moldir Kaiynbayeva, Raola Yerbolat'] }];
+    assert.equal(searchCourses(courses, 'Temirkhanov')[0].reason, 'Prof. Zharaskhan Temirkhanov');
+});

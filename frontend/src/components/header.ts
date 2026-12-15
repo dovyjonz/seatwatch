@@ -27,7 +27,7 @@ export function showDataFailure(failed = true) {
 
 function showProfileUnavailable() {
     const status = document.querySelector('#profile .profile-body > [role="status"]');
-    if (status) status.textContent = 'Profile options could not load.';
+    if (status) status.textContent = 'Couldn’t load profile options. Reload the page.';
 }
 
 async function initNotFoundProfile() {
@@ -156,7 +156,7 @@ function initSearch(header: HTMLElement) {
                     option.setAttribute('role', 'option');
                     option.setAttribute('aria-selected', 'false');
                     option.textContent = reason && reason !== code ? `${code} · ${reason}` : code;
-                    option.addEventListener('pointerdown', event => event.preventDefault());
+                    option.addEventListener('mousedown', event => event.preventDefault());
                     option.addEventListener('click', () => openCourse(code));
                     return option;
                 }));

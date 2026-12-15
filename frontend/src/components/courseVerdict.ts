@@ -1,14 +1,13 @@
 import type { loadForecast } from '../manifestData.mjs';
-import { forecastTimestampText, reasons } from '../model/forecast.mjs';
+import { reasons } from '../model/forecast.mjs';
 import { formatAstanaTime, formatNumber } from '../model/format.mjs';
 import { courseVerdictCopy } from '../model/courseVerdict.mjs';
-import { OVERRIDE_VALUES, type Profile } from '../model/profile.mjs';
-import { PRIORITY_STATUS_LABELS, type priorityGrid, type registrationFor } from '../model/priority.mjs';
+import { OVERRIDE_VALUES } from '../model/profile.mjs';
+import { PRIORITY_STATUS_LABELS, type registrationFor } from '../model/priority.mjs';
 import type { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
-import { toInstant } from '../model/slots.mjs';
 import { textButton } from './controls';
 import { element } from './courseMarkup';
-import { priorityDate, renderCoursePriorityGrid } from './coursePriorityGrid';
+import { forecastExplanation } from './forecastExplanation';
 import { renderVerdictBlock } from './verdictBlock';
 
 export type Registration = ReturnType<typeof registrationFor>;
@@ -26,17 +25,15 @@ const slotDate = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
-export function renderCourseVerdict({ registration, slot, forecast, prediction, seats, fetchedAt, code, grid, profile,
+export function renderCourseVerdict({ registration, slot, forecast, prediction, seats, priorityList,
     viewProfessors, setOverride, openPanel, focus, openProfile }:
     {
-        registration: Registration; slot: ReturnType<typeof forecastSlot>; fetchedAt: string;
+        registration: Registration; slot: ReturnType<typeof forecastSlot>;
         forecast?: { data: Forecast; course: Forecast['courses'][string] };
         prediction: ReturnType<typeof courseForecast>;
         seats: { left: number; capacity: number; gone: boolean; limitingType?: string; openTime?: string };
         setOverride(value: string | null): void;
-        code: string;
-        grid: ReturnType<typeof priorityGrid>;
-        profile: Profile | null;
+        priorityList: HTMLDivElement;
         viewProfessors?: () => void;
         openPanel?: string;
         focus?: 'reset' | 'override';
@@ -69,15 +66,11 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
         slot.opened ? `Your slot has opened. ${seats.left === 0 ? 'Full now. ' : ''}${result.slot.time === seats.openTime
             ? 'Open now.' : `Opened ${formatAstanaTime(result.slot.time, slot.now)}.`}` : '',
         spread, copy.fill ? `${sentenceCase(copy.fill)}.` : '',
-        !result.status ? 'Set your year and major to see your slot.' : '',
-        result.overridden ? 'Set by you.' : '',
+        result.overridden ? 'You set this slot.' : '',
     ].filter(Boolean).join(' ');
     if (context) caption.append(caption.childNodes.length ? ` ${context}` : context);
 
     const why = element('div');
-    const matched = result.matchedText && !result.overridden ? `Why P${result.round}: ${result.matchedText}`
-        : result.status === 'notListed' ? 'The registrar’s priority list has no slot for your profile.' : '';
-    if (matched) why.append(element('p', matched));
     if (outcome && prediction && forecast) {
         const list = element('ul', '', 'reasons');
         for (const reason of reasons({ status: result.status, slot: result.label }, forecast.course,
@@ -86,30 +79,12 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
         }
         if (list.childElementCount) why.append(list);
     }
-    const tiers = result.tiers.flatMap((tier, index) => tier ? [`P${index + 1} ${tier}`] : []);
-    why.append(element('p', `Priorities as of ${priorityDate.format(toInstant(fetchedAt))}.${
-        tiers.length ? ` Who registers when: ${tiers.join(', ')}.` : ''}`, 'meta'));
 
-    const details = copy.permissionNote ? [] : [{ label: 'Why', content: why }];
+    const details = why.childElementCount ? [{ label: 'Why', content: why }] : [];
     if (forecast && copy.showForecast) {
-        const share = new Intl.NumberFormat('en', { style: 'percent' });
-        const cuts = [1, 2, 3].map(priority => {
-            const [open, full] = forecast.data.thresholds[priority];
-            return `Priority ${priority} uses ${share.format(open)} for Likely open${full === null ? '' : ` and ${share.format(full)} for Likely full`}.`;
-        }).join(' ');
-        const method = element('div');
-        method.append(element('p', forecastTimestampText(forecast.data), 'meta'),
-            element('p', 'Forecasts use past registration at the same slots, matched by professor, along with priority lists and class sizes.'),
-            element('p', 'Likely open means the chance of filling before your slot is low. Risky means it could fill. Likely full means it usually fills before you can register. Priority 1 has no Likely full band.'),
-            element('p', cuts, 'meta'));
-        details.push({ label: 'How the forecast works', content: method });
+        details.push({ label: 'How it works', content: forecastExplanation(forecast.data) });
     }
-    if (grid?.rows.length) {
-        details.push({ label: 'Priority list', content: renderCoursePriorityGrid(code, grid, profile, fetchedAt) });
-    }
-    else if (copy.permissionNote) {
-        details.push({ label: 'Priority list', content: element('p', 'Instructor permission is required.') });
-    }
+    details.push({ label: 'Priority list', content: priorityList });
     if (result.status && (!copy.permissionNote || result.overridden)) {
         const overrides = element('div');
         const group = element('div', '', 'verdict-options cluster');
@@ -124,20 +99,20 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
         });
         overrides.append(group);
         if (result.overridden) {
-            const note = element('p', 'Set by you. ', 'meta');
+            const note = element('p', 'You set this slot. ', 'meta');
             const reset = textButton('Reset');
             reset.dataset.reset = '';
             reset.addEventListener('click', () => setOverride(null));
             note.append(reset);
             overrides.append(note);
         }
-        details.push({ label: 'Not right?', content: overrides });
+        details.push({ label: 'Edit slot', content: overrides });
     }
 
     const tone = slot.opened && seats.left > 0 && !seats.gone ? 'open' : verdictTone(label.toLowerCase());
     const block = renderVerdictBlock({ verdict: label, tone, caption: caption.childNodes.length ? caption : undefined, details });
     if (forecast?.course.tiersChanged && copy.showForecast) block.querySelector('.links').before(element('p',
-        'The priority list was updated since this forecast.', 'meta'));
+        'The forecast uses an older priority list.', 'meta'));
     if (copy.permissionNote && viewProfessors) {
         const links = block.querySelector('.links') ?? block.appendChild(element('div', '', 'cluster links'));
         const command = textButton('View professors', 'tbtn hit action');
@@ -155,8 +130,8 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
     const body = block.querySelector<HTMLElement>('.verdict-detail');
     for (const [index, button] of block.querySelectorAll<HTMLButtonElement>('.links [aria-expanded]').entries()) {
         const panel = details[index].label;
-        if (panel === (focus ? 'Not right?' : openPanel)) button.click();
-        if (focus && panel === 'Not right?') {
+        if (panel === (focus ? 'Edit slot' : openPanel)) button.click();
+        if (focus && panel === 'Edit slot') {
             const target = focus === 'reset' ? body.querySelector<HTMLButtonElement>('[data-reset]') : button;
             requestAnimationFrame(() => target?.focus({ preventScroll: true }));
         }

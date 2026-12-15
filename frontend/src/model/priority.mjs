@@ -103,7 +103,12 @@ export const PRIORITY_STATUS_LABELS = {
 // Registration order: within a priority, older years register first.
 export const PRIORITY_GRID_YEARS = [5, 4, 3, 2, 1];
 const SCHOOL_LABELS = { SOE: 'SoE', SOM: 'SoM' };
-const schoolLabel = code => SCHOOL_LABELS[code] ?? code;
+export const schoolLabel = code => SCHOOL_LABELS[code] ?? code;
+
+const roundsByYear = (course, matchesRule) => who => PRIORITY_GRID_YEARS.map(year => {
+    const index = firstTier(course.tiers, matchesRule, { ...who, year });
+    return index < 0 ? null : Math.min(index + 1, 3);
+});
 
 /**
  * The registrar's priority list for one course as a cohort × year grid of rounds, years in
@@ -115,11 +120,7 @@ const schoolLabel = code => SCHOOL_LABELS[code] ?? code;
 export function priorityGrid(course, aliases, profile = null, programs = {}) {
     if (!course?.tiers?.some(tier => tier.length)) return null;
     const matchesRule = matchingRules(aliases);
-    const roundFor = who => {
-        const index = firstTier(course.tiers, matchesRule, who);
-        return index < 0 ? null : Math.min(index + 1, 3);
-    };
-    const vector = who => PRIORITY_GRID_YEARS.map(year => roundFor({ ...who, year }));
+    const vector = roundsByYear(course, matchesRule);
     const { majorsMatch, schoolName } = priorityNames(aliases);
     const schoolForMajor = major => {
         const schools = new Set(Object.entries(programs)
@@ -178,4 +179,75 @@ export function priorityGrid(course, aliases, profile = null, programs = {}) {
         if (yours < 0) yours = null;
     }
     return { years: PRIORITY_GRID_YEARS, rows: result, yours };
+}
+
+/**
+ * The same student in another term's list for one course: majors move between schools, and a
+ * list can still use a school's former names. Null when those former names give undeclared
+ * students different slots, so there is no one answer.
+ * @param {any} profile @param {any} term The term's priorities with the course's own entry as `course`.
+ */
+export function profileInTerm(profile, { programs = {}, aliases, course }) {
+    if (!profile) return profile;
+    const { majorsMatch, schoolName } = priorityNames(aliases);
+    if (!profile.major) {
+        const named = new Set(course?.tiers.flat().filter(rule => !rule.major).map(rule => rule.school));
+        if (named.has(profile.school)) return profile;
+        const rounds = roundsByYear(course, matchingRules(aliases));
+        const former = Object.entries(aliases?.schools ?? {})
+            .filter(([school, majors]) => named.has(school) && Object.values(majors).includes(profile.school))
+            .map(([school]) => ({ ...profile, school }));
+        if (!former.length) return profile;
+        return new Set(former.map(who => `${rounds(who)}`)).size === 1 ? former[0] : null;
+    }
+    const schools = new Set(Object.entries(programs)
+        .filter(([, majors]) => majors.some(name => majorsMatch(name, profile.major)))
+        .map(([school]) => schoolName(school, profile.major)));
+    return schools.size === 1 ? { ...profile, school: [...schools][0] } : profile;
+}
+
+/**
+ * Both terms' rounds for every current major and undeclared group, each looked up under the
+ * school it had in that term. Groups with the same rounds share a row, and a school whose
+ * groups all match is named once.
+ * @param {any} current @param {any} previous Priorities with the course's own entry as `course`.
+ */
+export function priorityChanges(current, previous, profile = null) {
+    const { majorsMatch, schoolName } = priorityNames(current.aliases);
+    const now = roundsByYear(current.course, matchingRules(current.aliases));
+    const then = roundsByYear(previous.course, matchingRules(previous.aliases));
+    const rows = new Map();
+    const sizes = new Map();
+    const isReader = who => Boolean(profile?.school) && schoolName(who.school, who.major) === schoolName(profile.school, profile.major)
+        && (who.undeclared ? profile.undeclared : Boolean(profile.major) && majorsMatch(who.major, profile.major));
+    // The list can name a major without saying which school it is in, such as Chemistry.
+    const known = Object.values(current.programs).flat();
+    const unplaced = new Set(current.course.tiers.flat().filter(rule => rule.major && !rule.school
+        && !known.some(name => majorsMatch(name, rule.major))).map(rule => rule.major));
+    for (const [school, majors] of [...Object.entries(current.programs), ['', [...unplaced]]]) {
+        for (const name of majors) {
+            const undeclared = name === 'Undeclared';
+            // A new school has no undeclared group to compare with.
+            if (undeclared && !Object.hasOwn(previous.programs, school)) continue;
+            const who = { school, major: undeclared ? null : name, undeclared };
+            const rounds = now(who);
+            const whoThen = profileInTerm(who, previous);
+            if (!whoThen) continue;
+            const oldRounds = then(whoThen);
+            sizes.set(school, (sizes.get(school) ?? 0) + 1);
+            if (![...rounds, ...oldRounds].some(Boolean)) continue;
+            const key = `${rounds}|${oldRounds}`;
+            const row = rows.get(key) ?? { rounds, oldRounds, groups: new Map(), yours: false };
+            row.groups.set(school, [...row.groups.get(school) ?? [], undeclared ? `Undeclared ${schoolLabel(school)}` : name]);
+            row.yours ||= isReader(who);
+            rows.set(key, row);
+        }
+    }
+    const isChanged = row => row.rounds.some((round, index) => round !== row.oldRounds[index]);
+    const result = [...rows.values()].map(({ groups, ...row }) => ({
+        ...row, label: [...groups].map(([school, names]) => school && names.length > 1 && names.length === sizes.get(school)
+            ? schoolLabel(school) : names.join(', ')).join(', '),
+    })).sort((a, b) => Number(isChanged(b)) - Number(isChanged(a)) || a.label.localeCompare(b.label));
+    const yours = result.findIndex(row => row.yours);
+    return { years: PRIORITY_GRID_YEARS, rows: result, yours: yours < 0 ? null : yours, changed: result.some(isChanged) };
 }

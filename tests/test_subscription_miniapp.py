@@ -267,9 +267,9 @@ async def test_watch_verdict_reasons_track_current_priorities_forecast_and_live_
             "P1 Y2",
         )
         assert prediction["reasons"] == [
-            "Last Spring with Rybakova: full by P1 Y2",
-            "40 seats, down from 50 last Spring",
-            "About 420 students with earlier priority register before your slot, for 40 seats",
+            "In Spring 2023, at least half of the sections taught by Rybakova were full by P1 Y2.",
+            "This section has 40 seats. Similar sections averaged 50 last Spring.",
+            "About 420 students can register before you.",
         ]
 
         assert prediction["forecastTimestamp"] == "Forecast from 16 Jan"

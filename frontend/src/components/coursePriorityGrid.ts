@@ -1,32 +1,45 @@
-import type { priorityGrid } from '../model/priority.mjs';
+import type { loadPriorities } from '../manifestData.mjs';
+import { createPriorityLookup, priorityChanges, priorityGrid, profileInTerm, schoolLabel } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { toInstant } from '../model/slots.mjs';
-import { disclosure, element } from './courseMarkup';
+import { disclosure, element, sentences } from './courseMarkup';
+import type { Registration } from './courseVerdict';
 
-export const priorityDate = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', day: 'numeric', month: 'short',
+type Priorities = NonNullable<Awaited<ReturnType<typeof loadPriorities>>>;
+type Grid = { years: readonly number[]; yours: number | null;
+    rows: readonly { label: string; rounds: (number | null)[]; oldRounds?: (number | null)[] }[] };
+type Result = ReturnType<ReturnType<typeof createPriorityLookup>>;
+
+const priorityDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Almaty', day: 'numeric', month: 'short', year: 'numeric',
 });
+const roundLabel = (round: number | null) => round === null ? '–' : `P${round}`;
 
-export function renderArchivedPriorityList(code: string, grid: ReturnType<typeof priorityGrid>, profile: Profile | null,
-    fetchedAt: string, open: boolean) {
-    const root = disclosure('Priority list', renderCoursePriorityGrid(code, grid, profile, fetchedAt));
-    root.id = 'course-register';
-    root.open = open;
-    return root;
+const studentsLike = (profile: Profile) =>
+    `Year ${profile.year} ${profile.undeclared ? `undeclared ${schoolLabel(profile.school)}` : profile.major} students`;
+
+function ruleNote(result: Result | Registration, profile: Profile) {
+    if ('overridden' in result && result.overridden) {
+        return result.status === 'round' ? `You set P${result.round}`
+            : result.status === 'permission' ? 'You set this course to permission only' : 'You set this course to not open';
+    }
+    const students = studentsLike(profile);
+    if (result.status === 'round') return `The registrar’s list puts ${students} in P${result.round}`;
+    if (result.status === 'permission') return `The registrar’s list has no slot for ${students}. Ask the instructor for permission`;
+    if (result.status === 'notListed') return `The registrar’s list has no slot for ${students}`;
+    return 'This course isn’t on the registrar’s priority list';
 }
 
-export function renderCoursePriorityGrid(code: string, grid: ReturnType<typeof priorityGrid>,
-    profile: Profile | null, fetchedAt: string) {
-    const content = element('div');
-    const table = element('table', '', 'grid-table priority-grid');
-    table.setAttribute('aria-label', `Priority list for ${code}`);
-    table.createCaption().textContent = `Priorities as of ${priorityDate.format(toInstant(fetchedAt))}`;
-    table.caption.className = 'meta';
-
+function renderGrid(code: string, grid: Grid, profile: Profile | null, comparing = false) {
+    const table = element('table', '', 'grid-table priority-grid stacked-label-table');
+    table.setAttribute('role', 'table');
+    table.style.setProperty('--data-columns', String(grid.years.length));
+    table.setAttribute('aria-label', `${comparing ? 'Priority changes' : 'Priority list'} for ${code}`);
     const header = table.createTHead().insertRow();
+    header.setAttribute('role', 'row');
     const cohortHeading = element('th');
     cohortHeading.scope = 'col';
-    cohortHeading.append(element('span', 'Cohort', 'sr-only'));
+    cohortHeading.append(element('span', 'Group', 'sr-only'));
     header.append(cohortHeading);
     for (const year of grid.years) {
         const column = element('th', year === 5 ? 'Y5+' : `Y${year}`);
@@ -36,10 +49,9 @@ export function renderCoursePriorityGrid(code: string, grid: ReturnType<typeof p
 
     const body = table.createTBody();
     const readerYear = profile ? grid.years.indexOf(Math.min(profile.year, 5)) : -1;
-    let emptyReaderCell = false;
-    let hasMissing = false;
     for (const [index, row] of grid.rows.entries()) {
         const tr = body.insertRow();
+        tr.setAttribute('role', 'row');
         const yours = grid.yours === index;
         const name = element('th', row.label);
         name.scope = 'row';
@@ -50,24 +62,98 @@ export function renderCoursePriorityGrid(code: string, grid: ReturnType<typeof p
         tr.append(name);
         for (const [column, priority] of row.rounds.entries()) {
             const cell = tr.insertCell();
-            if (priority === null) {
-                cell.append(element('span', '–', 'meta'));
-                hasMissing = true;
-            } else cell.textContent = `P${priority}`;
+            if (comparing && row.oldRounds[column] !== priority) {
+                const before = roundLabel(row.oldRounds[column]);
+                cell.append(element('span', `${before} → `, 'meta'), element('strong', roundLabel(priority)));
+                cell.setAttribute('aria-label', `Changed from ${before} to ${roundLabel(priority)}`);
+            } else cell.textContent = roundLabel(priority);
             if (yours && column === readerYear) {
                 cell.dataset.you = '';
-                emptyReaderCell = priority === null;
-                if (!emptyReaderCell) cell.classList.add('hl', 'highlight');
+                if (priority !== null) cell.classList.add('hl', 'highlight');
             }
         }
     }
-    content.append(table);
-    const reader = profile?.major ?? (profile?.undeclared ? `Undeclared ${profile.school}` : null);
-    if (reader && (grid.yours === null || emptyReaderCell)) {
-        const message = emptyReaderCell ? `${reader} is not on this list for Year ${profile.year}.`
-            : `Year ${profile.year} ${reader} is not on this list.`;
-        content.append(element('p', message, 'meta'));
+    return table;
+}
+
+export function renderCoursePriorityList(code: string, priorities: Priorities, profile: Profile | null,
+    result: Registration | null, previousTerm: string | null, previous: Promise<Priorities | null>,
+    previousDisclosure: { open: boolean }) {
+    const content = element('div');
+    const course = priorities.courses[code];
+    const grid = priorityGrid(course, priorities.aliases, profile, priorities.programs);
+    const lookup = createPriorityLookup(priorities.courses, priorities.aliases);
+    const date = priorities.fetchedAt
+        ? `List downloaded ${priorityDate.format(toInstant(priorities.fetchedAt))}` : 'Archived list, download date unknown';
+    const note = profile ? ruleNote(result ?? lookup(code, profile), profile)
+        : course?.permission ? 'You might need instructor permission'
+            : !course ? 'This course isn’t on the registrar’s priority list' : '';
+    content.append(element('p', sentences(note, date), 'meta'));
+    if (grid?.rows.length) {
+        content.append(renderGrid(code, grid, profile));
+        if (grid.rows.some(row => row.rounds.includes(null))) content.append(element('p', '– means no slot.', 'meta'));
     }
-    if (hasMissing) content.append(element('p', '– means no slot.', 'meta'));
+    if (!previousTerm) return content;
+    const comparison = element('div', '', 'priority-comparison');
+    content.append(comparison);
+    void previous.then(old => {
+        if (!old) {
+            comparison.textContent = `The ${previousTerm} priority list isn’t available.`;
+            comparison.classList.add('meta');
+            return;
+        }
+        if (!old.courses[code]) {
+            comparison.textContent = `This course wasn’t on the ${previousTerm} priority list.`;
+            comparison.classList.add('meta');
+            return;
+        }
+        const oldProfile = profileInTerm(profile, { ...old, course: old.courses[code] });
+        const oldResult = oldProfile && createPriorityLookup(old.courses, old.aliases)(code, oldProfile);
+        const students = profile && studentsLike(profile);
+        const reader = !oldResult ? '' : oldResult.status === 'round' ? `In ${previousTerm}, ${students} had P${oldResult.round}`
+            : oldResult.status === 'permission' ? `In ${previousTerm}, ${students} needed instructor permission`
+                : `In ${previousTerm}, ${students} had no slot`;
+        const changedPermission = Boolean(course?.permission) !== Boolean(old.courses[code].permission);
+        const permission = changedPermission && (course?.permission
+            ? 'Instructor permission is now an option' : 'Instructor permission is no longer an option');
+        const compare = () => priorityChanges({ ...priorities, course: course ?? { tiers: [] } },
+            { ...old, course: old.courses[code] }, profile);
+        const before = reader ? undefined : compare();
+        const summary = reader || (before?.changed || changedPermission
+            ? `Priorities changed since ${previousTerm}` : `Priorities haven’t changed since ${previousTerm}`);
+        comparison.append(element('p', sentences(summary), 'meta'));
+
+        const body = element('div');
+        const details = disclosure(`${previousTerm} priorities`, body, 'prior-priority-list');
+        function openHistory() {
+            if (!details.open || body.childElementCount) return;
+            const changes = before ?? compare();
+            if (changes.changed) {
+                body.append(element('p', sentences(`Arrows show changes since ${previousTerm}`, permission), 'meta'));
+                body.append(renderGrid(code, changes, profile, true));
+            } else {
+                const oldGrid = priorityGrid(old.courses[code], old.aliases, oldProfile, old.programs);
+                if (oldGrid?.rows.length) body.append(renderGrid(code, oldGrid, profile));
+                if (permission) body.append(element('p', sentences(permission), 'meta'));
+                if (!body.childElementCount) body.append(element('p', old.courses[code].permission
+                    ? 'The list required instructor permission.' : 'The list has no slots for this course.', 'meta'));
+            }
+            if (body.querySelector('table')) body.append(element('p', '– means no slot.', 'meta'));
+        }
+        details.open = previousDisclosure.open;
+        details.addEventListener('toggle', () => {
+            previousDisclosure.open = details.open;
+            openHistory();
+        });
+        openHistory();
+        comparison.append(details);
+    });
     return content;
+}
+
+export function renderArchivedPriorityList(content: HTMLElement, open: boolean) {
+    const root = disclosure('Priority list', content);
+    root.id = 'course-register';
+    root.open = open;
+    return root;
 }

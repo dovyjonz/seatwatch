@@ -147,13 +147,12 @@ async def test_profile_picker_and_watch_verdicts(
         message = call.args[0]
         assert "Your slot: P2 Y3 · Tue 23 Jan 11:00 — likely full" in message
         assert (
-            "· Last Spring with Rybakova: full by P1 Y2\n· 40 seats, down from 50 last Spring"
+            "· In Spring 2023, at least half of the sections taught by Rybakova were full by P1 Y2.\n· This section has 40 seats. Similar sections averaged 50 last Spring."
             in message
         )
         assert message.count("Forecast from 16 Jan") == 1
     assert (
-        "usually fills by P1 Y2"
-        in update.effective_message.reply_text.await_args.args[0]
+        "Often full by P1 Y2" in update.effective_message.reply_text.await_args.args[0]
     )
 
     confirmation = await tap(reply, "Clear")
@@ -191,7 +190,7 @@ async def test_watch_uses_live_forecast_and_falls_back(
     path = publish_live_subscription_forecast()
     live = await watches_message()
     assert "likely open" in live
-    assert "· Now 63% full" in live
+    assert "· This section is now 63% full." in live
     assert "Updated 16 Jan 16:30" in live
 
     path.write_text("{")

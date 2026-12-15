@@ -12,7 +12,8 @@
   .course-title .course-code { font-weight: 600; white-space: nowrap; }
   .course-title .course-name { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
   .course-title .kit-tag { font: var(--t-body); font-weight: 600; }
-  .course-terms .tab { min-block-size: var(--target); }
+  .course-actions { gap: calc(var(--target) - var(--line)) var(--s4); }
+  .course-actions .watch-control { min-block-size: 0; }
   .course-counts { gap: var(--s1) var(--s2); }
   .course-counts .count-tag { background: var(--bar-track); color: var(--ink); padding-inline: var(--s2); white-space: normal; }
   .course-watch::after { content: "☆" / ""; order: -1; }
@@ -20,18 +21,17 @@
   .course-loading .skeleton { min-block-size: 340px; margin-block-start: var(--s2); background: var(--bar-track); }
   .page--course .verdict-time { white-space: normal; }
   .page--course .verdict-detail > div > * + * { margin-block-start: var(--s2); }
+  .priority-comparison > * + *, .prior-priority-list > div > * + * { margin-block-start: var(--s1); }
   .section-tabs { gap: var(--s1) var(--s4); }
   .page--course .section-caption .kit-tag { font-weight: 600; }
-  .page--course .section-list .heat-code { white-space: nowrap; }
-  .page--course .section-list .section-watch .hit::before { inset: 0; }
-  .heat-other-term:empty { display: none; }
+  .page--course .section-list :is(thead, tbody) .heat-code { white-space: nowrap; }
   .change-log { margin-block-start: var(--s2); }
   .change-log h3 { font: var(--t-meta); font-weight: 600; margin-block: var(--s2) var(--s1); }
   .change-list { list-style: none; padding: 0; }
   .change-list li {
     display: grid; grid-template-columns: 72px minmax(0, 1fr) auto;
-    align-items: baseline; column-gap: var(--s2); padding-block: var(--s1);
-    border-block-end: 1px solid var(--rule); scroll-margin-block: var(--s2);
+    align-items: baseline; column-gap: var(--s2);
+    scroll-margin-block: var(--s2);
   }
   .change-list time { text-align: end; }
   .change-list .hit { display: inline-flex; min-inline-size: 44px; }
@@ -41,6 +41,7 @@
   .page--course .prof-list .prof-prior { inline-size: 154px; }
   .page--course .prof-list .hit { display: block; }
   .page--course .prof-list td:last-child { white-space: normal; }
+  .page--course .prof-list .prof-summary { display: none; }
   .page--course .prof-list .kit-tag { white-space: normal; }
 
   @container surface (width < 600px) {
@@ -50,27 +51,29 @@
       --t-verdict: 600 24px/28px "IBM Plex Sans", sans-serif;
     }
     .course-head .pagehead { row-gap: var(--s2); }
-    .course-actions { gap: var(--s2); --target: 44px; }
-    .change-list li { grid-template-columns: 47px minmax(0, 1fr) auto; }
-    .page--course .prof-list .hit { display: flex; align-items: center; min-block-size: var(--target); }
+    .course-actions { --target: 44px; }
+    .change-list li { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--row-detail-gap); }
+    .change-list li > :nth-child(2) { grid-area: 2 / 1 / 3 / -1; }
+    .change-list li > time { grid-area: 1 / 2; }
+    .page--course .prof-list :is(thead, td) { display: none; }
+    .page--course .prof-list .prof-summary.row-detail { display: block; }
   }
   @container surface (width < 420px) {
     .page--course .prof-list :is(th, td) { padding-inline-end: var(--s1); }
-    .page--course .prof-list .num { inline-size: 64px; }
-    .page--course .prof-list .num:nth-child(3) { inline-size: 72px; }
-    .page--course .prof-list .prof-prior { inline-size: 99px; }
     .page--course .prof-list thead th { white-space: normal; }
-    .page--course .prof-list .num .sort-label { white-space: nowrap; }
+    .page--course .prof-list .num .sort-label { white-space: normal; }
   }
   @container surface (width < 600px) {
     .page--course .section-list .kit-tag { white-space: normal; }
   }
-  .page--course .priority-grid tbody th { font-weight: 400; overflow-wrap: anywhere; padding-block: var(--s1); }
+  .page--course .priority-grid tbody th { font-weight: 400; overflow-wrap: anywhere; }
   .page--course .priority-grid .yours th, .priority-grid .hl { font-weight: 600; }
+  .page--course .priority-comparison .priority-grid :is(th, td):not(:first-child) { inline-size: 72px; white-space: nowrap; }
   .page--course .priority-grid .you { margin-inline-start: var(--s2); }
   .page--course .priority-grid :is(th, td):not(:first-child) {
     inline-size: clamp(28px, 9cqi, 48px); padding-inline: var(--s1); text-align: center;
   }
-  .page--course .priority-grid caption { caption-side: bottom; text-align: start; padding-block-start: var(--s2); }
-  .page--course .verdict-detail summary { min-block-size: var(--target); }
+  @container surface (width < 600px) {
+    .page--course .priority-grid :is(th, td):not(:first-child) { inline-size: auto; }
+  }
 }

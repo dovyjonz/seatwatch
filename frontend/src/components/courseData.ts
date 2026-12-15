@@ -12,14 +12,6 @@ export type Detail = {
 export type Change = Payload['changes'][number];
 export type CourseTerm = { summary: Summary; course: Course; detail: Detail; payload: Payload };
 
-export function departmentLabel(code: string) {
-    return {
-        ANT: 'Anthropology', BIOL: 'Biology', CHEM: 'Chemistry', CSCI: 'Computer Science', ECON: 'Economics',
-        ENG: 'Engineering', HST: 'History', MATH: 'Mathematics', PHYS: 'Physics', SOC: 'Sociology',
-        WCS: 'Writing and Communication',
-    }[code] ?? code;
-}
-
 export function courseEventContext(code: string, { summary, detail, payload }: CourseTerm, state: SlotState) {
     // Classified events and history points use separate timestamp lists.
     const chronological = payload.changeTimestamps.map((time: string, index: number) => ({ time: toInstant(time), index }))

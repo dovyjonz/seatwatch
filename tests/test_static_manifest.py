@@ -633,6 +633,18 @@ def test_v3_manifest_publishes_optional_priorities_without_requisites(tmp_path):
         "rawTiers": priorities["courses"]["CSCI 101"]["rawTiers"],
     }
     assert _publish(tmp_path, priorities=priorities).status == "unchanged"
+
+    archived = _publish(tmp_path, priorities={**priorities, "fetchedAt": None})
+    archived_manifest = json.loads(archived.manifest_path.read_bytes())
+    archive_data = json.loads(
+        (
+            archived.manifest_path.parent / archived_manifest["priorities"]["url"]
+        ).read_bytes()
+    )
+    assert archive_data["fetchedAt"] is None
+    assert archive_data["courses"] == data["courses"]
+    assert "tags" not in archived_manifest
+
     assert _publish(tmp_path).build_id == first.build_id
 
 

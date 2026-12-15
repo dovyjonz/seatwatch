@@ -314,7 +314,7 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
 31. **Tables in one section line up.** Tables that share a section (the Lectures, Recitations and
     Labs groups in Sections by slot; a table and its "N more" continuation) use one column
     template: same columns in the same order, same column widths, so headers and cells line up
-    vertically across the tables. Every row in a section has the same height, and header rows match.
+    vertically across the tables. Single-line rows and headers share a height. Wrapped rows grow with consistent padding.
     Why: "i would also like the tables to be as consistent within the section as possible (cells
     same height, column headers aligned, etc.)".
     Where: every section with more than one table, all screens and phases.
@@ -326,7 +326,7 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     answers the table's question. Sections: grouped by type (Lecture, Recitation, Lab, Other), then
     natural number within the type (1L, 2L, 3L; 1R, 2R…; 1PLb, 2PLb…, never 1L, 1PLb, 1R, 2L).
     Courses: department, then natural course number. Time logs: newest first. Slots: registration
-    order. Professors: seats left, then name. People and departments as lists: name. Sorting by a
+    order. Professors: seats left, then name. People as lists: name. Departments: registrar code (owner decision, 15 Dec 2026). Sorting by a
     column (P6) is natural/numeric, with "—" and missing values last in both directions.
     Why: owner screenshot of Every slot interleaving 1L, 1PLb, 1R: "make sure that every table uses
     sensible sort, not just alphanumerical".
@@ -352,8 +352,10 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     owner decision at C1, "In {current slot}" (was "Slot gain"; renamed by the owner 14 Dec to match
     the Courses lists) during registration and "Full by" before/after, in the same
     column position. The Every slot tab appends one column per registration slot after the shared
-    columns; the shared columns (Section, Professor, Seats left, last column) and the type group
-    rows stay identical. The check allows exactly these two differences and nothing else.
+    columns on desktop. Owner decision, 15 Dec 2026: phones and the Mini App put the
+    professors on one full-width line after each section’s data. Every slot and the prior-term
+    tab show the sticky Section code followed by slots, with the names line pinned to the
+    visible area. Open at your slot or the current slot. Show earlier-slot estimates wherever the model has one.
 
 34. **Table rows stay one line tall when the width allows.** A text column (Professor, Course,
     Course and section) that wraps while another column in the same table has spare width is a
@@ -371,8 +373,8 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     crowded, as if there is not enough space"): minimum height is not the goal. Course lists
     (Courses, Watching) keep 6px block padding in every cell, so a wrapped title never touches the
     row rules; one-line text is still preferred where width allows.
-    Phone course lists (owner 14 Dec, N5): Courses and Watching rows keep three fixed lines; a
-    long title stays on one clamped line with its full text in the tooltip, never a fourth line.
+    Owner decision, 15 Dec 2026: phone course titles and watched section lists may wrap so
+    readers can see the full text on touch screens.
     **Check:** proposed: audit `row-height`: at widths >= 900px, no data row taller than the table's
     minimum row height while another cell in that row's table has >= 4rem free inline space.
 
@@ -395,6 +397,19 @@ header, the Mini App, and the Worker's `/preview/*` cards unless a rule says oth
     “filters from two searches overlap, which can cause a little confusion”. The owner chose
     one field and added “make sure it is understood by people to use that one”.
     The `one-search` case in `run/a2shot.mjs` checks filtering and clearing at 1440 and 390 px.
+
+37. **Long text gets the full row on phones.** Instructor lists, priority cohorts,
+    course titles and change descriptions get their own line when numbers would
+    squeeze the text. Keep numbers aligned together and use one rule per logical row.
+    Section instructor lists use the same full-width line on desktop when the
+    Professor column cannot hold them in two lines. Owner decision, 15 Dec 2026.
+
+38. **Table and list rows share one rhythm.** Rows have real block padding and a
+    minimum height of 36 px on desktop and 44 px on phones. Wrapped text uses its
+    own font’s line height. Two lines belonging to the same item sit 2–4 px apart.
+    Each item gets even space above and below its text and one rule. Touch targets
+    extend outside the visible controls without adding row height. The compact
+    slot strip retains its own spacing. Owner decision, 15 Dec 2026.
 
 ## Spec-mandated checks (not owner taste)
 

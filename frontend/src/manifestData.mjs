@@ -851,7 +851,7 @@ export async function loadPriorities(manifest, manifestUrl, { fetchImpl = fetch,
     const url = new URL(reference.url, manifestUrl).href;
     const payload = requireRecord(await fetchVerifiedJson(url, reference, { fetchImpl, signal, cryptoImpl }), 'priorities');
     requireSupportedVersion(payload.schemaVersion, PRIORITIES_SCHEMA_VERSION, 'priorities');
-    if (payload.semester !== manifest.semester || !Number.isFinite(toInstant(payload.fetchedAt))) {
+    if (payload.semester !== manifest.semester || (payload.fetchedAt !== null && !Number.isFinite(toInstant(payload.fetchedAt)))) {
         throw new Error('Priorities must name the semester and when they were fetched');
     }
     const programs = requireRecord(payload.programs, 'priorities.programs');

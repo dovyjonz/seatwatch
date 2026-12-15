@@ -73,7 +73,7 @@ function watchApi(initial, fail = () => false) {
         calls,
         async request(method, path, body) {
             calls.push([method, path, body]);
-            if (fail(path)) throw new Error('Could not update your watches. Try again.');
+            if (fail(path)) throw new Error('Couldn’t update your watches. Try again.');
             if (method === 'POST') watches = [...watches, target(body.section || 'added', body.course, body.section)];
             if (method === 'DELETE') {
                 const id = decodeURIComponent(path.slice('/watches/'.length));
@@ -189,7 +189,7 @@ test('Mini App retains confirmed state after a partial removal and can retry', a
     const store = createWatchStore(current, { request, reportError: error => failures.push(error) });
     assert.equal(await store.remove('PHIL 210'), false);
     assert.deepEqual(store.details('PHIL 210'), { count: 1, sections: ['2L'], forecasts: [] });
-    assert.deepEqual(failures, ['Could not update your watches. Try again.']);
+    assert.deepEqual(failures, ['Couldn’t update your watches. Try again.']);
     allowSecond = true;
     assert.equal(await store.remove('PHIL 210'), true);
     assert.deepEqual(store.list(), []);

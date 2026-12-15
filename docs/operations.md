@@ -176,7 +176,20 @@ read `latest.json`.
 
 Use `seatwatch priorities parse <pdf> --semester "<name>"` for an offline import and
 `seatwatch priorities show --semester "<name>" --year 3 --major "Computer Science"`
-to inspect the result. To use a separate data root, set
+to inspect the result. For a PDF from the archive, pass `--archived` so the
+list records an unknown fetch date and retains the PDF creation date. The site
+publishes archived priorities for comparison without generating a handbook tags blob.
+
+```bash
+uv run seatwatch priorities parse data/registrar_archive/requirements/spring_2026_4bd97b79c295.pdf --semester "Spring 2026" --archived
+```
+
+Run the import as the runtime user in the deployed checkout. The next authorized
+website build detects the changed `latest.json` checksum and includes the Spring
+2026 priorities blob. For a manual publication between registration windows, run
+`sudo -u seatwatch .venv/bin/seatwatch deploy --force --deploy` from the deployed checkout.
+
+To use a separate data root, set
 `DIRECTORIES__DATA_STORAGE` for both commands.
 
 ### Files and permissions
@@ -669,8 +682,8 @@ use). It never writes to SQLite.
 - `make check-fast`: Ruff format check, Ruff lint, ty, pytest.
 - `make check`: adds frontend lint, typecheck, Node unit tests, and the Vite build.
 - `make test-browser`: builds, seeds a deterministic fixture site (isolated, ignored
-  SQLite databases; never overwrites an existing database), and runs the Chromium
-  smoke tests in `frontend/test/browser-smoke.spec.mjs`. Reports are under
+  SQLite databases; never overwrites an existing database), and runs Chromium smoke tests and the
+  iPhone WebKit touch suite in `frontend/test/`. Reports are under
   `output/playwright/`.
 - `make worker-check`: site Worker tests, types, and `wrangler deploy --dry-run`.
 - `make site-generate`: builds the dashboard and generates the production site.

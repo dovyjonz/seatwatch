@@ -8,7 +8,7 @@ import { openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slot
 import { seatStatus } from '../model/status.mjs';
 import { renderKitTag } from './tags';
 import { type Change, type CourseTerm, type SlotState } from './courseData';
-import { element, section, tabs } from './courseMarkup';
+import { element, section, sentences, tabs } from './courseMarkup';
 import { type Forecast, type Registration, sentenceCase, verdictTone } from './courseVerdict';
 import { renderSlotHeatmap } from './slotHeatmap';
 
@@ -24,6 +24,9 @@ type Context = {
     watch(section: string, signal: AbortSignal): HTMLButtonElement;
     forecast?: { data: Forecast; course: Forecast['courses'][string] };
 };
+
+const unavailableForecast = (slot: string) => slot === 'P1 Y4+' ? 'Registration starts at this slot, so there’s no estimate'
+    : slot === 'Drop' || slot === 'Close' ? 'No forecast for this deadline' : 'No forecast for this section';
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 
@@ -92,9 +95,10 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const readerLabel = registration?.slot && slotLabel(registration.slot);
         const reader = readerLabel ? slots.findIndex(slot => slotLabel(slot) === readerLabel) : -1;
         const clock = forecastSlot(old ? null : registration, state.now);
-        const forecastMode = Boolean(!old && forecast && registration && registration.status === 'round'
-            && state.termState === 'before');
+        const estimates = old ? undefined : forecast;
+        const forecastMode = Boolean(estimates && state.termState === 'before');
         const matrix = mode !== 'at';
+        const future = (slot: (typeof slots)[number]) => toInstant(slot.time) > toInstant(summary.asOf);
         const modelRows = new Map(snapshot.rows.map(row => [row.code, row]));
         const groups = new Map<string, Row[]>();
         const gain = live && !old ? sectionSlotSeatsLeftDelta({
@@ -110,36 +114,33 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             const left = Math.max(0, sec.cc - sec.ce);
             const fullAt = sec.h.find(point => point.c > 0 && point.e >= point.c);
             const fullSlot = fullAt ? openSlotAt(slots, toInstant(payload.timestamps[fullAt.i])) : null;
-            const expected = prediction?.outcome && prediction.outcome !== 'permission only';
+            const expected = prediction?.outcome && prediction.outcome !== 'permission only' && prediction.outcome !== 'not open to you';
             const status = left === 0 ? seatTag(left, sec.cc) : access ? renderKitTag(access)
                 : expected ? renderKitTag(sentenceCase(prediction.outcome), verdictTone(prediction.outcome))
                     : seatTag(left, sec.cc, false, true);
-            if (live && expected) {
-                status.title = prediction.fullBy ? `Usually fills by ${prediction.fullBy}` : 'Usually has seats';
-            }
             const row: Row = {
                 section: sectionCode, professor: sec.in, enrolled: sec.ce, capacity: sec.cc, status,
                 statusValue: expected ? ['likely full', 'risky', 'likely open'].indexOf(prediction.outcome) : left,
                 timing: live ? formatDelta(gain[sectionCode] ?? 0) || '—'
-                    : access === 'Permission only' ? '—' : prediction ? prediction.fullBy ?? 'Not expected'
+                    : forecastMode ? prediction ? prediction.fullBy ?? 'Might not fill' : '—'
                         : fullAt ? fullSlot === null ? 'Before P1' : slotLabel(slots[fullSlot]) : 'Never full',
-                timingValue: live ? gain[sectionCode] ?? null : access === 'Permission only' ? null : prediction?.fullBy
-                    ? forecast.data.slots.indexOf(prediction.fullBy) : fullSlot,
+                timingValue: live ? gain[sectionCode] ?? null
+                    : forecastMode ? prediction ? prediction.fullBy ? forecast.data.slots.indexOf(prediction.fullBy) : forecast.data.slots.length : null : fullSlot,
                 observations: matrix ? slots.map((slot, index) => {
                     const observation = modelRows.get(sectionCode)?.cells[index];
                     const label = slotLabel(slot);
-                    const beforeReader = !old && reader >= 0 && index < reader && !clock.opened;
-                    if (beforeReader) return { label: '—', fill: null, unavailableReason: 'Before your slot' };
                     const estimated = forecast?.course.sections[sectionCode];
                     const forecastIndex = forecast?.data.slots.indexOf(label) ?? -1;
-                    if (!old && registration?.status === 'round' && left > 0 && estimated && forecastIndex >= 0
-                        && toInstant(slot.time) > toInstant(summary.asOf)) {
-                        const probability = estimated.live?.p[label] ?? estimated.p[forecastIndex];
+                    if (estimates && future(slot)) {
+                        const probability = left > 0 && forecastIndex >= 0
+                            ? estimated?.live?.p[label] ?? estimated?.p[forecastIndex] : null;
                         if (probability != null) return { label: percent.format(probability), fill: probability };
+                        return { label: '—', fill: null, unavailableReason: forecastIndex >= 0 && left === 0
+                            ? 'Already full at the last count' : unavailableForecast(label) };
                     }
                     if (observation?.left == null) return {
                         label: '—', fill: null,
-                        unavailableReason: toInstant(slot.time) <= toInstant(summary.asOf) ? 'Not offered yet' : snapshot.answers[index].description,
+                        unavailableReason: toInstant(slot.time) <= toInstant(summary.asOf) ? 'No seat count recorded' : snapshot.answers[index].description,
                     };
                     return { label: formatNumber(observation.left), fill: observation.capacity
                         ? 1 - observation.left / observation.capacity : 0 };
@@ -155,14 +156,16 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         if (removed.size) {
             groups.set('Removed sections', [...removed].map(([code, removal]) => {
                 const status = seatTag(0, 0, true);
-                status.title = Number.isFinite(removal.time) ? `Removed ${new Date(removal.time).toLocaleDateString('en-GB', {
+                const removalText = Number.isFinite(removal.time) ? `Removed ${new Date(removal.time).toLocaleDateString('en-GB', {
                     timeZone: 'Asia/Almaty', day: 'numeric', month: 'short',
                 })}` : 'Removed';
-                if (removal.loss != null) status.title += ` (${formatDelta(removal.loss)} seats)`;
-                status.setAttribute('aria-label', `Gone. ${status.title}`);
+                const removalNote = `${removalText}${removal.loss == null ? '' : ` (${formatDelta(removal.loss)} seats)`}`;
+                const note = element('span', removalNote, 'meta section-instructor');
+                const removalStatus = element('span');
+                removalStatus.append(status, note);
                 return {
-                    section: code, professor: '—', enrolled: null, capacity: 0, status, statusValue: null,
-                    timing: '—', timingValue: null, observations: [], removed: true,
+                    section: code, professor: '—', enrolled: null, capacity: 0, status: removalStatus, statusValue: null,
+                    timing: '—', timingValue: null, observations: [], removed: true, removalNote,
                 };
             }));
         }
@@ -174,32 +177,31 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const typeGroups = [...groups].map(([label, rows]) => ({ label, rows }));
         const columns = matrix ? slots.map((slot, index) => {
             const label = slotLabel(slot);
-            if (!old && reader >= 0 && index < reader && !clock.opened) {
-                return { label, answer: `${label}: Before your slot`, count: '—' };
-            }
             const estimateIndex = forecast?.data.slots.indexOf(label) ?? -1;
-            if (!old && forecast && registration?.status === 'round' && estimateIndex >= 0 &&
-                toInstant(slot.time) > toInstant(summary.asOf)) {
+            if (estimates && future(slot)) {
+                if (estimateIndex < 0) return { label, count: '—', answer: `${label}: ${unavailableForecast(label)}` };
                 const result = { status: 'round', round: Number(slot.round.slice(1)), slot: label };
                 const predictions = Object.entries(detail.s).flatMap(([name, sec]) => {
                     if (sec.ce >= sec.cc) return [];
-                    return [verdict(result, forecast.course, name, state.now, { thresholds: forecast.data.thresholds })].filter(Boolean);
+                    return [verdict(result, estimates.course, name, state.now, { thresholds: estimates.data.thresholds })].filter(Boolean);
                 });
                 if (predictions.length) {
                     const open = predictions.filter(outcome => outcome === 'likely open').length;
                     return { label, count: `${open}/${predictions.length}`, answer: `${label}: ${open} of ${predictions.length} likely open` };
                 }
+                return { label, count: '—', answer: `${label}: No estimates for this slot` };
             }
             const answer = snapshot.answers[index];
             return { label, count: answer.count || '—', answer: `${label}: ${answer.count
                 ? `${answer.value} ${answer.description}` : sentenceCase(answer.description)}` };
         }) : [];
         const web = document.documentElement.dataset.frame !== 'mini';
-        const { element: table } = renderSlotHeatmap({
+        const { element: table, revealActiveColumn } = renderSlotHeatmap({
             label: mode === 'history' ? priorName : mode === 'every' ? 'Every slot' : 'Sections by slot',
             groups: typeGroups, columns, slotColumnCount: web && wideSections.matches ? slotColumnCount : columns.length,
             readerColumn: reader < 0 ? undefined : reader, activeColumn: initial,
-            showProfessor: web && !phoneSections.matches,
+            compact: !web || phoneSections.matches,
+            footerLabel: forecastMode ? 'Likely open' : estimates && live ? 'Sections' : 'With seats',
             timingHeading: live && currentLabel ? `In ${currentLabel}` : 'Full by',
             sort, onSort(next) { sort = next; }, expandedGroups, onSelect(index) { selectedLabel = slotLabel(slots[index]); },
             removals: snapshot.removals,
@@ -212,7 +214,6 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const liveRows = Object.values(detail.s);
         const open = liveRows.filter(sec => sec.ce < sec.cc).length;
         const breadth = `${formatNumber(open)} of ${formatNumber(liveRows.length)}`;
-        const totals = `${breadth} open`;
         const gainTotal = Object.values(gain).reduce((sum: number, count) => sum + Number(count ?? 0), 0);
         const capacity = liveRows.reduce((sum, sec) => sum + sec.cc, 0);
         const taken = liveRows.reduce((sum, sec) => sum + sec.ce, 0);
@@ -225,29 +226,30 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                 ? ` (${percent.format(taken / capacity)} taken)` : ''}, ${breadth} ${liveRows.length === 1 ? 'section' : 'sections'} open.` : 'All sections removed.'}`;
         const capacityLine = capacityDelta ? ` ${formatNumber(Math.abs(capacityDelta))} ${capacityDelta > 0 ? 'more' : 'fewer'} ${Math.abs(capacityDelta) === 1 ? 'seat' : 'seats'} than ${priorName}.` : '';
         const currentLine = gainTotal && currentLabel ? ` ${formatDelta(gainTotal)} seats left in ${currentLabel}.` : '';
-        const caption = element('div', '', 'meta section-caption');
-        const totalsLine = element('p', contextLine + currentLine + capacityLine);
+        const caption = element('p', sentences(contextLine, currentLine.trim(), capacityLine.trim()), 'meta section-caption');
         if (live && course.limitingType && liveRows.length) {
             const status = seatTag(course.left, course.capacity, false, true);
             status.textContent = `${course.limitingType}: ${status.textContent}`;
-            totalsLine.append(' ', status, '.');
+            caption.append(' ', status, '.');
         }
-        caption.append(totalsLine, element('p',
-            `${old || ended ? 'At close' : slotName ?? (access ? 'At your slot' : 'Timetable')}: ${access ||
-                (!old && reader >= 0 && !clock.opened ? 'Slot not open yet' : totals)}`));
-        const legend = element('p', '', `meta legend${matrix ? ' cluster' : ''}`);
+        if (access) caption.append(` ${access}.`);
+        else if (!forecastMode && !old && reader >= 0 && !clock.opened) caption.append(` Your slot, ${slotName}, hasn’t opened yet.`);
+        const legend = element('p', '', 'meta legend');
         const timing = live && currentLabel ? `In ${currentLabel} shows how seats left changed since that slot opened.` : '';
         if (matrix) {
             const shading = element('span');
             const swatch = element('i', '', 'heat-swatch');
             swatch.setAttribute('aria-hidden', 'true');
-            shading.append(swatch, forecastMode ? ' Darker = more likely full' : ' Stronger shading = fewer seats left');
-            legend.append(shading);
-            if (timing) legend.append(element('span', timing));
-            if (reader >= 0) legend.append(element('span', `Yellow: your slot, ${slotLabel(slots[reader])}`));
-            if (forecastMode || (live && !old)) legend.append(element('span', 'A dash means no count or estimate is available for that slot.'));
-        } else legend.textContent = `Bars show seats taken out of capacity${forecastMode ? ' at publication' : ''}. ${timing}`.trim();
+            shading.append(swatch, ' Darker means ', forecastMode ? 'more likely to be full.'
+                : estimates && live ? 'fewer seats left or more likely to be full.' : 'fewer seats left.');
+            legend.append(shading, ' ', sentences(reader >= 0 && 'Yellow marks your slot',
+                estimates && live && 'The bottom row counts sections with seats in past slots and sections likely open in later slots',
+                'To see details, select a slot'));
+        } else legend.textContent = sentences('Each bar shows the share of seats taken', timing,
+            live && estimates && 'To see when sections might fill, select Every slot',
+            forecastMode && 'A dash under Full by means no estimate');
         panel.replaceChildren(caption, table, legend);
+        if (matrix) requestAnimationFrame(revealActiveColumn);
     }
 
     function update(nextRegistration: Registration | null) {

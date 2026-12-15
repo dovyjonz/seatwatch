@@ -35,7 +35,7 @@ class Course(CourseRules):
 class PriorityDocument(TypedDict):
     schemaVersion: int
     semester: str
-    fetchedAt: str
+    fetchedAt: str | None
     pdfCreatedAt: str | None
     programs: dict[str, list[str]]
     courses: dict[str, Course]

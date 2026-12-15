@@ -44,11 +44,11 @@ export function buildApiRequest(apiUrl, initData, method, path, body) {
 export function errorMessage(status, path, method) {
     if (status === 401) return 'Telegram session expired. Reopen the app from the bot.';
     if (path === '/profile') {
-        return method === 'GET' ? 'Could not load your Telegram profile. Try again.'
-            : 'Could not save your Telegram profile. Try again.';
+        return method === 'GET' ? 'Couldn’t load your Telegram profile. Try again.'
+            : 'Couldn’t save your Telegram profile. Try again.';
     }
-    if (status === 404) return 'That course is not in the latest enrollment snapshot.';
-    return 'Could not update your watches. Try again.';
+    if (status === 404) return 'That course isn’t in the latest enrollment data.';
+    return 'Couldn’t update your watches. Try again.';
 }
 
 function decodeProfile(profile) {

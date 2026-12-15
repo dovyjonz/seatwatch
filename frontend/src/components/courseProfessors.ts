@@ -12,6 +12,7 @@ export function renderCourseProfessors(term: CourseTerm, prior: CourseTerm, cour
     if (!rows.length) return;
     const root = section('professors', 'Professors');
     const table = element('table', '', 'grid-table prof-list');
+    table.setAttribute('role', 'table');
     table.setAttribute('aria-label', 'Professors');
     const header = table.createTHead().insertRow();
     const body = table.createTBody();
@@ -22,10 +23,12 @@ export function renderCourseProfessors(term: CourseTerm, prior: CourseTerm, cour
         { title: 'Seats left', className: 'num', value: row => row.left },
         ...(prior ? [{ title: priorName, className: 'prof-prior', value: row => row.fullByIndex }] : []),
     ] satisfies { title: string; className: string; value(row: typeof rows[number]): string | number }[];
+    header.setAttribute('role', 'row');
     let sort = 2;
     let ascending = false;
     const rendered = rows.map(row => {
         const tr = element('tr');
+        tr.setAttribute('role', 'row');
         const { name, sections, left, fullBy } = row;
         const label = element('span', name, 'prof-name');
         label.title = name;
@@ -35,10 +38,12 @@ export function renderCourseProfessors(term: CourseTerm, prior: CourseTerm, cour
         const instructor = element('th');
         instructor.scope = 'row';
         instructor.append(link);
-        const last = element('td');
-        const labelText = 'title' in fullBy ? 'Didn’t teach it' : fullBy.text === 'never' ? 'Never full' : `Full by ${fullBy.text}`;
+        const last = element('td', '', 'meta');
+        const labelText = 'title' in fullBy ? fullBy.title : fullBy.text === 'never' ? 'Never full' : `Full by ${fullBy.text}`;
         last.append(renderKitTag(labelText, row.fullByIndex == null ? undefined : 'full'));
-        if ('title' in fullBy) last.title = fullBy.title;
+        const count = `${formatNumber(sections.length)} ${sections.length === 1 ? 'section' : 'sections'}`;
+        const history = prior ? `, ${labelText.charAt(0).toLowerCase() + labelText.slice(1)}${'title' in fullBy ? '' : ` in ${priorName}`}` : '';
+        instructor.append(element('span', `${count}, ${formatNumber(left)} seats left${history}`, 'meta prof-summary row-detail'));
         tr.append(instructor, element('td', formatNumber(sections.length), 'num'), element('td', formatNumber(left), 'num'));
         if (prior) tr.append(last);
         return { row, tr };
@@ -61,7 +66,7 @@ export function renderCourseProfessors(term: CourseTerm, prior: CourseTerm, cour
     for (const [index, { title, className }] of columns.entries()) {
         const cell = element('th', '', className);
         cell.scope = 'col';
-        const button = textButton('', 'sort-header');
+        const button = textButton('', 'sort-header hit');
         const label = element('span', title, 'sort-label');
         const arrow = element('span', '↑', 'sort-arrow');
         arrow.setAttribute('aria-hidden', 'true');
@@ -79,7 +84,7 @@ export function renderCourseProfessors(term: CourseTerm, prior: CourseTerm, cour
     draw();
     const content = element('div');
     content.append(table, status);
-    if (prior) root.append(element('p', `${priorName} shows when all of a professor’s sections filled.`, 'meta section-caption'));
-    root.append(disclosure('See professors and seat counts', content));
+    if (prior) root.append(element('p', `Full by is the first slot when all of a professor’s sections were full in ${priorName}.`, 'meta section-caption'));
+    root.append(disclosure('View professors and seat counts', content));
     return root;
 }

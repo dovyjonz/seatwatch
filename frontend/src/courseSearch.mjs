@@ -44,7 +44,7 @@ export function searchCourses(courses, query) {
         const fields = [
             { text: code, tier: code === normalized ? 0 : 1, reason: '' },
             { text: normalize(course.title), tier: 2, reason: titleFragment(course.title, tokens) },
-            ...(course.instructors ?? []).map(name => ({
+            ...(course.instructors ?? []).flatMap(group => group.split(',').map(name => name.trim())).filter(Boolean).map(name => ({
                 text: normalize(name), tier: 3, reason: `Prof. ${name}`,
             })),
         ];

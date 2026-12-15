@@ -2,56 +2,45 @@ function cleanType(value) {
     return String(value || 'Other').trim().replace(/\s+/g, ' ');
 }
 
+// Match Python's availability names without merging distinct required lab types.
+const types = [
+    ['L', 'Lecture', 'Lectures', 0],
+    ['S', 'Seminar', 'Seminars', 1],
+    ['R', 'Recitation', 'Recitations', 1],
+    ['B LB PLB', 'Lab', 'Labs', 2],
+    ['CHLB', 'Chemistry lab', 'Chemistry labs', 2],
+    ['CLB', 'Computer lab', 'Computer labs', 2],
+    ['D', 'Discussion', 'Discussions', 3],
+    ['INT', 'Internship', 'Internships', 3],
+    ['P', 'Project', 'Projects', 3],
+    ['IS', 'Independent study', 'Independent studies', 3],
+    ['T', 'Tutorial', 'Tutorials', 3],
+    ['WSH', 'Workshop', 'Workshops', 3],
+    ['CLINPRACT', 'Clinical practice', 'Clinical practice', 3],
+    ['ACTLEARN', 'Active learning', 'Active learning', 3],
+];
+const byType = new Map(types.flatMap(([codes, name, plural, rank]) =>
+    [...codes.split(' '), name.toUpperCase()].map(code => [code, { name, plural, rank }])));
 const sectionNumberOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-
-function sectionTypeRank(type) {
-    switch (cleanType(type).toUpperCase()) {
-        case 'L':
-        case 'LECTURE':
-            return 0;
-        case 'S':
-        case 'R':
-        case 'SEMINAR':
-        case 'RECITATION':
-            return 1;
-        case 'B':
-        case 'LB':
-        case 'PLB':
-        case 'CHLB':
-        case 'CLB':
-        case 'LAB':
-            return 2;
-        default:
-            return 3;
-    }
-}
+const lookup = type => byType.get(cleanType(type).toUpperCase());
 
 /** Sort registrar section numbers, using the reported type when available. */
 export function compareSections(a, b, aType = a.replace(/^\d+/, ''), bType = b.replace(/^\d+/, '')) {
-    return sectionTypeRank(aType) - sectionTypeRank(bType) || sectionNumberOrder.compare(a, b);
+    return (lookup(aType)?.rank ?? 3) - (lookup(bType)?.rank ?? 3) || sectionNumberOrder.compare(a, b);
 }
 
-// Match availability.normalize_section_type for registrar codes and canonical names.
 export function sectionTypeName(summary, value) {
     const type = cleanType(value);
-    return (Object.hasOwn(summary.sectionTypeNames, type) ? summary.sectionTypeNames[type] : type) || 'Other';
+    return lookup(type)?.name ?? (Object.hasOwn(summary.sectionTypeNames, type) ? summary.sectionTypeNames[type] : type);
 }
 
 export function sectionGroupName(type) {
-    return {
-        Lecture: 'Lectures', Recitation: 'Recitations', Seminar: 'Seminars', Lab: 'Labs', Laboratory: 'Labs',
-        PLB: 'Labs', INT: 'Internships', Internship: 'Internships', Tutorial: 'Tutorials',
-    }[type] ?? type;
-}
-
-export function shortSectionType(summary, value) {
-    const name = sectionTypeName(summary, value);
-    return Object.values(summary.sectionTypeNames).includes(name) ? name.slice(0, 3) : name;
+    return lookup(type)?.plural ?? type;
 }
 
 // The summary already picked the limiting type using Python's availability rules.
 export function limitingTypeLabel(summary, { limitingType }) {
     if (!limitingType) return '';
     const name = sectionTypeName(summary, limitingType);
-    return name === sectionTypeName(summary, 'L') ? '' : shortSectionType(summary, limitingType);
+    return name === 'Lecture' ? '' : name;
 }

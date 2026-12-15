@@ -92,7 +92,7 @@ export function createProfileControl(
     entryLabel.className = 'meta';
     entryLabel.setAttribute('role', 'status');
     const editEntry = textButton('Change');
-    const resetEntry = textButton('Use derived year');
+    const resetEntry = textButton('Use calculated year');
     entrySummary.append(entryLabel, editEntry, resetEntry);
     const term = currentTerm()?.label ?? document.body.dataset.semester;
     const academicYear = derivedEntryYear(term, 1);
@@ -101,7 +101,7 @@ export function createProfileControl(
     const note = document.createElement('p');
     note.className = 'meta';
     note.setAttribute('role', 'status');
-    const noteText = 'Used for your slot per course and the handbook tags. '
+    const noteText = 'Sets your slot in each course and the handbook tags. '
         + (api ? 'Saved to your Telegram bot profile.' : 'Saved in this browser.');
     const actions = document.createElement('div');
     actions.className = 'cluster profile-actions';
@@ -146,7 +146,7 @@ export function createProfileControl(
                 label.append(major, document.createElement('br'));
             }
             label.append(`Year ${year.slice(1)}`);
-        } else label.textContent = 'No profile selected.';
+        } else label.textContent = 'Set a profile to see your slot.';
         const edit = textButton(profile ? 'Edit profile' : 'Set profile');
         edit.addEventListener('click', () => open(edit));
         body.replaceChildren(label, edit);
