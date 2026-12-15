@@ -531,7 +531,8 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .top { view-transition-name: dashboard-header; }
   ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   ::view-transition-group(dashboard-header) { animation: none; }
-  ::view-transition-old(dashboard-header), ::view-transition-new(dashboard-header) { animation-duration: var(--motion-exit); }
+  /* The group's `animation: none` resets the fill mode these inherit; without it the old header shows again for a frame. */
+  ::view-transition-old(dashboard-header), ::view-transition-new(dashboard-header) { animation-duration: var(--motion-exit); animation-fill-mode: both; }
 }
 }
 
