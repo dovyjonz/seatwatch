@@ -2,7 +2,6 @@ import pytest
 
 from seatwatch.forecast.equivalents import EQUIVALENTS
 from seatwatch.handbooks.loader import (
-    TABLES,
     Handbook,
     Program,
     Row,
@@ -183,12 +182,12 @@ def test_2025_writing_core():
     assert "SCAI 101" not in result.tags
 
 
-@pytest.mark.skipif(
-    not (TABLES / "2021.csv").is_file(), reason="Ticket 33 data pending"
-)
-def test_2021_named_cs_technical_electives():
-    book = load_handbook(2021)
+@pytest.mark.parametrize("year", [2021, 2024])
+def test_older_named_cs_technical_electives(year):
+    book = load_handbook(year)
     named = {"MATH 351", "MATH 407", "MATH 417", "PHYS 270", "ROBT 310", "ROBT 407"}
+    if year == 2024:
+        named |= {"MATH 322", "ROBT 205", "ROBT 305", "ROBT 414"}
 
     assert {
         row.item
@@ -197,6 +196,97 @@ def test_2021_named_cs_technical_electives():
         and row.kind == "list"
         and row.tag == "Tech elective"
     } == named
+
+
+@pytest.mark.parametrize("year", [2021, 2022, 2023, 2024])
+def test_older_handbooks_have_mapped_programs_and_source_pages(year):
+    book = load_handbook(year)
+
+    assert {row.program for row in book.rows} == set(book.programs)
+    for row in book.rows:
+        assert row.handbook_year == year
+        assert row.school == book.programs[row.program].school
+        assert row.source_page > 0
+        if row.kind == "shared":
+            assert book.shared[row.item]
+    assert all(row.source_page > 0 for rows in book.shared.values() for row in rows)
+    assert book.program_for_major("World Languages, Literature and Culture") == (
+        "World Languages, Literature and Culture"
+    )
+    assert book.programs["Computer Science"].school == (
+        "SEDS" if year <= 2022 else "SCAI"
+    )
+    assert book.programs["Mining Engineering"].school == (
+        "SMG" if year <= 2022 else "SOE"
+    )
+
+
+def test_2023_writing_core_and_required_cs_physics():
+    book = load_handbook(2023)
+    result = resolve_program(
+        book,
+        "Computer Science",
+        ["WCS 150/ASC 100", "WCS 210/ASC 200", "PHYS 161", "PHYS 162", "PHYS 221"],
+    )
+
+    assert result.categories["Writing core", "Writing core"] == {"WCS 150/ASC 100"}
+    assert result.categories["Writing core choice", "Writing core"] == {
+        "WCS 210/ASC 200"
+    }
+    assert result.categories["NatSci elective", "NatSci elective"] == {"PHYS 221"}
+    assert result.tags["PHYS 161"] == {"Major req"}
+    assert result.tags["PHYS 162"] == {"Major req"}
+
+
+@pytest.mark.parametrize(("year", "page"), [(2021, 56), (2022, 59), (2024, 68)])
+def test_older_study_plans_load_and_map_to_programs(year, page):
+    book = load_handbook(year)
+    plans = load_study_plans(year)
+
+    assert {row.program for row in plans} == set(book.programs)
+    assert all(
+        row.handbook_year == year
+        and 1 <= row.study_year <= 6
+        and row.term in {"Fall", "Spring"}
+        and row.course
+        and row.source_page > 0
+        for row in plans
+    )
+    assert any(
+        row.program == "Computer Science"
+        and row.study_year == 1
+        and row.term == "Fall"
+        and row.course == "CSCI 151"
+        and row.source_page == page
+        for row in plans
+    )
+
+
+@pytest.mark.parametrize(
+    ("year", "page"), [(2021, 33), (2022, 32), (2023, 27), (2024, 36)]
+)
+def test_structural_spectroscopy_is_a_chemistry_elective(year, page):
+    book = load_handbook(year)
+
+    assert any(
+        row.program == "Chemistry"
+        and row.tag == "Major elective"
+        and row.item == "CHEM 410"
+        and row.source_page == page
+        for row in book.rows
+    )
+
+
+@pytest.mark.parametrize("year", [2022, 2023, 2024])
+def test_kazakh_placement_candidates_differ_between_ba_and_bsc(year):
+    book = load_handbook(year)
+    courses = ["KAZ 201", "KAZ 211", "KAZ 212", "KFL 202"]
+
+    ba = resolve_program(book, "History", courses)
+    bsc = resolve_program(book, "Computer Science", courses)
+
+    assert ba.categories["Kazakh", "Kazakh"] == {"KAZ 201", "KFL 202"}
+    assert bsc.categories["Kazakh", "Kazakh"] == {"KAZ 201", "KAZ 211", "KAZ 212"}
 
 
 def test_writing_equivalents_agree_with_forecast():

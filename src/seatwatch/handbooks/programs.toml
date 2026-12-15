@@ -163,3 +163,339 @@ major = "Medical Program (Six-Year)"
 [2026."Biological Sciences"]
 school = "SOM"
 major = "Biological Sciences"
+
+[2021."Anthropology"]
+school = "SSH"
+major = "Anthropology"
+
+[2021."Economics"]
+school = "SSH"
+major = "Economics"
+
+[2021."History"]
+school = "SSH"
+major = "History"
+
+[2021."Political Science and International Relations"]
+school = "SSH"
+major = "Political Science and International Relations"
+
+[2021."Sociology"]
+school = "SSH"
+major = "Sociology"
+
+[2021."World Languages, Literature and Culture"]
+school = "SSH"
+major = "World Languages, Literature and Culture"
+
+[2021."Biological Sciences"]
+school = "SSH"
+major = "Biological Sciences"
+
+[2021."Chemistry"]
+school = "SSH"
+major = "Chemistry"
+
+[2021."Mathematics"]
+school = "SSH"
+major = "Mathematics"
+
+[2021."Physics"]
+school = "SSH"
+major = "Physics"
+
+[2021."Civil and Environmental Engineering"]
+school = "SEDS"
+major = "Civil and Environmental Engineering"
+
+[2021."Electrical and Computer Engineering"]
+school = "SEDS"
+major = "Electrical and Computer Engineering"
+
+[2021."Chemical and Materials Engineering"]
+school = "SEDS"
+major = "Chemical and Materials Engineering"
+
+[2021."Mechanical and Aerospace Engineering"]
+school = "SEDS"
+major = "Mechanical and Aerospace Engineering"
+
+[2021."Computer Science"]
+school = "SEDS"
+major = "Computer Science"
+
+[2021."Robotics Engineering"]
+school = "SEDS"
+major = "Robotics Engineering"
+
+[2021."Mining Engineering"]
+school = "SMG"
+major = "Mining Engineering"
+
+[2021."Petroleum Engineering"]
+school = "SMG"
+major = "Petroleum Engineering"
+
+[2021."Geology"]
+school = "SMG"
+major = "Geology"
+
+[2021."Nursing"]
+school = "SOM"
+major = "Nursing"
+
+[2021."Medical Sciences"]
+school = "SOM"
+major = "Medical Sciences"
+
+[2022."Anthropology"]
+school = "SSH"
+major = "Anthropology"
+
+[2022."Economics"]
+school = "SSH"
+major = "Economics"
+
+[2022."History"]
+school = "SSH"
+major = "History"
+
+[2022."Political Science and International Relations"]
+school = "SSH"
+major = "Political Science and International Relations"
+
+[2022."Sociology"]
+school = "SSH"
+major = "Sociology"
+
+[2022."World Languages, Literature and Culture"]
+school = "SSH"
+major = "World Languages, Literature and Culture"
+
+[2022."Biological Sciences"]
+school = "SSH"
+major = "Biological Sciences"
+
+[2022."Chemistry"]
+school = "SSH"
+major = "Chemistry"
+
+[2022."Mathematics"]
+school = "SSH"
+major = "Mathematics"
+
+[2022."Physics"]
+school = "SSH"
+major = "Physics"
+
+[2022."Civil and Environmental Engineering"]
+school = "SEDS"
+major = "Civil and Environmental Engineering"
+
+[2022."Chemical and Materials Engineering"]
+school = "SEDS"
+major = "Chemical and Materials Engineering"
+
+[2022."Electrical and Computer Engineering"]
+school = "SEDS"
+major = "Electrical and Computer Engineering"
+
+[2022."Mechanical and Aerospace Engineering"]
+school = "SEDS"
+major = "Mechanical and Aerospace Engineering"
+
+[2022."Computer Science"]
+school = "SEDS"
+major = "Computer Science"
+
+[2022."Robotics Engineering"]
+school = "SEDS"
+major = "Robotics Engineering"
+
+[2022."Geology"]
+school = "SMG"
+major = "Geology"
+
+[2022."Mining Engineering"]
+school = "SMG"
+major = "Mining Engineering"
+
+[2022."Petroleum Engineering"]
+school = "SMG"
+major = "Petroleum Engineering"
+
+[2022."Medical Sciences"]
+school = "SOM"
+major = "Medical Sciences"
+
+[2022."Nursing"]
+school = "SOM"
+major = "Nursing"
+
+[2023."Economics"]
+school = "GSB"
+major = "Economics"
+
+[2023."Anthropology"]
+school = "SSH"
+major = "Anthropology"
+
+[2023."History"]
+school = "SSH"
+major = "History"
+
+[2023."Political Science and International Relations"]
+school = "SSH"
+major = "Political Science and International Relations"
+
+[2023."Sociology"]
+school = "SSH"
+major = "Sociology"
+
+[2023."World Languages, Literature and Culture"]
+school = "SSH"
+major = "World Languages, Literature and Culture"
+
+[2023."Chemistry"]
+school = "SSH"
+major = "Chemistry"
+
+[2023."Physics"]
+school = "SSH"
+major = "Physics"
+
+[2023."Civil and Environmental Engineering"]
+school = "SOE"
+major = "Civil and Environmental Engineering"
+
+[2023."Chemical and Materials Engineering"]
+school = "SOE"
+major = "Chemical and Materials Engineering"
+
+[2023."Electrical and Computer Engineering"]
+school = "SOE"
+major = "Electrical and Computer Engineering"
+
+[2023."Mechanical and Aerospace Engineering"]
+school = "SOE"
+major = "Mechanical and Aerospace Engineering"
+
+[2023."Geology"]
+school = "SOE"
+major = "Geology"
+
+[2023."Mining Engineering"]
+school = "SOE"
+major = "Mining Engineering"
+
+[2023."Petroleum Engineering"]
+school = "SOE"
+major = "Petroleum Engineering"
+
+[2023."Computer Science"]
+school = "SCAI"
+major = "Computer Science"
+
+[2023."Robotics Engineering"]
+school = "SCAI"
+major = "Robotics Engineering"
+
+[2023."Mathematics"]
+school = "SCAI"
+major = "Mathematics"
+
+[2023."Medical Sciences"]
+school = "SOM"
+major = "Medical Sciences"
+
+[2023."Nursing"]
+school = "SOM"
+major = "Nursing"
+
+[2023."Biological Sciences"]
+school = "SOM"
+major = "Biological Sciences"
+
+[2024."Economics"]
+school = "GSB"
+major = "Economics"
+
+[2024."Business Administration"]
+school = "GSB"
+major = "Business Administration (UG)"
+
+[2024."Anthropology"]
+school = "SSH"
+major = "Anthropology"
+
+[2024."History"]
+school = "SSH"
+major = "History"
+
+[2024."Political Science and International Relations"]
+school = "SSH"
+major = "Political Science and International Relations"
+
+[2024."Sociology"]
+school = "SSH"
+major = "Sociology"
+
+[2024."World Languages, Literature and Culture"]
+school = "SSH"
+major = "World Languages, Literature and Culture"
+
+[2024."Chemistry"]
+school = "SSH"
+major = "Chemistry"
+
+[2024."Physics"]
+school = "SSH"
+major = "Physics"
+
+[2024."Civil and Environmental Engineering"]
+school = "SOE"
+major = "Civil and Environmental Engineering"
+
+[2024."Chemical and Materials Engineering"]
+school = "SOE"
+major = "Chemical and Materials Engineering"
+
+[2024."Electrical and Computer Engineering"]
+school = "SOE"
+major = "Electrical and Computer Engineering"
+
+[2024."Mechanical and Aerospace Engineering"]
+school = "SOE"
+major = "Mechanical and Aerospace Engineering"
+
+[2024."Geology"]
+school = "SOE"
+major = "Geology"
+
+[2024."Mining Engineering"]
+school = "SOE"
+major = "Mining Engineering"
+
+[2024."Petroleum Engineering"]
+school = "SOE"
+major = "Petroleum Engineering"
+
+[2024."Computer Science"]
+school = "SCAI"
+major = "Computer Science"
+
+[2024."Robotics Engineering"]
+school = "SCAI"
+major = "Robotics Engineering"
+
+[2024."Mathematics"]
+school = "SCAI"
+major = "Mathematics"
+
+[2024."Medical Sciences"]
+school = "SOM"
+major = "Medical Sciences"
+
+[2024."Biological Sciences"]
+school = "SOM"
+major = "Biological Sciences"

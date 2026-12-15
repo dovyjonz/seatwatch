@@ -1,0 +1,847 @@
+handbook_year,program,school,category,tag,kind,item,source_page
+2021,Anthropology,SSH,Business,Business,list,BUS 101,15
+2021,Anthropology,SSH,Capstone,Major req,list,ANT 498,15
+2021,Anthropology,SSH,Capstone,Major req,list,ANT 499,15
+2021,Anthropology,SSH,Computing core,Computing core,rule,dept:CSCI,15
+2021,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 101,15
+2021,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 140,15
+2021,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 160,15
+2021,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 175,15
+2021,Anthropology,SSH,Elementary anthropology options,Major choice,list,ANT 181,15
+2021,Anthropology,SSH,Ethics,Ethics,list,PHIL 210,15
+2021,Anthropology,SSH,Ethics,Ethics,list,PHIL 211,15
+2021,Anthropology,SSH,Ethics,Ethics,list,PHIL 212,15
+2021,Anthropology,SSH,Hum elective,Hum elective,shared,humanities,15
+2021,Anthropology,SSH,Intermediate or advanced anthropology,Major elective,rule,dept:ANT level>=200 level<500 !required,15
+2021,Anthropology,SSH,Kazakh,Kazakh,shared,kazakh,15
+2021,Anthropology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,15
+2021,Anthropology,SSH,Math core,Math core,rule,dept:MATH,15
+2021,Anthropology,SSH,Methods course,Major req,list,SOC 201,15
+2021,Anthropology,SSH,Methods options,Major choice,list,ANT 214/SOC 214,15
+2021,Anthropology,SSH,Methods options,Major choice,list,ANT 240,15
+2021,Anthropology,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",15
+2021,Anthropology,SSH,SocSci elective,SocSci elective,shared,social-science-non-ant,15
+2021,Anthropology,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-ant,15
+2021,Anthropology,SSH,Theory options,Major choice,list,ANT 306,15
+2021,Anthropology,SSH,Theory options,Major choice,list,ANT 385,15
+2021,Anthropology,SSH,Theory options,Major choice,list,SOC 301,15
+2021,Anthropology,SSH,Writing core,Writing core,shared,writing-core,15
+2021,Anthropology,SSH,Writing core choice,Writing core,shared,writing-core-choice,15
+2021,Economics,SSH,Advanced economics electives,Major elective,rule,dept:ECON level>=400 level<500 !required,17
+2021,Economics,SSH,Business,Business,list,BUS 101,17
+2021,Economics,SSH,Computing core,Computing core,rule,dept:CSCI,17
+2021,Economics,SSH,Elementary economics,Major req,list,ECON 101,17
+2021,Economics,SSH,Elementary economics,Major req,list,ECON 102,17
+2021,Economics,SSH,Elementary economics,Major req,list,ECON 211,17
+2021,Economics,SSH,Ethics,Ethics,list,PHIL 210,17
+2021,Economics,SSH,Ethics,Ethics,list,PHIL 211,17
+2021,Economics,SSH,Ethics,Ethics,list,PHIL 212,17
+2021,Economics,SSH,General economics electives,Major elective,rule,dept:ECON level>=300 level<400 !required,17
+2021,Economics,SSH,Hum elective,Hum elective,shared,humanities,17
+2021,Economics,SSH,Intermediate economics,Major req,list,ECON 201,17
+2021,Economics,SSH,Intermediate economics,Major req,list,ECON 202,17
+2021,Economics,SSH,Intermediate economics,Major req,list,ECON 301,17
+2021,Economics,SSH,Kazakh,Kazakh,shared,kazakh,17
+2021,Economics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,17
+2021,Economics,SSH,Math core,Math core,list,MATH 161,17
+2021,Economics,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",17
+2021,Economics,SSH,SocSci elective,SocSci elective,shared,social-science-non-econ,17
+2021,Economics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-econ,17
+2021,Economics,SSH,Writing core,Writing core,shared,writing-core,17
+2021,Economics,SSH,Writing core choice,Writing core,shared,writing-core-choice,17
+2021,History,SSH,Advanced history electives,Major elective,rule,dept:HST level>=300 level<500 !code:HST 100 !required,19
+2021,History,SSH,Business,Business,list,BUS 101,19
+2021,History,SSH,Capstone,Major req,list,HST 498,19
+2021,History,SSH,Capstone options,Major choice,list,HST 497,19
+2021,History,SSH,Capstone options,Major choice,list,HST 499,19
+2021,History,SSH,Computing core,Computing core,rule,dept:CSCI,19
+2021,History,SSH,Elementary history electives,Major elective,rule,dept:HST level>=100 level<200 !code:HST 100 !required,19
+2021,History,SSH,Ethics,Ethics,list,PHIL 210,19
+2021,History,SSH,Ethics,Ethics,list,PHIL 211,19
+2021,History,SSH,Ethics,Ethics,list,PHIL 212,19
+2021,History,SSH,General history electives,Major elective,rule,dept:HST !code:HST 100 !required,19
+2021,History,SSH,Hum elective,Hum elective,shared,humanities-non-hst,19
+2021,History,SSH,Intermediate history electives,Major elective,rule,dept:HST level>=200 level<500 !code:HST 100 !required,19
+2021,History,SSH,Kazakh,Kazakh,shared,kazakh,19
+2021,History,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,19
+2021,History,SSH,Math core,Math core,rule,dept:MATH,19
+2021,History,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",19
+2021,History,SSH,Research methods,Major req,list,HST 274/WLL 274,19
+2021,History,SSH,Senior history electives,Major elective,rule,dept:HST level>=400 level<500 !code:HST 100 !required,19
+2021,History,SSH,SocSci elective,SocSci elective,shared,social-science,19
+2021,History,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-hst,19
+2021,History,SSH,Writing core,Writing core,shared,writing-core,19
+2021,History,SSH,Writing core choice,Writing core,shared,writing-core-choice,19
+2021,Political Science and International Relations,SSH,Advanced PSIR elective,Major elective,rule,dept:PLS level>=400 level<500 !required,21
+2021,Political Science and International Relations,SSH,Business,Business,list,BUS 101,21
+2021,Political Science and International Relations,SSH,Computing core,Computing core,rule,dept:CSCI,21
+2021,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 210,21
+2021,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 211,21
+2021,Political Science and International Relations,SSH,Ethics,Ethics,list,PHIL 212,21
+2021,Political Science and International Relations,SSH,Hum elective,Hum elective,shared,humanities,21
+2021,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 120,21
+2021,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 140,21
+2021,Political Science and International Relations,SSH,Introductory courses,Major req,list,PLS 150,21
+2021,Political Science and International Relations,SSH,Kazakh,Kazakh,shared,kazakh,21
+2021,Political Science and International Relations,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,21
+2021,Political Science and International Relations,SSH,Math core,Math core,rule,dept:MATH,21
+2021,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 210,21
+2021,Political Science and International Relations,SSH,Methods courses,Major req,list,PLS 211,21
+2021,Political Science and International Relations,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",21
+2021,Political Science and International Relations,SSH,PSIR elective,Major elective,rule,dept:PLS level>=200 level<500 !required,21
+2021,Political Science and International Relations,SSH,SocSci elective,SocSci elective,shared,social-science-non-pls,21
+2021,Political Science and International Relations,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-pls,21
+2021,Political Science and International Relations,SSH,Writing core,Writing core,shared,writing-core,21
+2021,Political Science and International Relations,SSH,Writing core choice,Writing core,shared,writing-core-choice,21
+2021,Sociology,SSH,Advanced sociology,Major elective,rule,dept:SOC level>=300 level<500 !required,23
+2021,Sociology,SSH,Business,Business,list,BUS 101,23
+2021,Sociology,SSH,Capstone,Major req,list,SOC 498,23
+2021,Sociology,SSH,Capstone,Major req,list,SOC 499,23
+2021,Sociology,SSH,Computing core,Computing core,rule,dept:CSCI,23
+2021,Sociology,SSH,Elementary course,Major req,list,SOC 101,23
+2021,Sociology,SSH,Ethics,Ethics,list,PHIL 210,23
+2021,Sociology,SSH,Ethics,Ethics,list,PHIL 211,23
+2021,Sociology,SSH,Ethics,Ethics,list,PHIL 212,23
+2021,Sociology,SSH,Hum elective,Hum elective,shared,humanities,23
+2021,Sociology,SSH,Intermediate and advanced sociology,Major elective,rule,dept:SOC level>=200 level<500 !required,23
+2021,Sociology,SSH,Kazakh,Kazakh,shared,kazakh,23
+2021,Sociology,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,23
+2021,Sociology,SSH,Math core,Math core,rule,dept:MATH,23
+2021,Sociology,SSH,Methods courses,Major req,list,SOC 201,23
+2021,Sociology,SSH,Methods courses,Major req,list,SOC 203,23
+2021,Sociology,SSH,Methods courses,Major req,list,SOC 214,23
+2021,Sociology,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",23
+2021,Sociology,SSH,SocSci elective,SocSci elective,shared,social-science-non-soc,23
+2021,Sociology,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-soc,23
+2021,Sociology,SSH,Sociology elective,Major elective,rule,dept:SOC !required,23
+2021,Sociology,SSH,Theory course,Major req,list,SOC 301,23
+2021,Sociology,SSH,Writing core,Writing core,shared,writing-core,23
+2021,Sociology,SSH,Writing core choice,Writing core,shared,writing-core-choice,23
+2021,"World Languages, Literature and Culture",SSH,Advanced electives,Major elective,rule,"dept:WLL,LING level>=300 level<500",25
+2021,"World Languages, Literature and Culture",SSH,Business,Business,list,BUS 101,25
+2021,"World Languages, Literature and Culture",SSH,Capstone elective option,Major elective,rule,"dept:WLL,LING level>=400 level<500",25
+2021,"World Languages, Literature and Culture",SSH,Capstone options,Major choice,list,WLL 498,25
+2021,"World Languages, Literature and Culture",SSH,Capstone options,Major choice,list,WLL 499,25
+2021,"World Languages, Literature and Culture",SSH,Computing core,Computing core,rule,dept:CSCI,25
+2021,"World Languages, Literature and Culture",SSH,Elementary electives,Major elective,rule,"dept:WLL,LING level>=100 level<200",25
+2021,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 210,25
+2021,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 211,25
+2021,"World Languages, Literature and Culture",SSH,Ethics,Ethics,list,PHIL 212,25
+2021,"World Languages, Literature and Culture",SSH,Foreign-language elective eligibility,Major elective,list,,25
+2021,"World Languages, Literature and Culture",SSH,Hum elective,Hum elective,shared,humanities-non-wll,25
+2021,"World Languages, Literature and Culture",SSH,Intermediate electives,Major elective,rule,"dept:WLL,LING level>=200 level<300",25
+2021,"World Languages, Literature and Culture",SSH,Kazakh,Kazakh,shared,kazakh,25
+2021,"World Languages, Literature and Culture",SSH,Kazakhstan history,Kazakhstan history,list,HST 100,25
+2021,"World Languages, Literature and Culture",SSH,Math core,Math core,rule,dept:MATH,25
+2021,"World Languages, Literature and Culture",SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",25
+2021,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,list,HST 274/WLL 274,25
+2021,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,list,LING 273,25
+2021,"World Languages, Literature and Culture",SSH,Research methods options,Major choice,list,LING 274,25
+2021,"World Languages, Literature and Culture",SSH,SocSci elective,SocSci elective,shared,social-science,25
+2021,"World Languages, Literature and Culture",SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either-non-wll,25
+2021,"World Languages, Literature and Culture",SSH,WLL electives,Major elective,rule,"dept:WLL,LING",25
+2021,"World Languages, Literature and Culture",SSH,Writing core,Writing core,shared,writing-core,25
+2021,"World Languages, Literature and Culture",SSH,Writing core choice,Writing core,shared,writing-core-choice,25
+2021,Biological Sciences,SSH,Bioethics,Ethics,list,BIOL 321,28
+2021,Biological Sciences,SSH,Biology electives,Major elective,rule,dept:BIOL level>=300 level<500 !code:BIOL 392 !code:BIOL 399 !required,28
+2021,Biological Sciences,SSH,Business,Business,list,BUS 101,28
+2021,Biological Sciences,SSH,Computing core,Computing core,rule,dept:CSCI !code:CSCI 100 !code:CSCI 101,28
+2021,Biological Sciences,SSH,Discipline core options,Major choice,list,BIOL 341/CHEM 341,28
+2021,Biological Sciences,SSH,Discipline core options,Major choice,list,CHEM 212,28
+2021,Biological Sciences,SSH,Discipline core options,Major choice,list,CHEM 212L,28
+2021,Biological Sciences,SSH,Discipline core options,Major choice,list,MATH 162,28
+2021,Biological Sciences,SSH,Discipline core options,Major choice,list,PHYS 162,28
+2021,Biological Sciences,SSH,Kazakh,Kazakh,shared,kazakh,28
+2021,Biological Sciences,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,28
+2021,Biological Sciences,SSH,Math core,Math core,list,MATH 161,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 105,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 110,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 110L,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 120,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 120L,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 230,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 301,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 305,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 305L,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 310,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,BIOL 370,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,CHEM 101,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,CHEM 101L,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,CHEM 102,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,CHEM 211,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,CHEM 211L,28
+2021,Biological Sciences,SSH,Required courses,Major req,list,MATH 310,28
+2021,Biological Sciences,SSH,Required physics,Major req,list,PHYS 161,28
+2021,Biological Sciences,SSH,Research elective,Major elective,list,BIOL 456,28
+2021,Biological Sciences,SSH,Research elective,Major elective,list,BIOL 492,28
+2021,Biological Sciences,SSH,Research methods,Major req,list,BIOL 355,28
+2021,Biological Sciences,SSH,SocSci elective,SocSci elective,shared,social-science,28
+2021,Biological Sciences,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,28
+2021,Biological Sciences,SSH,Tech elective,Tech elective,rule,!dept:BIOL level>=100 level<500,28
+2021,Biological Sciences,SSH,Writing core,Writing core,shared,writing-core,28
+2021,Biological Sciences,SSH,Writing core choice,Writing core,list,WCS 210,28
+2021,Biological Sciences,SSH,Writing core choice,Writing core,list,WCS 220,28
+2021,Biological Sciences,SSH,Writing core choice,Writing core,list,WCS 230,28
+2021,Biological Sciences,SSH,Writing core choice,Writing core,list,WCS 240,28
+2021,Biological Sciences,SSH,Writing core choice,Writing core,list,WCS 250,28
+2021,Biological Sciences,SSH,Writing core choice,Writing core,list,WCS 260,28
+2021,Chemistry,SSH,Business,Business,list,BUS 101,32
+2021,Chemistry,SSH,Computing core,Computing core,rule,dept:CSCI,32
+2021,Chemistry,SSH,Ethics,Ethics,list,BIOL 420/PHIL 215,32
+2021,Chemistry,SSH,Ethics,Ethics,list,PHIL 210,32
+2021,Chemistry,SSH,Kazakh,Kazakh,shared,kazakh,32
+2021,Chemistry,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,32
+2021,Chemistry,SSH,Math core,Math core,list,MATH 161,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 101,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 101L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 102,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 211,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 211L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 212,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 212L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 220,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 220L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 250,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 320,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 320L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 331,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 331L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 332,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 332L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 341,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 341L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 350,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 350L,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 399,32
+2021,Chemistry,SSH,Required chemistry,Major req,list,CHEM 489,32
+2021,Chemistry,SSH,Required mathematics,Major req,list,MATH 162,32
+2021,Chemistry,SSH,Required mathematics,Major req,list,MATH 274,32
+2021,Chemistry,SSH,Required physics,Major req,list,PHYS 161,32
+2021,Chemistry,SSH,Research methods,Major req,list,CHEM 380,32
+2021,Chemistry,SSH,SocSci elective,SocSci elective,shared,social-science,32
+2021,Chemistry,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,32
+2021,Chemistry,SSH,Writing core,Writing core,shared,writing-core,32
+2021,Chemistry,SSH,Writing core choice,Writing core,list,WCS 210,32
+2021,Chemistry,SSH,Writing core choice,Writing core,list,WCS 220,32
+2021,Chemistry,SSH,Writing core choice,Writing core,list,WCS 230,32
+2021,Chemistry,SSH,Writing core choice,Writing core,list,WCS 240,32
+2021,Chemistry,SSH,Writing core choice,Writing core,list,WCS 250,32
+2021,Chemistry,SSH,Writing core choice,Writing core,list,WCS 260,32
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 410,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 411,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 412,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 431,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 432,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 433,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 442,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 451,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 471,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 490,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 493,33
+2021,Chemistry,SSH,Chemistry electives,Major elective,list,CHEM 494,33
+2021,Chemistry,SSH,Tech elective,Tech elective,rule,"dept:BIOL,ECON,MATH,PHYS,CEE,CHME,CSCI,ELCE,ENG,GEOL,MAE,MINE,PETE,ROBT,SMG",33
+2021,Mathematics,SSH,Capstone options,Major choice,list,MATH 496,36
+2021,Mathematics,SSH,Capstone options,Major choice,list,MATH 497,36
+2021,Mathematics,SSH,Capstone options,Major choice,list,MATH 498,36
+2021,Mathematics,SSH,Capstone options,Major choice,list,MATH 499,36
+2021,Mathematics,SSH,Computing core,Computing core,rule,dept:CSCI,36
+2021,Mathematics,SSH,Kazakh,Kazakh,shared,kazakh,36
+2021,Mathematics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,36
+2021,Mathematics,SSH,Math core,Math core,list,MATH 161,36
+2021,Mathematics,SSH,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100",36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 162,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 251,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 263,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 273,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 274,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 302,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 321,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 322,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 351,36
+2021,Mathematics,SSH,Required courses,Major req,list,MATH 361,36
+2021,Mathematics,SSH,Research methods,Major req,list,MATH 350,36
+2021,Mathematics,SSH,SocSci elective,SocSci elective,shared,social-science,36
+2021,Mathematics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,36
+2021,Mathematics,SSH,Tech elective,Tech elective,rule,"dept:BIOL,CHEM,ECON,PHYS,CEE,CHME,CSCI,ELCE,ENG,GEOL,MAE,MINE,PETE,ROBT,SMG",36
+2021,Mathematics,SSH,Upper-level mathematics electives,Major elective,rule,dept:MATH level>=300 level<500 !required,36
+2021,Mathematics,SSH,Writing core,Writing core,shared,writing-core,36
+2021,Mathematics,SSH,Writing core choice,Writing core,shared,writing-core-choice,36
+2021,Mathematics,SSH,Ethics,Ethics,list,PHIL 210,37
+2021,Mathematics,SSH,Business,Business,list,BUS 101,38
+2021,Physics,SSH,400-level physics electives,Major elective,rule,dept:PHYS level>=400 level<500 !required,39
+2021,Physics,SSH,Computing core,Computing core,list,CSCI 151,39
+2021,Physics,SSH,Kazakh,Kazakh,shared,kazakh,39
+2021,Physics,SSH,Kazakhstan history,Kazakhstan history,list,HST 100,39
+2021,Physics,SSH,Math core,Math core,list,MATH 161,39
+2021,Physics,SSH,Required courses,Major req,list,MATH 162,39
+2021,Physics,SSH,Required courses,Major req,list,MATH 263,39
+2021,Physics,SSH,Required courses,Major req,list,MATH 273,39
+2021,Physics,SSH,Required courses,Major req,list,MATH 274,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 162,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 221,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 222,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 261,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 270,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 280,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 315,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 361,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 362,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 370,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 451,39
+2021,Physics,SSH,Required courses,Major req,list,PHYS 452,39
+2021,Physics,SSH,Required physics,Major req,list,PHYS 161,39
+2021,Physics,SSH,Research elective,Major elective,list,PHYS 399,39
+2021,Physics,SSH,Research elective,Major elective,list,PHYS 465,39
+2021,Physics,SSH,Research elective,Major elective,list,PHYS 474,39
+2021,Physics,SSH,Research elective,Major elective,list,PHYS 491,39
+2021,Physics,SSH,Research methods,Major req,list,PHYS 395,39
+2021,Physics,SSH,School applied ethics course,Ethics,list,,39
+2021,Physics,SSH,SocSci elective,SocSci elective,shared,social-science,39
+2021,Physics,SSH,SocSci or Hum elective,SocSci or Hum elective,shared,either,39
+2021,Physics,SSH,Tech elective,Tech elective,rule,"dept:BIOL,ECON,CHEM,MATH,CEE,CHME,CSCI,ELCE,ENG,GEOL,MAE,MINE,PETE,ROBT,SMG",39
+2021,Physics,SSH,Writing core,Writing core,shared,writing-core,39
+2021,Physics,SSH,Writing core choice,Writing core,list,WCS 210,39
+2021,Physics,SSH,Writing core choice,Writing core,list,WCS 220,39
+2021,Physics,SSH,Writing core choice,Writing core,list,WCS 230,39
+2021,Physics,SSH,Writing core choice,Writing core,list,WCS 240,39
+2021,Physics,SSH,Writing core choice,Writing core,list,WCS 250,39
+2021,Physics,SSH,Writing core choice,Writing core,list,WCS 260,39
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 201,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 202,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 291,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 299,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 399,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 411,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 433,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 443,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 453,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 463,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 465,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 470,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 473,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 474,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 476,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 483,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 491,40
+2021,Physics,SSH,Physics electives,Major elective,list,PHYS 495,40
+2021,Physics,SSH,Business,Business,list,BUS 101,42
+2021,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,list,CEE 200,43
+2021,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,list,MAE 200,43
+2021,Civil and Environmental Engineering,SEDS,Ethics,Ethics,list,PHIL 210,43
+2021,Civil and Environmental Engineering,SEDS,Ethics,Ethics,list,PHIL 211,43
+2021,Civil and Environmental Engineering,SEDS,Ethics,Ethics,list,PHIL 212,43
+2021,Civil and Environmental Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,43
+2021,Civil and Environmental Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 201,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 202,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 203,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 204,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 100,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 101,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 102,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 200,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 201,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 202,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,MATH 161,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,MATH 162,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,PHYS 161,43
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,PHYS 162,43
+2021,Civil and Environmental Engineering,SEDS,Writing core,Writing core,shared,writing-core,43
+2021,Civil and Environmental Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,43
+2021,Civil and Environmental Engineering,SEDS,Business,Business,list,BUS 101,44
+2021,Civil and Environmental Engineering,SEDS,Business,Business,list,ECON 120,44
+2021,Civil and Environmental Engineering,SEDS,Discipline core options,Major choice,list,ENG 300,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 300,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 301,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 302,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 303,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 304,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 305,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 306,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 400,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,CEE 401,44
+2021,Civil and Environmental Engineering,SEDS,Required courses,Major req,list,ENG 400,44
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 350,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 351,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 352,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 450,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 451,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 452,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 453,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 454,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 455,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 457,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 458,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 459,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 460,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 461,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 462,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 463,45
+2021,Civil and Environmental Engineering,SEDS,Tech elective,Tech elective,list,CEE 464,45
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 205,46
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,MATH 251,46
+2021,Electrical and Computer Engineering,SEDS,Ethics,Ethics,list,PHIL 210,46
+2021,Electrical and Computer Engineering,SEDS,Ethics,Ethics,list,PHIL 211,46
+2021,Electrical and Computer Engineering,SEDS,Ethics,Ethics,list,PHIL 212,46
+2021,Electrical and Computer Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,46
+2021,Electrical and Computer Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 200,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 201,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 201L,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 202,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 202L,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 203,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 203L,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 100,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 101,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 103,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 200,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 201,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,MATH 161,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,MATH 162,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,PHYS 161,46
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,PHYS 162,46
+2021,Electrical and Computer Engineering,SEDS,Writing core,Writing core,shared,writing-core,46
+2021,Electrical and Computer Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,46
+2021,Electrical and Computer Engineering,SEDS,Business,Business,list,BUS 101,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 204,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 302,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 304,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 305,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 306,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 307,47
+2021,Electrical and Computer Engineering,SEDS,Discipline core options,Major choice,list,ELCE 308,47
+2021,Electrical and Computer Engineering,SEDS,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100 !required",47
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 300,47
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 300L,47
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 301,47
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ELCE 301L,47
+2021,Electrical and Computer Engineering,SEDS,Required courses,Major req,list,ENG 400,47
+2021,Electrical and Computer Engineering,SEDS,SocSci elective,SocSci elective,shared,social-science,47
+2021,Electrical and Computer Engineering,SEDS,SocSci or Hum elective,SocSci or Hum elective,shared,either,47
+2021,Electrical and Computer Engineering,SEDS,Uncoded specialization laboratories and interdisciplinary project,Major choice,list,,47
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Analog Circuit Design,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Electromagnetics,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Embedded Systems,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Fundamentals of Biomedical Engineering and Biophysics,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Fundamentals of Photonics,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Machine Learning with Python,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Modern Characterizations for Semiconductor Industry,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Numerical Optimization Techniques for Engineers,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — RF and Microwave Circuit Design,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Reconfigurable Computing and FPGAs,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Devices and circuits — Solid State Devices,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Optional internship,Tech elective,list,ELCE 399,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems,Tech elective,list,ELCE 303,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems,Tech elective,list,ELCE 355,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems,Tech elective,list,ROBT 308,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Electric Drives and Motion Control Systems,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Electromagnetics,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,"Power engineering and control systems — High Voltage, AC/DC, FACTS Devices",Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Linear Control Systems,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Machine Learning with Python,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Modern Control Theory,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Power Electronics,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Power Systems Operation and Control,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Power Transmission and Distribution Systems,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Power engineering and control systems — Renewable Energy and Storage Systems,Tech elective,list,,48
+2021,Electrical and Computer Engineering,SEDS,Computer engineering,Tech elective,list,CSCI 332,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering,Tech elective,list,CSCI 333,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering,Tech elective,list,ELCE 305,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Computer Architecture,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Database Systems,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Digital Image Processing,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Embedded Systems,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Machine Learning with Python,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Numerical Optimization Techniques for Engineers,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Reconfigurable Computing and FPGAs,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Software Engineering,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Computer engineering — Wireless Sensor Networks,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Selected BSc in Computer Science courses,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Advanced Digital Signal Processing,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Antennas and Microwave,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Communications Systems,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Digital Image Processing,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Digital Signal Processing,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Electromagnetics,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Fundamentals of Photonics,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Machine Learning with Python,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Numerical Optimization Techniques for Engineers,Tech elective,list,,49
+2021,Electrical and Computer Engineering,SEDS,Signal processing and communications systems — Wireless Sensor Networks,Tech elective,list,,49
+2021,Chemical and Materials Engineering,SEDS,Ethics,Ethics,list,PHIL 210,50
+2021,Chemical and Materials Engineering,SEDS,Ethics,Ethics,list,PHIL 211,50
+2021,Chemical and Materials Engineering,SEDS,Ethics,Ethics,list,PHIL 212,50
+2021,Chemical and Materials Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,50
+2021,Chemical and Materials Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 200,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 201,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 202,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 203,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 222,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 100,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 101,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 103,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 200,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 201,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 202,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,MATH 161,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,MATH 162,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,PHYS 161,50
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,PHYS 162,50
+2021,Chemical and Materials Engineering,SEDS,Writing core,Writing core,shared,writing-core,50
+2021,Chemical and Materials Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,50
+2021,Chemical and Materials Engineering,SEDS,Business,Business,list,BUS 101,51
+2021,Chemical and Materials Engineering,SEDS,Business,Business,list,ECON 120,51
+2021,Chemical and Materials Engineering,SEDS,Discipline core options,Major choice,list,ENG 300,51
+2021,Chemical and Materials Engineering,SEDS,Discipline core options,Major choice,list,ENG 301,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 300,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 301,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 302,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 303,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 304,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 305,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 400,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 401,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 402,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,CHME 403,51
+2021,Chemical and Materials Engineering,SEDS,Required courses,Major req,list,ENG 400,51
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 351,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 352,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 353,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 421,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 450,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 451,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 452,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 453,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 454,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 455,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 456,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 457,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 458,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 459,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 460,52
+2021,Chemical and Materials Engineering,SEDS,Tech elective,Tech elective,list,CHME 461,52
+2021,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,list,PHIL 210,53
+2021,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,list,PHIL 211,53
+2021,Mechanical and Aerospace Engineering,SEDS,Ethics,Ethics,list,PHIL 212,53
+2021,Mechanical and Aerospace Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,53
+2021,Mechanical and Aerospace Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,CEE 201,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 100,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 101,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 102,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 200,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 201,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 202,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 200,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 201,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 205,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 206,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MATH 161,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MATH 162,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,PHYS 161,53
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,PHYS 162,53
+2021,Mechanical and Aerospace Engineering,SEDS,Writing core,Writing core,shared,writing-core,53
+2021,Mechanical and Aerospace Engineering,SEDS,Writing core choice,Writing core,list,WCS 210,53
+2021,Mechanical and Aerospace Engineering,SEDS,Business,Business,list,BUS 101,54
+2021,Mechanical and Aerospace Engineering,SEDS,Business,Business,list,ECON 120,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,ENG 400,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 300,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 301,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 302,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 303,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 305,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 306,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 307,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 400,54
+2021,Mechanical and Aerospace Engineering,SEDS,Required courses,Major req,list,MAE 401,54
+2021,Mechanical and Aerospace Engineering,SEDS,Aerospace engineering,Tech elective,list,MAE 454,55
+2021,Mechanical and Aerospace Engineering,SEDS,Aerospace engineering — Flight Mechanics,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Aerospace engineering — Vehicle Propulsion Systems,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Design and analysis — Advanced Topics in Computational Fluid Dynamics,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Design and analysis — Computer Aided Geometric Design,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Materials and manufacturing — Materials and Manufacturing II,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Materials and manufacturing — Structural Mechanics II,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,System dynamics and control — Advanced Control Systems and Industrial Automation,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,System dynamics and control — Fundamentals of Multi-Body Dynamics,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,System dynamics and control — Oscillations of Mechanical Systems,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications,Tech elective,list,MAE 457,55
+2021,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications — Advanced Heat Transfer,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications — Fire Engineering,Tech elective,list,,55
+2021,Mechanical and Aerospace Engineering,SEDS,Thermofluids and energy applications — Heating Ventilating & Air-Conditioning,Tech elective,list,,55
+2021,Computer Science,SEDS,Business,Business,list,BUS 101,56
+2021,Computer Science,SEDS,Kazakh,Kazakh,shared,kazakh,56
+2021,Computer Science,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 151,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 152,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 231,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 235,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 270,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 272,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 307,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 332,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 333,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 341,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 361,56
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 390,56
+2021,Computer Science,SEDS,Required courses,Major req,list,MATH 161,56
+2021,Computer Science,SEDS,Required courses,Major req,list,MATH 162,56
+2021,Computer Science,SEDS,Required courses,Major req,list,MATH 251,56
+2021,Computer Science,SEDS,Required courses,Major req,list,MATH 273,56
+2021,Computer Science,SEDS,Required courses,Major req,list,MATH 321,56
+2021,Computer Science,SEDS,Required courses,Major req,list,PHYS 161,56
+2021,Computer Science,SEDS,Required courses,Major req,list,PHYS 162,56
+2021,Computer Science,SEDS,Required courses,Major req,list,ROBT 206,56
+2021,Computer Science,SEDS,Writing core,Writing core,shared,writing-core,56
+2021,Computer Science,SEDS,Writing core choice,Writing core,shared,writing-core-choice,56
+2021,Computer Science,SEDS,Ethics,Ethics,list,PHIL 210,57
+2021,Computer Science,SEDS,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100 !required",57
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 408,57
+2021,Computer Science,SEDS,Required courses,Major req,list,CSCI 409,57
+2021,Computer Science,SEDS,SocSci elective,SocSci elective,shared,social-science,57
+2021,Computer Science,SEDS,SocSci or Hum elective,SocSci or Hum elective,shared,either,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,list,MATH 351,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,list,MATH 407,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,list,MATH 417,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,list,PHYS 270,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 310,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,list,ROBT 407,57
+2021,Computer Science,SEDS,Tech elective,Tech elective,rule,dept:CSCI level>=200 !required,57
+2021,Robotics Engineering,SEDS,Kazakh,Kazakh,shared,kazakh,58
+2021,Robotics Engineering,SEDS,Kazakhstan history,Kazakhstan history,list,HST 100,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 151,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,CSCI 152,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,MATH 161,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,MATH 162,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,MATH 273,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,MATH 274,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,PHYS 161,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,PHYS 162,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 201,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 202,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 203,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 204,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 205,58
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 206,58
+2021,Robotics Engineering,SEDS,Writing core,Writing core,shared,writing-core,58
+2021,Robotics Engineering,SEDS,Writing core choice,Writing core,shared,writing-core-choice,58
+2021,Robotics Engineering,SEDS,Advisor-approved 200-level technical electives,Tech elective,list,,59
+2021,Robotics Engineering,SEDS,Business,Business,list,BUS 101,59
+2021,Robotics Engineering,SEDS,Ethics,Ethics,list,PHIL 210,59
+2021,Robotics Engineering,SEDS,NatSci elective,NatSci elective,rule,"dept:BIOL,CHEM,GEOL,PHYS level>=100 !required",59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,MATH 321,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 301,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 303,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 304,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 312,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 391,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 402,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 403,59
+2021,Robotics Engineering,SEDS,Capstone Project II (duplicate printed ROBT 491),Major req,list,,59
+2021,Robotics Engineering,SEDS,Required courses,Major req,list,ROBT 491,59
+2021,Robotics Engineering,SEDS,SocSci elective,SocSci elective,shared,social-science,59
+2021,Robotics Engineering,SEDS,SocSci or Hum elective,SocSci or Hum elective,shared,either,59
+2021,Robotics Engineering,SEDS,Tech elective,Tech elective,list,ROBT 305,59
+2021,Robotics Engineering,SEDS,Tech elective,Tech elective,list,ROBT 307,59
+2021,Robotics Engineering,SEDS,Tech elective,Tech elective,list,ROBT 308,59
+2021,Robotics Engineering,SEDS,Tech elective,Tech elective,list,ROBT 310,59
+2021,Robotics Engineering,SEDS,Tech elective,Tech elective,list,ROBT 407,59
+2021,Robotics Engineering,SEDS,Tech elective,Tech elective,list,ROBT 414,59
+2021,Mining Engineering,SMG,Ethics,Ethics,list,PHIL 210,60
+2021,Mining Engineering,SMG,Kazakh,Kazakh,shared,kazakh,60
+2021,Mining Engineering,SMG,Kazakhstan history,Kazakhstan history,list,HST 100,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,CEE 200,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,CHEM 101,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,CHEM 101L,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,ENG 101,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,ENG 200,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,GEOL 101,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,MATH 161,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,MATH 162,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,MATH 310,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 201,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,PETE 201,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,PHYS 161,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,PHYS 162,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,ROBT 201,60
+2021,Mining Engineering,SMG,Required courses,Major req,list,SMG 100,60
+2021,Mining Engineering,SMG,Writing core,Writing core,shared,writing-core,60
+2021,Mining Engineering,SMG,Writing core choice,Writing core,list,WCS 210,60
+2021,Mining Engineering,SMG,Business,Business,list,BUS 101,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,GEOL 305,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 301,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 302,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 303,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 304,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 306,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 307,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 308,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 309,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 310,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 401,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 402,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 403,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 480,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 489,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,MINE 490,61
+2021,Mining Engineering,SMG,Required courses,Major req,list,SMG 200,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,GEOL 202,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,GEOL 303,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,GEOL 308,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,MINE 404,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,MINE 405,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,MINE 406,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,MINE 407,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,PETE 205,61
+2021,Mining Engineering,SMG,Tech elective,Tech elective,list,PETE 408,61
+2021,Petroleum Engineering,SMG,Kazakh,Kazakh,shared,kazakh,62
+2021,Petroleum Engineering,SMG,Kazakhstan history,Kazakhstan history,list,HST 100,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,CEE 200,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,CHEM 101,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,CHEM 101L,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,CHEM 102,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,ENG 101,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,ENG 200,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,GEOL 101,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,MATH 161,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,MATH 162,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 201,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 202,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 203,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 204,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PHYS 161,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PHYS 162,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,ROBT 201,62
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,SMG 100,62
+2021,Petroleum Engineering,SMG,Writing core,Writing core,shared,writing-core,62
+2021,Petroleum Engineering,SMG,Writing core choice,Writing core,list,WCS 210,62
+2021,Petroleum Engineering,SMG,Business,Business,list,BUS 101,63
+2021,Petroleum Engineering,SMG,Ethics,Ethics,list,PHIL 210,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,GEOL 401,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 301,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 302,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 303,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 304,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 305,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 306,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 307,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 308,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 400,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 401,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 403,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,PETE 407,63
+2021,Petroleum Engineering,SMG,Required courses,Major req,list,SMG 200,63
+2021,Petroleum Engineering,SMG,Tech elective — Advanced Technologies in Drilling,Tech elective,list,,63
+2021,Petroleum Engineering,SMG,Tech elective — Heavy Oil Resources and Recovery,Tech elective,list,,63
+2021,Petroleum Engineering,SMG,Tech elective — Naturally Fractures Reservoirs,Tech elective,list,,63
+2021,Petroleum Engineering,SMG,Tech elective — Probability and Geostatistics,Tech elective,list,,63
+2021,Petroleum Engineering,SMG,Tech elective — Production Enhancement,Tech elective,list,,63
+2021,Petroleum Engineering,SMG,Tech elective — Reservoir Management,Tech elective,list,,63
+2021,Petroleum Engineering,SMG,Tech elective — Surface Facilities,Tech elective,list,,63
+2021,Geology,SMG,Ethics,Ethics,list,PHIL 210,64
+2021,Geology,SMG,Kazakh,Kazakh,shared,kazakh,64
+2021,Geology,SMG,Kazakhstan history,Kazakhstan history,list,HST 100,64
+2021,Geology,SMG,Required courses,Major req,list,CHEM 101,64
+2021,Geology,SMG,Required courses,Major req,list,CHEM 101L,64
+2021,Geology,SMG,Required courses,Major req,list,ENG 101,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 101,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 201,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 202,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 203,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 204,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 205,64
+2021,Geology,SMG,Required courses,Major req,list,GEOL 206,64
+2021,Geology,SMG,Required courses,Major req,list,MATH 161,64
+2021,Geology,SMG,Required courses,Major req,list,MATH 162,64
+2021,Geology,SMG,Required courses,Major req,list,PHYS 161,64
+2021,Geology,SMG,Required courses,Major req,list,PHYS 162,64
+2021,Geology,SMG,Required courses,Major req,list,SMG 100,64
+2021,Geology,SMG,Writing core,Writing core,shared,writing-core,64
+2021,Geology,SMG,Writing core choice,Writing core,list,WCS 250,64
+2021,Geology,SMG,Business,Business,list,BUS 101,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 301,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 302,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 303,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 304,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 305,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 306,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 307,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 308,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 309,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 310,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 401,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 402,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 403,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 404,65
+2021,Geology,SMG,Required courses,Major req,list,GEOL 405,65
+2021,Geology,SMG,Required courses,Major req,list,SMG 200,65
+2021,Geology,SMG,Tech elective — Acid Gas Injection & CO2 Sequestration,Tech elective,list,,65
+2021,Geology,SMG,Tech elective — Exploration Geology & Geophysics,Tech elective,list,,65
+2021,Geology,SMG,Tech elective — Geochemical Modeling of Water-Rock Systems,Tech elective,list,,65
+2021,Geology,SMG,Tech elective — Petroleum Systems and Basin Modelling,Tech elective,list,,65
+2021,Nursing,SOM,Discipline core options,Major choice,list,CHEM 090,67
+2021,Nursing,SOM,Discipline core options,Major choice,list,CHEM 091,67
+2021,Nursing,SOM,Discipline core options,Major choice,list,CHEM 101,67
+2021,Nursing,SOM,Kazakh,Kazakh,shared,kazakh,67
+2021,Nursing,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 101L,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 102L,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 103,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 112,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 121,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 122,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 201,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 203,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 204,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 211L,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 212L,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 213C,67
+2021,Nursing,SOM,Required courses,Major req,list,NUR 221,67
+2021,Nursing,SOM,Social science requirement,SocSci elective,list,SOC 101,67
+2021,Nursing,SOM,Writing core,Writing core,shared,writing-core,67
+2021,Nursing,SOM,Business,Business,list,BUS 101,68
+2021,Nursing,SOM,Ethics,Ethics,list,NUR 321,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 202,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 205,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 311C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 312C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 313C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 314C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 315,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 322,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 411C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 412,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 413C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 415C,68
+2021,Nursing,SOM,Required courses,Major req,list,NUR 421,68
+2021,Nursing,SOM,Writing core choice,Writing core,list,WCS 200,68
+2021,Medical Sciences,SOM,Business,Business,list,BUS 101,69
+2021,Medical Sciences,SOM,Computing core,Computing core,rule,dept:CSCI,69
+2021,Medical Sciences,SOM,Discipline core options,Major choice,list,BIOL 341/CHEM 341,69
+2021,Medical Sciences,SOM,Kazakh,Kazakh,shared,kazakh,69
+2021,Medical Sciences,SOM,Kazakhstan history,Kazakhstan history,list,HST 100,69
+2021,Medical Sciences,SOM,Math core,Math core,rule,dept:MATH,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,BIOL 110,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,BIOL 120,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,CHEM 101,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,CHEM 102,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,CHEM 211,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 101,69
+2021,Medical Sciences,SOM,SocSci elective,SocSci elective,shared,social-science,69
+2021,Medical Sciences,SOM,SocSci or Hum elective,SocSci or Hum elective,shared,either,69
+2021,Medical Sciences,SOM,Writing core,Writing core,shared,writing-core,69
+2021,Medical Sciences,SOM,Writing core choice,Writing core,shared,writing-core-choice,69
+2021,Medical Sciences,SOM,Required courses,Major req,list,BIOL 355,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 301,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 302,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 303,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 310,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 401,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 402,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 403,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 404,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 405,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 406,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 407,70
+2021,Medical Sciences,SOM,Required courses,Major req,list,NUSM 408,70
