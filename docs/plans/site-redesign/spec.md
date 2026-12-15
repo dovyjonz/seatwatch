@@ -667,3 +667,15 @@ Phase B:
   entry cohort and programme, groups requirements, Core Curriculum and electives, and
   counts distinct offered courses after other filters. Unconditional requirements take
   precedence over elective matches. Choice and conditional requirements stay distinct.
+- 2026-12-15: B5 built. Preview cards use embedded Plex Sans (400 and 600) and sRGB values of
+  the light tokens; tags are outlined, and capitals and tracking are gone. Cards are
+  screenshots of HTML from Browser Run, not Satori. The fonts are imported from
+  `frontend/node_modules`, because production installs only the frontend's packages.
+  Removed: `layout.css`, `components.css`, `graph.css`, `legacy-tokens.css`, `design-shots`,
+  `changeFilter.ts`, `chips.ts`, `kpi.ts`, `registerPanel.ts`, `seatStrip.ts`, the table
+  enhancer, the migrated-page lists, and every selector and token those stylesheets defined
+  (`--ink-2`, `--ink-3`, `--up`, `--down`, `--tint`, `--accent`, `--s-*`, `.t`, `.thb`, `.tag`,
+  `.chg`, `.btn`, `.kf`, `.seg`, `.h2`, `.step-graph*`, `.graph-*`, `.register-*`,
+  `.forecast-*`), plus `--tg-link` and `--tg-button`. 60 frames (10 pages, 3 widths, both
+  themes) are identical before and after. Still open: the check under a real Telegram client,
+  the ledger check (AC 13) and the owner's sign-off (AC 14).

@@ -7,6 +7,7 @@ export default defineConfig({
       miniflare: {
         compatibilityDate: '2026-08-12',
         compatibilityFlags: ['nodejs_compat'],
+        modulesRules: [{ type: 'Data', include: ['**/*.woff2'], fallthrough: true }],
       },
     }),
   ],

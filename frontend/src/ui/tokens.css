@@ -18,8 +18,6 @@
   --tg-bg: oklch(1 0 0);
   --tg-text: oklch(0 0 0);
   --tg-hint: oklch(.537 0 0);
-  --tg-link: oklch(.505 .132 247);
-  --tg-button: oklch(.589 .144 247);
   --heat-top: color-mix(in oklch, var(--ink) 90%, var(--paper));
   --bar-fill: color-mix(in oklch, var(--ink) 70%, var(--paper));
   --bar-track: color-mix(in oklch, var(--ink) 12%, var(--paper));
@@ -56,8 +54,6 @@
   --tg-bg: oklch(.248 0 0);
   --tg-text: oklch(1 0 0);
   --tg-hint: oklch(.738 0 0);
-  --tg-link: oklch(.753 .119 247);
-  --tg-button: oklch(.753 .119 247);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -78,8 +74,6 @@
   --tg-bg: oklch(.248 0 0);
   --tg-text: oklch(1 0 0);
   --tg-hint: oklch(.738 0 0);
-  --tg-link: oklch(.753 .119 247);
-  --tg-button: oklch(.753 .119 247);
   }
 }
 :root[data-frame=mini] {

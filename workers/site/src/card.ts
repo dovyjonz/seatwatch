@@ -1,3 +1,4 @@
+import { FONT_FACES } from './fonts';
 import type { PreviewState } from './model';
 import {
   buildAverageChartPoints,
@@ -159,7 +160,7 @@ function graph(state: PreviewState): string {
     const coincidesWithLatest = Number.isFinite(latestX)
       && Math.abs(change.x - xFor(latestX)) < 1
       && Math.abs(change.y - change.enrollmentY) < 1;
-    return `<circle class="capacity-change-marker" cx="${change.x.toFixed(1)}" cy="${change.y.toFixed(1)}" r="${coincidesWithLatest ? 10 : 5}"${coincidesWithLatest ? ' fill="none" stroke="var(--down)"' : ''}><title>${escapeHtml(change.sectionCode)}: CAP ${change.previousCapacity}→${change.capacity}</title></circle>`;
+    return `<circle class="capacity-change-marker" cx="${change.x.toFixed(1)}" cy="${change.y.toFixed(1)}" r="${coincidesWithLatest ? 10 : 5}"${coincidesWithLatest ? ' fill="none" stroke="var(--full)"' : ''}><title>${escapeHtml(change.sectionCode)}: CAP ${change.previousCapacity}→${change.capacity}</title></circle>`;
   }).join('');
   const latestChange = changes.at(-1);
   let annotation = '';
@@ -341,7 +342,7 @@ export function renderCard(state: PreviewState): string {
   const eyebrow = course
     ? status === 'removed'
       ? state.semester
-      : `${state.semester}: REGISTRATION ${status === 'archived' ? 'CLOSED' : 'OPEN'}`
+      : `${state.semester}: Registration ${status === 'archived' ? 'closed' : 'open'}`
     : 'SeatWatch';
   const title = course ? state.code : state.semester;
   const subtitle = course ? state.title : `${state.courseCount} courses, ${state.sectionCount} sections`;
@@ -377,19 +378,19 @@ export function renderCard(state: PreviewState): string {
         <div><strong>${state.openSeats ?? 0}</strong><span>seats open</span></div>
       </div><div class="semester-update">${state.archived ? 'Registration closed: final update' : `Updated ${formatUpdated(state.updated)}`}</div>${semesterRegistration}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><style>
+${FONT_FACES}
+/* sRGB values of the light tokens in frontend/src/ui/tokens.css. */
 :root {
   color-scheme: light;
   --paper: #ffffff;
   --ink: #151515;
-  --ink-2: #5f5f5f;
-  --rule: #e6e6e3;
-  --rule-strong: #c9c9c4;
-  --tint: #efefec;
-  --accent: #ffd60a;
-  --down: #b43c1a;
-  --sans: Arial, sans-serif;
-  --condensed: "Arial Narrow", Arial, sans-serif;
-  --serif: Georgia, serif;
+  --muted: #65645d;
+  --rule: #e2e2de;
+  --bar-track: #dfdfdf;
+  --hl: #ffd407;
+  --risky: #885109;
+  --full: #b2261d;
+  --sans: "IBM Plex Sans", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body {
@@ -412,19 +413,17 @@ html, body {
   background: var(--ink);
   color: var(--paper);
   text-align: center;
-  font: 700 26px/40px var(--condensed);
+  font: 600 26px/40px var(--sans);
 }
 .eyebrow {
   padding-right: 56px;
-  color: var(--ink-2);
-  font: 600 18px/1.2 var(--condensed);
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font: 600 18px/1.2 var(--sans);
 }
 .title, .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title { margin: 12px 0 4px; font: 400 62px/1.05 var(--serif); }
-.course-card .title { font: 600 62px/1 var(--condensed); }
-.subtitle { font: 400 34px/1.15 var(--serif); }
+.title { margin: 12px 0 4px; font: 600 62px/1.05 var(--sans); }
+.course-card .title { font: 600 62px/1 var(--sans); }
+.subtitle { font: 400 34px/1.15 var(--sans); }
 .tag {
   display: inline-block;
   margin-left: 12px;
@@ -432,14 +431,13 @@ html, body {
   border: 1.5px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
-  font: 600 15px/1 var(--condensed);
-  letter-spacing: .07em;
+  font: 600 15px/1 var(--sans);
   white-space: nowrap;
 }
-.tag.few { background: var(--accent); border-color: var(--accent); }
-.tag.full { background: var(--down); border-color: var(--down); color: var(--paper); }
-.tag.gone { border-color: var(--ink-2); color: var(--ink-2); }
-.priority { padding: 3px 6px; background: var(--accent); font-weight: 700; }
+.tag.few { border-color: var(--risky); color: var(--risky); }
+.tag.full { border-color: var(--full); color: var(--full); }
+.tag.gone { border-color: var(--muted); color: var(--muted); }
+.priority { padding: 3px 6px; background: var(--hl); font-weight: 600; }
 .course-readout {
   width: 100%;
   margin-top: 16px;
@@ -456,7 +454,7 @@ html, body {
   gap: 6px 24px;
 }
 .course-readout-header { justify-content: space-between; }
-.course-readout-context, .course-readout-sections, .course-readout-label { color: var(--ink-2); }
+.course-readout-context, .course-readout-sections, .course-readout-label { color: var(--muted); }
 .course-readout-values:not(:empty) { margin-top: 6px; }
 .course-readout-line { display: inline-flex; gap: 8px; }
 .course-readout-value { font-weight: 600; }
@@ -464,13 +462,13 @@ html, body {
 .seat-group, .seat-strip { display: flex; align-items: center; }
 .seat-group { gap: 6px; min-width: 0; }
 .seat-strip { flex-wrap: wrap; gap: 2px; }
-.seat-type { color: var(--ink-2); font: 600 12px/1.2 var(--condensed); text-transform: uppercase; }
+.seat-type { color: var(--muted); font: 600 12px/1.2 var(--sans); }
 .seat-cell {
   width: 9px;
   height: 28px;
-  background: linear-gradient(to top, var(--ink) var(--taken), var(--tint) var(--taken));
+  background: linear-gradient(to top, var(--ink) var(--taken), var(--bar-track) var(--taken));
 }
-.seat-cell.full { background: var(--down); }
+.seat-cell.full { background: var(--full); }
 .has-graph .graph { display: block; width: 100%; height: 222px; margin-top: 14px; }
 .no-graph.course-card { display: flex; flex-direction: column; justify-content: center; }
 .no-graph.course-card .title { font-size: 72px; }
@@ -480,7 +478,7 @@ html, body {
 .no-graph.course-card .course-readout-value { text-align: right; }
 .semester-card { padding-block: 62px; }
 .semester-card .mark { top: 62px; }
-.semester-card .title { margin-top: 26px; font-size: 88px; }
+.semester-card .title { margin-top: 19px; font-size: 88px; line-height: 1.2; }
 .semester-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -491,13 +489,11 @@ html, body {
 .semester-stats div { padding: 32px 24px; text-align: right; }
 .semester-stats div + div { border-left: 1px solid var(--rule); }
 .semester-stats strong, .semester-stats span { display: block; }
-.semester-stats strong { font-size: 46px; font-weight: 500; line-height: 1.1; }
+.semester-stats strong { font-size: 46px; font-weight: 600; line-height: 1.1; }
 .semester-stats span {
   margin-top: 8px;
-  color: var(--ink-2);
-  font: 600 17px/1.2 var(--condensed);
-  text-transform: uppercase;
-  letter-spacing: .07em;
+  color: var(--muted);
+  font: 600 17px/1.2 var(--sans);
 }
 .semester-update { margin-top: 32px; font-size: 24px; line-height: 1.25; }
 .semester-registration {
@@ -510,15 +506,15 @@ html, body {
 }
 .graph .axis { stroke: var(--ink); }
 .enrollment-series { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
-.capacity-series { fill: none; stroke: var(--down); stroke-width: 2; }
-.milestone line { stroke: var(--rule-strong); }
+.capacity-series { fill: none; stroke: var(--full); stroke-width: 2; }
+.milestone line { stroke: var(--rule); }
 .milestone text, .series-label, .capacity-change { font: 13px var(--sans); }
-.milestone text { fill: var(--ink-2); font-weight: 600; }
-.series-label { fill: var(--ink-2); }
+.milestone text { fill: var(--muted); font-weight: 600; }
+.series-label { fill: var(--muted); }
 .capacity-change-marker { stroke-width: 2; }
-.capacity-change-marker:not([fill]) { fill: var(--down); stroke: var(--paper); }
-.capacity-change-label { fill: var(--paper); stroke: var(--down); }
-.capacity-change { fill: var(--down); }
+.capacity-change-marker:not([fill]) { fill: var(--full); stroke: var(--paper); }
+.capacity-change-label { fill: var(--paper); stroke: var(--full); }
+.capacity-change { fill: var(--full); }
 .latest-marker { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
 </style></head><body><main class="card ${course ? 'course-card' : 'semester-card'} ${chart ? 'has-graph' : 'no-graph'}"><span class="mark" aria-hidden="true">S</span><div class="eyebrow">${escapeHtml(eyebrow)}${course ? courseTag(state) : ''}</div><h1 class="title">${escapeHtml(title)}</h1>${details}${chart}</main></body></html>`;
 }

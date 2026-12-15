@@ -106,7 +106,7 @@ function verdictTag(verdict: string, forecast = false) {
         ? renderKitTag(verdict[0].toUpperCase() + verdict.slice(1), tone)
         : element('span', '—', 'meta');
     label.dataset.verdict = '';
-    if (forecast) label.classList.add('forecast-tag');
+    if (forecast) label.dataset.forecast = '';
     return label;
 }
 
@@ -346,8 +346,8 @@ export function listForecastSource(forecast: Forecast) {
     const notes = Object.entries(forecast.thresholds).flatMap(([round, cuts]) => Array.isArray(cuts)
         ? [`Priority ${round} uses ${Math.round(cuts[0] * 100)}% for Likely open${cuts[1] === null
             ? '' : ` and ${Math.round(cuts[1] * 100)}% for Likely full`}.`] : []);
-    const source = element('div', '', 'forecast-provenance forecast-source');
-    const details = disclosure('How the forecast works', 'forecast-explanation', element('p', notes.join(' '), 'meta'));
+    const source = element('div', '', 'forecast-provenance');
+    const details = disclosure('How the forecast works', '', element('p', notes.join(' '), 'meta'));
     source.append(element('p', `${forecastTimestampText(forecast)}.`, 'meta'), details);
     return source;
 }

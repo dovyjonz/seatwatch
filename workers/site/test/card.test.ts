@@ -22,11 +22,8 @@ describe('preview card', () => {
 
     expect(html).toContain('class="enrollment-series"');
     expect(html).toContain('class="capacity-series"');
-    expect(html).toContain('--condensed: "Arial Narrow", Arial, sans-serif');
-    expect(html).toContain('--serif: Georgia, serif');
-    expect(html).toContain('--paper: #ffffff');
-    expect(html).toContain('--ink: #151515');
-    expect(html).toContain('--down: #b43c1a');
+    expect(html.match(/@font-face \{ font-family: "IBM Plex Sans"; font-weight: (?:400|600);/g)).toHaveLength(2);
+    expect(html).toContain('url(data:font/woff2;base64,d09GMg');
     expect(html).not.toContain('spooktaken');
   });
 
@@ -64,8 +61,8 @@ describe('preview card', () => {
       archived: true,
     });
 
-    expect(current).toContain('Fall 2026: REGISTRATION OPEN');
-    expect(archived).toContain('Spring 2026: REGISTRATION CLOSED');
+    expect(current).toContain('Fall 2026: Registration open');
+    expect(archived).toContain('Spring 2026: Registration closed');
     expect(archived).not.toContain('ARCHIVED');
   });
 
@@ -261,7 +258,7 @@ describe('preview card', () => {
     const labelBaselines = [...html.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor=/g)]
       .map((match) => Number(match[1]));
     expect(new Set(labelBaselines)).toEqual(new Set([22]));
-    expect(html).toContain('.milestone line { stroke: var(--rule-strong); }');
+    expect(html).toContain('.milestone line { stroke: var(--rule); }');
     expect(html).not.toMatch(/#FF1744|#00BCD4|#D500F9|#78909C/);
     expect(html).toContain('class="latest-marker"');
   });
@@ -338,10 +335,10 @@ describe('preview card', () => {
     });
 
     expect(html).toContain('class="capacity-series"');
-    expect(html).toContain('.capacity-series { fill: none; stroke: var(--down); stroke-width: 2; }');
+    expect(html).toContain('.capacity-series { fill: none; stroke: var(--full); stroke-width: 2; }');
     expect(html).not.toContain('CAPACITY CHANGED');
     expect(html).toContain('CAP 20→10');
-    expect(html).toMatch(/class="capacity-change-marker"[^>]+r="10" fill="none" stroke="var\(--down\)"/);
+    expect(html).toMatch(/class="capacity-change-marker"[^>]+r="10" fill="none" stroke="var\(--full\)"/);
     expect(html.match(/class="capacity-change-marker"/g)).toHaveLength(1);
     expect(html).toContain('Lecture section 1L, milestone view');
   });

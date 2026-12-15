@@ -184,7 +184,6 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 .slot-body .past:not([data-you]) { color: var(--muted); }
 .slot-body [aria-current] { font-weight: 600; }
 .slot-mobile { display: none; }
-.strip-ended [data-you] { background: none; color: inherit; }
 
 .grid-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .grid-table :is(th,td) {
@@ -276,7 +275,6 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .section-list th:not(.num) .sort-label { display: block; padding-inline-end: calc(var(--s2) + var(--s1) / 2); }
 .section-list .prof-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .section-list td.heat-status { white-space: nowrap; }
-.slot-value { white-space: nowrap; }
 .section-caption { margin-block-end: var(--s2); }
 .heat { table-layout: fixed; }
 .heat :is(th,td).heat-cell { text-align: center; padding: 0; }

@@ -47,11 +47,6 @@ function item(text, className) {
     return { text, className };
 }
 
-const blue = label => ['var(--up)', label];
-const rust = label => ['var(--down)', label];
-const grey = label => ['var(--ink-2)', label];
-const ink = label => ['var(--ink)', label];
-
 function overviewRow(at, text, value, className, suffix) {
     return { at, text, ...(value ? { value, className } : {}), ...(suffix ? { suffix } : {}) };
 }
@@ -60,57 +55,57 @@ function overviewRow(at, text, value, className, suffix) {
 const cases = [
     ['Seats taken or dropped', [event('seatsTaken', 7)], [], [], []],
     ['Section fills', [fill], [], [], []],
-    ['Raised', [raised], [up('4S cap +10')], [blue('+10')],
+    ['Raised', [raised], [up('4S cap +10')], ['+10'],
         [overviewRow('14:05 PHIL 210 4S', 'Raised', '+10', 'up')]],
-    ['Cut', [cut], [down('4S cap −10')], [rust('−10')],
+    ['Cut', [cut], [down('4S cap −10')], ['−10'],
         [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn')]],
     ['Cut below enrolled', [{ ...cut, over: 3 }],
-        [down('4S cap −10, over by 3')], [rust('−10')],
+        [down('4S cap −10, over by 3')], ['−10'],
         [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn', ', over by 3')]],
-    ['Raised, then cut back same day', [event('capReverted', 8, { value: 10 })], [], [grey('')], [overviewRow('14:05 PHIL 210 4S', 'Cap changed and reverted')]],
+    ['Raised, then cut back same day', [event('capReverted', 8, { value: 10 })], [], [''], [overviewRow('14:05 PHIL 210 4S', 'Cap changed and reverted')]],
     ['Added', [event('added', 2, { section: '9L', value: 24 })],
-        [up('9L added +24')], [blue('+24')], [overviewRow('08:44 PHIL 210 9L', 'Added', '+24', 'up')]],
+        [up('9L added +24')], ['+24'], [overviewRow('08:44 PHIL 210 9L', 'Added', '+24', 'up')]],
     ['Removed', [event('removed', 2, { section: '2L', value: -24 })],
-        [down('2L removed −24')], [rust('−24')], [overviewRow('08:44 PHIL 210 2L', 'Removed', '−24', 'dn')]],
-    ['Removed + added, same seats', [event('moved', 2, { section: '9L', related: '2L' })], [neutral('2L moved to 9L')], [grey('moved')],
+        [down('2L removed −24')], ['−24'], [overviewRow('08:44 PHIL 210 2L', 'Removed', '−24', 'dn')]],
+    ['Removed + added, same seats', [event('moved', 2, { section: '9L', related: '2L' })], [neutral('2L moved to 9L')], ['moved'],
         [overviewRow('08:44 PHIL 210 9L', 'Moved 2L → 9L')]],
-    ['Removed + added, different seats', [event('replaced', 2, { section: '9L', related: '2L', value: 6 })], [up('2L → 9L, +6')], [blue('+6')],
+    ['Removed + added, different seats', [event('replaced', 2, { section: '9L', related: '2L', value: 6 })], [up('2L → 9L, +6')], ['+6'],
         [overviewRow('08:44 PHIL 210 9L', 'Replaced 2L → 9L', '+6', 'up')]],
     ['Type changed', [event('typeChanged', 2, { section: '3Lb', related: '3L' })],
         [neutral('3L now lab')], [], [overviewRow('08:44 PHIL 210 3Lb', 'Type L → Lb')]],
-    ['Assigned (was TBA)', [event('profAssigned', 3, { old: 'TBA', new: 'D. Lee' })], [people('4S professor assigned')], [ink('prof')],
+    ['Assigned (was TBA)', [event('profAssigned', 3, { old: 'TBA', new: 'D. Lee' })], [people('4S professor assigned')], ['prof'],
         [overviewRow('10:42 PHIL 210 4S', 'Professor assigned')]],
-    ['Replaced', [professor], [people('4S new professor')], [ink('prof')],
+    ['Replaced', [professor], [people('4S new professor')], ['prof'],
         [overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up')]],
     ['Removed (now TBA)', [event('profNowTBA', 3, { old: 'A. Karimova', new: 'TBA' })], [people('4S professor now TBA')],
-        [ink('prof')], [overviewRow('10:42 PHIL 210 4S', 'Professor removed')]],
-    ['Co-teacher added', [event('coTeacher', 3, { old: 'A. Karimova', new: 'A. Karimova, D. Lee' })], [people('4S + D. Lee')], [ink('prof')],
+        ['prof'], [overviewRow('10:42 PHIL 210 4S', 'Professor removed')]],
+    ['Co-teacher added', [event('coTeacher', 3, { old: 'A. Karimova', new: 'A. Karimova, D. Lee' })], [people('4S + D. Lee')], ['prof'],
         [overviewRow('10:42 PHIL 210 4S', 'Co-teacher added')]],
-    ['Co-teacher dropped', [event('coTeacher', 3, { old: 'A. Karimova, D. Lee', new: 'A. Karimova' })], [people('4S − D. Lee')], [ink('prof')],
+    ['Co-teacher dropped', [event('coTeacher', 3, { old: 'A. Karimova, D. Lee', new: 'A. Karimova' })], [people('4S − D. Lee')], ['prof'],
         [overviewRow('10:42 PHIL 210 4S', 'Co-teacher dropped')]],
     ['Name spelling only', [event('spellingOnly', 3)], [], [], []],
     ['Professor + capacity, same time', [professor, sameTime],
-        [people('4S new professor'), up('cap +10')], [ink('2 changes')],
+        [people('4S new professor'), up('cap +10')], ['2 changes'],
         [overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up'),
             overviewRow('10:42 PHIL 210 4S', 'Raised', '+10', 'up')]],
     ['Three or more on one section', [professor, sameTime, later], [people('4S new professor'), neutral('+2 more')],
-        [ink('3 changes')], [overviewRow('10:47 PHIL 210 4S', 'Raised', '+2', 'up'),
+        ['3 changes'], [overviewRow('10:47 PHIL 210 4S', 'Raised', '+2', 'up'),
             overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up'),
             overviewRow('10:42 PHIL 210 4S', 'Raised', '+10', 'up')], context, true],
     ['Changes in several sections at once', sections,
-        [up('6 sections cap +60')], [blue('6 sections')], [overviewRow('08:44 MATH 161', '6 sections', '+60', 'up')]],
-    ['Many courses at once', batch, [], [blue('94 changes')], [
+        [up('6 sections cap +60')], ['6 sections'], [overviewRow('08:44 MATH 161', '6 sections', '+60', 'up')]],
+    ['Many courses at once', batch, [], ['94 changes'], [
         ...batch.slice(0, 5).map(change => overviewRow(`08:44 ${change.course} 2L`, 'Raised', '+10', 'up')),
         '+89 more',
     ]],
     ['Changes minutes apart', [professor, later],
-        [people('4S new professor'), up('cap +2')], [ink('2 changes')],
+        [people('4S new professor'), up('cap +2')], ['2 changes'],
         [overviewRow('10:47 PHIL 210 4S', 'Raised', '+2', 'up'),
             overviewRow('10:42 PHIL 210 4S', 'New professor', '+31 since', 'up')], context, true],
     ['Cut, then section fills', [cut, fill], [down('4S cap −10')],
-        [rust('−10')], [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn')]],
+        ['−10'], [overviewRow('14:05 PHIL 210 4S', 'Cut', '−10', 'dn')]],
     ['Same events, previous term', [professor],
-        [], [ink('prof')], [overviewRow('in P1 Y2 PHIL 210 4S', 'New professor')], ended],
+        [], ['prof'], [overviewRow('in P1 Y2 PHIL 210 4S', 'New professor')], ended],
 ];
 
 for (const [name, changes, watch, graph, overview, options = context, nearby = false] of cases) {
@@ -118,7 +113,7 @@ for (const [name, changes, watch, graph, overview, options = context, nearby = f
         const actualWatch = watchRow(changes === batch ? [] : changes, options);
         const markers = graphMarkers(changes, options);
         const actualGraph = (nearby ? [mergeGraphMarkers(markers)] : markers)
-            .map(({ colour, label }) => [colour, label]);
+            .map(({ label }) => label);
         const actualOverview = overviewRows(changes, options).flatMap(({ time, rows, more }) => [
             ...rows.map(({ course, section, ...row }) => ({
                 at: `${time} ${course}${section ? ` ${section}` : ''}`, ...row,
@@ -180,9 +175,9 @@ test('professor changes use the enrollment history of their own course and secti
     assert.equal(allChangesEntry(change, options).text, 'New professor, D. Lee, was A. Karimova, +7 since');
 });
 
-test('a spatial graph merge counts all changes and uses the people colour in a mixed cluster', () => {
+test('a spatial graph merge counts all changes', () => {
     const markers = graphMarkers([professor, sameTime, later], context);
     assert.deepEqual(mergeGraphMarkers(markers), {
-        t: Date.parse(timestamps[3]), colour: 'var(--ink)', label: '3 changes', count: 3,
+        t: Date.parse(timestamps[3]), label: '3 changes', count: 3,
     });
 });

@@ -8,10 +8,8 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { measureRules } from './design-audit-rules.mjs';
 
-export const MIGRATED_PAGES = ['404', 'overview', 'courses', 'course'];
 const headerSelector = '.site-header, header.top, body > header';
 const stripSelector = '#slot-shell, .slot-strip, [data-slot-strip]';
-const shell = `${headerSelector}, ${stripSelector}`;
 
 const checks = ['overflow', 'clip', 'overlap', 'focus-clip', 'contrast', 'type-case', 'fonts', 'copy', 'type-scale', 'table-width', 'table-align', 'row-height-worst', 'motion', 'heatmap-width', 'header-lines', 'search-target', 'hit-target', 'action-style',
     'control-size', 'rhythm', 'one-line', 'gaps', 'align', 'boxes', 'underline', 'disclosure', 'marks', 'rules', 'empty', 'chrome-height'];
@@ -147,13 +145,12 @@ export function framesFor(target, mode, pages) {
 }
 
 // Both modes run in Chromium so geometry and CSS colors come from the rendered page.
-function measure({ checks, focus = false, scope, mode }) {
+function measure({ checks, focus = false, mode }) {
     const findings = [];
     const enabled = new Set(checks);
     const styles = new WeakMap();
     const excluded = '[data-mockup-chrome], .sr-only, .visually-hidden';
-    const inside = element => !scope || element.closest(scope);
-    const query = selector => [...document.querySelectorAll(selector)].filter(inside);
+    const query = selector => [...document.querySelectorAll(selector)];
     const root = document.documentElement;
 
     function css(element) {
@@ -190,7 +187,7 @@ function measure({ checks, focus = false, scope, mode }) {
         const element = document.activeElement;
         if (!element || element === document.body || element === root) return { ended: true };
         const key = selector(element);
-        if (element.closest(excluded) || !inside(element)) return { key, findings };
+        if (element.closest(excluded)) return { key, findings };
         const style = css(element);
         const outlineWidth = parseFloat(style.outlineWidth);
         if (style.outlineStyle === 'none' || !outlineWidth) return { key, findings };
@@ -215,7 +212,7 @@ function measure({ checks, focus = false, scope, mode }) {
 
     if (focus) return inspectFocus();
 
-    if (!scope && enabled.has('overflow') && root.scrollWidth > root.clientWidth) {
+    if (enabled.has('overflow') && root.scrollWidth > root.clientWidth) {
         add('overflow', root, { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth });
         findings.at(-1).text = '';
     }
@@ -355,13 +352,6 @@ function measure({ checks, focus = false, scope, mode }) {
         contrast(element, svg ? style.fill : style.color, minimum, 'text', svg ? Number(style.fillOpacity) : 1);
     }
 
-    function checkScopedOverflow(element, rect, ownText) {
-        if (!scope || !enabled.has('overflow') || (!ownText.length && !element.matches(scope))) return;
-        if (rect.left >= -1 && rect.right <= root.clientWidth + 1) return;
-        if (element.parentElement?.closest('.heat-scroll, [data-audit-scroll]')) return;
-        add('overflow', element, { left: rect.left, right: rect.right, clientWidth: root.clientWidth });
-    }
-
     function checkOverlap(element, style, rect, ownText) {
         const parent = element.parentElement;
         if (!parent || !rect.width || !rect.height || style.position === 'fixed') return;
@@ -409,7 +399,7 @@ function measure({ checks, focus = false, scope, mode }) {
         const effectiveOpacity = inheritedOpacity * Number(style.opacity);
         if (style.display === 'none' || !effectiveOpacity) return;
 
-        if (style.visibility === 'visible' && inside(element)) {
+        if (style.visibility === 'visible') {
             const rect = element.getBoundingClientRect();
             const ownText = [...element.childNodes]
                 .filter(node => node.nodeType === Node.TEXT_NODE && node.data.trim())
@@ -417,7 +407,6 @@ function measure({ checks, focus = false, scope, mode }) {
             if (ownText.length && ((rect.width && rect.height) || style.display === 'contents')) {
                 checkText(element, style, ownText);
             }
-            checkScopedOverflow(element, rect, ownText);
             if (enabled.has('overlap')) checkOverlap(element, style, rect, ownText);
             if (enabled.has('contrast')) checkMark(element, style, rect);
         }
@@ -547,14 +536,13 @@ function measure({ checks, focus = false, scope, mode }) {
     return findings;
 }
 
-async function inspectHitTargets(page, mode, scope) {
-    return page.evaluate(({ mode, scope }) => {
+async function inspectHitTargets(page, mode) {
+    return page.evaluate(mode => {
         const selector = mode === 'mockup' ? '.bar .tab, #profile > summary, .activity-table a.hit, .filter-options label:has(input[type=checkbox])'
             : 'button, a[href], input, select, summary, [role=button], [role=tab], label:has(input[type=checkbox])';
         const minimum = innerWidth < 600 || matchMedia('(pointer: coarse)').matches ? 44 : 32;
         const findings = [];
         for (const target of document.querySelectorAll(selector)) {
-            if (scope && !target.closest(scope)) continue;
             if (target.matches(':disabled, .visually-hidden, .sr-only') || target.closest('.visually-hidden, .sr-only')) continue;
             // The wrapping label is the clickable target for a native checkbox.
             if (target.matches('label input[type=checkbox]')) continue;
@@ -578,26 +566,21 @@ async function inspectHitTargets(page, mode, scope) {
             }
         }
         return findings;
-    }, { mode, scope });
+    }, mode);
 }
 
-async function inspectMotion(page, scope, mode) {
-    const findings = await page.evaluate(scope => {
+async function inspectMotion(page, mode) {
+    const findings = await page.evaluate(() => {
         const findings = [];
         const allowed = new Set(['opacity', 'transform']);
-        const inScope = element => !scope || element.closest(scope);
         function checkTransition(style, selector) {
             if (style.transitionDuration.split(',').every(time => parseFloat(time) === 0)) return;
             for (const property of style.transitionProperty.split(',').map(value => value.trim())) {
                 if (property !== 'none' && !allowed.has(property)) findings.push({ check: 'motion', selector, property });
             }
         }
-        const elements = [...document.querySelectorAll('*')].filter(inScope);
-        const animations = new Set();
-        for (const element of elements) {
-            const style = getComputedStyle(element);
-            checkTransition(style, element.id ? `#${element.id}` : element.localName);
-            for (const name of style.animationName.split(', ')) animations.add(name);
+        for (const element of document.querySelectorAll('*')) {
+            checkTransition(getComputedStyle(element), element.id ? `#${element.id}` : element.localName);
         }
         function inspectKeyframes(rule) {
             for (const frame of rule.cssRules) {
@@ -610,8 +593,8 @@ async function inspectMotion(page, scope, mode) {
         }
         function inspectRules(rules) {
             for (const rule of rules) {
-                if (rule instanceof CSSKeyframesRule && (!scope || animations.has(rule.name))) inspectKeyframes(rule);
-                else if (rule instanceof CSSStyleRule && !scope && rule.style.transitionProperty) checkTransition(rule.style, rule.selectorText);
+                if (rule instanceof CSSKeyframesRule) inspectKeyframes(rule);
+                else if (rule instanceof CSSStyleRule && rule.style.transitionProperty) checkTransition(rule.style, rule.selectorText);
                 else if (rule.cssRules) inspectRules(rule.cssRules);
             }
         }
@@ -624,23 +607,22 @@ async function inspectMotion(page, scope, mode) {
             }
         }
         return findings;
-    }, scope);
+    });
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // Exercise a real disclosure under reduced motion when the frame exposes one.
-    const disclosure = page.locator('summary:visible').and(page.locator(scope ? `:is(${scope}) summary` : 'summary')).first();
+    const disclosure = page.locator('summary:visible').first();
     if (mode !== 'mockup' && await disclosure.count()) await disclosure.click();
-    findings.push(...await measureReducedMotion(page, scope));
+    findings.push(...await measureReducedMotion(page));
     return findings;
 }
 
-async function measureReducedMotion(page, scope) {
-    return page.evaluate(scope => {
+async function measureReducedMotion(page) {
+    return page.evaluate(() => {
         const findings = [];
-        const isInScope = element => element instanceof Element && (!scope || element.closest(scope));
-        const animations = document.getAnimations().filter(animation => isInScope(animation.effect?.target)).length;
+        const animations = document.getAnimations().length;
         if (animations) findings.push({ check: 'motion', selector: 'document', animations });
-        for (const element of [...document.querySelectorAll('*')].filter(isInScope)) {
+        for (const element of document.querySelectorAll('*')) {
             const { transitionDuration, animationDuration } = getComputedStyle(element);
             if ([transitionDuration, animationDuration].some(times => times.split(',').some(time => parseFloat(time) > 0))) {
                 findings.push({ check: 'motion', selector: element.id ? `#${element.id}` : element.localName,
@@ -648,7 +630,7 @@ async function measureReducedMotion(page, scope) {
             }
         }
         return findings;
-    }, scope);
+    });
 }
 
 async function inspectMockupMotion(page, findings) {
@@ -720,22 +702,22 @@ async function mockTelegram(page, theme) {
     }));
 }
 
-async function inspectFocusPath(page, scope, findings) {
+async function inspectFocusPath(page, findings) {
     const visited = new Set();
     for (let tab = 0; tab < 300; tab += 1) {
         await page.keyboard.press('Tab');
-        const result = await page.evaluate(measure, { checks: [], focus: true, scope });
+        const result = await page.evaluate(measure, { checks: [], focus: true });
         if (result.ended || visited.has(result.key)) break;
         visited.add(result.key);
         findings.push(...result.findings);
     }
 }
 
-async function inspectTargets(page, mode, scope, findings) {
+async function inspectTargets(page, mode, findings) {
     for (const filters of await page.locator('.all-filters > summary:visible').all()) {
         if (await filters.locator('..').getAttribute('open') === null) await filters.click();
     }
-    findings.push(...await inspectHitTargets(page, mode, scope));
+    findings.push(...await inspectHitTargets(page, mode));
 }
 
 async function inspectMockupPanels(page, frame, selected, findings) {
@@ -757,15 +739,15 @@ async function inspectMockupPanels(page, frame, selected, findings) {
     }
 }
 
-async function inspectInteraction(page, frame, { mode, selected, scope, findings }) {
+async function inspectInteraction(page, frame, { mode, selected, findings }) {
     if (selected.includes('chrome-height') && frame.width === 390) findings.push(...await inspectChrome(page, frame, mode));
     if (selected.includes('motion') && (mode !== 'mockup' || frame.id === 'phys-162-before-web-1440-light-demo')) {
-        findings.push(...await inspectMotion(page, scope, mode));
+        findings.push(...await inspectMotion(page, mode));
         if (mode === 'mockup') await inspectMockupMotion(page, findings);
     }
 }
 
-export async function inspectFrame(browser, frame, { mode = 'site', selected = checks, out, scope = null } = {}) {
+export async function inspectFrame(browser, frame, { mode = 'site', selected = checks, out } = {}) {
     const context = await browser.newContext({ viewport: { width: frame.width, height: 900 }, colorScheme: frame.theme,
         hasTouch: frame.width === 390 });
     try {
@@ -784,12 +766,12 @@ export async function inspectFrame(browser, frame, { mode = 'site', selected = c
         }
         await page.evaluate(() => document.fonts.ready);
         if (out) await page.screenshot({ path: join(out, `${frame.id}.png`), fullPage: true });
-        const findings = await page.evaluate(measure, { checks: selected, scope, mode });
-        findings.push(...await page.evaluate(measureRules, { checks: selected, scope }));
-        if (selected.includes('focus-clip')) await inspectFocusPath(page, scope, findings);
-        if (selected.includes('hit-target')) await inspectTargets(page, mode, scope, findings);
+        const findings = await page.evaluate(measure, { checks: selected, mode });
+        findings.push(...await page.evaluate(measureRules, { checks: selected }));
+        if (selected.includes('focus-clip')) await inspectFocusPath(page, findings);
+        if (selected.includes('hit-target')) await inspectTargets(page, mode, findings);
         if (mode === 'mockup') await inspectMockupPanels(page, frame, selected, findings);
-        await inspectInteraction(page, frame, { mode, selected, scope, findings });
+        await inspectInteraction(page, frame, { mode, selected, findings });
         return { ...frame, findings: findings.map(finding => ({ ...finding, frame: frame.id })) };
     } finally {
         await context.close();
@@ -883,10 +865,6 @@ async function main() {
             if (server) await new Promise((resolveClose, reject) => server.close(error => error ? reject(error) : resolveClose()));
         }
     }
-}
-
-export function migratedScope(screen) {
-    return MIGRATED_PAGES.includes(screen) ? null : shell;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

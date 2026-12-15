@@ -59,7 +59,7 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
         const formatted = slotDate.format(when).replace(',', '');
         const time = element('time', formatted);
         time.dateTime = when.toISOString();
-        const context = element('span', '', 'register-slot');
+        const context = element('span', '', 'verdict-slot');
         context.append('At your slot, ', element('strong', result.label), ', ', time, copy.timeSuffix);
         caption.append(context);
     }

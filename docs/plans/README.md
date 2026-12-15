@@ -40,6 +40,9 @@ Remove this section when both are done.
 
 ## Dates
 
+- Owner, 15 Dec: the redesign deploys directly on OVH. Order of work:
+  [combined cutover](ovh-combined-cutover.md). It supersedes the separate GCP steps below.
+
 - Thu 17 Dec: estimator 07 cutover on the current site. Fallback Fri 18 Dec 12:00.
 - Mon 21 Dec: site redesign (R13) go/no-go 12:00, deploy that afternoon; fallback (revert)
   the same evening. Owner, 14 Dec.
