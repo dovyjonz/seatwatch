@@ -83,14 +83,19 @@ OUTPUT_DIR = Path(__file__).parent.parent.parent.parent / "frontend" / "public"
 # Settings-dependent constants
 BASE_URL: str = get_settings().website.base_url
 WEB_ANALYTICS_TOKEN: str = get_settings().website.web_analytics_token
-_THEME_INIT = (
-    (Path(__file__).parent / "templates" / "theme-init.js.jinja")
-    .read_text(encoding="utf-8")
-    .strip()
+
+
+def _inline_script_source(name: str) -> str:
+    """Return the CSP source that allows one inline script template."""
+    script = (Path(__file__).parent / "templates" / name).read_text(encoding="utf-8")
+    digest = hashlib.sha256(script.strip().encode()).digest()
+    return f"'sha256-{base64.b64encode(digest).decode()}'"
+
+
+_INLINE_SCRIPT_SOURCES = tuple(
+    _inline_script_source(name)
+    for name in ("asset-retry.js.jinja", "theme-init.js.jinja")
 )
-_THEME_INIT_HASH = base64.b64encode(
-    hashlib.sha256(_THEME_INIT.encode()).digest()
-).decode()
 
 
 def content_security_policy(*, header: bool) -> str:
@@ -106,7 +111,7 @@ def content_security_policy(*, header: bool) -> str:
         parts = urlsplit(miniapp)
         scripts.append("https://telegram.org")
         connect.append(f"{parts.scheme}://{parts.netloc}")
-    scripts.append(f"'sha256-{_THEME_INIT_HASH}'")
+    scripts.extend(_INLINE_SCRIPT_SOURCES)
     directives = [
         "default-src 'self'",
         f"script-src {' '.join(scripts)}",

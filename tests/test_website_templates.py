@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import re
 from unittest.mock import patch
 
 import pytest
@@ -368,13 +369,15 @@ def test_mini_app_wiring_is_present_only_with_a_configured_api(tmp_path, monkeyp
     )
 
 
-def test_prepaint_theme_script_is_allowed_by_both_policies(tmp_path):
+def test_inline_scripts_are_allowed_by_both_policies(tmp_path):
     html = build_semester_page(
         {"cr": {}}, [], "Fall 2026", manifest_path=manifest(tmp_path)
     )
     before_styles = html.partition('<link rel="stylesheet"')[0]
-    script = before_styles.partition("<script>")[2].partition("</script>")[0]
-    assert "seatwatch.theme" in script
-    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
-    assert f"&#39;sha256-{digest}&#39;" in html
-    assert f"'sha256-{digest}'" in content_security_policy(header=True)
+    retry, theme = re.findall(r"<script>(.*?)</script>", before_styles, re.DOTALL)
+    assert "seatwatch.assetRetry" in retry
+    assert "seatwatch.theme" in theme
+    for script in (retry, theme):
+        digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+        assert f"&#39;sha256-{digest}&#39;" in html
+        assert f"'sha256-{digest}'" in content_security_policy(header=True)

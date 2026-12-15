@@ -421,6 +421,12 @@ registrar years.
   (a 32-character hex site token); the cookieless beacon is added to generated pages
   only when it is non-empty.
 
+For about a minute after a publish, some Cloudflare servers still answer 404 for new files,
+and `_headers` gives that 404 the same year-long caching as the file. Chromium then keeps it
+even after a reload. Pages recover by themselves: `manifestData.mjs` retries missing data, and
+the inline `asset-retry.js.jinja` refetches missing scripts and styles past the cache, then
+reloads (six tries at most). Each publish keeps the previous build's files for open pages.
+
 Only the old semester `.html` pages get exact redirects; old course `.html` URLs are
 not redirected (one per course exceeded the 2,000-redirect limit). Unchanged pages and
 data files are not rewritten. Removed courses keep their last

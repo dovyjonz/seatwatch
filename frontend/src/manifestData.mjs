@@ -641,24 +641,35 @@ function validateV3Department(payload, semester, department) {
     };
 }
 
-async function fetchJson(url, { fetchImpl, signal, cache } = {}) {
-    const requestOptions = { signal };
-    if (cache) requestOptions.cache = cache;
-    const response = await fetchImpl(url, requestOptions);
-    if (!response.ok) {
-        throw new Error(`Failed to load ${url}: HTTP ${response.status}`);
+// Right after a publish, some servers still answer 404 for new files. Wait about a minute in all.
+const RETRY_DELAYS = [500, 1000, 2000, 4000, 8000, 15000, 30000];
+
+/** Retries a 404 past the browser cache, which may have kept that answer. */
+async function fetchFile(url, { fetchImpl, signal, cache, retryDelays = RETRY_DELAYS }) {
+    for (let attempt = 0; ; attempt += 1) {
+        const requestOptions = { signal };
+        if (attempt) requestOptions.cache = 'reload';
+        else if (cache) requestOptions.cache = cache;
+        const response = await fetchImpl(url, requestOptions);
+        if (response.ok) return response;
+        if (response.status !== 404 || attempt >= retryDelays.length) {
+            throw new Error(`Failed to load ${url}: HTTP ${response.status}`);
+        }
+        await new Promise(resolve => { setTimeout(resolve, retryDelays[attempt]); });
     }
-    return response.json();
 }
 
-async function fetchBytes(url, { fetchImpl, signal, cache } = {}) {
-    const requestOptions = { signal };
-    if (cache) requestOptions.cache = cache;
-    const response = await fetchImpl(url, requestOptions);
-    if (!response.ok) {
-        throw new Error(`Failed to load ${url}: HTTP ${response.status}`);
-    }
-    return new Uint8Array(await response.arrayBuffer());
+async function fetchJson(url, options) {
+    return (await fetchFile(url, options)).json();
+}
+
+/** The pointer exists before and after a publish, so a 404 means the term is not published. */
+async function fetchPointer(url, options) {
+    return validatePointer(await fetchJson(url, { ...options, cache: 'no-cache', retryDelays: [] }));
+}
+
+async function fetchBytes(url, options) {
+    return new Uint8Array(await (await fetchFile(url, options)).arrayBuffer());
 }
 
 async function sha256Hex(bytes, cryptoImpl = globalThis.crypto) {
@@ -769,17 +780,15 @@ export async function loadSemesterManifest(
     const baseUrl = globalThis.location?.href || 'http://localhost/';
     const absolutePointerUrl = new URL(pointerUrl, baseUrl).href;
     const options = { fetchImpl, signal, cryptoImpl };
-    const pointer = validatePointer(await fetchJson(absolutePointerUrl, {
-        ...options,
-        cache: 'no-cache',
-    }));
+    const pointer = await fetchPointer(absolutePointerUrl, options);
 
     try {
         return {
             ...(await loadManifestVersion(
                 pointer.current,
                 absolutePointerUrl,
-                options,
+                // The previous build is complete, so show it instead of waiting long for this one.
+                pointer.previous ? { ...options, retryDelays: [500] } : options,
                 inlineCurrentManifest(pointer),
             )),
             stale: false,
@@ -885,7 +894,7 @@ export async function loadPriorities(manifest, manifestUrl, { fetchImpl = fetch,
 export async function loadPrioritiesForTerm(pointerUrl, { fetchImpl = fetch, signal, cryptoImpl = globalThis.crypto } = {}) {
     const options = { fetchImpl, signal, cryptoImpl };
     const url = new URL(pointerUrl, globalThis.location.href).href;
-    const pointer = validatePointer(await fetchJson(url, { ...options, cache: 'no-cache' }));
+    const pointer = await fetchPointer(url, options);
     const manifestUrl = new URL(pointer.current, url).href;
     const manifest = inlineCurrentManifest(pointer) ?? validateManifest(await fetchJson(manifestUrl, options));
     return loadPriorities(manifest, manifestUrl, options);

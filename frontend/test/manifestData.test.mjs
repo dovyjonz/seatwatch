@@ -711,6 +711,27 @@ test('department identity mismatch rejects and failed requests are removed for r
     assert.equal(attempts, 2);
 });
 
+test('a 404 right after a publish is retried past the browser cache', async () => {
+    const summaryArtifact = await artifact(emptyV3Summary(), 'https://example.test/data/blobs/summary.json');
+    const departmentArtifact = await artifact(emptyV3Department('CSCI'), 'https://example.test/data/blobs/csci.json');
+    const caches = [];
+    const loaded = await loadDepartmentPayload(
+        'CSCI',
+        v3Manifest(summaryArtifact, { CSCI: departmentArtifact }),
+        'https://example.test/data/summer-2026/manifests/current.json',
+        new Map(),
+        {
+            cryptoImpl: webcrypto,
+            fetchImpl: async (_url, { cache }) => {
+                caches.push(cache);
+                return caches.length === 1 ? jsonResponse({}, false, 404) : bytesResponse(departmentArtifact);
+            },
+        },
+    );
+    assert.equal(loaded.department, 'CSCI');
+    assert.deepEqual(caches, [undefined, 'reload']);
+});
+
 test('department hash success is accepted and a hash mismatch is rejected', async () => {
     const summaryArtifact = await artifact(
         emptyV3Summary(),

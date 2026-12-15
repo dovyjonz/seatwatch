@@ -1,0 +1,27 @@
+(() => {
+    // Right after a publish, some servers still answer 404 for new files, and the browser may keep
+    // that answer. Fetch the page's files again past the cache, then reload.
+    const key = 'seatwatch.assetRetry';
+    const delays = [1, 2, 4, 8, 15, 30];
+    const assets = `${location.origin}/assets/`;
+    const urls = () => [...document.querySelectorAll('script[src], link[href]')]
+        .map(node => node.src || node.href).filter(url => url.startsWith(assets));
+    let waiting = false;
+    addEventListener('error', ({ target }) => {
+        if (waiting || !(target instanceof Element) || !(target.src || target.href || '').startsWith(assets)) return;
+        let tries = 0;
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(key));
+            if (saved && Date.now() - saved.at < 120000) tries = saved.tries;
+            if (tries >= delays.length) return;
+            sessionStorage.setItem(key, JSON.stringify({ tries: tries + 1, at: Date.now() }));
+        } catch {
+            return;
+        }
+        waiting = true;
+        setTimeout(async () => {
+            await Promise.allSettled(urls().map(url => fetch(url, { cache: 'reload' })));
+            location.reload();
+        }, delays[tries] * 1000);
+    }, true);
+})();
