@@ -3,8 +3,7 @@
 Status: ready-for-agent. Slice 0 (writing rule) is done in the pull request that adds this spec.
 Source: owner, 16 Dec 2026, twelve reported issues, then: use Telegram's newest features such as
 rich messages, and make the channel posts readable.
-Checked: code at `3383e615`, the live site and registrar files on 16 Dec. Not checked: service
-state on the VPS. Facts and measurements: [evidence/triage.md](evidence/triage.md).
+Checked: code at `3383e615`, the live site, registrar files and VPS services on 16 Dec. Facts and measurements: [evidence/triage.md](evidence/triage.md).
 Builds on: [site redesign](../site-redesign/spec.md) (look and components).
 
 ## 1. Goal and current state
@@ -83,11 +82,15 @@ Pattern files: `components/header.ts` (dismissal), `watchToggle.ts` (star).
   timestamp, the `last_seen_at` of the snapshot before it, or `null` for the first. Publish one
   list each for `summary.timestamps`, `department.timestamps` and
   `department.extraChangeTimestamps`, with the same order and length.
+- Keep `last_seen_at` true. An unchanged poll skips the database today. Make it update the latest
+  snapshot's `last_seen_at`, at most once every 10 minutes, to keep writes and replication small.
+  This part needs a scheduler restart. If the owner doesn't want one before registration, ship the
+  rest: changes are then at worst shown with too wide a range.
 - A change is *dated* when the gap between the two times is at most 1 hour. Otherwise it's a
   *range*.
 - Overview heading: "Section changes today" only if every listed change was found today and is
   dated. Otherwise "Latest section changes".
-- Caption for a range: "Found Tue 15 Dec 15:20. The previous check was Tue 8 Dec 21:35."
+- Caption for a range: "Found Tue 15 Dec 15:20. The previous recorded check was Tue 8 Dec 21:35."
 - In the table, the change log and graph marker labels, a range shows "8–15 Dec" instead of a
   time. A marker stays at the time the change was found.
 - Before registration, list the latest day with changes, from 00:00 to 24:00 Almaty time. During
@@ -125,12 +128,6 @@ MATH 162 / 1L
 - Delete `telegramImportPresentation` (used only by its test).
 
 Deploy the bot before the site. The old bot rejects section lines.
-
-#### Check the channel now (owner-run, no deploy)
-
-Before Tue 22 Dec, on the VPS: confirm `seatwatch.service` is active, its last poll is recent, and
-the bot is a channel administrator that can post. Commands are in
-[operations](../../operations.md). Slice 4 makes this one command later.
 
 ### After the freeze
 

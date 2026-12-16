@@ -14,7 +14,7 @@ Code at `3383e615`. Live site and registrar files read on 16 Dec between 19:00 a
 | 7 | 0/0 courses missing | `snapshot_processor.py` drops `Cap == 0`; two tables have `CHECK(capacity_count > 0)` | Yes |
 | 8 | No registrar links | `registrar_url` reaches `PublishedSemester` but no page | Yes |
 | 9 | Graphs are coarse | `slotObservations()` keeps one value per slot. All observations still reach the browser | Yes |
-| 10 | No channel messages | Nothing reportable since the baseline. See "Channel" below | Partly |
+| 10 | No channel messages | Nothing reportable since the baseline. Polling and channel access work. See "Channel" below | Yes |
 | 11 | "Today" is wrong | Hard-coded heading, and discovery time shown as event time. See "Today" below | Yes |
 | 12 | Copy rule | Copy was rewritten in `af0519c9` against the Google, Microsoft and GOV.UK guides, but no lasting doc said so | Yes |
 
@@ -39,8 +39,11 @@ Code at `3383e615`. Live site and registrar files read on 16 Dec between 19:00 a
   39,983 seats, no course, section or seat difference. Five professor names were
   written in a different order. `instructor_identity()` already treats those as equal.
 - Professor changes don't trigger a report, so no message was due.
-- **Not checked:** whether `seatwatch.service` is running on the VPS, and whether the bot can
-  post to the channel. The SSH check was refused by the session's permission rules.
+- Checked on the VPS on 16 Dec at 20:42, read-only: the scheduler, bot, tunnel and replication
+  services are running. The scheduler has been up since 08:43 without a restart. Its last poll was
+  at 18:47 and found no changes; polls in the quiet period are 2 hours apart. The bot is a channel
+  administrator that can post, and dry run is off. The last reported snapshot is the newest one.
+  No post has been sent from the new server yet, so a real send is still unproven.
 - `send_heartbeat()` reports a finished poll. It says nothing about Telegram.
 - A failed send isn't retried while the file is unchanged. `_check_and_trigger_updates()` clears
   `_deferred` and starts the cooldown when it triggers the job, not when the job succeeds
@@ -53,7 +56,9 @@ Code at `3383e615`. Live site and registrar files read on 16 Dec between 19:00 a
   changes happened at some time in that week.
 - `getDayWindow()` already knows the day isn't today, but the before-registration branch in
   `sectionChanges()` ignores it.
-- `state_snapshot.last_seen_at` of the earlier snapshot gives the true lower bound.
+- `state_snapshot.last_seen_at` of the earlier snapshot gives a lower bound, but a loose one.
+  Unchanged polls skip the database (the digest check in `PollCommand`), so it isn't updated. On
+  16 Dec it said 08:43 after a poll at 18:47.
 
 ## Zero-capacity undergraduate courses
 
