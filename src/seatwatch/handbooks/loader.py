@@ -111,6 +111,17 @@ def _rows(path: Path, year: int) -> tuple[Row, ...]:
     return tuple(rows)
 
 
+def school_by_major(directory: Path = TABLES) -> dict[str, str]:
+    """Map each handbook major to its school in the newest handbook that lists it."""
+    with (directory / "programs.toml").open("rb") as file:
+        data = tomllib.load(file)
+    return {
+        program["major"]: program["school"]
+        for year in sorted(data, key=int)
+        for program in data[year].values()
+    }
+
+
 def load_handbook(year: int, directory: Path = TABLES) -> Handbook:
     with (directory / "programs.toml").open("rb") as file:
         data = tomllib.load(file)

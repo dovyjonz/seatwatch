@@ -1,5 +1,6 @@
 # Canonical names on the right. Include bare-only names here when a PDF omits
-# their year forms. Their school still comes from the PDF when present.
+# their year forms. Their school comes from the PDF when present, otherwise from
+# handbooks/programs.toml.
 [majors]
 "Political Sciences and International Relations" = "Political Science and International Relations"
 "Linguistics and World Literature" = "World Languages, Literature and Culture"

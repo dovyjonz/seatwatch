@@ -549,6 +549,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   :is(.results .list, .watch-list) .phone-detail .cluster { gap: 0 var(--s2); }
   :is(.results .list, .watch-list) .phone-detail .spark { inline-size: 64px; block-size: 16px; }
 }
+.list .prof-match { display: block; }
 .prof-match mark { background: none; color: var(--ink); font-weight: 600; }
 .watch-list .watching-c > span { display: block; max-inline-size: 8rem; white-space: normal; }
 .mini-watch-why { display: inline; margin-inline-start: var(--s2); }

@@ -8,6 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import TypedDict
 
+from ..handbooks.loader import school_by_major
 from .rules import (
     CourseRules,
     Rule,
@@ -108,6 +109,18 @@ def parse_rows(
                 ]
             elif not known_major(major):
                 unknown_majors.add(major)
+
+    # The PDF can name a major only without its school, such as Chemistry. Profiles
+    # still need it listed, so take the school from the handbooks.
+    handbook_schools = school_by_major()
+    for rule in rules.values():
+        if (
+            rule
+            and (major := rule["major"])
+            and major.casefold() not in schools_by_major
+            and (school := handbook_schools.get(major))
+        ):
+            programs[school].add(major)
 
     courses: dict[str, Course] = {}
     for _, code, title, us, ects, prereq, coreq, antireq, *cells in course_rows:

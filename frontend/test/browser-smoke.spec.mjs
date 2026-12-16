@@ -1784,6 +1784,11 @@ test.describe('Courses redesign', () => {
         await page.goto(coursesRoute);
         const rows = page.locator('[data-course-row]');
         const filter = page.getByRole('searchbox', { name: 'Filter course results' });
+        await filter.fill('instructor');
+        const taughtBy = rows.first().getByText('Taught by');
+        await expect(taughtBy).toBeVisible();
+        const title = await rows.first().locator('.course-name').first().boundingBox();
+        expect((await taughtBy.boundingBox()).y).toBeGreaterThanOrEqual(title.y + title.height - 1);
         await filter.fill('fixture');
         await expect(page).toHaveURL(/q=fixture/);
         await expect(rows.first()).toBeVisible();
