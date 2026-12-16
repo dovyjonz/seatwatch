@@ -171,3 +171,26 @@ def test_bare_major_uses_each_school_named_in_the_pdf():
         "GSB",
         "SSH",
     ]
+
+
+def test_major_never_named_with_a_school_is_listed_under_its_handbook_school():
+    parsed = parse_rows(
+        [
+            [
+                "1",
+                "CHEM 211",
+                "Organic Chemistry I",
+                "4",
+                "8",
+                "",
+                "",
+                "",
+                "Chemistry, 3 year UG SSH Physics",
+                "History",
+                "Unrecognized Major",
+                "",
+            ]
+        ]
+    )
+    assert parsed.programs == {"SSH": ["Chemistry", "History", "Physics", "Undeclared"]}
+    assert parsed.unknown_majors == ["Unrecognized Major"]
