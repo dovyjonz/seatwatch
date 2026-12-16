@@ -26,6 +26,8 @@ lasting decisions), `docs/operations.md` (production), `README.md` (setup).
 - Keep runtime/generated output untracked: `data/`, logs, downloads, reports,
   generated site, `output/`, coverage, caches.
 - Remove obsolete paths instead of adding compatibility layers.
+- Every user-facing text (site, Mini App, bot, channel, previews, errors, labels) follows
+  `docs/writing.md`. Read it before adding or changing any.
 - Code sharing, VM sync, Worker deploys (site), database changes, and service
   state are separate actions; each production mutation needs explicit authorization.
 

@@ -6,6 +6,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | Plan | State (2026-12-15) | Next |
 | --- | --- | --- |
 | [Link preview images from the bot server](preview-images-spec.md) | Ready-for-agent | Slices 1 and 2; deploy by Fri 18 Dec, or after the freeze |
+| [Watching, bot and data fixes](watching-and-data-fixes/spec.md) | Ready-for-agent | Slices 1 to 3 by Fri 18 Dec; the rest from Sun 24 Jan |
 | [Spring 2027 poller fixes](spring-2027-immediate-spec.md) | Live since 15 Dec | Archive the Spring 2027 requirements again before 22 Dec (owner-run) |
 | [Website redesign](website-redesign-spec/spec.md), round 3 | Live since 15 Dec | Close ticket 33, then delete the spec |
 | [Site redesign](site-redesign/spec.md) | Live since 15 Dec | Finish the ledger check (AC 13), then delete the spec |
