@@ -13,12 +13,13 @@ RUNTIME_ENV = PATH="$(PATH)"
 UV = $(RUNTIME_ENV) uv
 NPM = $(RUNTIME_ENV) npm
 
-.PHONY: help bootstrap check-fast check test-browser design-audit site-generate site-sizes worker-check work-status deploy-vm clean
+.PHONY: help bootstrap worktree-clean check-fast check test-browser design-audit site-generate site-sizes worker-check work-status deploy-vm clean
 
 help:
 	@printf '%s\n' \
 		'Available targets:' \
-		'  bootstrap       Install the pinned Python and Node dependencies' \
+		'  bootstrap       Install the pinned Python and Node dependencies (APFS CoW in worktrees)' \
+		'  worktree-clean  Remove heavy regenerable artifacts inside a Git worktree (no-op in main)' \
 		'  check-fast      Run Ruff format check, Ruff lint, ty, and pytest' \
 		'  check           Run check-fast plus frontend lint, typecheck, unit tests, and build' \
 		'  test-browser    Run Chromium and iPhone WebKit smoke tests against generated output' \
@@ -32,9 +33,12 @@ help:
 
 bootstrap:
 	@scripts/link_progress.sh
-	$(UV) sync --locked --group dev --group forecast
-	$(NPM) ci --prefix frontend
-	$(NPM) ci --prefix workers/site
+	$(UV) sync --locked --link-mode=clone --group dev --group forecast
+	@$(RUNTIME_ENV) scripts/bootstrap_node.sh frontend
+	@$(RUNTIME_ENV) scripts/bootstrap_node.sh workers/site
+
+worktree-clean:
+	@scripts/clean_worktree.sh
 
 check-fast:
 	$(UV) run ruff format --check

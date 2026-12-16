@@ -84,8 +84,10 @@ T3 Code threads run in Git worktrees under `~/.t3/worktrees/`, created from
 `origin/main` and set up by `make bootstrap`. They have no `.jj`, so use plain `git`
 on the thread's branch there. Untracked files stay in the main checkout,
 `~/Code/seatwatch`: `data/`, `output/`, `.env`, `.scratch/` and `PROGRESS.md`. Read
-them there; copy a database into the worktree's `data/` before running anything that
-writes to it.
+them there; never copy `data/registrar_archive/` into a worktree. If a command must
+write to a single SQLite database, clone only that `.db` file (`cp -c`) into the
+worktree's `data/` or `/tmp`, and run `make worktree-clean` (automatic on T3 settle)
+when done.
 
 Cloud sessions have no `jj`; use plain `git` on a feature branch there.
 `scripts/cloud_setup.sh` runs from `.claude/settings.json` at session start and
