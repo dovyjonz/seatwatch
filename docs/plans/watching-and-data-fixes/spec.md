@@ -2,7 +2,8 @@
 
 Status: ready-for-agent. Slice 0 (writing rule) is done in the pull request that adds this spec.
 Source: owner, 16 Dec 2026, twelve reported issues, then: use Telegram's newest features such as
-rich messages, and make the channel posts readable.
+rich messages, and make the channel posts readable. 17 Dec: hide the section type when none limits the
+course.
 Checked: code at `3383e615`, the live site, registrar files and VPS services on 16 Dec. Facts and measurements: [evidence/triage.md](evidence/triage.md).
 Builds on: [site redesign](../site-redesign/spec.md) (look and components).
 
@@ -30,7 +31,7 @@ where it was noticed.
 
 ### Before the freeze
 
-#### Slice 1: Panels, stars, departments and registrar links (site)
+#### Slice 1: Panels, stars, section types, departments and registrar links (site)
 
 **Panels.** Move outside click, Escape and focus-out dismissal out of `components/header.ts`
 into one helper that takes a `<details>` element. Use it for Profile, Theme and Import.
@@ -59,6 +60,29 @@ sort all use it.
   sections again. In the Mini App that takes several requests. If one fails, reload the watches
   from the server and say "Couldn't restore every section. Check your watches."
 - The course page button reads "Watch", "Watching 2 sections" or "Watching".
+
+**Section types.** Name a section type next to a course's seats only when it limits the course: at
+least one other type has more seats left. With one type, or the same number left in every type, show
+no name.
+
+| Seats left | Course page today | After |
+| --- | --- | --- |
+| Lecture 59 (only type) | Lecture: 59 left | 59 left |
+| Lecture 30, recitation 30 | Lecture: 30 left | 30 left |
+| Lecture 340, tutorial 195 | Tutorial: 195 left | Tutorial: 195 left |
+
+- Site: put the rule in `limitingTypeLabel()` in `sectionTypes.mjs`, which only its test uses today.
+  Give it the course's sections, and remove its exception for lectures: a lecture that limits is
+  named. Use it in `courseVerdict.ts`, `seatsLabel()` in `courseList.ts` and the caption in
+  `courseSections.ts`. In that caption, leave out the whole "Lecture: 59 left." when no type limits,
+  because the sentence before it already gives the seats.
+- Page descriptions: in `availability.py`, drop "Limited by …" when every type has the same number
+  left. When several types are all full, the sentence is "No registration places left."
+- Link previews: the same rule in `seatsText()` in `workers/site/src/card.ts`, or in `card.py` if the
+  [preview images spec](../preview-images-spec.md) has landed. "30 places left." and "No places left."
+- Keep `limitingType` and `limitingTypes` in the data as they are. Seat totals, the default graph tab
+  and forecasts need them, and a null `limitingType` turns the forecast off.
+- Type names stay where they label a group: graph tabs, section groups and the preview's type table.
 
 **Departments.** On Courses, replace "Total seats" with "Courses". Count courses per department
 from `summary.courses`. The seats-taken meter stays.
@@ -265,7 +289,7 @@ URL plus the course page's path, built without reading generated files.
 names written "Last, First", the part before the comma.
 
 **My watches.** One table with one row per watch: course or section, taken, left. A whole-course row
-shows the section type that limits it, as the site does. The first cell is a callback button in the
+names a section type only when it limits the course (the rule in slice 1). The first cell is a callback button in the
 `link` style that opens that watch. Full watches show "Full" in the last column. No paging: 400 rows
 at most, then "Showing 400 of N watches." Forecasts for the reader's slot move to the watch's own
 screen, because a table can hold only inline text.
@@ -380,6 +404,8 @@ the freeze, drop registrar links, then the department count.
 | 11 | Call the new methods directly until the library supports them | *Assumed*: one small file, and support is in progress |
 | 12 | Channel posts about single seats are silent | *Assumed*: 43 posts on a median day |
 | 13 | No widgets, streaming, topics or ephemeral messages | *Assumed*: reasons in the evidence |
+| 14 | No section type is shown when none limits the course | Owner, 17 Dec |
+| 15 | Types with the same number of seats left don't limit the course. If only some of them tie for the fewest, the names shown today stay | *Assumed* |
 
 ## 6. Out of scope
 
@@ -434,6 +460,10 @@ the freeze, drop registrar links, then the department count.
 22. A failed channel post leaves the snapshot unreported and sends no digest. The retry sends one post.
 23. No user-facing string contains "snapshot", "catalog", "payload" or "(es)". This includes
     `miniapp.py` errors and excludes the operator's `/test` text.
+24. A course with one section type, and one with the same number left in every type, show seats without
+    a type name in the course verdict, sections caption, Courses, Watching, page description and link
+    preview, with seats left and when full. A course whose lecture or tutorial has the fewest seats
+    still names it. Forecasts and the default graph tab don't change.
 
 Visual check for slices 1, 2, 5 and 6: Overview, Courses and Course at 390 px and 1440 px, light
 and dark. The panel stays inside the screen, the partly watched star is distinct from both other
