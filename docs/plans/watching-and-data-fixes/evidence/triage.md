@@ -17,6 +17,7 @@ Code at `3383e615`. Live site and registrar files read on 16 Dec between 19:00 a
 | 10 | No channel messages | Nothing reportable since the baseline. Polling and channel access work. See "Channel" below | Yes |
 | 11 | "Today" is wrong | Hard-coded heading, and discovery time shown as event time. See "Today" below | Yes |
 | 12 | Copy rule | Copy was rewritten in `af0519c9` against the Google, Microsoft and GOV.UK guides, but no lasting doc said so | Yes |
+| 13 | Section type shown when none limits the course (17 Dec) | `calculate_availability()` always returns a limiting type, also for one type or a tie. `courseVerdict.ts` and `courseSections.ts` print it without a check; `seatsLabel()` in `courseList.ts` checks only for more than one type | Yes |
 
 ## Shared causes
 
@@ -48,6 +49,21 @@ Code at `3383e615`. Live site and registrar files read on 16 Dec between 19:00 a
 - A failed send isn't retried while the file is unchanged. `_check_and_trigger_updates()` clears
   `_deferred` and starts the cooldown when it triggers the job, not when the job succeeds
   (`scheduler.py`). The next changed file does retry it.
+
+## Limiting section types
+
+Counted with `calculate_availability()` on the main checkout's databases, 17 Dec:
+
+| Seats left by type | Spring 2027 (15 Dec) | Fall 2026 (28 Aug) |
+| --- | --- | --- |
+| One type only | 349 | 339 |
+| Same number in every type | 60 | 55 |
+| One type has the fewest | 10 | 21 |
+| Some, but not all, tie for the fewest | 0 | 2 |
+| All courses | 419 | 417 |
+
+So the name means something for 10 of 419 Spring 2027 courses. Examples: ACCT 201 (lecture 59),
+BIOL 230 (lecture 30, recitation 30), ECON 101 (lecture 340, tutorial 195).
 
 ## Today
 
