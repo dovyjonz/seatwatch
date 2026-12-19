@@ -238,13 +238,13 @@ class ReportingService:
             if send_telegram and not debug_mode:
 
                 async def send_channel() -> None:
-                    success, _ = await self.generate_and_send_reports(
+                    success, files = await self.generate_and_send_reports(
                         current_snapshot=current_snapshot,
                         previous_snapshot=previous_snapshot,
                         send_telegram=True,
                         debug_mode=False,
                     )
-                    if not success:
+                    if not success or not files:
                         raise ReportGenerationError("Channel report was not sent")
 
                 await ReportPublication(
@@ -370,7 +370,7 @@ class ReportingService:
                 )
                 logger.info("Text report sent successfully")
             else:
-                logger.warning("No reports to send via Telegram")
+                raise FileNotFoundError("No report file to send via Telegram")
 
         except Exception as e:
             raise NotificationError(f"Telegram sending failed: {e}") from e

@@ -16,6 +16,8 @@ def _use_mock_decision_logger(mock_decision_logger):
 
 
 from seatwatch.automation.scheduler import TwoPhaseScheduler
+from seatwatch.cli.commands import PollResult
+from seatwatch.core.exceptions import ReportGenerationError
 
 HEARTBEAT = "seatwatch.automation.scheduler.send_heartbeat"
 
@@ -272,6 +274,69 @@ class TestSinglePollAndProcess:
 
 
 class TestCheckAndTriggerUpdates:
+    @pytest.mark.asyncio
+    async def test_unchanged_poll_retries_failed_report_and_restores_heartbeat(
+        self, current_snapshot, previous_snapshot
+    ):
+        scheduler = TwoPhaseScheduler()
+        scheduler._semester = current_snapshot.semester
+        db = MagicMock()
+        db.get_latest_snapshot_id.return_value = 2
+        db.get_last_reported_snapshot_id.return_value = 1
+        db.get_snapshot_data.side_effect = {
+            1: previous_snapshot,
+            2: current_snapshot,
+        }.get
+        report = AsyncMock(side_effect=ReportGenerationError("Send failed"))
+        scheduler.reporting_service = MagicMock(run_stateful_report_cycle=report)
+        unchanged = PollResult(
+            success=True, unchanged=True, semester=current_snapshot.semester
+        )
+
+        async def succeed(**kwargs):
+            heartbeat.assert_not_awaited()
+            db.get_last_reported_snapshot_id.return_value = 2
+            return True
+
+        module = "seatwatch.automation.scheduler"
+        with (
+            patch(f"{module}.DatabaseManager", return_value=db),
+            patch(f"{module}.time") as scheduler_time,
+            patch(HEARTBEAT, new_callable=AsyncMock) as heartbeat,
+            patch("seatwatch.cli.commands.PollCommand") as poll_command,
+        ):
+            poll_command.return_value.run_with_result = AsyncMock(
+                return_value=unchanged
+            )
+            scheduler_time.monotonic.return_value = 1.0
+            await scheduler._check_and_trigger_updates()
+            assert scheduler._report_job.task is not None
+            await scheduler._report_job.task
+            assert scheduler.last_report_sent_time is None
+
+            # The next poll can retry immediately, even inside the send cooldown.
+            scheduler_time.monotonic.return_value = 2.0
+            processor = asyncio.create_task(scheduler._process_pending_polls_loop())
+            try:
+                for at in (2.0, 1801.0, 1802.0):
+                    scheduler_time.monotonic.return_value = at
+                    if at == 1801.0:
+                        heartbeat.reset_mock()
+                        report.side_effect = succeed
+                    download = asyncio.create_task(asyncio.sleep(0, result="unchanged"))
+                    await scheduler.pending_polls.put((download, dt.datetime.now()))
+                    await asyncio.wait_for(scheduler.pending_polls.join(), timeout=1)
+                    await scheduler._report_job.task
+                    if at < 1802.0:
+                        heartbeat.assert_awaited_once()
+            finally:
+                processor.cancel()
+                await processor
+
+        assert report.await_count == 3
+        assert scheduler.last_report_sent_time is not None
+        assert heartbeat.await_count == 2
+
     @pytest.mark.asyncio
     async def test_first_run_sets_baseline(self):
         import seatwatch.cli.utils as cli_utils

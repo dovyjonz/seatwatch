@@ -71,6 +71,7 @@ HOT_WINDOW = (dt.timedelta(minutes=-5), dt.timedelta(minutes=30))
 HOT_CAP_SECONDS = 300
 HOT_RETRY_SECONDS = (20, 30, 60)  # after consecutive failures; the last one repeats
 COOLDOWN_SECONDS = 300.0
+REPORT_FAILURE_HEARTBEAT_SECONDS = 30 * 60
 HEAVY_OOM_SCORE_ADJ = "500"  # the kernel kills a heavy job before the poller
 HEAVY_SCOPE_PREFIX = "seatwatch-heavy-"
 # No heavy job starts from 20 minutes before to 10 minutes after a milestone.
@@ -573,6 +574,7 @@ class TwoPhaseScheduler:
         self._hot_failures = 0  # consecutive failed polls inside a hot window
         self._last_change_score = 0.0
         self._deferred = False  # a report was held back by its cooldown
+        self._report_failure_since: float | None = None
         self.last_report_sent_time: dt.datetime | None = None
         self.report_cooldown_seconds = COOLDOWN_SECONDS
 
@@ -893,6 +895,8 @@ class TwoPhaseScheduler:
             comparison = SnapshotComparator().compare_snapshots(current, previous)
             score, status_changed = _pending_activity(comparison, current, previous)
             if not (status_changed or score >= 1.0):
+                if self._report_failure_since is not None:
+                    self._report_job.trigger()
                 # Minor changes accumulate; the reporting log is not advanced.
                 logger.info(
                     "Minor activity; accumulating changes semester=%s score=%.1f",
@@ -907,17 +911,9 @@ class TwoPhaseScheduler:
                 score,
                 status_changed,
             )
-            now = dt.datetime.now()
             if not self.no_telegram:
-                if self._cooled_down(
-                    self.last_report_sent_time, self.report_cooldown_seconds, now
-                ):
-                    logger.info("Triggering Telegram report semester=%s", semester)
-                    self._report_job.trigger()
-                    self.last_report_sent_time = now
-                else:
-                    self._deferred = True
-                    logger.info("Telegram report on cooldown; will report next cycle")
+                logger.info("Triggering Telegram report semester=%s", semester)
+                self._report_job.trigger()
             self._heavy.request(self._site_job)
 
         except Exception:
@@ -950,8 +946,16 @@ class TwoPhaseScheduler:
         self._rows_digest = result.rows_digest
         self._semester = result.semester or self._semester
         self._latest_poll = None if result.unchanged else result
-        await send_heartbeat()  # an unchanged file is still a healthy poll
+        if not self._report_heartbeat_blocked():
+            await send_heartbeat()  # an unchanged file is still a healthy poll
         return result
+
+    def _report_heartbeat_blocked(self) -> bool:
+        return (
+            self._report_failure_since is not None
+            and time.monotonic() - self._report_failure_since
+            >= REPORT_FAILURE_HEARTBEAT_SECONDS
+        )
 
     async def _process_pending_polls_loop(self):
         """Process downloads in chronological FIFO order and trigger updates."""
@@ -973,7 +977,11 @@ class TwoPhaseScheduler:
                 if result is not None and result.success:
                     if result.unchanged:
                         logger.info("No registrar changes; nothing stored")
-                    if not result.unchanged or self._deferred:
+                    if (
+                        not result.unchanged
+                        or self._deferred
+                        or self._report_failure_since is not None
+                    ):
                         await self._check_and_trigger_updates()
                 self.pending_polls.task_done()
             except asyncio.CancelledError:
@@ -1002,32 +1010,50 @@ class TwoPhaseScheduler:
         else:
             change_score = self._last_change_score
 
-        if self._reporting_service_class and not self.reporting_service:
-            try:
-                from ..cli.utils import detect_active_semester
-            except ImportError:
-                from seatwatch.cli.utils import detect_active_semester
+        if not self.no_telegram and not self._cooled_down(
+            self.last_report_sent_time, self.report_cooldown_seconds, dt.datetime.now()
+        ):
+            self._deferred = True
+            logger.info("Telegram report on cooldown; will report next cycle")
+            return change_score
 
-            semester = self._semester or await detect_active_semester()
-            self.reporting_service = self._reporting_service_class(semester=semester)
-            logger.info("Reporting semester=%s", semester or "default")
+        try:
+            if self._reporting_service_class and not self.reporting_service:
+                try:
+                    from ..cli.utils import detect_active_semester
+                except ImportError:
+                    from seatwatch.cli.utils import detect_active_semester
 
-        if self.reporting_service:
-            try:
-                changes_found = await self.reporting_service.run_stateful_report_cycle(
-                    send_telegram=not self.no_telegram,
-                    debug_mode=False,
+                semester = self._semester or await detect_active_semester()
+                self.reporting_service = self._reporting_service_class(
+                    semester=semester
                 )
-                if not changes_found:
-                    logger.info("No significant changes to report")
-                elif self.no_telegram:
-                    logger.info("Report generated; not sent (--no-telegram)")
-                else:
-                    logger.info("Report generated and sent")
-            except Exception:
-                logger.exception("Error during reporting")
-        else:
-            logger.error("ReportingService not initialized; skipping report")
+                logger.info("Reporting semester=%s", semester or "default")
+
+            if not self.reporting_service:
+                logger.error("ReportingService not initialized; skipping report")
+                return change_score
+            changes_found = await self.reporting_service.run_stateful_report_cycle(
+                send_telegram=not self.no_telegram,
+                debug_mode=False,
+            )
+        except Exception:
+            logger.exception("Error during reporting")
+            if not self.no_telegram and self._report_failure_since is None:
+                self._report_failure_since = time.monotonic()
+            return change_score
+
+        if not changes_found:
+            logger.info("No significant changes to report")
+        elif self.no_telegram:
+            logger.info("Report generated; not sent (--no-telegram)")
+        elif not get_settings().notifications.dry_run:
+            logger.info("Report generated and sent")
+            self.last_report_sent_time = dt.datetime.now()
+            resume_heartbeat = self._report_heartbeat_blocked()
+            self._report_failure_since = None
+            if resume_heartbeat:
+                await send_heartbeat()
         return change_score
 
     async def _scheduled_report_loop(self) -> None:

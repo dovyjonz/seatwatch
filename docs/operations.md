@@ -127,6 +127,17 @@ sync and verify first (`seatwatch doctor`), then start the scheduler. The check
 resumes by itself on the first successful poll's ping; there is no separate resume
 step. Create the read-write API key in the Healthchecks.io project settings.
 
+### Pre-registration checks
+
+1. Run `seatwatch doctor` to check local prerequisites and see the active term's
+   last recorded successful poll, last change, last reported state, and any
+   changes waiting to be reported. Unchanged polls update the saved poll time
+   at most once every 10 minutes.
+2. Run `seatwatch doctor --telegram` to check whether the bot can post in the
+   channel. It sends no message. Exit code 0 means the bot can post, 1 means the
+   check failed, 2 means the channel is unavailable, and 3 means the bot lacks
+   posting rights.
+
 After a long stop, before the first start:
 
 1. `seatwatch rehearse [--semester S]` copies the semester database to a scratch
@@ -382,10 +393,13 @@ identifiers, or full registrar payloads.
 
 ### Heartbeat and errors
 
-After every successful poll, changed or unchanged, the scheduler pings
-`HEARTBEAT_URL` (a Healthchecks.io check). Configure the check's grace period and its
-Telegram integration there; a quiet scheduler alerts without a unit on the VM. A
-failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
+After a successful poll, changed or unchanged, the scheduler pings
+`HEARTBEAT_URL` (a Healthchecks.io check). Failed reports retry after the next
+successful poll, even when the registrar file is unchanged. The report cooldown
+starts after a successful send. After 30 minutes of failed reports, the scheduler
+stops pinging and sends a ping as soon as a report succeeds. Configure the check's
+grace period and Telegram integration in Healthchecks.io to alert when pings stop.
+A failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
 (and optionally `SENTRY_ENVIRONMENT`) to report unhandled errors to Sentry; unset, it
 is off. Events carry no local variables or incoming request data, and the bot
 token, webhook secret and heartbeat URL are redacted before sending.

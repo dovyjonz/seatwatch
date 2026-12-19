@@ -16,7 +16,15 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from telegram import Bot, ChatMemberAdministrator, ChatMemberOwner
+from telegram.constants import ChatType
+from telegram.error import BadRequest, Forbidden, InvalidToken
+
+from .config import get_settings
 from .data.checkpointed_state import CHECKPOINTED_SCHEMA_VERSION
+from .data.database_manager import DatabaseManager
+from .data.snapshot_comparator import SnapshotComparator
+from .reporting.report_formatter import ReportFormatter
 
 ROOT = Path(__file__).resolve().parents[2]
 CA_EXPIRY_WARNING_DAYS = 30
@@ -138,9 +146,17 @@ def _writable_check(name: str, path: Path) -> dict[str, Any]:
     return _check(name, status, message, path=str(path))
 
 
+def _doctor_data_dir(root: Path, settings: dict[str, Any]) -> Path:
+    if root == ROOT:
+        try:
+            return Path(get_settings().directories.data_storage)
+        except (OSError, ValueError):
+            pass  # Keep local diagnostics available when settings cannot load.
+    return root / settings.get("directories", {}).get("data_storage", "data")
+
+
 def _database_checks(root: Path, settings: dict[str, Any]) -> list[dict[str, Any]]:
-    configured = settings.get("directories", {}).get("data_storage", "data")
-    data_dir = root / configured
+    data_dir = _doctor_data_dir(root, settings)
     databases = sorted(data_dir.glob("enrollment*.db")) if data_dir.is_dir() else []
     if not databases:
         return [_check("database:discovery", "warn", "no enrollment databases found")]
@@ -277,7 +293,87 @@ def build_doctor_report(root: Path = ROOT) -> dict[str, Any]:
         "ok": counts["fail"] == 0,
         "summary": counts,
         "checks": checks,
+        "active_term": _active_term_status(_doctor_data_dir(root, settings)),
     }
+
+
+def _active_term_status(data_dir: Path) -> dict[str, Any] | None:
+    freshest = None
+    for semester, path in DatabaseManager.get_semester_databases(str(data_dir)).items():
+        try:
+            db = DatabaseManager(db_path=str(path), semester=semester, read_only=True)
+            last_seen = db.get_latest_snapshot_last_seen_at()
+            if last_seen and (freshest is None or last_seen > freshest[0]):
+                freshest = last_seen, db
+        except sqlite3.Error:
+            continue  # The integrity checks report the database error.
+        except FileNotFoundError:
+            continue
+    if freshest is None:
+        return None
+
+    last_seen, db = freshest
+    latest_id = db.get_latest_snapshot_id()
+    if latest_id is None:
+        return None
+    latest = db.get_snapshot_data(latest_id)
+    if latest is None:
+        return None
+    reported_id = db.get_last_reported_snapshot_id()
+    reported = db.get_snapshot_data(reported_id) if reported_id else None
+    baseline_id = reported_id or db.get_first_snapshot_id()
+    waiting = False
+    if baseline_id is not None and baseline_id != latest_id:
+        baseline = reported or db.get_snapshot_data(baseline_id)
+        if baseline:
+            comparison = SnapshotComparator().compare_snapshots(latest, baseline)
+            waiting = ReportFormatter().has_reportable_changes(comparison)
+    return {
+        "term": latest.semester,
+        "last_successful_poll": last_seen,
+        "last_changed_snapshot": latest.timestamp,
+        "last_reported_snapshot": reported.timestamp if reported else None,
+        "changes_waiting": waiting,
+    }
+
+
+async def check_telegram_posting() -> tuple[int, str]:
+    """Check channel permissions using only read-only Telegram methods."""
+    missing_channel = "Telegram channel unavailable. Check TELEGRAM_CHAT_ID."
+    missing_rights = "The bot cannot post. Grant it permission to post in the channel."
+    try:
+        settings = get_settings()
+        token, channel = settings.telegram_bot_token, settings.telegram_chat_id
+        if channel is None:
+            return 2, missing_channel
+        if token is None:
+            return 1, "Telegram bot token missing. Set TELEGRAM_BOT_TOKEN."
+        # Entering the context calls getMe and caches the bot's identity.
+        async with Bot(token=token.get_secret_value()) as bot:
+            try:
+                chat = await bot.get_chat(channel.get_secret_value())
+            except BadRequest:
+                return 2, missing_channel
+            if chat.type != ChatType.CHANNEL:
+                return 2, missing_channel
+            try:
+                member = await bot.get_chat_member(chat.id, bot.id)
+            except BadRequest:
+                return 3, missing_rights
+            if isinstance(member, ChatMemberOwner) or (
+                isinstance(member, ChatMemberAdministrator) and member.can_post_messages
+            ):
+                return 0, "The bot can post in the Telegram channel."
+            return 3, missing_rights
+    except Forbidden:
+        return 3, missing_rights
+    except InvalidToken:
+        return 1, "Telegram rejected the bot token. Check TELEGRAM_BOT_TOKEN."
+    except Exception:
+        return (
+            1,
+            "Could not check Telegram posting permissions. Check the connection and configuration.",
+        )
 
 
 def _sha256(path: Path) -> str:
