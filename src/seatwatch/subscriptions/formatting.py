@@ -123,11 +123,20 @@ def tg_time(moment: str | datetime, time_format: str | None = None) -> str:
     return f'<tg-time unix="{int(date.timestamp())}"{attr}>{label}</tg-time>'
 
 
-def table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
-    """A compact table: first column left, the rest right. Cells are HTML."""
+def table(
+    headers: Sequence[str],
+    rows: Iterable[Sequence[str]],
+    *,
+    group_tag: str = "td",
+) -> str:
+    """A compact table: first column left, the rest right. Cells are HTML.
+
+    A one-cell row spans the table, as a `group_tag` cell.
+    """
 
     def row(tag: str, values: Sequence[str]) -> str:
         if len(values) == 1:
+            tag = group_tag if tag == "td" else tag
             return (
                 f'<tr><{tag} colspan="{len(headers)}" align="left">'
                 f"{values[0]}</{tag}></tr>"
@@ -155,7 +164,7 @@ def _sorted(sections: Iterable[Section]) -> list[Section]:
     )
 
 
-def _left(enrollment: int, capacity: int) -> str:
+def seats_left(enrollment: int, capacity: int) -> str:
     if capacity <= 0:
         return NO_SEATS
     if is_full(enrollment, capacity):
@@ -189,7 +198,7 @@ def render_course_facts(
         (
             escape(f"{s.section_id}, {professor_name(s.instructor) or NOT_ASSIGNED}"),
             _taken(s),
-            _left(s.enrollment, s.capacity),
+            seats_left(s.enrollment, s.capacity),
         )
         for s in sections
     ]
@@ -283,7 +292,11 @@ def render_watches(
             rows.append((watch_cell, taken, remaining))
         elif section:
             rows.append(
-                (cell, _taken(section), _left(section.enrollment, section.capacity))
+                (
+                    cell,
+                    _taken(section),
+                    seats_left(section.enrollment, section.capacity),
+                )
             )
         else:
             rows.append((cell, "", "Not listed"))
@@ -298,13 +311,13 @@ def render_watches(
         return head + table(("Watch", "Taken", "Left"), rows[:count]) + note + footer
 
     html = compose(shown)
-    while shown > 1 and _too_big(html):
+    while shown > 1 and too_big(html):
         shown = max(1, shown - max(1, shown // 20))
         html = compose(shown)
     return RichMessage(html, markup)
 
 
-def _too_big(html: str) -> bool:
+def too_big(html: str) -> bool:
     size = rich_size(html)
     return size.blocks > MAX_BLOCKS or size.chars > MAX_CHARS
 
@@ -380,26 +393,26 @@ PHRASES = {
 
 
 @dataclass(frozen=True)
-class _Row:
+class ChangeRow:
     rank: int
     kind: str | None
     sort_key: tuple
-    cells: tuple[str, str, str, str]
+    cells: tuple[str, ...]
     label: str
 
 
 @dataclass(frozen=True)
-class _CourseRows:
+class CourseChanges:
     code: str
     title: str
-    rows: list[_Row]
+    rows: list[ChangeRow]
 
     @property
     def rank(self) -> int:
         return min(row.rank for row in self.rows)
 
 
-def _section_cell(section_id: str, instructor: str | None) -> str:
+def section_cell(section_id: str, instructor: str | None) -> str:
     name = professor_name(instructor)
     return escape(f"{section_id}, {name}" if name else section_id)
 
@@ -408,7 +421,7 @@ def _delta(value: int) -> str:
     return f"+{value}" if value > 0 else str(value)
 
 
-def _modified_row(code: str, change, section: Section) -> _Row | None:
+def _modified_row(code: str, change, section: Section) -> ChangeRow | None:
     prev_cap = change.previous_capacity or 0
     cap = section.capacity
     prev_en = change.previous_enrollment or 0
@@ -440,15 +453,15 @@ def _modified_row(code: str, change, section: Section) -> _Row | None:
     if not parts:
         return None
     text = ", ".join(parts)
-    return _Row(
+    return ChangeRow(
         KIND_RANK[kind] if kind else REST_RANK,
         kind,
         get_section_sort_key(section.section_id, section.section_type),
         (
-            _section_cell(section.section_id, section.instructor),
+            section_cell(section.section_id, section.instructor),
             _taken(section),
             escape(text[:1].upper() + text[1:]),
-            _left(enrolled, cap),
+            seats_left(enrolled, cap),
         ),
         f"{code} {section.section_id}",
     )
@@ -456,57 +469,57 @@ def _modified_row(code: str, change, section: Section) -> _Row | None:
 
 def _digest_courses(
     comparison: EnrollmentComparison, current: EnrollmentSnapshot
-) -> list[_CourseRows]:
-    courses: list[_CourseRows] = []
+) -> list[CourseChanges]:
+    courses: list[CourseChanges] = []
     for course in comparison.new_courses:
         count = len(course.sections)
-        taken, left = _course_seats(course)
-        row = _Row(
+        taken, left, _ = _course_seats(course)
+        row = ChangeRow(
             KIND_RANK[COURSE_ADDED],
             COURSE_ADDED,
             (),
             (f"{count} section{'s' * (count != 1)}", taken, "New course", left),
             course.course_code,
         )
-        courses.append(_CourseRows(course.course_code, _title(course), [row]))
+        courses.append(CourseChanges(course.course_code, _title(course), [row]))
     for course in comparison.removed_courses:
         count = len(course.sections)
-        row = _Row(
+        row = ChangeRow(
             KIND_RANK[COURSE_REMOVED],
             COURSE_REMOVED,
             (),
             (f"{count} section{'s' * (count != 1)}", "", "Removed course", ""),
             course.course_code,
         )
-        courses.append(_CourseRows(course.course_code, _title(course), [row]))
+        courses.append(CourseChanges(course.course_code, _title(course), [row]))
     for change in comparison.changed_courses:
         course = current.courses.get(change.course_code)
         if course is None:
             continue
-        rows: list[_Row] = []
+        rows: list[ChangeRow] = []
         for section in change.added_sections:
             rows.append(
-                _Row(
+                ChangeRow(
                     KIND_RANK[SECTION_ADDED],
                     SECTION_ADDED,
                     get_section_sort_key(section.section_id, section.section_type),
                     (
-                        _section_cell(section.section_id, section.instructor),
+                        section_cell(section.section_id, section.instructor),
                         _taken(section),
                         "New",
-                        _left(section.enrollment, section.capacity),
+                        seats_left(section.enrollment, section.capacity),
                     ),
                     f"{change.course_code} {section.section_id}",
                 )
             )
         for section in change.removed_sections:
             rows.append(
-                _Row(
+                ChangeRow(
                     KIND_RANK[SECTION_REMOVED],
                     SECTION_REMOVED,
                     get_section_sort_key(section.section_id, section.section_type),
                     (
-                        _section_cell(section.section_id, section.instructor),
+                        section_cell(section.section_id, section.instructor),
                         "",
                         "Removed",
                         "",
@@ -522,12 +535,12 @@ def _digest_courses(
                 rows.append(row)
         if rows:
             rows.sort(key=lambda row: (row.rank, row.sort_key))
-            courses.append(_CourseRows(change.course_code, _title(course), rows))
+            courses.append(CourseChanges(change.course_code, _title(course), rows))
     courses.sort(key=lambda course: (course.rank, course.code))
     return courses
 
 
-def _heading(courses: list[_CourseRows]) -> str:
+def change_heading(courses: list[CourseChanges]) -> str:
     important = [row for course in courses for row in course.rows if row.kind]
     if len(important) == 1:
         row = important[0]
@@ -561,7 +574,7 @@ def _heading(courses: list[_CourseRows]) -> str:
     return f"Seat changes in {len(courses)} courses"
 
 
-def _course_block(course: _CourseRows) -> list[tuple[str, ...]]:
+def _course_block(course: CourseChanges) -> list[tuple[str, ...]]:
     return [(f"<b>{course.title}</b>",), *(row.cells for row in course.rows)]
 
 
@@ -596,7 +609,7 @@ def render_personal_digest(
     courses = _digest_courses(filtered, current)
     if not courses:
         return []
-    heading = _heading(courses)
+    heading = change_heading(courses)
     footer = (
         f"<footer>{escape(current.semester)}. Seats as of "
         f"{tg_time(current.timestamp)}</footer>"
@@ -607,15 +620,15 @@ def render_personal_digest(
         main_count = max(important, OPEN_COURSE_LIMIT)
     placed = [(course, index >= main_count) for index, course in enumerate(courses)]
 
-    parts: list[list[tuple[_CourseRows, bool]]] = [[]]
+    parts: list[list[tuple[CourseChanges, bool]]] = [[]]
     numbered = f"{heading} (99 of 99)"
     for item in placed:
         trial = [*parts[-1], item]
-        if parts[-1] and _too_big(_compose_part(numbered, trial, footer)):
+        if parts[-1] and too_big(_compose_part(numbered, trial, footer)):
             parts.append([item])
         else:
             parts[-1] = trial
-        if _too_big(_compose_part(numbered, parts[-1], footer)):
+        if too_big(_compose_part(numbered, parts[-1], footer)):
             raise ValueError("One course's changes don't fit in a rich message")
 
     buttons = [my_watches_button()]

@@ -1,13 +1,17 @@
 """Tests for the Telegram reporter module."""
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from pydantic import SecretStr
-from telegram.constants import ParseMode
 from telegram.error import NetworkError
 
+from seatwatch.models import Course, EnrollmentSnapshot
+from seatwatch.reporting.channel_post import ChannelPost
 from seatwatch.reporting.telegram_reporter import TelegramReporter
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.payloads import watch_deep_link
 
 pytestmark = pytest.mark.unit
 
@@ -64,88 +68,55 @@ def test_telegram_reporter_requires_credentials(mock_config):
 
 
 @pytest.mark.asyncio
-async def test_send_text_report_success(reporter, tmp_path):
-    """Test successful text report sending."""
-    txt_path = tmp_path / "test_report.txt"
-    content = "This is a test report."
-    txt_path.write_text(content, encoding="utf-8")
+async def test_send_post_sends_one_rich_message_with_its_sound_setting(reporter):
+    reporter.bot.do_api_request = AsyncMock()
 
-    await reporter.send_text_report(str(txt_path))
+    await reporter.send_post(ChannelPost("<h4>A 1 1L is full</h4>", silent=True))
 
-    reporter.bot.send_message.assert_called_once()
-    call_args = reporter.bot.send_message.call_args
-    assert call_args.kwargs["chat_id"] == "123456789"
-    assert call_args.kwargs["text"] == "This is a test report\\."
-    assert call_args.kwargs["parse_mode"] == ParseMode.MARKDOWN_V2
+    call = reporter.bot.do_api_request.await_args
+    assert call is not None
+    method, params = call.args
+    assert method == "sendRichMessage"
+    assert params["chat_id"] == "123456789"
+    assert params["rich_message"]["html"] == "<h4>A 1 1L is full</h4>"
+    assert params["disable_notification"] is True
+    assert params["reply_markup"] is None  # no buttons under channel posts
 
 
 @pytest.mark.asyncio
-async def test_send_text_report_propagates_telegram_failure(reporter, tmp_path):
+async def test_send_post_propagates_telegram_failure(reporter):
     """The report cycle must not log success when Telegram rejects the send."""
-    txt_path = tmp_path / "test_report.txt"
-    txt_path.write_text("report", encoding="utf-8")
-    reporter.bot.send_message.side_effect = NetworkError("unavailable")
+    reporter.bot.do_api_request = AsyncMock(side_effect=NetworkError("unavailable"))
 
     with pytest.raises(NetworkError, match="unavailable"):
-        await reporter.send_text_report(str(txt_path))
+        await reporter.send_post(ChannelPost("<h4>x</h4>", silent=False))
 
 
 @pytest.mark.asyncio
-async def test_complete_report_uses_normal_headings_and_monospace_numeric_rows(
-    reporter, tmp_path
-):
-    txt_path = tmp_path / "test_report.txt"
-    txt_path.write_text(
-        "📅 2026-08-13 12:00:00 · P2 · Y3\n\n"
-        "+ CS 101 - COURSE ADDED\n\n"
-        "MATH 200 - LAB FULL\n"
-        "  + 2R     3/25 - SECTION ADDED\n"
-        "  🟠 10L :  23/30 (+3)\n"
-        "  − 1B                  - SECTION REMOVED\n",
-        encoding="utf-8",
-    )
+async def test_dry_run_sends_nothing(reporter):
+    reporter.dry_run = True
+    reporter.bot.do_api_request = AsyncMock()
 
-    await reporter.send_text_report(str(txt_path))
+    await reporter.send_post(ChannelPost("<h4>x</h4>", silent=False))
 
-    sent_text = reporter.bot.send_message.call_args.kwargs["text"]
-    assert sent_text == (
-        "📅 2026\\-08\\-13 12:00:00 · P2 · Y3\n\n"
-        "*\\+ CS 101 \\- COURSE ADDED*\n\n"
-        "*MATH 200 \\- LAB FULL*\n"
-        "```\n"
-        "  + 2R     3/25 - SECTION ADDED\n"
-        "  🟠 10L :  23/30 (+3)\n"
-        "  − 1B                  - SECTION REMOVED\n"
-        "```"
-    )
-    assert not sent_text.startswith("```")
+    reporter.bot.do_api_request.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_send_long_report_splits_across_messages(reporter):
-    """Long content with multiple large course blocks should be split into
-    multiple Telegram messages so no individual message exceeds max_length."""
-    max_length = 4000
+async def test_course_link_covers_only_courses_in_the_snapshot(reporter):
+    reporter.bot.get_me.return_value = SimpleNamespace(username="registrar_bot")
+    snapshot = EnrollmentSnapshot(
+        timestamp="t",
+        semester="Fall 2026",
+        overall_fill=0,
+        courses={"CS 101": Course("CS 101", "CS", {}, 0)},
+    )
 
-    header = "Previous Snapshot: 2024-01-01\nCurrent Snapshot: 2024-01-02\n"
+    link = await reporter.course_link(snapshot)
+    await reporter.course_link(snapshot)
 
-    def make_course_block(name: str) -> str:
-        first_line = f"{name}\n"
-        filler_line = "  " + "x" * 78 + "\n"
-        filler_count = (2000 - len(first_line)) // len(filler_line)
-        return first_line + filler_line * filler_count
-
-    course1 = make_course_block("CS 101")
-    course2 = make_course_block("CS 102")
-    course3 = make_course_block("CS 103")
-
-    content = f"{header}\n{course1}\n{course2}\n{course3}"
-
-    await reporter._send_long_report(content)
-
-    call_count = reporter.bot.send_message.call_count
-    assert call_count > 1, f"Expected multiple messages but got {call_count}"
-
-    for call in reporter.bot.send_message.call_args_list:
-        sent_text = call.kwargs["text"]
-        assert len(sent_text) <= max_length, f"Message too long: {len(sent_text)} chars"
+    assert link("CS 101") == watch_deep_link(
+        "registrar_bot", SubscriptionTarget("Fall 2026", "CS 101")
+    )
+    assert link("GONE 1") is None
+    reporter.bot.get_me.assert_awaited_once()  # username is cached

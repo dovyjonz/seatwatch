@@ -168,7 +168,9 @@ bundle, system verification applies. The registrar file embeds a generation
 timestamp, so its bytes differ on every download; the scheduler instead compares a
 digest of the parsed rows with the previous poll's, and an unchanged poll skips the
 snapshot write, comparison, report, and publish. `data/downloads` keeps the newest 5
-files and `data/changes` the newest 200 reports. Each download attempt logs
+files and `data/changes` the newest 200 channel posts, as the sent `.html`. Text reports
+(`*.txt`) from before rich channel posts are no longer read or pruned; delete them
+once on the VM with `rm data/changes/*.txt`. Each download attempt logs
 `Download <ok|failed> … status=… bytes=… duration_s=… error=…` (it is cut off after 35
 seconds in total) and each poll logs `Poll <status> duration=… peak_rss=…`; each
 generation phase logs its duration and peak RSS, and each digest batch logs
@@ -545,7 +547,7 @@ in private chats. Browsing, searching, and picking sections happen in the Mini A
 - Stopping a watch, clearing all watches, and deleting bot data require
   confirmation. Data and settings in My watches deletes immediately on confirmation.
 - Deep links `t.me/<bot>?start=<payload>` open the bot at a course. Each course
-  heading in a channel report links to `?start=watch_<semester>_<course>`. They never
+  code in a channel post links to `?start=watch_<semester>_<course>`. They never
   subscribe silently: the payload is resolved against the latest snapshot (stale,
   unknown, or ambiguous codes are rejected) and needs confirmation.
 - A new exact watch replies with the state-addressed website link and one large

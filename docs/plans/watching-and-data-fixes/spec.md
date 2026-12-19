@@ -1,6 +1,6 @@
 # Watching, bot and data fixes: spec
 
-Status: in-progress (Slices 1–7 and 8a implemented locally on `t3/implement-bugfixing-spec`; waiting on owner's Telegram screenshots for 8a before 8b and 9). Slice 0 (writing rule) is done in the pull request that adds this spec.
+Status: implemented locally (Slices 0–9 on `t3/implement-bugfixing-spec`; unpushed, awaiting owner push/PR and post-freeze deploy). Slice 0 (writing rule) is done in the pull request that adds this spec.
 Source: owner, 16 Dec 2026, twelve reported issues, then: use Telegram's newest features such as
 rich messages, and make the channel posts readable. 17 Dec: hide the section type when none limits the
 course.
@@ -498,5 +498,10 @@ both `<tg-time>` probes, and all 3 edit transitions to the owner's account. Find
 compact tables fit iPhone without clipping; `<tg-time>` without `format` renders natively as a
 tappable date/time; `rich -> rich`, `plain -> rich`, and `rich -> plain` edits all succeed in-place.
 Owner approved the 8a layout and all user-facing strings across Slices 1–7 + 8a, and decided to
-drop inline buttons under channel posts in Slice 9 (Decision #16). Ready for Slices 8b and 9 when
-the owner wants to continue.
+drop inline buttons under channel posts in Slice 9 (Decision #16).
+
+**19 Dec 2026, Slices 8b and 9 completed locally.** Both implemented on Claude Opus 5.5 and
+cross-family reviewed on Codex Astra medium (all findings fixed). Slice 9 AC 20 replay over all
+1,419 Fall 2026 snapshots (1,418 pairs): 1,253 single-message posts, max 294 blocks / 29,600 chars /
+depth 5, 0 limit/tag violations, 486 silent (39%), 3 left courses out. All 9 slices are complete
+locally on `t3/implement-bugfixing-spec` (unpushed).

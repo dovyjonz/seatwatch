@@ -17,6 +17,7 @@ from seatwatch.data.migrate_v3 import MigrationError, migrate
 from seatwatch.data.snapshot_comparator import SnapshotComparator
 from seatwatch.data.snapshot_processor import SnapshotProcessor
 from seatwatch.models import Course, EnrollmentSnapshot, Section
+from seatwatch.reporting.channel_post import render_channel_post
 from seatwatch.reporting.report_formatter import ReportFormatter
 from seatwatch.website.aggregates import _Seats
 
@@ -106,26 +107,27 @@ def _report(current: EnrollmentSnapshot, previous: EnrollmentSnapshot) -> str:
     comparison = SnapshotComparator().compare_snapshots(current, previous)
     formatter = ReportFormatter()
     assert formatter.has_reportable_changes(comparison)
-    return formatter.format_changes_report(comparison, current, previous)
+    return render_channel_post(comparison, current).html
 
 
 def test_seats_opened_and_removed_are_reportable():
     opened = _report(_snapshot(24), _snapshot(0))
-    assert "0/24 (0) - Seats opened, 24" in opened
-    assert "🟢 1L" in opened
+    assert "<h4>Seats opened in KOR 101 1L</h4>" in opened
+    assert '<td align="right">0/24, opened</td><td align="right">24</td>' in opened
 
     removed = _report(_snapshot(0), _snapshot(24))
-    assert "1L  :   0/0 - Seats removed" in removed
-    assert "🟢" not in removed
-    assert "🔴" not in removed
+    assert (
+        '<td align="right">0/0 (was 24)</td><td align="right">No seats</td>' in removed
+    )
+    assert "Full" not in removed
 
 
 def test_new_course_without_seats_is_posted_with_no_seats():
     empty = EnrollmentSnapshot("2026-12-16 20:00:00", "Spring 2027", 0.0, {})
     report = _report(_snapshot(0), empty)
-    assert "+ KOR 101 - No seats - COURSE ADDED" in report
-    assert "100%" not in report
-    assert "FULL" not in report
+    assert "<h4>KOR 101 was added</h4>" in report
+    assert "New, 1 section" in report
+    assert "Full" not in report
 
 
 def _make_v2(database: Path, tmp_path: Path) -> None:

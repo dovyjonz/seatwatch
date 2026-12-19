@@ -157,7 +157,7 @@ class RehearseCommand:
                 changes = await ReportingService(
                     semester=semester
                 ).run_stateful_report_cycle(send_telegram=False)
-            reports = list(Path(settings.directories.text_reports).glob("*.txt"))
+            reports = list(Path(settings.directories.text_reports).glob("*.html"))
             report_bytes = sum(path.stat().st_size for path in reports)
 
         untouched = fingerprint(live_settings) == before

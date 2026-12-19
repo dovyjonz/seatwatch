@@ -29,7 +29,7 @@ section of `docs/operations.md`.
 - Browsing, search, and section picking belong to the Mini App. Keep the bot to exact
   codes, deep-link confirmation, listing and removing watches, settings, `/import`,
   and digests; do not rebuild multi-step flows in `interactions.py`.
-- Channel report course headings carry one-tap deep links
+- Channel post course codes carry one-tap deep links
   (`/start watch_<semester>_<course>`); keep the payload compact, resolve it
   against the latest snapshot, and keep the confirmation step.
 - Keep interactions private and validate every payload. Answer each button press
@@ -44,7 +44,9 @@ section of `docs/operations.md`.
   course or `COURSE / SECTION` per line. Unknown lines don't block the rest; a whole
   course replaces its section lines.
 - Rich messages for anything with rows: course facts, My watches and digests, built
-  in `formatting.py` and sent or edited through `reporting/telegram_rich.py`
+  in `formatting.py`, and channel posts, built in `reporting/channel_post.py` from the
+  comparison (one message, no buttons, silent unless a section opened, opened again
+  or filled, or a course or section was added or removed); all are sent or edited through `reporting/telegram_rich.py`
   (`sendRichMessage` via `bot.do_api_request`, `skip_entity_detection`). It raises
   the normal Telegram errors, so retry code is shared. Escape registrar text. Short
   confirmations stay normal messages. Keep each message within 450 blocks and

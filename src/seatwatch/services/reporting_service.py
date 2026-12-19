@@ -8,17 +8,19 @@ providing a clean interface that reduces coupling in the main module.
 import logging
 from pathlib import Path
 
-from ..core.exceptions import NotificationError, ReportGenerationError
+from ..config import get_settings
+from ..core.exceptions import ReportGenerationError
 from ..data.database_manager import DatabaseManager
 from ..data.snapshot_comparator import SnapshotComparator
 from ..models import EnrollmentSnapshot
+from ..reporting.channel_post import ChannelPost, render_channel_post
 from ..reporting.report_formatter import ReportFormatter
 from ..reporting.telegram_reporter import TelegramReporter
 from ..subscriptions.publication import ReportPublication
 from ..subscriptions.store import SubscriptionStore
 from ..utils import construct_output_path
 
-# Text reports to keep in data/changes; older ones are pruned after each report.
+# Channel posts to keep in data/changes; older ones are pruned after each report.
 KEEP_REPORTS = 200
 logger = logging.getLogger(__name__)
 
@@ -27,8 +29,8 @@ class ReportingService:
     """
     Service for coordinating report generation and delivery workflows.
 
-    This service provides high-level operations for generating text reports
-    and sending them via Telegram.
+    This service builds channel posts from snapshot comparisons, keeps a copy in
+    data/changes, and sends them via Telegram.
     """
 
     def __init__(
@@ -81,79 +83,49 @@ class ReportingService:
         debug_mode: bool = False,
     ) -> tuple[bool, list[str]]:
         """
-        Generate text reports and optionally send them via Telegram.
+        Build the channel post, write it to data/changes, and optionally send it.
 
         Args:
             current_snapshot: Current enrollment snapshot
             previous_snapshot: Previous snapshot for comparison (optional)
-            send_telegram: Whether to send reports via Telegram
-            debug_mode: If True, generates reports but doesn't send them
+            send_telegram: Whether to send the post via Telegram
+            debug_mode: If True, writes the post but doesn't send it
 
         Returns:
-            Tuple of (success, list of generated file paths)
+            Tuple of (success, list of written report paths)
         """
         logger.info(
             f"Starting report generation - Telegram: {send_telegram}, Debug: {debug_mode}"
         )
-
-        generated_files: list[str] = []
-
+        if not previous_snapshot:
+            return True, []
+        sending = (
+            send_telegram
+            and not debug_mode
+            and not get_settings().notifications.dry_run
+        )
         try:
-            # Generate text report if we have a previous snapshot for comparison
-            if previous_snapshot:
-                txt_path = await self._generate_text_report(
-                    current_snapshot, previous_snapshot
-                )
-                if txt_path:
-                    generated_files.append(txt_path)
-
-            # Send reports if not in debug mode
-            if send_telegram and not debug_mode and generated_files:
-                txt_path = generated_files[0] if generated_files else None
-                await self._send_reports_via_telegram(
-                    txt_path, snapshot=current_snapshot
-                )
-
-            logger.info(f"Successfully generated {len(generated_files)} reports")
-            return True, generated_files
-
-        except Exception as e:
-            raise ReportGenerationError(f"Report generation failed: {e}") from e
-
-    async def generate_comparison_report(
-        self,
-        current_snapshot: EnrollmentSnapshot,
-        previous_snapshot: EnrollmentSnapshot,
-        send_telegram: bool = False,
-    ) -> tuple[bool, str | None]:
-        """
-        Generate a detailed comparison report between two snapshots.
-
-        Args:
-            current_snapshot: Current enrollment snapshot
-            previous_snapshot: Previous enrollment snapshot
-            send_telegram: Whether to send the report via Telegram
-
-        Returns:
-            Tuple of (success, text_report_path)
-        """
-        logger.info("Generating comparison report")
-
-        try:
-            txt_path = await self._generate_text_report(
+            comparison = self.snapshot_comparator.compare_snapshots(
                 current_snapshot, previous_snapshot
             )
-
-            if send_telegram and txt_path:
-                await self.telegram_reporter.send_text_report(
-                    txt_path, snapshot=current_snapshot
+            if not self.report_formatter.has_reportable_changes(comparison):
+                logger.info(
+                    "Skipping report because there are no reportable "
+                    "enrollment or capacity changes"
                 )
-
-            return True, txt_path
-
-        except Exception:
-            logger.exception("Failed to generate comparison report")
-            return False, None
+                return True, []
+            course_link = (
+                await self.telegram_reporter.course_link(current_snapshot)
+                if sending
+                else None
+            )
+            post = render_channel_post(comparison, current_snapshot, course_link)
+            path = self._write_report(post, current_snapshot)
+            if sending:
+                await self.telegram_reporter.send_post(post)
+        except Exception as e:
+            raise ReportGenerationError(f"Report generation failed: {e}") from e
+        return True, [path]
 
     async def run_stateful_report_cycle(
         self, *, send_telegram: bool = True, debug_mode: bool = False
@@ -287,125 +259,59 @@ class ReportingService:
 
         return changes_found
 
-    async def _generate_text_report(
-        self,
-        current_snapshot: EnrollmentSnapshot,
-        previous_snapshot: EnrollmentSnapshot,
-    ) -> str | None:
-        """
-        Generate a text comparison report.
+    def _write_report(self, post: ChannelPost, snapshot: EnrollmentSnapshot) -> str:
+        """Write the post's HTML to data/changes and prune old reports."""
+        from ..config import get_settings
 
-        Args:
-            current_snapshot: Current enrollment snapshot
-            previous_snapshot: Previous enrollment snapshot
-
-        Returns:
-            Path to generated text file
-        """
-        try:
-            from ..config import get_settings
-
-            settings = get_settings()
-
-            # Compare snapshots
-            comparison = self.snapshot_comparator.compare_snapshots(
-                current_snapshot, previous_snapshot
-            )
-
-            if not self.report_formatter.has_reportable_changes(comparison):
-                logger.info(
-                    "Skipping text report because there are no reportable "
-                    "enrollment or capacity changes"
-                )
-                return None
-
-            # Generate text report
-            text_report = self.report_formatter.format_changes_report(
-                comparison, current_snapshot, previous_snapshot
-            )
-
-            # Construct output path
-            txt_path = construct_output_path(
-                settings.directories.text_reports,
-                current_snapshot.semester,
-                current_snapshot.timestamp,
-                ".txt",
-            )
-
-            logger.info(f"Generating text report: {txt_path}")
-
-            # Ensure directory exists
-            Path(txt_path).parent.mkdir(parents=True, exist_ok=True)
-
-            # Write text report
-            with open(txt_path, "w", encoding="utf-8") as f:
-                f.write(text_report)
-
-            file_size = Path(txt_path).stat().st_size
-            logger.info(
-                f"Successfully generated text report: {txt_path} ({file_size} bytes)"
-            )
-            self.cleanup_old_reports(keep_count=KEEP_REPORTS)
-            return txt_path
-
-        except Exception as e:
-            raise ReportGenerationError(f"Text report generation failed: {e}") from e
-
-    async def _send_reports_via_telegram(
-        self, txt_path: str | None, snapshot: EnrollmentSnapshot | None = None
-    ) -> None:
-        """
-        Send text reports via Telegram.
-
-        Args:
-            txt_path: Path to text report
-            snapshot: Reported snapshot, used to link courses to one-tap watches
-        """
-        try:
-            logger.info("Sending reports via Telegram")
-
-            if txt_path and Path(txt_path).exists():
-                await self.telegram_reporter.send_text_report(
-                    txt_path, snapshot=snapshot
-                )
-                logger.info("Text report sent successfully")
-            else:
-                raise FileNotFoundError("No report file to send via Telegram")
-
-        except Exception as e:
-            raise NotificationError(f"Telegram sending failed: {e}") from e
+        path = construct_output_path(
+            get_settings().directories.text_reports,
+            snapshot.semester,
+            snapshot.timestamp,
+            ".html",
+        )
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(post.html, encoding="utf-8")
+        logger.info(
+            "Wrote channel post path=%s chars=%d silent=%s left_out=%d",
+            path,
+            len(post.html),
+            post.silent,
+            post.left_out,
+        )
+        self.cleanup_old_reports(keep_count=KEEP_REPORTS)
+        return path
 
     def cleanup_old_reports(self, keep_count: int = 20) -> int:
         """
-        Clean up old text report files.
+        Delete all but the newest channel posts in data/changes.
 
         Args:
             keep_count: Number of recent reports to keep
 
         Returns:
-            Number of text files deleted
+            Number of files deleted
         """
         try:
             from ..config import get_settings
 
             settings = get_settings()
-            txt_dir = Path(settings.directories.text_reports)
+            reports_dir = Path(settings.directories.text_reports)
 
-            txt_deleted = 0
-
-            # Clean up text files
-            if txt_dir.exists():
-                txt_files = sorted(
-                    txt_dir.glob("*.txt"), key=lambda x: x.stat().st_mtime, reverse=True
+            deleted = 0
+            if reports_dir.exists():
+                reports = sorted(
+                    reports_dir.glob("*.html"),
+                    key=lambda x: x.stat().st_mtime,
+                    reverse=True,
                 )
-                for old_file in txt_files[keep_count:]:
+                for old_file in reports[keep_count:]:
                     old_file.unlink()
-                    txt_deleted += 1
+                    deleted += 1
 
-            if txt_deleted:
-                logger.info(f"Cleaned up {txt_deleted} text files")
+            if deleted:
+                logger.info(f"Cleaned up {deleted} old reports")
 
-            return txt_deleted
+            return deleted
 
         except Exception:
             logger.exception("Failed to cleanup old reports")

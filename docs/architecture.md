@@ -54,7 +54,7 @@ frontend/               Vite multi-page website source
 - **Bot store**: the separate SQLite database for users, subscriptions, batches,
   and delivery state. It never copies enrollment state.
 - **Watch deep link**: `t.me/<bot>?start=watch_<semester>_<course>`, placed on each
-  course heading in a channel report; the bot confirms before it adds the watch.
+  course code in a channel post; the bot confirms before it adds the watch.
 - **Mini App**: the generated dashboard opened inside Telegram; it adds Watch and
   Unwatch buttons that call the bot's `/miniapp/*` API with signed `initData`.
 - **Generated dashboard**: static HTML and immutable data files in `frontend/public`,
