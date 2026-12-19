@@ -39,8 +39,8 @@ from .formatting import (
 )
 from .models import BotDiagnostics, BotProfile, SubscriptionTarget
 from .payloads import (
-    decode_course_import,
     decode_target,
+    decode_watch_import,
     decode_watch_payload,
     encode_target,
 )
@@ -779,35 +779,58 @@ class SubscriptionInteractions:
         user_data: MutableMapping | None,
     ) -> None:
         try:
-            semester, course_codes = decode_course_import(value)
+            semester, lines = decode_watch_import(value)
         except ValueError:
             await send(
-                "This website selection is invalid. Copy it again from the "
-                "dashboard's starred-course button."
+                "This list isn't a SeatWatch import. On the website, open Watching, "
+                "select Import and copy it again."
             )
             return
         catalog = await self.forecasts.catalog(None)
         if catalog is None or semester != catalog.snapshot.semester:
             await send("This import is not for the current enrollment semester.")
             return
-        targets = []
-        for course_code in course_codes:
-            matches = catalog.search(course_code)
-            if len(matches) != 1 or matches[0].course_code != course_code:
-                await send("A bookmarked course is no longer in the current catalog.")
-                return
-            targets.append(SubscriptionTarget(semester, matches[0].course_code))
+        targets: list[SubscriptionTarget] = []
+        missing = []
+        for line in lines:
+            target = catalog.exact_target(line)
+            if target is None:
+                missing.append(line)
+            elif target not in targets:
+                targets.append(target)
+        whole = {target.course_code for target in targets if target.is_course}
+        targets = [
+            target
+            for target in targets
+            if target.is_course or target.course_code not in whole
+        ]
+        parts = []
+        if targets:
+            parts.append(
+                "Will be added:\n"
+                + "\n".join(
+                    f"• <code>{escape(self._target_label(target))}</code>"
+                    for target in targets
+                )
+            )
+        if missing:
+            parts.append(
+                "Not found:\n"
+                + "\n".join(f"• <code>{escape(line)}</code>" for line in missing)
+            )
+        if not targets:
+            await send(
+                f"<b>Nothing to import</b>\n\nSemester: {escape(semester)}\n\n"
+                + "\n\n".join(parts),
+                parse_mode=ParseMode.HTML,
+            )
+            return
         if user_data is not None:
             user_data["pending_import"] = [encode_target(target) for target in targets]
-        summary = "\n".join(
-            f"• <code>{escape(target.course_code)}</code> - whole course"
-            for target in targets
-        )
         await send(
-            "<b>Review website import</b>\n\n"
-            f"Semester: {escape(semester)}\n{summary}\n\n"
-            "These starred courses will be added as whole-course watches. Nothing is "
-            "added until you confirm.",
+            f"<b>Review import</b>\n\nSemester: {escape(semester)}\n\n"
+            + "\n\n".join(parts)
+            + "\n\nNothing is added until you confirm.",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
                 [
@@ -836,20 +859,17 @@ class SubscriptionInteractions:
         if (
             not targets
             or catalog is None
-            or any(
-                not target.is_course or not catalog.resolve(target)
-                for target in targets
-            )
+            or any(not catalog.resolve(target) for target in targets)
         ):
-            await edit("This website import has expired.")
+            await edit("This import has expired. Paste your watches again.")
             return
         for target in targets:
             await asyncio.to_thread(self.store.add_watch, user_id, target)
         summary = "\n".join(
-            f"• <code>{escape(target.course_code)}</code>" for target in targets
+            f"• <code>{escape(self._target_label(target))}</code>" for target in targets
         )
         await edit(
-            f"<b>Website bookmarks imported</b>\n\n{summary}",
+            f"<b>Watches imported</b>\n\n{summary}",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
                 [[InlineKeyboardButton("My watches", callback_data="subs:0")]]

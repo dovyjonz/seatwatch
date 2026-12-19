@@ -12,8 +12,8 @@ from seatwatch.subscriptions.catalog import SubscriptionCatalog
 from seatwatch.subscriptions.interactions import SubscriptionInteractions
 from seatwatch.subscriptions.models import BotProfile, SubscriptionTarget
 from seatwatch.subscriptions.payloads import (
-    encode_course_import,
     encode_target,
+    encode_watch_import,
     encode_watch_payload,
 )
 from seatwatch.subscriptions.store import SubscriptionStore
@@ -426,19 +426,58 @@ async def test_watch_details_link_to_the_published_course_only_when_it_exists(
 async def test_website_import_requires_receipt_confirmation(interaction):
     bot, store = interaction
     context = make_context()
-    import_update = make_update(text=encode_course_import("Spring 2024", ["CS 101"]))
+    import_update = make_update(text=encode_watch_import("Spring 2024", ["CS 101"]))
 
     await bot.import_watches(import_update, context)
 
     assert store.list_subscriptions(41) == []
     receipt = import_update.effective_message.reply_text.await_args.args[0]
-    assert "Review website import" in receipt
+    assert "Review import" in receipt
     assert "Nothing is added until you confirm" in receipt
 
     confirm_update = make_update(callback_data="import:confirm")
     await bot.callback(confirm_update, context)
 
     assert store.list_subscriptions(41) == [SubscriptionTarget("Spring 2024", "CS 101")]
+
+
+@pytest.mark.asyncio
+async def test_import_adds_sections_and_names_unknown_codes(multi_interaction):
+    bot, store = multi_interaction
+    context = make_context()
+    text = encode_watch_import(
+        "Spring 2024", ["CS 101", "MATH 202 / 1L", "NOPE 1", "CS 101 / 10L"]
+    )
+    update = make_update(text=text)
+
+    await bot.import_watches(update, context)
+
+    receipt = update.effective_message.reply_text.await_args
+    assert "<code>CS 101</code>" in receipt.args[0]
+    assert "<code>CS 101 / 10L</code>" not in receipt.args[0]
+    assert "<code>MATH 202 / 1L</code>" in receipt.args[0]
+    assert "Not found:\n• <code>NOPE 1</code>" in receipt.args[0]
+    assert receipt.kwargs["reply_markup"] is not None
+
+    await bot.callback(make_update(callback_data="import:confirm"), context)
+
+    assert store.list_subscriptions(41) == [
+        SubscriptionTarget("Spring 2024", "CS 101"),
+        SubscriptionTarget("Spring 2024", "MATH 202", "1L"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_import_without_a_match_has_no_confirm_button(multi_interaction):
+    bot, store = multi_interaction
+    update = make_update(text=encode_watch_import("Spring 2024", ["NOPE 1"]))
+
+    await bot.import_watches(update, make_context())
+
+    reply = update.effective_message.reply_text.await_args
+    assert "Nothing to import" in reply.args[0]
+    assert "reply_markup" not in reply.kwargs
+    assert store.list_subscriptions(41) == []
 
 
 @pytest.mark.asyncio

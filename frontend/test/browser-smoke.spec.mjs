@@ -71,10 +71,10 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     await expect(row.locator('.seats')).toContainText(/Rec(?:itation)?:/);
     await sortEachColumn(page, table, 7);
     await watching.getByText('Import in Telegram', { exact: true }).click();
-    const copy = watching.getByRole('button', { name: 'Copy watch list' });
+    const copy = watching.locator('.import-steps button');
     await copy.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-copy-result]')).toHaveText('Copied');
+    await expect(copy).toHaveText('Copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/import\nFall 2026\nKAZ 100\nMATH 161');
 
     await watching.getByText('Import in Telegram', { exact: true }).click();
@@ -147,8 +147,8 @@ test('Copy for bot falls back to click when invoker commands are unavailable', a
     });
     await page.goto(overviewRoute);
     await page.getByText('Import in Telegram', { exact: true }).click();
-    await page.getByRole('button', { name: 'Copy watch list' }).click();
-    await expect(page.locator('[data-copy-result]')).toHaveText('Copied');
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.clipboardWrites)).toEqual(['/import\nFall 2026\nMATH 161']);
 });
 
@@ -2385,4 +2385,36 @@ test('Profile, Theme and Import close on outside click, Escape and focus leaving
     await expect(theme).not.toHaveAttribute('open', '');
     await importPanel.locator('summary').click();
     await expect(profile).not.toHaveAttribute('open', '');
+});
+
+test('Import copies section watches, offers a field when copying fails, and splits long lists', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('courseBookmarks', JSON.stringify([
+            { semester: 'Fall 2026', course: 'MATH 161', section: '1L' },
+            { semester: 'Fall 2026', course: 'MATH 161', section: '2L' },
+        ]));
+        window.clipboardWrites = [];
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { async writeText(value) {
+                if (window.clipboardFails) throw new Error('denied');
+                window.clipboardWrites.push(value);
+            } },
+        });
+    });
+    await page.goto(overviewRoute);
+    await page.getByText('Import in Telegram', { exact: true }).click();
+    await expect(page.getByText('1. Copy your watches. 2. Open the bot and paste.')).toBeVisible();
+    const copy = page.locator('.import-steps button');
+    await expect(copy).toHaveText('Copy');
+    await copy.click();
+    await expect(copy).toHaveText('Copied');
+    expect(await page.evaluate(() => window.clipboardWrites)).toEqual(['/import\nFall 2026\nMATH 161 / 1L\nMATH 161 / 2L']);
+    await expect(copy).toHaveText('Copy', { timeout: 4000 });
+
+    await page.evaluate(() => { window.clipboardFails = true; });
+    await copy.click();
+    const field = page.getByRole('textbox', { name: 'Watches to copy' });
+    await expect(field).toBeVisible();
+    await expect(field).toHaveJSProperty('readOnly', true);
+    await expect(field).toHaveValue('/import\nFall 2026\nMATH 161 / 1L\nMATH 161 / 2L');
 });
