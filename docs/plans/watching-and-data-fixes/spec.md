@@ -367,8 +367,8 @@ Three columns, to fit a phone. Other rows use the same columns:
 - **Words, not colors.** Remove the emoji. "Full" replaces the red dot. Numbers carry the rest.
 - **Sound.** Send with sound only if a section got its first seats, filled or opened again (also when
   seats were added), or a course or section was added or removed. Otherwise set `disable_notification`.
-- **Buttons.** Under the post: "Get alerts" (bot) and "See all courses" (site). Course codes keep
-  their watch links.
+- **Buttons.** None under channel posts (at 43 posts/day they add visual noise; course codes keep
+  their watch links, and bot/site links live in the channel bio/pinned post).
 - **Size.** Always one message. Past 450 blocks or 30,000 characters, leave out routine courses from
   the end, then the least important ones, and say "Seat changes in N more courses are on the site."
   One message means a post can't be half sent, so no new delivery state is needed.
@@ -406,6 +406,8 @@ the freeze, drop registrar links, then the department count.
 | 13 | No widgets, streaming, topics or ephemeral messages | *Assumed*: reasons in the evidence |
 | 14 | No section type is shown when none limits the course | Owner, 17 Dec |
 | 15 | Types with the same number of seats left don't limit the course. If only some of them tie for the fewest, the names shown today stay | *Assumed* |
+| 16 | No inline buttons under channel posts (keep clickable course-code watch links) | Owner, 19 Dec |
+| 17 | No `PageUp`/`PageDown` shortcuts on graphs; keep linear time inside equal-width slot columns | Owner, 19 Dec |
 
 ## 6. Out of scope
 
@@ -491,10 +493,10 @@ between plain and rich messages needs a test; a callback could be 65 bytes; butt
 unanswered; HTML reports would escape cleanup; four columns were too wide. For split channel posts it
 proposed storing which part was sent. The spec keeps each post to one message instead.
 
-**19 Dec 2026, Slices 1–7 and 8a implemented locally on `t3/implement-bugfixing-spec`.** Commits
-(local, unpushed): Slice 1 `8bb79048`, Slice 3 `3f48f230`, Slice 2 `581406e4`, Slice 4 `39e930dc`,
-Slice 6 `61366cf5`, Slice 5 `75bd2752`, Slice 7 `69444000`, Slice 8a `4b15cf9d`, plus final review
-fix. Owner decisions during the run: removed `PageUp`/`PageDown` graph shortcuts; confirmed linear
-time inside equal-width slot columns after measuring Fall 2026 and Spring 2026 DBs. AC 15 (16 Dec
-Spring 2027 file not in main checkout), AC 16 (needs production poll/baseline), and AC 17 (owner
-Telegram screenshots for 8a) remain open before 8b and 9.
+**19 Dec 2026, Slice 8a live Telegram check + owner approvals.** Sent all 4 rich-message samples,
+both `<tg-time>` probes, and all 3 edit transitions to the owner's account. Findings: 3-column
+compact tables fit iPhone without clipping; `<tg-time>` without `format` renders natively as a
+tappable date/time; `rich -> rich`, `plain -> rich`, and `rich -> plain` edits all succeed in-place.
+Owner approved the 8a layout and all user-facing strings across Slices 1–7 + 8a, and decided to
+drop inline buttons under channel posts in Slice 9 (Decision #16). Ready for Slices 8b and 9 when
+the owner wants to continue.
