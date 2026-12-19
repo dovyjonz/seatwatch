@@ -1,14 +1,583 @@
-"""Personal Telegram digest formatting."""
+"""Rich Telegram messages for the private bot: course facts, watches, digests."""
 
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from html import escape
+from zoneinfo import ZoneInfo
 
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+
+from ..availability import NO_SEATS, calculate_availability, is_full
+from ..data.instructor_normalization import (
+    TBA_INSTRUCTOR_VALUES,
+    clean_instructor_text,
+    instructor_identity,
+)
 from ..forecast.read import fills_by_text
-from ..models import EnrollmentComparison, EnrollmentSnapshot
+from ..models import Course, EnrollmentComparison, EnrollmentSnapshot, Section
 from ..reporting.report_formatter import ReportFormatter
-from ..reporting.telegram_formatting import render_report_chunks
+from ..reporting.telegram_rich import rich_size
+from ..utils import get_section_sort_key
+from ..website.config import course_to_slug, semester_to_slug
 from .forecasts import WatchForecast
 from .matching import filter_comparison
 from .models import SubscriptionTarget
+from .payloads import encode_target
+
+ALMATY = ZoneInfo("Asia/Almaty")
+MAX_BLOCKS = 450
+MAX_CHARS = 30_000
+MAX_WATCH_ROWS = 400
+OPEN_COURSE_LIMIT = 5
+NOT_ASSIGNED = "Professor not assigned"
+MY_WATCHES = "watches"
+DETAIL, WATCH, STOP = "d", "w", "u"
+
+
+@dataclass(frozen=True)
+class RichMessage:
+    html: str
+    markup: InlineKeyboardMarkup | None = None
+
+
+@dataclass(frozen=True)
+class BotLinks:
+    """Site and Mini App addresses, built from settings without reading files."""
+
+    site_url: str = ""
+    app_url: str | None = None
+
+    def course_url(self, semester: str, course_code: str) -> str:
+        return (
+            f"{self.site_url.rstrip('/')}/courses/{semester_to_slug(semester)}/"
+            f"{course_to_slug(course_code)}/"
+        )
+
+    def open_course(self, semester: str, course_code: str) -> InlineKeyboardButton:
+        url = self.course_url(semester, course_code)
+        if self.app_url:
+            return InlineKeyboardButton("Open course", web_app=WebAppInfo(url))
+        return InlineKeyboardButton("Open course", url=url)
+
+    def find_courses(self) -> InlineKeyboardButton | None:
+        if self.app_url:
+            return InlineKeyboardButton(
+                "Find courses", web_app=WebAppInfo(self.app_url)
+            )
+        if self.site_url:
+            return InlineKeyboardButton("Find courses", url=self.site_url)
+        return None
+
+
+def target_callback(action: str, target: SubscriptionTarget) -> str:
+    """Callback data for a target; at most 2 + 58 bytes, inside Telegram's 64."""
+    return f"{action}:{encode_target(target)}"
+
+
+def target_label(target: SubscriptionTarget) -> str:
+    if target.section_code:
+        return f"{target.course_code} / {target.section_code}"
+    return target.course_code
+
+
+def my_watches_button() -> InlineKeyboardButton:
+    return InlineKeyboardButton("My watches", callback_data=MY_WATCHES)
+
+
+def styled_button(text: str, data: str, style: str) -> InlineKeyboardButton:
+    """A callback button in Telegram's primary (blue) or danger (red) style."""
+    return InlineKeyboardButton(text, callback_data=data, api_kwargs={"style": style})
+
+
+def professor_name(instructor: str | None) -> str | None:
+    """Short professor name for tables: a surname, and "+1" for each other one."""
+    text = clean_instructor_text(instructor)
+    if (
+        not text
+        or text.upper() in TBA_INSTRUCTOR_VALUES | {"TBD", "STAFF"}
+        or not instructor_identity(text)
+    ):
+        return None
+    parts = [part.strip() for part in text.split(",") if part.strip()]
+    if len(parts) == 2 and (" " not in parts[0] or " " not in parts[1]):
+        return parts[0]  # "Last, First"
+    if (
+        len(parts) >= 4
+        and len(parts) % 2 == 0
+        and all(" " not in part for part in parts)
+    ):
+        # "Last, First, Last, First"
+        count = len(parts) // 2
+        return parts[0] + (f" +{count - 1}" if count > 1 else "")
+    surname = parts[0].split()[-1]
+    return surname + (f" +{len(parts) - 1}" if len(parts) > 1 else "")
+
+
+def tg_time(moment: str | datetime, time_format: str | None = None) -> str:
+    date = datetime.fromisoformat(moment) if isinstance(moment, str) else moment
+    if date.tzinfo is None:  # Stored times are Almaty wall-clock times.
+        date = date.replace(tzinfo=ALMATY)
+    attr = f' format="{time_format}"' if time_format else ""
+    label = f"{date.day} {date:%b %H:%M}"
+    return f'<tg-time unix="{int(date.timestamp())}"{attr}>{label}</tg-time>'
+
+
+def table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
+    """A compact table: first column left, the rest right. Cells are HTML."""
+
+    def row(tag: str, values: Sequence[str]) -> str:
+        if len(values) == 1:
+            return (
+                f'<tr><{tag} colspan="{len(headers)}" align="left">'
+                f"{values[0]}</{tag}></tr>"
+            )
+        return (
+            f"<tr><{tag}>{values[0]}</{tag}>"
+            + "".join(f'<{tag} align="right">{value}</{tag}>' for value in values[1:])
+            + "</tr>"
+        )
+
+    return (
+        "<table compact>"
+        + row("th", headers)
+        + "".join(row("td", cells) for cells in rows)
+        + "</table>"
+    )
+
+
+def _sorted(sections: Iterable[Section]) -> list[Section]:
+    return sorted(
+        sections,
+        key=lambda section: get_section_sort_key(
+            section.section_id, section.section_type
+        ),
+    )
+
+
+def _left(enrollment: int, capacity: int) -> str:
+    if capacity <= 0:
+        return NO_SEATS
+    if is_full(enrollment, capacity):
+        return "Full"
+    return str(capacity - enrollment)
+
+
+def _taken(section: Section) -> str:
+    return f"{section.enrollment} of {section.capacity}"
+
+
+def _title(course: Course) -> str:
+    return escape(f"{course.course_code} {course.course_title or ''}".strip())
+
+
+def render_course_facts(
+    semester: str,
+    course: Course,
+    timestamp: str,
+    *,
+    section_code: str = "",
+    watching: bool,
+    links: BotLinks,
+    forecast: str = "",
+) -> RichMessage:
+    """A course's seats by section, with Watch or Stop watching."""
+    sections = _sorted(course.sections.values())
+    if section_code:
+        sections = [s for s in sections if s.section_id == section_code]
+    rows = [
+        (
+            escape(f"{s.section_id}, {professor_name(s.instructor) or NOT_ASSIGNED}"),
+            _taken(s),
+            _left(s.enrollment, s.capacity),
+        )
+        for s in sections
+    ]
+    html = (
+        f"<h4>{_title(course)}</h4>"
+        + table(("Section", "Taken", "Left"), rows)
+        + (f"<p>{forecast}</p>" if forecast else "")
+        + f"<footer>Seats as of {tg_time(timestamp, 'r')}</footer>"
+    )
+    target = SubscriptionTarget(semester, course.course_code, section_code)
+    action = (
+        InlineKeyboardButton(
+            "Stop watching", callback_data=target_callback(STOP, target)
+        )
+        if watching
+        else styled_button("Watch", target_callback(WATCH, target), "primary")
+    )
+    return RichMessage(
+        html,
+        InlineKeyboardMarkup(
+            [
+                [action, links.open_course(semester, course.course_code)],
+                [my_watches_button()],
+            ]
+        ),
+    )
+
+
+def _course_seats(course: Course) -> tuple[str, str]:
+    """Taken and left for a whole course, naming a section type only if it limits."""
+    availability = calculate_availability(
+        {
+            section.section_id: {
+                "type": section.section_type,
+                "currentEnrollment": section.enrollment,
+                "currentCapacity": section.capacity,
+            }
+            for section in course.sections.values()
+        }
+    )
+    types = availability["types"]
+    if not types:
+        return "0 of 0", NO_SEATS
+    limiting = min(types, key=lambda item: item["available"])
+    left = availability["available"]
+    remaining = str(left) if left else "Full"
+    limits = availability["limitingTypes"]
+    if len(limits) < len(types):
+        remaining += f"<br>{escape(' and '.join(value.lower() for value in limits))}"
+    return f"{limiting['enrollment']} of {limiting['capacity']}", remaining
+
+
+def render_watches(
+    targets: Sequence[SubscriptionTarget],
+    snapshot: EnrollmentSnapshot | None,
+    links: BotLinks,
+) -> RichMessage:
+    """One table row per watch; the first cell opens the watch."""
+    buttons = [[InlineKeyboardButton("Data and settings", callback_data="settings")]]
+    if find := links.find_courses():
+        buttons.insert(0, [find])
+    markup = InlineKeyboardMarkup(buttons)
+    if not targets:
+        return RichMessage(
+            "<h4>My watches</h4><p>You don't watch any courses yet. Send a course "
+            "code, such as CSCI 151, or find courses in the app.</p>",
+            markup,
+        )
+    head = "<h4>My watches</h4>"
+    footer = (
+        f"<footer>{escape(snapshot.semester)}. Seats as of "
+        f"{tg_time(snapshot.timestamp)}</footer>"
+        if snapshot
+        else ""
+    )
+    rows: list[tuple[str, str, str]] = []
+    for target in targets:
+        cell = (
+            f'<tg-button type="callback_data" style="link" '
+            f'data="{target_callback(DETAIL, target)}">'
+            f"{escape(target_label(target))}</tg-button>"
+        )
+        course = (
+            snapshot.courses.get(target.course_code)
+            if snapshot and snapshot.semester == target.semester
+            else None
+        )
+        section = course.sections.get(target.section_code) if course else None
+        if course and target.is_course:
+            rows.append((cell, *_course_seats(course)))
+        elif section:
+            rows.append(
+                (cell, _taken(section), _left(section.enrollment, section.capacity))
+            )
+        else:
+            rows.append((cell, "", "Not listed"))
+    shown = min(len(rows), MAX_WATCH_ROWS)
+
+    def compose(count: int) -> str:
+        note = (
+            f"<p>Showing {count} of {len(rows)} watches.</p>"
+            if count < len(rows)
+            else ""
+        )
+        return head + table(("Watch", "Taken", "Left"), rows[:count]) + note + footer
+
+    html = compose(shown)
+    while shown > 1 and _too_big(html):
+        shown = max(1, shown - max(1, shown // 20))
+        html = compose(shown)
+    return RichMessage(html, markup)
+
+
+def _too_big(html: str) -> bool:
+    size = rich_size(html)
+    return size.blocks > MAX_BLOCKS or size.chars > MAX_CHARS
+
+
+def render_watch_forecast(
+    forecast: WatchForecast | None, *, has_profile: bool, has_program: bool
+) -> str:
+    """A watch's slot forecast as rich-message lines, or the live state."""
+    if forecast is None:
+        return ""
+    if forecast.live_state:
+        return escape(forecast.live_state)
+    lines = []
+    if not has_profile:
+        lines.append("Set /profile to see your slot.")
+    elif not has_program:
+        lines.append("Set your program in /profile to see your slot.")
+    elif forecast.verdict:
+        verdict = forecast.verdict[:1].upper() + forecast.verdict[1:]
+        if forecast.slot and forecast.opens_at:
+            slot = f"{escape(forecast.slot)}, {tg_time(forecast.opens_at)}"
+            lines.append(f"Your slot: {slot}. {escape(verdict)}.")
+        elif forecast.slot:
+            lines.append(escape(f"Your slot: {forecast.slot}. {verdict}."))
+        else:
+            lines.append(escape(f"{verdict}."))
+    if forecast.show_fills_by and (
+        fill := fills_by_text(forecast.fills_by, forecast.verdict, forecast.slot)
+    ):
+        lines.append(escape(f"{fill}."))
+    lines.extend(escape(reason) for reason in forecast.reasons[:2])
+    if forecast.verdict:
+        lines.append(escape(forecast.timestamp_text))
+    return "<br>".join(lines)
+
+
+# Digest change kinds, in the order the heading counts them.
+OPENED, OPEN_AGAIN, FILLED = "opened", "open again", "filled"
+SECTION_ADDED, SECTION_REMOVED = "section added", "section removed"
+COURSE_ADDED, COURSE_REMOVED, SEATS = "course added", "course removed", "seats"
+KIND_ORDER = (
+    OPENED,
+    OPEN_AGAIN,
+    FILLED,
+    SECTION_ADDED,
+    SECTION_REMOVED,
+    COURSE_ADDED,
+    COURSE_REMOVED,
+    SEATS,
+)
+# Row order: opened or open again, filled, seats added or cut, added or removed.
+KIND_RANK = {
+    OPENED: 0,
+    OPEN_AGAIN: 0,
+    FILLED: 1,
+    SEATS: 2,
+    SECTION_ADDED: 3,
+    SECTION_REMOVED: 3,
+    COURSE_ADDED: 3,
+    COURSE_REMOVED: 3,
+}
+REST_RANK = 4
+PHRASES = {
+    OPENED: ("section", "opened"),
+    OPEN_AGAIN: ("section", "open again"),
+    FILLED: ("section", "filled"),
+    SECTION_ADDED: ("section", "added"),
+    SECTION_REMOVED: ("section", "removed"),
+    COURSE_ADDED: ("course", "added"),
+    COURSE_REMOVED: ("course", "removed"),
+    SEATS: ("seat count", "changed"),
+}
+
+
+@dataclass(frozen=True)
+class _Row:
+    rank: int
+    kind: str | None
+    sort_key: tuple
+    cells: tuple[str, str, str, str]
+    label: str
+
+
+@dataclass(frozen=True)
+class _CourseRows:
+    code: str
+    title: str
+    rows: list[_Row]
+
+    @property
+    def rank(self) -> int:
+        return min(row.rank for row in self.rows)
+
+
+def _section_cell(section_id: str, instructor: str | None) -> str:
+    name = professor_name(instructor)
+    return escape(f"{section_id}, {name}" if name else section_id)
+
+
+def _delta(value: int) -> str:
+    return f"+{value}" if value > 0 else str(value)
+
+
+def _modified_row(code: str, change, section: Section) -> _Row | None:
+    prev_cap = change.previous_capacity or 0
+    cap = section.capacity
+    prev_en = change.previous_enrollment or 0
+    enrolled = section.enrollment
+    professor = instructor_identity(change.previous_instructor) != instructor_identity(
+        change.current_instructor
+    )
+    was_full, now_full = is_full(prev_en, prev_cap), is_full(enrolled, cap)
+    kind = None
+    parts = []
+    if prev_cap <= 0 < cap:
+        kind, parts = OPENED, ["Opened"]
+    elif cap <= 0 < prev_cap:
+        kind, parts = SEATS, ["Seats removed"]
+    else:
+        if enrolled != prev_en:
+            parts.append(_delta(enrolled - prev_en))
+        if cap != prev_cap:
+            parts.append(f"was {prev_cap} seats")
+        if was_full and not now_full:
+            kind = OPEN_AGAIN
+        elif now_full and not was_full:
+            kind = FILLED
+        elif cap != prev_cap:
+            kind = SEATS
+    if professor:
+        name = professor_name(section.instructor)
+        parts.append(f"now {name}" if name else NOT_ASSIGNED.lower())
+    if not parts:
+        return None
+    text = ", ".join(parts)
+    return _Row(
+        KIND_RANK[kind] if kind else REST_RANK,
+        kind,
+        get_section_sort_key(section.section_id, section.section_type),
+        (
+            _section_cell(section.section_id, section.instructor),
+            _taken(section),
+            escape(text[:1].upper() + text[1:]),
+            _left(enrolled, cap),
+        ),
+        f"{code} {section.section_id}",
+    )
+
+
+def _digest_courses(
+    comparison: EnrollmentComparison, current: EnrollmentSnapshot
+) -> list[_CourseRows]:
+    courses: list[_CourseRows] = []
+    for course in comparison.new_courses:
+        count = len(course.sections)
+        taken, left = _course_seats(course)
+        row = _Row(
+            KIND_RANK[COURSE_ADDED],
+            COURSE_ADDED,
+            (),
+            (f"{count} section{'s' * (count != 1)}", taken, "New course", left),
+            course.course_code,
+        )
+        courses.append(_CourseRows(course.course_code, _title(course), [row]))
+    for course in comparison.removed_courses:
+        count = len(course.sections)
+        row = _Row(
+            KIND_RANK[COURSE_REMOVED],
+            COURSE_REMOVED,
+            (),
+            (f"{count} section{'s' * (count != 1)}", "", "Removed course", ""),
+            course.course_code,
+        )
+        courses.append(_CourseRows(course.course_code, _title(course), [row]))
+    for change in comparison.changed_courses:
+        course = current.courses.get(change.course_code)
+        if course is None:
+            continue
+        rows: list[_Row] = []
+        for section in change.added_sections:
+            rows.append(
+                _Row(
+                    KIND_RANK[SECTION_ADDED],
+                    SECTION_ADDED,
+                    get_section_sort_key(section.section_id, section.section_type),
+                    (
+                        _section_cell(section.section_id, section.instructor),
+                        _taken(section),
+                        "New",
+                        _left(section.enrollment, section.capacity),
+                    ),
+                    f"{change.course_code} {section.section_id}",
+                )
+            )
+        for section in change.removed_sections:
+            rows.append(
+                _Row(
+                    KIND_RANK[SECTION_REMOVED],
+                    SECTION_REMOVED,
+                    get_section_sort_key(section.section_id, section.section_type),
+                    (
+                        _section_cell(section.section_id, section.instructor),
+                        "",
+                        "Removed",
+                        "",
+                    ),
+                    f"{change.course_code} {section.section_id}",
+                )
+            )
+        for modified in change.modified_sections:
+            section = course.sections.get(modified.section_id)
+            if section and (
+                row := _modified_row(change.course_code, modified, section)
+            ):
+                rows.append(row)
+        if rows:
+            rows.sort(key=lambda row: (row.rank, row.sort_key))
+            courses.append(_CourseRows(change.course_code, _title(course), rows))
+    courses.sort(key=lambda course: (course.rank, course.code))
+    return courses
+
+
+def _heading(courses: list[_CourseRows]) -> str:
+    important = [row for course in courses for row in course.rows if row.kind]
+    if len(important) == 1:
+        row = important[0]
+        return {
+            OPENED: f"Seats opened in {row.label}",
+            OPEN_AGAIN: f"{row.label} is open again",
+            FILLED: f"{row.label} is full",
+            SECTION_ADDED: f"{row.label} was added",
+            SECTION_REMOVED: f"{row.label} was removed",
+            COURSE_ADDED: f"{row.label} was added",
+            COURSE_REMOVED: f"{row.label} was removed",
+            SEATS: f"Seat count changed in {row.label}",
+        }[row.kind or ""]
+    if important:
+        counts = {kind: 0 for kind in KIND_ORDER}
+        for row in important:
+            counts[row.kind or ""] += 1
+        phrases = []
+        last_noun = None
+        for kind in KIND_ORDER:
+            count = counts[kind]
+            if not count or len(phrases) == 3:
+                continue
+            noun, verb = PHRASES[kind]
+            shown = "" if noun == last_noun else f" {noun}{'s' * (count != 1)}"
+            phrases.append(f"{count}{shown} {verb}")
+            last_noun = noun
+        return ", ".join(phrases)
+    if len(courses) == 1:
+        return f"Seat changes in {courses[0].code}"
+    return f"Seat changes in {len(courses)} courses"
+
+
+def _course_block(course: _CourseRows) -> list[tuple[str, ...]]:
+    return [(f"<b>{course.title}</b>",), *(row.cells for row in course.rows)]
+
+
+def _compose(heading: str, main, rest, footer: str) -> str:
+    headers = ("Section", "Taken", "Change", "Left")
+    html = f"<h4>{escape(heading)}</h4>"
+    if main:
+        html += table(headers, [cells for c in main for cells in _course_block(c)])
+    if rest:
+        count = len(rest)
+        html += (
+            f"<details><summary>Seat changes in {count} more "
+            f"course{'s' * (count != 1)}</summary>"
+            + table(headers, [cells for c in rest for cells in _course_block(c)])
+            + "</details>"
+        )
+    return html + footer
 
 
 def render_personal_digest(
@@ -16,47 +585,59 @@ def render_personal_digest(
     current: EnrollmentSnapshot,
     previous: EnrollmentSnapshot,
     targets: list[SubscriptionTarget],
-) -> list[str]:
-    """Render one user's matching enrollment changes as Telegram chunks."""
-    formatter = ReportFormatter()
+    links: BotLinks,
+) -> list[RichMessage]:
+    """Render one reader's watched changes as rich messages with their buttons."""
+    del previous  # Every change already carries its previous values.
     filtered = filter_comparison(comparison, targets)
-    if not formatter.has_reportable_changes(filtered):
+    if not ReportFormatter().has_reportable_changes(filtered):
         return []
-    report = formatter.format_changes_report(filtered, current, previous)
-    return render_report_chunks(f"Your watches - {current.semester}\n{report}")
-
-
-def render_watch_forecast(
-    forecast: WatchForecast | None, *, has_profile: bool, has_program: bool
-) -> str:
-    """Render a watch's verdict, or the live state that supersedes it."""
-    if forecast is None:
-        return ""
-    if forecast.live_state:
-        return f"\n{forecast.live_state}"
-    lines = []
-    if not has_profile:
-        lines.append("Set /profile to see your slot")
-    elif not has_program:
-        lines.append("Set your program for your slot in /profile")
-    elif forecast.verdict:
-        slot = forecast.slot
-        if slot and forecast.opens_at:
-            when = forecast.opens_at
-            slot += f" · {when:%a} {when.day} {when:%b %H:%M}"
-        lines.append(
-            f"Your slot: {slot} — {forecast.verdict}" if slot else forecast.verdict
-        )
-    if forecast.show_fills_by and (
-        fill := fills_by_text(forecast.fills_by, forecast.verdict, forecast.slot)
-    ):
-        lines.append(f"{fill}.")
-    lines.extend(f"· {reason}" for reason in forecast.reasons[:2])
-    return "".join(f"\n{escape(line)}" for line in lines)
-
-
-def forecast_date_note(forecasts: dict[SubscriptionTarget, WatchForecast]) -> str:
-    notes = sorted(
-        {forecast.timestamp_text for forecast in forecasts.values() if forecast.verdict}
+    courses = _digest_courses(filtered, current)
+    if not courses:
+        return []
+    heading = _heading(courses)
+    footer = (
+        f"<footer>{escape(current.semester)}. Seats as of "
+        f"{tg_time(current.timestamp)}</footer>"
     )
-    return "\n\n" + "\n".join(notes) if notes else ""
+    main_count = len(courses)
+    if len(courses) > OPEN_COURSE_LIMIT:
+        important = sum(course.rank < REST_RANK for course in courses)
+        main_count = max(important, OPEN_COURSE_LIMIT)
+    placed = [(course, index >= main_count) for index, course in enumerate(courses)]
+
+    parts: list[list[tuple[_CourseRows, bool]]] = [[]]
+    numbered = f"{heading} (99 of 99)"
+    for item in placed:
+        trial = [*parts[-1], item]
+        if parts[-1] and _too_big(_compose_part(numbered, trial, footer)):
+            parts.append([item])
+        else:
+            parts[-1] = trial
+        if _too_big(_compose_part(numbered, parts[-1], footer)):
+            raise ValueError("One course's changes don't fit in a rich message")
+
+    buttons = [my_watches_button()]
+    if len(courses) == 1:
+        buttons.append(links.open_course(current.semester, courses[0].code))
+    messages = []
+    for index, part in enumerate(parts):
+        title = (
+            heading if len(parts) == 1 else f"{heading} ({index + 1} of {len(parts)})"
+        )
+        messages.append(
+            RichMessage(
+                _compose_part(title, part, footer),
+                InlineKeyboardMarkup([buttons]) if index == len(parts) - 1 else None,
+            )
+        )
+    return messages
+
+
+def _compose_part(heading: str, part, footer: str) -> str:
+    return _compose(
+        heading,
+        [course for course, hidden in part if not hidden],
+        [course for course, hidden in part if hidden],
+        footer,
+    )

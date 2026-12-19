@@ -1,10 +1,7 @@
 """Owner-only rich-message rehearsals using stored enrollment observations."""
 
 import re
-from collections.abc import Iterable
-from datetime import datetime
 from html import escape
-from zoneinfo import ZoneInfo
 
 from telegram import (
     Bot,
@@ -22,10 +19,10 @@ from ..models import Course, EnrollmentSnapshot, Section
 from ..reporting.telegram_rich import send_rich
 from ..utils import get_section_sort_key
 from ..website.config import course_to_slug, semester_to_slug
+from .formatting import table, tg_time
 from .models import SubscriptionTarget
 from .payloads import watch_deep_link
 
-ALMATY = ZoneInfo("Asia/Almaty")
 EDIT_BUTTONS = InlineKeyboardMarkup(
     [
         [
@@ -35,32 +32,6 @@ EDIT_BUTTONS = InlineKeyboardMarkup(
     ]
 )
 PLAIN_PROBE = "Plain message"
-
-
-def _table(headers: tuple[str, ...], rows: Iterable[tuple[str, ...]]) -> str:
-    def row(tag: str, values: tuple[str, ...]) -> str:
-        return (
-            f"<tr><{tag}>{values[0]}</{tag}>"
-            + "".join(f'<{tag} align="right">{value}</{tag}>' for value in values[1:])
-            + "</tr>"
-        )
-
-    return (
-        "<table compact>"
-        + row("th", headers)
-        + "".join(row("td", cells) for cells in rows)
-        + "</table>"
-    )
-
-
-def _time(timestamp: str, time_format: str | None) -> str:
-    date = datetime.fromisoformat(timestamp)
-    date = (
-        date.replace(tzinfo=ALMATY) if date.tzinfo is None else date.astimezone(ALMATY)
-    )
-    attr = f' format="{time_format}"' if time_format else ""
-    label = f"{date.day} {date:%b %H:%M}"
-    return f'<tg-time unix="{int(date.timestamp())}"{attr}>{label}</tg-time>'
 
 
 def _section_label(section: Section) -> str:
@@ -158,8 +129,8 @@ def render_samples(
 
     facts = (
         f"<h4>{title}</h4>"
-        + _table(section_headers, map(_section_row, main_sections))
-        + f"<footer>Seats as of {_time(current.timestamp, 'r')}</footer>"
+        + table(section_headers, map(_section_row, main_sections))
+        + f"<footer>Seats as of {tg_time(current.timestamp, 'r')}</footer>"
     )
 
     def watch_cell(label: str) -> str:
@@ -198,7 +169,7 @@ def render_samples(
             _left(sample_section, full_label=True),
         )
     )
-    watches = "<h4>My watches</h4>" + _table(("Watch", "Taken", "Left"), watch_rows)
+    watches = "<h4>My watches</h4>" + table(("Watch", "Taken", "Left"), watch_rows)
 
     def digest_table(course: Course) -> str:
         sections = _sections(course)
@@ -219,7 +190,7 @@ def render_samples(
                     left,
                 )
             )
-        return _table(("Section", "Taken", "Change", "Left"), rows)
+        return table(("Section", "Taken", "Change", "Left"), rows)
 
     headline = "Enrollment changed in" if changed(main) else "Seats in"
     digest = f"<h4>{headline} {escape(main.course_code)}</h4>" + digest_table(main)
@@ -231,15 +202,15 @@ def render_samples(
         heading = (
             f'<tr><td colspan="3">{code} {escape(course.course_title or "")}</td></tr>'
         )
-        table = _table(
+        rendered = table(
             ("Section", "Seats taken", "Left"), map(_section_row, _sections(course))
         )
-        return table.replace("</tr>", "</tr>" + heading, 1)
+        return rendered.replace("</tr>", "</tr>" + heading, 1)
 
     channel = "<h4>Seats by section</h4>" + channel_table(main)
     for extra in courses[1:]:
         channel += f"<details><summary>{escape(extra.course_code)}</summary>{channel_table(extra)}</details>"
-    channel += f"<footer>Seats as of {_time(current.timestamp, None)}</footer>"
+    channel += f"<footer>Seats as of {tg_time(current.timestamp, None)}</footer>"
 
     return [
         (
@@ -312,5 +283,5 @@ async def send_probe(bot: Bot, message: Message, mode: str, timestamp: str) -> N
         await send_rich(
             bot,
             message.chat_id,
-            f"<h4>{label}</h4><p>{_time(timestamp, time_format)}</p>",
+            f"<h4>{label}</h4><p>{tg_time(timestamp, time_format)}</p>",
         )

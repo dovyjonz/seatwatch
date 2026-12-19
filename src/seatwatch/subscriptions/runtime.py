@@ -38,6 +38,7 @@ from ..website.config import get_configured_semesters, semester_to_slug
 from .catalog import SubscriptionCatalog
 from .dispatcher import SubscriptionDispatcher
 from .forecasts import SubscriptionForecasts
+from .formatting import BotLinks
 from .interactions import SubscriptionInteractions
 from .miniapp import MiniAppApi
 from .models import BotDiagnostics
@@ -50,6 +51,7 @@ BOT_COMMANDS = [
     BotCommand("start", "Open SeatWatch"),
     BotCommand("watch", "Watch a course or section"),
     BotCommand("watches", "Manage your watches"),
+    BotCommand("import", "Add watches copied from the site"),
     BotCommand("profile", "Set your registration profile"),
     BotCommand("help", "Get help"),
 ]
@@ -513,6 +515,7 @@ class SubscriptionBotRuntime:
             self.store,
             None,
             self.application.bot,
+            links=BotLinks(self.settings.website.base_url, self.app_url),
             reader_for_semester=DatabaseManager.create_read_only_for_semester,
             retry_base_seconds=bot_config.retry_base_seconds,
             retry_max_seconds=bot_config.retry_max_seconds,

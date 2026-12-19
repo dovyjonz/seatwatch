@@ -35,6 +35,8 @@ MAX_CODE_LENGTH = 80
 
 TOUCH_INTERVAL_SECONDS = 300.0
 NO_STORE = {"Cache-Control": "no-store"}
+PROFILE_ERROR = "Couldn't read your profile. Choose your year and save again."
+PROGRAM_ERROR = "Choose a school and major from the list."
 
 
 class InvalidInitData(ValueError):
@@ -109,15 +111,22 @@ class MiniAppApi:
         """Return the verified Telegram user id, or the error response to send."""
         origin = request.headers.get("origin")
         if origin is not None and origin != self.site_origin:
-            return _error(403, "Origin not allowed")
+            return _error(
+                403, "Open SeatWatch from the Telegram bot to change your watches."
+            )
         header = request.headers.get("authorization", "")
         if not header.startswith(AUTH_SCHEME):
-            return _error(401, "Missing Telegram initData")
+            return _error(
+                401, "Open SeatWatch from the Telegram bot to change your watches."
+            )
         try:
             user_id = validate_init_data(header[len(AUTH_SCHEME) :], self.bot_token)
         except InvalidInitData as error:
             logger.info("Rejected Mini App request: %s", error)
-            return _error(401, "Invalid Telegram initData")
+            return _error(
+                401,
+                "Your Telegram session ended. Close SeatWatch and open it again from the bot.",
+            )
         # A private chat shares its id with the user, as in the bot's own handlers.
         now = self.clock()
         last = self._touched.get(user_id)
@@ -158,28 +167,28 @@ class MiniAppApi:
         try:
             body = await request.json()
         except ValueError:
-            return _error(400, "Expected a registration profile")
+            return _error(400, PROFILE_ERROR)
         if body is None:
             await asyncio.to_thread(self.store.clear_profile, user_id)
             return self._profile_response(None)
         if not isinstance(body, dict):
-            return _error(400, "Expected a registration profile")
+            return _error(400, PROFILE_ERROR)
         year, school, major = (body.get(key) for key in ("year", "school", "major"))
         undeclared = body.get("undeclared", False)
         entry_year = body.get("entryYear")
         if entry_year is not None and (
             type(entry_year) is not int or not 1900 <= entry_year <= 9999
         ):
-            return _error(400, "Invalid entry year")
+            return _error(400, "Enter the year you started as 4 digits, such as 2024.")
         if type(year) is not int or not 1 <= year <= 6:
-            return _error(400, "Expected a year from 1 to 6")
+            return _error(400, "Choose a year from 1 to 6.")
         if (
             (school is not None and not isinstance(school, str))
             or (major is not None and not isinstance(major, str))
             or type(undeclared) is not bool
             or (undeclared and major not in (None, "Undeclared"))
         ):
-            return _error(400, "Invalid school or major")
+            return _error(400, PROGRAM_ERROR)
         if undeclared:
             major = "Undeclared"
         catalog = await self.forecasts.catalog(None)
@@ -188,7 +197,7 @@ class MiniAppApi:
         if (school is not None and school not in programs) or (
             major is not None and (school is None or major not in programs[school])
         ):
-            return _error(400, "Invalid school or major")
+            return _error(400, PROGRAM_ERROR)
         profile = BotProfile(year, school, major, entry_year)
         await asyncio.to_thread(self.store.set_profile, user_id, profile)
         return self._profile_response(profile)
@@ -237,7 +246,9 @@ class MiniAppApi:
             return user_id
         target = await self._target_from_body(request)
         if target is None:
-            return _error(400, "Expected semester, course, and optional section")
+            return _error(
+                400, "Couldn't read that course. Reload the page and try again."
+            )
         catalog = await self.forecasts.catalog(None)
         if catalog is None:
             return _error(503, "Seat data isn't ready yet. Try again in a moment.")
@@ -269,6 +280,8 @@ class MiniAppApi:
         try:
             target = decode_target(request.path_params["watch_id"])
         except ValueError:
-            return _error(400, "Invalid watch id")
+            return _error(
+                400, "That watch isn't saved. Reload the page to see your watches."
+            )
         removed = await asyncio.to_thread(self.store.unsubscribe, user_id, target)
         return await self._watches(user_id, removed=removed)
