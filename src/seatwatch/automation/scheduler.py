@@ -1043,6 +1043,8 @@ class TwoPhaseScheduler:
                 self._report_failure_since = time.monotonic()
             return change_score
 
+        resume_heartbeat = self._report_heartbeat_blocked()
+        self._report_failure_since = None
         if not changes_found:
             logger.info("No significant changes to report")
         elif self.no_telegram:
@@ -1050,10 +1052,8 @@ class TwoPhaseScheduler:
         elif not get_settings().notifications.dry_run:
             logger.info("Report generated and sent")
             self.last_report_sent_time = dt.datetime.now()
-            resume_heartbeat = self._report_heartbeat_blocked()
-            self._report_failure_since = None
-            if resume_heartbeat:
-                await send_heartbeat()
+        if resume_heartbeat:
+            await send_heartbeat()
         return change_score
 
     async def _scheduled_report_loop(self) -> None:

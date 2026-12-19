@@ -469,3 +469,27 @@ class TestStartInitialization:
 
         assert scheduler._last_change_score == 5.0
         assert scheduler._last_poll_start is not None
+
+    @pytest.mark.asyncio
+    async def test_no_change_retry_clears_failure_and_resumes_heartbeat(self):
+        scheduler = TwoPhaseScheduler(no_telegram=False)
+        scheduler.reporting_service = MagicMock()
+        scheduler.reporting_service.run_stateful_report_cycle = AsyncMock(
+            side_effect=[RuntimeError("telegram down"), False]
+        )
+        with (
+            patch(
+                "seatwatch.automation.scheduler.time.monotonic",
+                side_effect=[100.0, 2000.0],
+            ),
+            patch(
+                "seatwatch.automation.scheduler.send_heartbeat", new_callable=AsyncMock
+            ) as heartbeat,
+        ):
+            await scheduler._run_report_cycle(force_poll=False)
+            assert scheduler._report_failure_since == 100.0
+            await scheduler._run_report_cycle(force_poll=False)
+
+        assert scheduler._report_failure_since is None
+        assert scheduler.last_report_sent_time is None
+        heartbeat.assert_awaited_once()

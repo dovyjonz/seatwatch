@@ -1,6 +1,6 @@
 # Watching, bot and data fixes: spec
 
-Status: ready-for-agent. Slice 0 (writing rule) is done in the pull request that adds this spec.
+Status: in-progress (Slices 1–7 and 8a implemented locally on `t3/implement-bugfixing-spec`; waiting on owner's Telegram screenshots for 8a before 8b and 9). Slice 0 (writing rule) is done in the pull request that adds this spec.
 Source: owner, 16 Dec 2026, twelve reported issues, then: use Telegram's newest features such as
 rich messages, and make the channel posts readable. 17 Dec: hide the section type when none limits the
 course.
@@ -490,3 +490,11 @@ Fixed: a table can't hold a collapsible block; services must stop before the mig
 between plain and rich messages needs a test; a callback could be 65 bytes; button presses could go
 unanswered; HTML reports would escape cleanup; four columns were too wide. For split channel posts it
 proposed storing which part was sent. The spec keeps each post to one message instead.
+
+**19 Dec 2026, Slices 1–7 and 8a implemented locally on `t3/implement-bugfixing-spec`.** Commits
+(local, unpushed): Slice 1 `8bb79048`, Slice 3 `3f48f230`, Slice 2 `581406e4`, Slice 4 `39e930dc`,
+Slice 6 `61366cf5`, Slice 5 `75bd2752`, Slice 7 `69444000`, Slice 8a `4b15cf9d`, plus final review
+fix. Owner decisions during the run: removed `PageUp`/`PageDown` graph shortcuts; confirmed linear
+time inside equal-width slot columns after measuring Fall 2026 and Spring 2026 DBs. AC 15 (16 Dec
+Spring 2027 file not in main checkout), AC 16 (needs production poll/baseline), and AC 17 (owner
+Telegram screenshots for 8a) remain open before 8b and 9.
