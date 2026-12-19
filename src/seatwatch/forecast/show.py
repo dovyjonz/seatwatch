@@ -6,6 +6,7 @@ from argparse import Namespace
 from datetime import datetime
 from pathlib import Path
 
+from ..availability import is_full
 from ..config import get_settings, get_timezone
 from ..data.database_manager import DatabaseManager
 from ..priorities.download import load_latest
@@ -103,7 +104,9 @@ def show(args: Namespace) -> None:
         live_course = snapshot.courses.get(code) if snapshot else None
         for section_code, section in sorted(course["sections"].items()):
             live = live_course.sections.get(section_code) if live_course else None
-            full = live is not None and live.enrollment >= live.capacity
+            if live is not None and live.capacity <= 0:
+                continue  # No forecasts for sections without seats.
+            full = live is not None and is_full(live.enrollment, live.capacity)
             opened = opens_at.get(slot) if slot else None
             label = verdict(
                 result,

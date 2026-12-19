@@ -47,6 +47,7 @@ export function sectionGroupName(type) {
 export function limitingTypeLabel(summary, sections) {
     const left = new Map();
     for (const [, type, enrolled, capacity] of sections) {
+        if (capacity === 0) continue; // Sections without seats don't limit the course.
         const name = sectionTypeName(summary, type);
         left.set(name, (left.get(name) ?? 0) + Math.max(capacity - enrolled, 0));
     }

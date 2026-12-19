@@ -21,7 +21,8 @@ export function renderSectionBars(sections: readonly Section[]) {
         for (const section of group) {
             const left = Math.max(0, section.capacity - section.enrolled);
             const mark = document.createElement('i');
-            mark.title = `${section.code}: ${formatNumber(left)} ${left === 1 ? 'seat' : 'seats'} left`;
+            mark.title = section.capacity === 0 ? `${section.code}: no seats`
+                : `${section.code}: ${formatNumber(left)} ${left === 1 ? 'seat' : 'seats'} left`;
             descriptions.push(mark.title);
             const fill = document.createElement('b');
             const share = section.capacity > 0 ? Math.max(0, Math.min(1, section.enrolled / section.capacity)) : 0;

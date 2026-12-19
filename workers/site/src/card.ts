@@ -200,6 +200,8 @@ function limitingTotals(availability: NonNullable<PreviewState['availability']>)
 }
 
 function seatsStatus(availability: NonNullable<PreviewState['availability']>): [string, Tone] {
+  // Listed without seats: neither full nor open.
+  if (availability.status === 'no-seats') return ['No seats', 'muted'];
   if (availability.available <= 0) return ['Full', 'full'];
   const capacity = limitingTotals(availability)?.capacity ?? 0;
   return availability.available <= Math.max(5, Math.ceil(capacity * 0.1)) ? ['Few left', 'risky'] : ['Open', 'open'];
@@ -213,6 +215,7 @@ function seatsText(availability: NonNullable<PreviewState['availability']>, clos
   // A type limits the course only when another type has more seats left.
   const everyType = types.length > 1 && limitingTypes.length === types.length;
   const limits = everyType ? '' : listFormat.format(limitingTypes.map(type => type.toLowerCase()));
+  if (status === 'no-seats') return 'The registrar lists this course without seats.';
   if (status === 'required-type-full') return limits ? `No places left: every ${limits} section is full.` : 'No places left.';
   const places = kind === 'registration-places';
   const noun = `${places ? 'place' : 'seat'}${available === 1 ? '' : 's'}`;

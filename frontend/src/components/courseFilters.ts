@@ -11,7 +11,9 @@ export type Filters = BaseState & {
     watched: boolean; newProfessor: boolean; capacity: string; verdict: string;
     multiple: Partial<Record<ChoiceKey, string[]>>;
 };
-const checks = [['seats', 'With seats'], ['watched', 'Watched only'], ['newProfessor', 'New professor']] as const;
+const checks = [
+    ['seats', 'With seats'], ['noSeats', 'No seats'], ['watched', 'Watched only'], ['newProfessor', 'New professor'],
+] as const;
 const verdicts = [
     ['', 'Any'], ['likely open', 'Likely open'], ['risky', 'Risky'], ['likely full', 'Likely full'],
     ['permission only', 'Permission only'], ['not open to you', 'Not open to you'],

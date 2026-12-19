@@ -40,8 +40,9 @@ def timeline(database: Path) -> DataFrame:
     with closing(
         sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
     ) as connection:
-        if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
-            raise ValueError(f"{database}: expected an enrollment v2 database")
+        # Past terms aren't migrated. v3 only allows capacity 0, so both read alike.
+        if connection.execute("PRAGMA user_version").fetchone()[0] not in {2, 3}:
+            raise ValueError(f"{database}: expected an enrollment v2 or v3 database")
         rows = pd.read_sql_query(
             SECTION_CHANGES
             + """

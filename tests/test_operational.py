@@ -159,7 +159,7 @@ def test_database_diagnostics_fail_for_corrupt_database(tmp_path: Path):
 
 
 @pytest.mark.parametrize(
-    ("schema_version", "status"), [(2, "pass"), (1, "warn"), (99, "warn")]
+    ("schema_version", "status"), [(3, "pass"), (2, "warn"), (99, "warn")]
 )
 def test_database_diagnostics_recognize_expected_schema(
     tmp_path: Path, schema_version: int, status: str
@@ -173,7 +173,7 @@ def test_database_diagnostics_recognize_expected_schema(
     check = _database_checks(tmp_path, {})[0]
 
     assert check["status"] == status
-    assert check["expected_schema_version"] == 2
+    assert check["expected_schema_version"] == 3
 
 
 def test_doctor_report_summarizes_failures(tmp_path: Path):

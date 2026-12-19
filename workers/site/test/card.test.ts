@@ -181,6 +181,25 @@ describe('preview card', () => {
     expect(html).toContain('<p class="status full">Full</p>');
   });
 
+  it('calls a course without seats neither full nor open', () => {
+    const html = renderCard({
+      schemaVersion: 1,
+      kind: 'course',
+      hash: 'obLD1OX2',
+      semester: 'Spring 2027',
+      semesterSlug: 'spring-2027',
+      code: 'KOR 101',
+      availability: {
+        sentence: 'No seats.', breakdown: '', available: 0, kind: 'seats', status: 'no-seats',
+        compact: 'NO SEATS', limitingTypes: [], types: [],
+      },
+    });
+
+    expect(html).toContain('<p class="status muted">No seats</p>');
+    expect(html).toContain('The registrar lists this course without seats.');
+    expect(html).not.toMatch(/>(Full|Open|Few left)</);
+  });
+
   it('summarizes mixed open and full sections', () => {
     const html = renderCard({
       schemaVersion: 1,

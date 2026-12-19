@@ -6,6 +6,7 @@ import { slotPosition, slotSample } from '../model/slotChart.mjs';
 import { slotLabel, toInstant } from '../model/slots.mjs';
 import { renderSlotChart, type Observation, type Track } from './slotChart';
 import type { CourseTerm, SlotState } from './courseData';
+import { isFull } from '../model/status.mjs';
 
 type Chart = Parameters<typeof renderSlotChart>[0];
 type Milestones = ReturnType<typeof heatmapColumns>;
@@ -102,11 +103,13 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
     const hasSeries = state.termState === 'live' && views.length > 0
         || views.some(view => view.current.points.length || view.prior.points.length);
     const label = before ? previous?.summary.semester : term.summary.semester;
+    // Sections without seats are neither full nor open, so they don't count here.
+    const withSeats = Object.values(term.detail.s).filter(section => section.cc > 0);
     const allSectionsFull = state.termState === 'ended' && views.length > 0
-        && Object.values(term.detail.s).every(section => section.ce >= section.cc);
+        && withSeats.length > 0 && withSeats.every(section => isFull(section.ce, section.cc));
     const fullByIndex = allSectionsFull ? milestones.findIndex((_, index) => views.every(({ current }) => {
         const point = slotSample(current, index);
-        return point && point.taken >= point.capacity;
+        return Boolean(point) && isFull(point.taken, point.capacity);
     })) : -1;
     const fullBy = milestones[fullByIndex];
     const caption = observation ? `${label}, ${percent.format(observation.taken / observation.capacity)} taken${before

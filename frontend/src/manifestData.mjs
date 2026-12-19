@@ -9,6 +9,7 @@ import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
 import { handbookGroups, TAGS_SCHEMA_VERSION } from './model/handbookTags.mjs';
 import { seatMovementKind } from './model/seatMovement.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
+import { seatFill } from './model/status.mjs';
 
 const MANIFEST_VERSION = 3;
 const DATA_MODEL_VERSION_V3 = 3;
@@ -23,6 +24,8 @@ const SUMMARY_SCHEMA_VERSION = 3;
 const DEPARTMENT_SCHEMA_VERSION = 4;
 const COURSE_INDEX_SCHEMA_VERSION = 2;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+// Summary rows carry availability only for these. Keep in sync with static_manifest.py.
+const SUMMARY_AVAILABILITY_STATUSES = new Set(['full', 'required-type-full', 'no-seats']);
 const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
 const CHANGE_KINDS = new Set([
     'filled', 'capRaised', 'capCut', 'capReverted',
@@ -354,8 +357,8 @@ function decodeSummaryCourse(code, value, slotCount) {
     }
     if (course.availability !== null) {
         const availability = requireRecord(course.availability, `${context}.availability`);
-        if (availability.status !== 'full' && availability.status !== 'required-type-full') {
-            throw new Error(`${context}.availability.status must describe a full course`);
+        if (!SUMMARY_AVAILABILITY_STATUSES.has(availability.status)) {
+            throw new Error(`${context}.availability.status must describe a full course or no seats`);
         }
         requireText(availability.compact, `${context}.availability.compact`);
         requireText(availability.sentence, `${context}.availability.sentence`);
@@ -509,10 +512,8 @@ function decodeHistoryRows(value, context, section) {
         }
         const [timestampIdx, enrollment, capacity, fill] = row;
         if (!section) return { timestampIdx, fill: enrollment };
-        if (row.length === 3 && capacity === 0) {
-            throw new Error(`${context}[${index}] requires explicit fill when capacity is zero`);
-        }
-        return { timestampIdx, enrollment, capacity, fill: row.length === 3 ? enrollment / capacity : fill };
+        // Capacity 0 (no seats) implies fill 0.
+        return { timestampIdx, enrollment, capacity, fill: row.length === 3 ? seatFill(enrollment, capacity) : fill };
     });
 }
 

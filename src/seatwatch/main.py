@@ -340,11 +340,30 @@ Telegram Control:
         "initialize",
         help="Create an empty semester database",
         description=(
-            "Initialize a fresh semester directly with checkpointed v2 tables."
+            "Initialize a fresh semester directly with checkpointed v3 tables."
         ),
     )
     initialize_parser.add_argument("--semester", required=True)
     initialize_parser.add_argument("--database", type=Path)
+
+    # One-off: delete after production is migrated to schema v3.
+    migrate_parser = db_subparsers.add_parser(
+        "migrate",
+        help="Migrate a semester database from schema v2 to v3",
+        description=(
+            "Rebuild the section state tables so capacity 0 is allowed. Stop the "
+            "scheduler and bot first. Refuses to run without a backup that matches "
+            "the database as it is now."
+        ),
+    )
+    migrate_parser.add_argument("--semester", required=True)
+    migrate_parser.add_argument("--database", type=Path)
+    migrate_parser.add_argument(
+        "--backup",
+        type=Path,
+        required=True,
+        help="A copy made just before, e.g. with sqlite3 .backup",
+    )
     return parser
 
 
@@ -468,6 +487,12 @@ async def handle_db_command(args) -> int:
         success = await command.initialize_fresh_storage(
             semester=args.semester,
             database=getattr(args, "database", None),
+        )
+    elif args.db_command == "migrate":
+        success = await command.migrate(
+            semester=args.semester,
+            database=getattr(args, "database", None),
+            backup=args.backup,
         )
     else:
         logger.error("Invalid database command: %s", args.db_command)

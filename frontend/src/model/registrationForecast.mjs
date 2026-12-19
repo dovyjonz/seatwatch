@@ -18,7 +18,8 @@ export function forecastSlot(registration, now) {
 }
 
 export function sectionForecast(forecast, course, slot, { code, enrolled, capacity }) {
-    if (!course || !Object.hasOwn(course.sections, code) || enrolled >= capacity
+    // No forecast for a section without seats (capacity 0) or a full one.
+    if (!course || !Object.hasOwn(course.sections, code) || capacity <= 0 || enrolled >= capacity
         || slot.opened || slot.result?.status === 'notListed') return null;
     const { thresholds } = forecast;
     const outcome = verdict(slot.result, course, code, slot.now, { thresholds, opensAt: slot.opensAt });

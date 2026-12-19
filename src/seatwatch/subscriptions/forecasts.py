@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from ..availability import calculate_availability, normalize_section_type
+from ..availability import calculate_availability, is_full, normalize_section_type
 from ..forecast.read import (
     Verdict,
     apply_live_forecast,
@@ -219,10 +219,11 @@ class SubscriptionForecasts:
                 )
             slot = result["slot"] if result else None
             opens_at = slot_times.get(slot) if slot else None
+            # No forecasts for sections without seats.
             candidates = [
                 section
                 for code, section in live_course.sections.items()
-                if code in course["sections"]
+                if code in course["sections"] and section.capacity > 0
             ]
             if target.is_course:
                 availability = calculate_availability(
@@ -250,7 +251,8 @@ class SubscriptionForecasts:
                     if section.section_id == target.section_code
                 ]
                 live_full = bool(
-                    candidates and candidates[0].enrollment >= candidates[0].capacity
+                    candidates
+                    and is_full(candidates[0].enrollment, candidates[0].capacity)
                 )
             if not candidates:
                 continue

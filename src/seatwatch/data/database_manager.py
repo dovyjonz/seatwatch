@@ -1,7 +1,7 @@
 """
 Database manager for handling SQLite operations for enrollment data.
 
-Enrollment history lives in the checkpointed v2 schema owned by
+Enrollment history lives in the checkpointed v3 schema owned by
 ``CheckpointedStateStore``. This module opens one database per semester and
 exposes the read and write operations the rest of the application needs.
 """
@@ -60,7 +60,7 @@ class DatabaseManager:
         self._checkpointed_store = self._open_store()
 
     def _open_store(self) -> CheckpointedStateStore:
-        """Open the v2 store.
+        """Open the v3 store.
 
         Storage for a semester in the configured data directory is created only
         by ``seatwatch db initialize``; opening it never creates files. An explicit

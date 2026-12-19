@@ -27,6 +27,7 @@ from telegram.ext import (
 )
 from telegram.helpers import escape_markdown
 
+from ..availability import seat_word
 from ..data.snapshot_comparator import SnapshotComparator
 from ..utils import get_section_sort_key
 from ..website.share import published_course_share_url
@@ -599,7 +600,8 @@ class SubscriptionInteractions:
         catalog = await self.forecasts.catalog(None)
         if catalog is None:
             await send(
-                "No enrollment snapshot is available.\n\n" + self._watch_prompt(),
+                "Seat data isn't ready yet. Try again in a moment.\n\n"
+                + self._watch_prompt(),
                 parse_mode=ParseMode.HTML,
                 reply_markup=self._add_watch_keyboard(),
             )
@@ -1169,7 +1171,7 @@ class SubscriptionInteractions:
             width = max(len(section.section_id) for section in group)
             rows = "\n".join(
                 f"{section.section_id:<{width}}  {section.enrollment:>2}/{section.capacity:<2}  "
-                f"{'FULL' if section.capacity and section.enrollment >= section.capacity else 'open'}"
+                f"{seat_word(section.enrollment, section.capacity)}"
                 for section in group
             )
             lines.extend(["", f"<b>{escape(label)}</b>", f"<pre>{escape(rows)}</pre>"])

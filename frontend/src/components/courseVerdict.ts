@@ -2,6 +2,7 @@ import type { loadForecast } from '../manifestData.mjs';
 import { reasons } from '../model/forecast.mjs';
 import { formatAstanaTime, formatNumber } from '../model/format.mjs';
 import { courseVerdictCopy } from '../model/courseVerdict.mjs';
+import { hasNoSeats, NO_SEATS } from '../model/status.mjs';
 import { OVERRIDE_VALUES } from '../model/profile.mjs';
 import { PRIORITY_STATUS_LABELS, type registrationFor } from '../model/priority.mjs';
 import type { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
@@ -42,12 +43,13 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
     const result = registration;
     const outcome = prediction?.best.outcome;
     const fullLabel = seats.limitingType ? `${seats.limitingType}: full` : 'Full';
-    const liveStatus = seats.gone ? 'Gone' : seats.left <= 0 ? fullLabel
+    const noSeats = hasNoSeats(seats.capacity, seats.gone);
+    const liveStatus = seats.gone ? 'Gone' : noSeats ? NO_SEATS : seats.left <= 0 ? fullLabel
         : `${seats.limitingType ? `${seats.limitingType}: ` : ''}${formatNumber(seats.left)} left`;
     const label = slot.opened ? liveStatus
         : result.status === 'notListed' ? 'Not open to you'
             : result.status === 'permission' ? 'Permission only'
-                : seats.gone ? 'Gone' : seats.left <= 0 ? fullLabel : outcome ? sentenceCase(outcome)
+                : seats.gone ? 'Gone' : noSeats ? NO_SEATS : seats.left <= 0 ? fullLabel : outcome ? sentenceCase(outcome)
                     : PRIORITY_STATUS_LABELS[result.status] ?? (result.status === 'round' ? 'Forecast unavailable' : 'Can I register?');
     const copy = courseVerdictCopy(result, slot, prediction);
     const caption = document.createDocumentFragment();
@@ -64,7 +66,7 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
     const spread = copy.showForecast && outcome && prediction.count < prediction.total
         ? `${prediction.count} of ${prediction.total} sections ${outcome} at your slot.` : '';
     const context = [
-        slot.opened ? `Your slot has opened. ${seats.left === 0 ? 'Full now. ' : ''}${result.slot.time === seats.openTime
+        slot.opened ? `Your slot has opened. ${seats.left === 0 && !noSeats ? 'Full now. ' : ''}${result.slot.time === seats.openTime
             ? 'Open now.' : `Opened ${formatAstanaTime(result.slot.time, slot.now)}.`}` : '',
         spread, copy.fill ? `${sentenceCase(copy.fill)}.` : '',
         result.overridden ? 'You set this slot.' : '',

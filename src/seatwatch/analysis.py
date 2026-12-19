@@ -126,7 +126,7 @@ def _check_v2(path: Path) -> None:
     missing = [table for table in UNION_TABLES if table not in tables]
     if missing:
         raise AnalysisError(
-            f"{path} is not a v2 enrollment database: missing {missing}"
+            f"{path} is not a v2 or v3 enrollment database: missing {missing}"
         )
 
 

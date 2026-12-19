@@ -451,9 +451,9 @@ def test_department_v3_wire_history_round_trips_without_reindexing_raw_events(tm
     assert wire["changes"][0]["t"] == len(wire["timestamps"])
     with pytest.raises(ValueError, match="unsupported schemaVersion"):
         _validate_department_v3({**wire, "schemaVersion": 3}, "Summer 2026", "CSCI")
+    # Capacity 0 (no seats) implies fill 0, so the row needs no explicit fill.
     course["sectionHistory"]["1L"][0] = [0, 5, 0]
-    with pytest.raises(ValueError, match="requires explicit fill"):
-        _validate_department_v3(wire, "Summer 2026", "CSCI")
+    _validate_department_v3(wire, "Summer 2026", "CSCI")
 
 
 @pytest.mark.parametrize(

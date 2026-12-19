@@ -40,9 +40,14 @@ class SnapshotProcessor:
                 timestamp=timestamp, semester=semester, overall_fill=0.0
             )
 
-        # Filter: UG level and Cap > 0
+        # Keep UG rows with a known capacity. Capacity 0 means the course is listed
+        # without seats; a missing or negative capacity is dropped.
         filtered_data = [
-            row for row in data if row.get("Level") == "UG" and row.get("Cap", 0) > 0
+            row
+            for row in data
+            if row.get("Level") == "UG"
+            and row.get("Cap") is not None
+            and row["Cap"] >= 0
         ]
 
         if not filtered_data:
@@ -52,7 +57,10 @@ class SnapshotProcessor:
 
         normalized_instructors = aggregate_instructors_by_section(filtered_data)
 
-        total_enrollment = sum(row.get("Enr", 0) for row in filtered_data)
+        # Sections without seats don't count in the seat totals.
+        total_enrollment = sum(
+            row.get("Enr", 0) for row in filtered_data if row["Cap"] > 0
+        )
         total_capacity = sum(row.get("Cap", 0) for row in filtered_data)
 
         overall_fill = 0.0
@@ -92,7 +100,9 @@ class SnapshotProcessor:
                 if section_id and section_id not in section_rows:
                     section_rows[section_id] = row
 
-            fills = [row.get("Fill", 0.0) for row in section_rows.values()]
+            fills = [
+                row.get("Fill", 0.0) for row in section_rows.values() if row["Cap"] > 0
+            ]
             course_avg_fill = 0.0
             if fills:
                 # Use Decimal for precise mean calculation and rounding

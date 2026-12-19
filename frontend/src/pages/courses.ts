@@ -13,9 +13,10 @@ import { element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
 import {
-    COURSE_PAGE_SIZE, courseChoices, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState,
+    COURSE_PAGE_SIZE, courseChoices, courseHasNoSeats, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState,
 } from '../model/coursesFilter.mjs';
 import { formatNumber } from '../model/format.mjs';
+import { isFull } from '../model/status.mjs';
 import { filterHandbookCourses, handbookOptions, handbookScope, selectedHandbookTags } from '../model/handbookTags.mjs';
 import { comparePriorCourse, loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { getSlotState } from '../model/slots.mjs';
@@ -31,6 +32,7 @@ function courseCounts(courses: Record<string, { department: string }>) {
     return counts;
 }
 
+const NO_SEATS_CAPTION = 'The registrar lists these courses without seats. In past terms, some opened later and others were removed.';
 const extras = { watched: false, newProfessor: false, capacity: '', verdict: '' };
 
 function startCourses() {
@@ -94,7 +96,7 @@ function startCourses() {
 
     function clear() {
         update({
-            q: '', d: '', level: 0, seats: false, slot: '', likely: false, tag: '', tagProgram: '', multiple: {}, ...extras,
+            q: '', d: '', level: 0, seats: false, noSeats: false, slot: '', likely: false, tag: '', tagProgram: '', multiple: {}, ...extras,
         });
         query.focus();
     }
@@ -259,7 +261,7 @@ function startCourses() {
                 for (const course of filtered) {
                     const totals = matchedGroups.get(course.department) ?? { count: 0, full: 0 };
                     totals.count++;
-                    if (course.left === 0) totals.full++;
+                    if (course.left === 0 && !courseHasNoSeats(course)) totals.full++;
                     matchedGroups.set(course.department, totals);
                 }
                 const groups = page.groups.map(group => ({ ...group, ...matchedGroups.get(group.department) }));
@@ -276,10 +278,12 @@ function startCourses() {
                         if (course.left > 0) withSeats++;
                         totals.seatsLeftDelta += course.seatsLeftDelta ?? 0;
                         for (const [, , enrolled, capacity] of course.sections) {
+                            totals.sections++;
+                            // Sections without seats count as sections only.
+                            if (!capacity) continue;
                             totals.capacity += capacity;
                             totals.enrolled += enrolled;
-                            totals.sections++;
-                            if (enrolled >= capacity) totals.fullSections++;
+                            if (isFull(enrolled, capacity)) totals.fullSections++;
                         }
                     }
                     const caption = element('p', sentences(searchCaption,
@@ -287,6 +291,9 @@ function startCourses() {
                         seatsCaption(totals, state)), 'meta section-caption');
                     if (searchCaption) caption.dataset.searchCopy = '';
                     section.append(caption);
+                    if (filters.noSeats) {
+                        section.append(element('p', NO_SEATS_CAPTION, 'meta section-caption'));
+                    }
                     const options = {
                         groups, summary, state, term: routeTerm, watch, forecast, priorities: registrationVisible && Boolean(profile), sort, direction,
                         onSort, query: q, signal: rowListeners.signal, rows,

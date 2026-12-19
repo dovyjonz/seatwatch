@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { limitingTypeLabel, sectionTypeName, sectionGroupName, compareSections } from '../src/model/sectionTypes.mjs';
-import { seatStatus } from '../src/model/status.mjs';
+import { isFull, noSeatsDetail, seatFill, seatStatus } from '../src/model/status.mjs';
 
 // availability.SECTION_TYPE_NAMES as the summary emits it.
 const summary = {
@@ -11,6 +11,18 @@ const summary = {
         Int: 'Internship', P: 'Project', IS: 'Independent study', T: 'Tutorial',
     },
 };
+
+test('capacity 0 means no seats, never full or open', () => {
+    assert.deepEqual(seatStatus(0, 0), { text: 'No seats', className: 'none' });
+    assert.equal(seatStatus(0, 0, true).text, 'Gone');
+    assert.equal(isFull(0, 0), false);
+    assert.equal(isFull(3, 0), false);
+    assert.equal(isFull(30, 30), true);
+    assert.equal(seatFill(3, 0), 0);
+    assert.equal(noSeatsDetail([], 0), 'Professor not assigned');
+    assert.equal(noSeatsDetail(['Aliya Nurova'], 0), 'Aliya Nurova');
+    assert.equal(noSeatsDetail([], 4), 'Professor not assigned, 4 enrolled');
+});
 
 test('status tags follow the shared seat rule', () => {
     const text = (left, capacity, removed) => seatStatus(left, capacity, removed).text;
@@ -44,6 +56,8 @@ test('section type names come from the summary, as normalize_section_type does',
 test('the limiting type is named from registrar codes, and a limiting lecture is named too', () => {
     assert.equal(limitingTypeLabel(summary, [['1L', 'L', 10, 40], ['1R', 'R', 10, 20]]), 'Recitation');
     assert.equal(limitingTypeLabel(summary, [['1L', 'L', 38, 40], ['1B', 'B', 10, 20]]), 'Lecture');
+    // A type listed without seats doesn't limit the course.
+    assert.equal(limitingTypeLabel(summary, [['1L', 'L', 10, 40], ['1S', 'S', 0, 0]]), '');
     assert.equal(limitingTypeLabel(summary, [['1L', 'L', 10, 40], ['1B', 'B', 10, 20], ['2B', 'B', 0, 20]]), '');
 });
 

@@ -12,11 +12,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from seatwatch.availability import seat_fill
 from seatwatch.models import Course, EnrollmentSnapshot, Section
 
 from .instructor_normalization import clean_instructor_text, instructor_identity
 
-CHECKPOINTED_SCHEMA_VERSION = 2
+CHECKPOINTED_SCHEMA_VERSION = 3
 STATE_THRESHOLD = 96
 EVENT_THRESHOLD = 2_048
 
@@ -166,7 +167,7 @@ class CheckpointedStateStore:
                     snapshot_id INTEGER NOT NULL REFERENCES state_snapshot(snapshot_id),
                     section_type TEXT NOT NULL,
                     enrollment_count INTEGER NOT NULL CHECK(enrollment_count >= 0),
-                    capacity_count INTEGER NOT NULL CHECK(capacity_count > 0),
+                    capacity_count INTEGER NOT NULL CHECK(capacity_count >= 0),
                     instructor TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS course_change_event (
@@ -216,7 +217,7 @@ class CheckpointedStateStore:
                     section_id INTEGER NOT NULL REFERENCES section_catalog(section_id),
                     section_type TEXT NOT NULL,
                     enrollment_count INTEGER NOT NULL CHECK(enrollment_count >= 0),
-                    capacity_count INTEGER NOT NULL CHECK(capacity_count > 0),
+                    capacity_count INTEGER NOT NULL CHECK(capacity_count >= 0),
                     instructor TEXT NOT NULL,
                     PRIMARY KEY(checkpoint_id, section_id)
                 );
@@ -920,15 +921,16 @@ class CheckpointedStateStore:
                 section_type=section_type,
                 enrollment=enrollment,
                 capacity=capacity,
-                fill=enrollment / capacity,
+                fill=seat_fill(enrollment, capacity),
                 instructor=instructor,
             )
             snapshot.courses[code].sections[section_code] = section
         for course in snapshot.courses.values():
-            if course.sections:
-                course.average_fill = sum(
-                    section.fill for section in course.sections.values()
-                ) / len(course.sections)
+            fills = [
+                section.fill for section in course.sections.values() if section.capacity
+            ]
+            if fills:
+                course.average_fill = sum(fills) / len(fills)
         return snapshot
 
     def read_state_replay(self) -> StateReplay:
@@ -1077,7 +1079,7 @@ class CheckpointedStateStore:
                     {
                         "timestamp": snapshot["observed_at"],
                         "section_code": sections[section_id],
-                        "fill_percentage": enrollment / capacity,
+                        "fill_percentage": seat_fill(enrollment, capacity),
                         "enrollment_count": enrollment,
                         "capacity_count": capacity,
                     }

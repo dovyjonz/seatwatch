@@ -14,7 +14,7 @@ from numbers import Real
 from pathlib import Path
 from typing import Any
 
-from ..availability import calculate_availability
+from ..availability import FULL_STATUSES, calculate_availability, is_full
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
 from ..forecast.read import (
     FORECAST_SCHEMA_VERSION,
@@ -85,6 +85,8 @@ _CHANGE_FIELDS = {
     "old",
     "new",
 }
+# Summary rows carry availability only for these. Keep in sync with manifestData.mjs.
+SUMMARY_AVAILABILITY_STATUSES = FULL_STATUSES | {"no-seats"}
 # Wire order for summary.courses rows. Keep in sync with manifestData.mjs.
 _SUMMARY_COURSE_FIELDS = (
     "department",
@@ -482,7 +484,8 @@ def _normalise_course(
         section = _mapping(raw_section, f"{context}.sections.{section_code}")
         current = _normalise_section(section, f"{context}.sections.{section_code}")
         current_sections[section_code] = current
-        all_section_fills.append(current["currentFill"])
+        if current["currentCapacity"] > 0:
+            all_section_fills.append(current["currentFill"])
         history_values = _value(section, "history", "h", default=[])
         history = _list(
             history_values,
@@ -554,13 +557,13 @@ def _normalise_course(
     )
     is_filled_value = _value(course, "isFilled", "if", default=None)
     if is_filled_value is None:
-        sections_by_type: defaultdict[str, list[float | int]] = defaultdict(list)
+        sections_by_type: defaultdict[str, list[bool]] = defaultdict(list)
         for section in current_sections.values():
-            sections_by_type[section["type"]].append(section["currentFill"])
-        is_filled = any(
-            fills and all(fill >= 1.0 for fill in fills)
-            for fills in sections_by_type.values()
-        )
+            if section["currentCapacity"] > 0:
+                sections_by_type[section["type"]].append(
+                    is_full(section["currentEnrollment"], section["currentCapacity"])
+                )
+        is_filled = any(fills and all(fills) for fills in sections_by_type.values())
     elif not isinstance(is_filled_value, bool):
         raise TypeError(f"{context}.isFilled must be a boolean")
     else:
@@ -629,7 +632,9 @@ def _encode_department_history(payload: dict[str, Any]) -> dict[str, Any]:
             point["fill"],
         )
         row = [point["timestampIdx"], enrollment, capacity]
-        if not capacity or fill != enrollment / capacity or copysign(1, fill) < 0:
+        # Capacity 0 implies fill 0, so the wire row leaves it out.
+        implied = enrollment / capacity if capacity else 0.0
+        if fill != implied or copysign(1, fill) < 0:
             row.append(fill)
         return row
 
@@ -907,8 +912,10 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
         if availability is not None:
             context = f"{field}.availability"
             _require_fields(availability, context, str, "status", "compact", "sentence")
-            if availability["status"] not in {"full", "required-type-full"}:
-                raise ValueError(f"{context}.status must describe a full course")
+            if availability["status"] not in SUMMARY_AVAILABILITY_STATUSES:
+                raise ValueError(
+                    f"{context}.status must describe a full course or no seats"
+                )
 
 
 def _validate_index(index: Any, timestamp_count: int, context: str) -> int:
@@ -956,8 +963,6 @@ def _validate_history_row(
             raise ValueError(
                 f"{context} enrollment and capacity must be non-negative integers"
             )
-        if len(row) == 3 and row[2] == 0:
-            raise ValueError(f"{context} requires explicit fill when capacity is zero")
     if (not section or len(row) == 4) and (
         type(row[-1]) not in (int, float) or not isfinite(row[-1])
     ):
@@ -1174,11 +1179,12 @@ def build_frontend_payloads_v3(
             "isFilled": course_payload["isFilled"],
             "sectionCount": len(sections),
             "fullSectionCount": sum(
-                1 for section in sections.values() if section["currentFill"] >= 1.0
+                is_full(section["currentEnrollment"], section["currentCapacity"])
+                for section in sections.values()
             ),
             "availability": (
                 {key: availability[key] for key in ("status", "compact", "sentence")}
-                if availability["status"] in {"full", "required-type-full"}
+                if availability["status"] in SUMMARY_AVAILABILITY_STATUSES
                 else None
             ),
         }

@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from itertools import pairwise
 from typing import Any
 
+from ..availability import is_full
 from ..data.instructor_normalization import instructor_identity, normalize_instructors
 from .aggregates import _recap_milestones, _section_at
 from .data import _parse_registrar_timestamp, _SectionRun
@@ -262,7 +263,7 @@ def net_fills(
                 opening is not None
                 and opening.enrollment < opening.capacity
                 and closing is not None
-                and closing.enrollment >= closing.capacity
+                and is_full(closing.enrollment, closing.capacity)
             ):
                 changes.append(
                     (

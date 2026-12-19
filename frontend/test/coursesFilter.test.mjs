@@ -123,7 +123,7 @@ test('pages by 60 courses, grouping only the All courses code sort', () => {
 
 test('round-trips the URL and handles omitted or invalid controls', () => {
     const state = {
-        d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, sort: 'gain', slot: 'p2', likely: true,
+        d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, noSeats: true, sort: 'gain', slot: 'p2', likely: true,
         tag: 'Tech elective', tagProgram: '2025|Computer Science',
     };
     const params = serializeCoursesState(state, '?other=1&d=ANT&q=old&seats=0');
@@ -134,6 +134,22 @@ test('round-trips the URL and handles omitted or invalid controls', () => {
     assert.deepEqual(parseCoursesState('?level=501&sort=title&seats=yes'), defaults);
     assert.deepEqual(parseCoursesState('?d=csci'), { ...defaults, d: 'CSCI' });
     assert.equal(serializeCoursesState(defaults, params).toString(), 'other=1');
+});
+
+test('the No seats filter keeps courses whose every section has capacity 0', () => {
+    const rows = [
+        { code: 'KOR 101', department: 'KOR', instructors: [], level: 100, left: 0, capacity: 0,
+            sections: [['1L', 'L', 0, 0]] },
+        { code: 'KAZ 202', department: 'KAZ', instructors: [], level: 200, left: 5, capacity: 20,
+            sections: [['1L', 'L', 15, 20], ['11L', 'L', 0, 0]] },
+        { code: 'BIOL 110', department: 'BIOL', instructors: [], level: 100, left: 0, capacity: 30,
+            sections: [['1L', 'L', 30, 30]] },
+    ];
+    const pick = state => filterCourses(rows, { ...defaults, ...state }, 'live').map(row => row.code);
+    assert.deepEqual(pick({ noSeats: true }), ['KOR 101']);
+    // Neither full nor open: "With seats" leaves them out.
+    assert.deepEqual(pick({ seats: true }), ['KAZ 202']);
+    assert.equal(serializeCoursesState({ ...defaults, noSeats: true }).toString(), 'noSeats=1');
 });
 
 test('live course sort uses seats-left movement, including capacity changes', () => {

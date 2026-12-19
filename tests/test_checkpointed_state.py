@@ -38,7 +38,7 @@ def _changed_snapshot(*, capacity: int = 20) -> EnrollmentSnapshot:
     )
 
 
-def test_fresh_database_starts_v2_only(tmp_path: Path) -> None:
+def test_fresh_database_starts_v3_only(tmp_path: Path) -> None:
     database = tmp_path / "fall-2026.db"
     manager = DatabaseManager(db_path=str(database), semester="Fall 2026")
     first = replace(
@@ -49,7 +49,7 @@ def test_fresh_database_starts_v2_only(tmp_path: Path) -> None:
     manager.store_enrollment_snapshot(first)
 
     with sqlite3.connect(database) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
         assert (
             connection.execute("SELECT count(*) FROM state_snapshot").fetchone()[0] == 1
         )

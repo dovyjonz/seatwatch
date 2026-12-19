@@ -47,14 +47,61 @@ def normalize_section_type(value: object) -> str:
     return SECTION_TYPE_NAMES.get(text.upper(), text) or "Other"
 
 
+def seat_fill(enrollment: int, capacity: int) -> float:
+    """Share of seats taken. A section without seats has fill 0."""
+    return enrollment / capacity if capacity > 0 else 0.0
+
+
+def is_full(enrollment: int, capacity: int) -> bool:
+    """Whether a section has seats and all of them are taken."""
+    return capacity > 0 and enrollment >= capacity
+
+
+NO_SEATS = "No seats"
+
+
+def seat_word(enrollment: int, capacity: int) -> str:
+    """Short section state for the bot's seat tables."""
+    if capacity <= 0:
+        return NO_SEATS
+    return "FULL" if is_full(enrollment, capacity) else "open"
+
+
+NO_SEATS_AVAILABILITY: dict[str, Any] = {
+    "kind": "seats",
+    "available": 0,
+    "limitingTypes": [],
+    "types": [],
+    "sentence": f"{NO_SEATS}.",
+    "breakdown": "",
+    "status": "no-seats",
+    "compact": NO_SEATS.upper(),
+}
+FULL_STATUSES = frozenset({"full", "required-type-full"})
+
+
 def _plural_type(value: str, count: int) -> str:
     if count == 1 or value.endswith("s"):
         return value
     return f"{value}s"
 
 
+def _capacity(section: dict[str, Any]) -> int:
+    return int(section.get("currentCapacity", section.get("cc", 0)) or 0)
+
+
 def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Calculate registration places across all required section types."""
+    """Calculate registration places across all required section types.
+
+    Sections without seats are ignored, unless every section has none: then the
+    course has no seats, which is neither full nor open.
+    """
+    with_seats = {
+        code: section for code, section in sections.items() if _capacity(section) > 0
+    }
+    if sections and not with_seats:
+        return {**NO_SEATS_AVAILABILITY}
+    sections = with_seats
     totals: dict[str, _Totals] = defaultdict(
         lambda: {
             "enrollment": 0,
@@ -72,7 +119,7 @@ def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any
         # Keep the existing registrar abbreviations in channel headings.
         compact_types[section_type] = _LEGACY_TYPE_NAMES.get(raw_label, raw_label)
         enrollment = int(section.get("currentEnrollment", section.get("ce", 0)) or 0)
-        capacity = int(section.get("currentCapacity", section.get("cc", 0)) or 0)
+        capacity = _capacity(section)
         remaining = max(capacity - enrollment, 0)
         values = totals[section_type]
         values["enrollment"] += enrollment

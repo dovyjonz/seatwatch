@@ -1,6 +1,6 @@
 """Formats enrollment data into human-readable reports."""
 
-from ..availability import calculate_availability
+from ..availability import NO_SEATS, calculate_availability
 from ..models import (
     Course,
     CourseChangeDetail,
@@ -86,6 +86,8 @@ class ReportFormatter:
 
     def _course_heading(self, course: Course) -> str:
         availability = self._course_availability(course)
+        if availability["status"] == "no-seats":
+            return f"{course.course_code} - {NO_SEATS}"
         if availability["status"] == "required-type-full":
             limiting_types = availability["limitingTypes"]
             all_types = availability["types"]
@@ -165,8 +167,9 @@ class ReportFormatter:
                     course_change_detail.added_sections,
                     key=lambda s: get_section_sort_key(s.section_id, s.section_type),
                 ):
+                    added = " - No seats" if not section.capacity else ""
                     section_lines.append(
-                        f"  + {section.section_id:<4} {section.enrollment:>3}/{section.capacity} - SECTION ADDED"
+                        f"  + {section.section_id:<4} {section.enrollment:>3}/{section.capacity} - SECTION ADDED{added}"
                     )
 
                 # Removed sections
@@ -189,7 +192,16 @@ class ReportFormatter:
                     key=lambda sm: self._modified_section_sort_key(sm, current_course),
                 ):
                     curr_sec = current_course.sections.get(sec_mod.section_id)
-                    if curr_sec:
+                    if curr_sec and not sec_mod.current_capacity:
+                        # No emoji: a section without seats is neither full nor open.
+                        label = (
+                            "Seats removed" if sec_mod.previous_capacity else NO_SEATS
+                        )
+                        section_lines.append(
+                            f"  {sec_mod.section_id:<4}: "
+                            f"{sec_mod.current_enrollment:>3}/0 - {label}"
+                        )
+                    elif curr_sec:
                         sec_emoji = self._get_status_emoji(curr_sec.fill)
                         enrollment_delta = (sec_mod.current_enrollment or 0) - (
                             sec_mod.previous_enrollment or 0
@@ -201,10 +213,15 @@ class ReportFormatter:
                             if enrollment_delta < 0
                             else "0"
                         )
+                        opened = (
+                            f" - Seats opened, {sec_mod.current_capacity}"
+                            if sec_mod.previous_capacity == 0
+                            else ""
+                        )
                         section_lines.append(
                             f"  {sec_emoji} {sec_mod.section_id:<4}: "
                             f"{sec_mod.current_enrollment:>3}/{sec_mod.current_capacity} "
-                            f"({delta_text})"
+                            f"({delta_text}){opened}"
                         )
 
                 if section_lines:

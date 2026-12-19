@@ -108,11 +108,19 @@ function describe(change, context) {
     const count = delta(value);
     switch (kind) {
         case 'capRaised':
+            // From 0, the registrar listed the section without seats.
+            if (old === 0) return {
+                colour: 'up', watch: `seats opened, ${number.format(change.new)}`,
+                marker: count, overview: 'Seats opened', overviewValue: number.format(change.new),
+            };
             return {
                 colour: 'up', watch: `cap ${count}`,
                 marker: count, overview: 'Raised', overviewValue: count,
             };
         case 'capCut':
+            if (change.new === 0) return {
+                colour: 'dn', watch: 'seats removed', marker: count, overview: 'Seats removed',
+            };
             return describeCut(over, count);
         case 'capReverted': {
             const text = `Cap ${delta(Math.abs(value))} then ${delta(-Math.abs(value))}`;

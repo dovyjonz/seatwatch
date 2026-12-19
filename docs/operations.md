@@ -641,6 +641,24 @@ verify, then restart. Bot recovery can replay deliveries or lose watches created
 after the last replicated write; reconcile before resuming. Site Worker deployment
 stays separately authorized.
 
+### Schema v3 migration (one-off)
+
+Schema v3 allows capacity 0. Each step needs authorization. Order, so hidden rows
+aren't posted as new and no service opens a database of the wrong version:
+
+1. Stop `seatwatch.service` and `seatwatch-bot.service`.
+2. Back up every published term's database, e.g.
+   `sqlite3 data/enrollment_spring_2027.db ".backup data/enrollment_spring_2027.v2.db"`.
+3. Deploy the code.
+4. Migrate each database: `seatwatch db migrate --semester "Spring 2027" --backup
+   data/enrollment_spring_2027.v2.db`. It refuses a backup that doesn't match the
+   database as it is now, and opens SQLite directly because `DatabaseManager` refuses
+   other versions.
+5. Run `seatwatch poll`, then `seatwatch baseline`, then start both services.
+
+To undo: stop both services, restore the backups and deploy the old revision. Delete
+`seatwatch db migrate` and `migrate_v3.py` once production is migrated.
+
 ## Registration forecast
 
 Run the backtest and build on the laptop with the `forecast` dependency group.
