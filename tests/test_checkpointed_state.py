@@ -111,7 +111,7 @@ def test_identical_poll_only_advances_last_seen(tmp_path: Path) -> None:
     first = _changed_snapshot()
     manager.store_enrollment_snapshot(first)
     duplicate = _changed_snapshot()
-    duplicate.timestamp = "2026-05-01 10:15:00"
+    duplicate.timestamp = "2026-05-01 10:20:00"
     manager.store_enrollment_snapshot(duplicate)
 
     with sqlite3.connect(database) as connection:

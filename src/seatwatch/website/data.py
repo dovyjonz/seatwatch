@@ -324,10 +324,11 @@ def _checkpointed_semester_data(
                 "id": int(row[0]),
                 "timestamp": str(row[1]),
                 "overallFill": float(row[2]),
+                "lastSeenAt": str(row[3]),
             }
             for row in connection.execute(
                 """
-                SELECT snapshot_id, observed_at, overall_fill
+                SELECT snapshot_id, observed_at, overall_fill, last_seen_at
                 FROM state_snapshot ORDER BY sequence_no
                 """
             )

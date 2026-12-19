@@ -332,7 +332,9 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
             "snapshotIdx": 2,
         }
     )
+    data["snapshots"][1]["lastSeenAt"] = "2026-06-02T06:00:00+05:00"
     summary, departments = _build_v3(data)
+    assert departments["CSCI"]["previousSeenAt"] == [None, "2026-06-02T06:00:00+05:00"]
     assert summary["courses"]["CSCI 101"]["title"] == "Computer Science"
     assert summary["courses"]["CSCI 101"]["instructors"] == ["A. Instructor"]
 
@@ -364,6 +366,7 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         "dayWindow",
         "departments",
         "timestamps",
+        "previousSeenAt",
         "recentEvents",
         "seatMovements",
     }

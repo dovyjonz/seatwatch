@@ -339,6 +339,9 @@ class DatabaseManager:
             ).fetchone()
             return int(row[0]) if row else None
 
+    def record_unchanged_observation(self, timestamp: str) -> None:
+        self._open_store().record_unchanged_observation(timestamp)
+
     def get_latest_snapshot_last_seen_at(self) -> str | None:
         """Return freshness time for the latest stored state."""
         try:

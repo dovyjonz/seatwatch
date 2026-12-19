@@ -30,7 +30,7 @@ class ProcessedFile(NamedTuple):
     success: bool
     snapshot: EnrollmentSnapshot | None = None
     digest: str | None = None
-    # The parsed rows match ``previous_digest``: nothing was stored.
+    # The parsed rows match ``previous_digest``: no new state was stored.
     unchanged: bool = False
 
 
@@ -309,6 +309,7 @@ class MonitoringService:
 
             digest = rows_digest(semester, data)
             if digest == previous_digest:
+                self.db_for(semester).record_unchanged_observation(timestamp)
                 return ProcessedFile(success=True, digest=digest, unchanged=True)
 
             # Process into snapshot
@@ -321,7 +322,7 @@ class MonitoringService:
             logger.info(
                 "Saved snapshot to database"
                 if result.created
-                else "Snapshot matches the stored state; advanced last-seen"
+                else "Snapshot matches the stored state"
             )
 
             return ProcessedFile(success=True, snapshot=snapshot, digest=digest)

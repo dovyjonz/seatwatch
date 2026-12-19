@@ -39,7 +39,7 @@ class PollResult:
     snapshot_id_after: int | None = None
     changed: bool = False
     change_score: float = 0.0
-    # The parsed rows matched ``previous_digest``: nothing was stored or compared.
+    # The parsed rows matched ``previous_digest``: no new state was stored or compared.
     unchanged: bool = False
     rows_digest: str | None = None
     # Handed on so the rest of the poll reads the same manager and snapshots.
@@ -90,7 +90,7 @@ class PollCommand:
             file_path: Optional downloaded file to process instead of downloading
             semester: The known active semester; skips detection across databases
             previous_digest: Digest of the last processed rows. With ``file_path``,
-                a file whose parsed rows match it is skipped entirely.
+                matching rows skip state reconstruction.
         """
         started = time.perf_counter()
         result = await self._run(file_path, semester, previous_digest)
@@ -151,7 +151,7 @@ class PollCommand:
                     processed.digest,
                 )
                 if processed.unchanged:
-                    logger.info("Registrar data unchanged; nothing stored")
+                    logger.info("Registrar data unchanged")
                     return PollResult(
                         success=True,
                         semester=detected_semester,

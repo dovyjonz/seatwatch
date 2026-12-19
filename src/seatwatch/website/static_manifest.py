@@ -46,7 +46,7 @@ SUMMARY_SCHEMA_VERSION = 3
 DEPARTMENT_SCHEMA_VERSION = 4
 COURSE_INDEX_SCHEMA_VERSION = 2
 # Republish existing terms when compatible changes add fields to these schemas.
-PUBLICATION_REVISION = 4
+PUBLICATION_REVISION = 5
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
@@ -70,6 +70,7 @@ _SUMMARY_FIELDS = {
     "dayWindow",
     "departments",
     "timestamps",
+    "previousSeenAt",
     "recentEvents",
     "seatMovements",
 }
@@ -232,8 +233,12 @@ def _snapshot_timestamp(snapshot: dict[str, Any], context: str) -> str:
     return _text(timestamp, f"{context}.timestamp")
 
 
+def _source_snapshots(data: dict[str, Any]) -> list[Any]:
+    return _list(_value(data, "snapshots", "sn", default=[]), "data.snapshots")
+
+
 def _source_snapshot_timestamps(data: dict[str, Any]) -> list[str]:
-    snapshots = _list(_value(data, "snapshots", "sn", default=[]), "data.snapshots")
+    snapshots = _source_snapshots(data)
     return [
         _snapshot_timestamp(
             _mapping(snapshot, f"data.snapshots[{index}]"), f"data.snapshots[{index}]"
@@ -838,6 +843,7 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
     timestamps = _list(summary.get("timestamps"), "summary.timestamps")
     if any(not isinstance(time, str) for time in timestamps):
         raise TypeError("summary.timestamps must contain strings")
+    _validate_previous_seen(summary, "previousSeenAt", timestamps, "summary")
     _validate_changes(recent, len(timestamps), "summary.recentEvents")
     movements = _list(summary.get("seatMovements"), "summary.seatMovements")
     recap_count = len(_recap_milestones(milestones))
@@ -990,6 +996,12 @@ def _validate_department_v3(
     )
     if any(not isinstance(time, str) for time in extra):
         raise TypeError("department.extraChangeTimestamps must contain strings")
+    _validate_previous_seen(
+        department_payload, "previousSeenAt", timestamps, "department"
+    )
+    _validate_previous_seen(
+        department_payload, "extraChangePreviousSeenAt", extra, "department"
+    )
     if extra != sorted(set(extra) - set(timestamps)):
         raise ValueError("department.extraChangeTimestamps must be sorted and distinct")
     _validate_changes(
@@ -1200,6 +1212,21 @@ def build_frontend_payloads_v3(
     )
 
     snapshot_indices = {time: index for index, time in enumerate(snapshot_timestamps)}
+    previous_seen = {
+        current: previous.get("lastSeenAt", time)
+        for current, previous, time in zip(
+            dates[1:],
+            _source_snapshots(data)[:-1],
+            snapshot_timestamps[:-1],
+            strict=True,
+        )
+    }
+
+    def previous_seen_at(timestamps: list[str]) -> list[str | None]:
+        return [
+            previous_seen.get(_parse_registrar_timestamp(time)) for time in timestamps
+        ]
+
     all_events = data.get("changeEvents")
     changes_by_department: defaultdict[str, list[TimedChange]] = defaultdict(list)
     overview_changes: list[TimedChange] = []
@@ -1247,6 +1274,7 @@ def build_frontend_payloads_v3(
     for department_payload in departments.values():
         timestamps = sorted(set(department_payload["timestamps"]))
         department_payload["timestamps"] = timestamps
+        department_payload["previousSeenAt"] = previous_seen_at(timestamps)
         timestamp_indices = {
             timestamp: index for index, timestamp in enumerate(timestamps)
         }
@@ -1262,6 +1290,7 @@ def build_frontend_payloads_v3(
             **{time: index for index, time in enumerate(extra, start=len(timestamps))},
         }
         department_payload["extraChangeTimestamps"] = extra
+        department_payload["extraChangePreviousSeenAt"] = previous_seen_at(extra)
         department_payload["changes"] = [
             {"t": change_indices[time], **change}
             for time, change in sorted(
@@ -1269,6 +1298,14 @@ def build_frontend_payloads_v3(
             )
         ]
 
+    activity = summarise_events(
+        overview_changes,
+        aggregates["dayWindow"],
+        section_runs,
+        snapshot_timestamps,
+        summary_milestones,
+        before_registration=bool(slots and dates and dates[-1] < slots[0]),
+    )
     summary = {
         "schemaVersion": SUMMARY_SCHEMA_VERSION,
         "kind": "semester-summary",
@@ -1280,16 +1317,22 @@ def build_frontend_payloads_v3(
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
         **aggregates,
         **({"registrarFiles": registrar_files} if registrar_files else {}),
-        **summarise_events(
-            overview_changes,
-            aggregates["dayWindow"],
-            section_runs,
-            snapshot_timestamps,
-            summary_milestones,
-        ),
+        **activity,
+        "previousSeenAt": previous_seen_at(activity["timestamps"]),
     }
     # publish_semester validates both payloads before anything is written.
     return summary, departments
+
+
+def _validate_previous_seen(
+    data: dict[str, Any], field: str, timestamps: list[str], context: str
+) -> None:
+    times = _list(data.get(field), f"{context}.{field}")
+    if len(times) != len(timestamps):
+        raise ValueError(f"{context}.{field} must align with its timestamps")
+    for time in times:
+        if time is not None:
+            _parse_registrar_timestamp(_text(time, f"{context}.{field}"))
 
 
 def _validate_course_index(

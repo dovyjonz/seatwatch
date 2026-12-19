@@ -21,7 +21,7 @@
   min-inline-size: var(--target);
 }
 .activity-table th[scope=row] { font-weight: 400; }
-.activity-table .activity-time time { white-space: nowrap; }
+.activity-table .activity-time time { white-space: normal; overflow-wrap: anywhere; }
 .activity-table tbody:not(:has(.activity-more[open])) .activity-extra { display: none; }
 #changes .activity-table { margin-block-start: var(--s2); }
 @container surface (width < 600px) {
@@ -80,7 +80,7 @@
   .dept-table :is(th, td), .activity-table :is(th, td) { padding-inline-end: var(--s1); }
   .activity-table thead th { white-space: normal; }
   .activity-table a.hit { flex-wrap: wrap; gap: 0 var(--s1); }
-  .activity-table .activity-time { inline-size: 3rem; }
+  .activity-table .activity-time { inline-size: 4rem; }
   .activity-table .activity-change { inline-size: 5.5rem; }
   .activity-table .activity-seats { inline-size: 3.75rem; }
 }

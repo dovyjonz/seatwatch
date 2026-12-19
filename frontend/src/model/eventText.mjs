@@ -1,3 +1,4 @@
+import { changeRange } from './changeTime.mjs';
 import { sectionTypeName } from './sectionTypes.mjs';
 import { formatDuration } from './format.mjs';
 
@@ -238,8 +239,9 @@ export function graphMarkers(changes, context) {
     const visible = classified(changes).toSorted((a, b) => newestFirst(b, a));
     return [...Map.groupBy(visible, change => change.t).values()].flatMap(group => {
         const t = timestamp(group[0], context);
+        const range = changeRange(t, context.previousSeenAt?.[group[0].t]);
         if (capBatch(group)) {
-            return [{ t, label: `${number.format(group.length)} sections`, count: group.length }];
+            return [{ t, label: `${number.format(group.length)} sections`, count: group.length, ...(range ? { range } : {}) }];
         }
         const markers = group.flatMap(change => {
             const description = describe(change, context);
@@ -247,7 +249,7 @@ export function graphMarkers(changes, context) {
             return [{ t, label: description.marker }];
         });
         const marker = mergeGraphMarkers(markers);
-        return marker ? [marker] : [];
+        return marker ? [{ ...marker, ...(range ? { range } : {}) }] : [];
     });
 }
 
@@ -292,7 +294,7 @@ export function allChangesEntry(change, context) {
     const observed = timestamp(change, context);
     const slot = slotAt(observed, context.slots ?? []);
     const minutes = slot ? Math.floor((observed - Date.parse(slot.time)) / 60_000) : Infinity;
-    const time = minutes < 60 ? `+${formatDuration(minutes)}` : `${historyDay.format(observed).replace(',', '')} ${clock.format(observed)}`;
+    const time = changeRange(observed, context.previousSeenAt?.[change.t]) ?? (minutes < 60 ? `+${formatDuration(minutes)}` : `${historyDay.format(observed).replace(',', '')} ${clock.format(observed)}`);
     const { overview, overviewValue, overviewSuffix = '', history, strike } = description ?? {};
     const text = change.kind === 'filled' ? 'filled'
         : history ?? `${overview}${overviewValue ? ` ${overviewValue}` : ''}${overviewSuffix}`;

@@ -25,7 +25,7 @@ type Options = {
     annotatePrior?: boolean;
     caption?: string;
     cutoff?: number;
-    events?: readonly { t: number; label: string; count?: number }[];
+    events?: readonly { t: number; label: string; count?: number; range?: string }[];
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -158,19 +158,20 @@ export function renderSlotChart({
     }
     function drawEvents(pixelWidth: number) {
         eventLayer.replaceChildren();
-        const placed: { x: number; label: string; count: number }[] = [];
+        const placed: { x: number; label: string; count: number; ranges: Set<string> }[] = [];
         for (const event of events) {
             const x = plotPosition(event.t);
             const last = placed.at(-1);
             if (last && (x - last.x) * pixelWidth / width < 8) {
+                if (event.range) last.ranges.add(event.range);
                 last.count += event.count ?? 1;
                 last.label = `${formatNumber(last.count)} changes`;
-            } else placed.push({ x, label: event.label, count: event.count ?? 1 });
+            } else placed.push({ x, label: event.label, count: event.count ?? 1, ranges: new Set(event.range ? [event.range] : []) });
         }
-        for (const { x, label } of placed) {
+        for (const { x, label, ranges } of placed) {
             const line = svg('line', { x1: x, x2: x, y1: 0, y2: 100, class: 'chart-event' });
             const title = svg('title', {});
-            title.textContent = label;
+            title.textContent = [label, ...ranges].join(', ');
             line.append(title);
             eventLayer.append(line);
         }

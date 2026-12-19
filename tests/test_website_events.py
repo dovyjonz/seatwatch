@@ -316,3 +316,25 @@ def test_recent_seat_movements_net_per_slot_and_keep_structural_changes():
         [1, 0, COURSE, "2L", -4, 2],
         [0, 0, COURSE, "3L", -1, 0],
     ]
+
+
+def test_before_registration_keeps_the_latest_day_with_section_changes():
+    timestamps = [
+        "2026-12-08T21:35:51+05:00",
+        "2026-12-14T23:59:00+05:00",
+        "2026-12-15T00:00:00+05:00",
+        "2026-12-15T15:20:20+05:00",
+        "2026-12-16T00:00:00+05:00",
+    ]
+    change = {"course": COURSE, "section": SECTION, "kind": "capRaised", "value": 5}
+    window = {"start": None, "end": None}
+    result = summarise_events(
+        [(time, change) for time in timestamps[1:-1]],
+        window,
+        {},
+        timestamps,
+        [],
+        before_registration=True,
+    )
+    assert result["timestamps"] == timestamps[2:4]
+    assert window == {"start": timestamps[2], "end": timestamps[-1]}

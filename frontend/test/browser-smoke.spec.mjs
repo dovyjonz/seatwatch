@@ -379,8 +379,8 @@ for (const [state, time] of Object.entries(clocks)) {
         await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
         await expect(page.locator('h1')).toHaveText(['Fall 2026 overview']);
         await expect(page.locator('#overview-content h2')).toHaveText(state === 'before'
-            ? ['Watching', 'Seats taken by slot', 'Slots so far', 'Section changes today']
-            : state === 'live' ? ['Slots so far', 'Section changes today', 'Seats taken by slot', 'Watching']
+            ? ['Watching', 'Seats taken by slot', 'Slots so far', 'Latest section changes']
+            : state === 'live' ? ['Slots so far', 'Latest section changes', 'Seats taken by slot', 'Watching']
                 : ['Seats taken by slot', 'Slots so far', 'Watching']);
         await expect(page.locator('#registration-graph .chart-legend .legend-series')).toContainText('Fall 2025');
         await expect(page.locator('.registration-strip')).toHaveAttribute('data-term-state', state);
@@ -1587,6 +1587,7 @@ test('Course shows classified changes in the log and keeps removed rows after li
     const course = detail.courses['MATH 161'];
     const removedAt = detail.timestamps.length - 1;
     detail.extraChangeTimestamps = ['2026-08-14 09:04:00'];
+    detail.extraChangePreviousSeenAt = ['2026-08-14 09:00:00'];
     detail.changes = [
         { course: 'MATH 161', section: '1L', t: removedAt, kind: 'profReplaced', old: 'Former Professor', new: 'Test Instructor' },
         { course: 'MATH 161', section: '1L', t: removedAt, kind: 'capRaised', value: 1 },
@@ -1630,7 +1631,9 @@ test('Course shows classified changes in the log and keeps removed rows after li
     const slotChanges = history.getByRole('list', { name: 'P3', exact: true });
     await expect(history.getByRole('list', { name: 'Before P1' })).toBeVisible();
     await expect(history.getByText(/Each slot shows the net change/)).toBeVisible();
-    await expect(history.getByRole('listitem').filter({ hasText: /3L\s*Raised \+5/ }).locator('time')).toHaveText('Thu 20 Aug 12:00');
+    await expect(history.getByRole('listitem').filter({ hasText: /3L\s*Raised \+5/ }).locator('time')).toHaveText('14–20 Aug');
+    await expect(history.getByText('Found Thu 20 Aug 12:00. The previous recorded check was Fri 14 Aug 09:05.')).toBeVisible();
+    await expect(page.locator('#registration-graph .chart-event title').last()).toContainText('14–20 Aug');
     await expect(history.locator('#changes-1L')).toContainText('New professor');
     await expect(history.locator('s')).toHaveText('Former Professor');
     await expect(slotChanges.getByRole('listitem')).toHaveCount(5);
@@ -1957,7 +1960,7 @@ test.describe('Overview activity and departments', () => {
             if (state === 'before') {
                 await expect(departments).toHaveCount(0);
                 await expect(recap).toContainText('Starts Wed 5 Aug 09:00.');
-                await expect(changes).toContainText('No changes since the timetable was published');
+                await expect(changes).toContainText('No section changes in this period.');
                 await expect(recap.getByRole('table')).toHaveCount(0);
             } else {
                 await departments.locator('summary').click();
@@ -1968,7 +1971,7 @@ test.describe('Overview activity and departments', () => {
                 await expect(recap.getByRole('columnheader')).toHaveText(['Slot', 'Seats left change', 'Sections filled']);
                 await expect(recap.locator('[aria-current=step]')).toHaveCount(state === 'live' ? 1 : 0);
                 if (state === 'live') {
-                    await expect(changes.getByRole('heading')).toHaveText('Section changes today');
+                    await expect(changes.getByRole('heading')).toHaveText('Latest section changes');
                     await expect(changes).toContainText('Each slot shows the net change');
                     await expect(changes.getByRole('button', { name: 'Seats taken 25' })).toBeVisible();
                 } else {
@@ -2016,6 +2019,7 @@ test.describe('Overview activity and departments', () => {
         const summaryUrl = new URL(reference.url, new URL(pointer.current, pointerUrl));
         const summary = JSON.parse(readFileSync(summaryUrl, 'utf8'));
         summary.timestamps = ['2026-08-20T10:42:00', '2026-08-20T11:09:00'];
+        summary.previousSeenAt = ['2026-08-20T10:37:00', summary.timestamps[0]];
         summary.seatMovements = [[1, 8, 'MATH 161', '1R', -5, 8]];
         summary.recentEvents = [
             { t: 1, course: 'MATH 161', section: '1L', kind: 'capRaised', value: 3 },
@@ -2034,7 +2038,7 @@ test.describe('Overview activity and departments', () => {
         await page.goto(overviewRoute);
 
         const changes = page.locator('#changes');
-        await expect(changes.getByRole('heading')).toHaveText('Section changes, Thu 20 Aug');
+        await expect(changes.getByRole('heading')).toHaveText('Latest section changes');
         await expect(changes.getByRole('cell', { name: 'Seats taken', exact: true })).toBeVisible();
         await expect(changes.getByRole('cell', { name: '−5', exact: true })).toBeVisible();
         await expect(changes.getByRole('cell', { name: 'Raised' })).toBeVisible();
@@ -2418,3 +2422,46 @@ test('Import copies section watches, offers a field when copying fails, and spli
     await expect(field).toHaveJSProperty('readOnly', true);
     await expect(field).toHaveValue('/import\nFall 2026\nMATH 161 / 1L\nMATH 161 / 2L');
 });
+
+for (const [name, found, previous, now, heading, label] of [
+    ['range across days', '2026-12-15T15:20:20', '2026-12-08T21:35:51', '2026-12-16T09:00:00',
+        'Latest section changes', '8–15 Dec'],
+    ['dated change today', '2026-12-16T10:05:00', '2026-12-16T10:00:00', '2026-12-16T11:00:00',
+        'Section changes today', '10:05'],
+]) {
+    test(`Overview shows a ${name}`, async ({ page }) => {
+        const pointerPath = `/data/${semester}/manifest.json`;
+        const pointer = readSiteJson(pointerPath.slice(1));
+        const reference = pointer.currentManifest.summary;
+        const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
+        const blobPath = new URL(reference.url, manifestUrl).pathname;
+        const summary = readSiteJson(blobPath.slice(1));
+        const shift = Date.parse(`${found}+05:00`) - Date.parse(`${summary.asOf.replace(' ', 'T')}+05:00`);
+        const shifted = time => new Date(Date.parse(time) + shift).toISOString();
+        summary.milestones = summary.milestones.map(item => ({ ...item, time: shifted(item.time) }));
+        summary.termEnd = shifted(summary.termEnd);
+        summary.asOf = found;
+        summary.currentSnapshot.observedAt = found;
+        summary.timestamps = [found];
+        summary.previousSeenAt = [previous];
+        summary.dayWindow = { start: `${found.slice(0, 10)}T00:00:00`, end: found };
+        summary.snapshotCount = 2;
+        summary.semesterHistory.timestamps = summary.semesterHistory.timestamps.map(shifted);
+        summary.recentEvents = [{ t: 0, course: 'MATH 161', section: '1L', kind: 'capRaised', value: 3 }];
+        summary.seatMovements = [];
+        const body = JSON.stringify(summary);
+        reference.bytes = Buffer.byteLength(body);
+        reference.sha256 = createHash('sha256').update(body).digest('hex');
+        await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
+        await page.route(`**${blobPath}`, route => route.fulfill({ body, contentType: 'application/json' }));
+        await page.clock.setFixedTime(new Date(`${now}+05:00`));
+        await page.goto(overviewRoute);
+        const changes = page.locator('#changes');
+        await expect(changes.getByRole('heading')).toHaveText(heading);
+        await expect(changes.locator('time')).toHaveText(label);
+        if (name === 'range across days') {
+            await expect(page.locator('.stamp')).toHaveText('Last change found Tue 15 Dec 15:20');
+            await expect(changes.getByText('Found Tue 15 Dec 15:20. The previous recorded check was Tue 8 Dec 21:35.')).toBeVisible();
+        }
+    });
+}

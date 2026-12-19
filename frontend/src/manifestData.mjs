@@ -34,7 +34,7 @@ const SUMMARY_FIELDS = new Set([
     'schemaVersion', 'kind', 'semester', 'lastReportTime', 'snapshotCount',
     'currentSnapshot', 'milestones', 'courses', 'asOf', 'openSlotIndex', 'termEnd',
     'sectionTypeNames', 'registrarFiles', 'totals', 'semesterHistory', 'slotRecap', 'dayWindow',
-    'departments', 'timestamps', 'recentEvents', 'seatMovements',
+    'departments', 'timestamps', 'previousSeenAt', 'recentEvents', 'seatMovements',
 ]);
 const RECAP_FIELDS = new Set(['slotIndex', 'taken', 'filled', 'seatsLeftDelta']);
 // Wire order for summary.courses rows. Keep in sync with static_manifest.py.
@@ -389,6 +389,7 @@ function validateV3Summary(summary, semester) {
     if (recent.length > 150) throw new Error('summary.recentEvents exceeds the event limit');
     const timestamps = requireArray(summary.timestamps, 'summary.timestamps');
     for (const time of timestamps) requireText(time, 'summary.timestamps entry');
+    validatePreviousSeen(summary.previousSeenAt, timestamps, 'summary.previousSeenAt');
     validateChanges(recent, timestamps.length, 'summary.recentEvents');
     const recapCount = recapMilestones(summary.milestones).length;
     const seatMovements = (Object.hasOwn(summary, 'seatMovements')
@@ -599,6 +600,13 @@ function validateV3DepartmentCourse(
     }
 }
 
+function validatePreviousSeen(value, timestamps, field) {
+    const checks = requireArray(value, field);
+    if (checks.length !== timestamps.length || checks.some(time => (
+        time !== null && (typeof time !== 'string' || !Number.isFinite(Date.parse(time)))
+    ))) throw new Error(`${field} must align with its timestamps`);
+}
+
 function validateV3Department(payload, semester, department) {
     requireSupportedVersion(
         payload.schemaVersion,
@@ -626,12 +634,16 @@ function validateV3Department(payload, semester, department) {
             throw new Error('department.extraChangeTimestamps must be sorted and distinct');
         }
     }
+    validatePreviousSeen(payload.previousSeenAt, timestamps, 'department.previousSeenAt');
+    validatePreviousSeen(payload.extraChangePreviousSeenAt, extra, 'department.extraChangePreviousSeenAt');
     const changeTimestamps = timestamps.concat(extra);
+    const changePreviousSeenAt = payload.previousSeenAt.concat(payload.extraChangePreviousSeenAt);
     validateChanges(payload.changes, changeTimestamps.length, 'department.changes');
     const courses = Object.entries(requireRecord(payload.courses, 'department.courses'));
     return {
         ...payload,
         changeTimestamps,
+        changePreviousSeenAt,
         courses: Object.fromEntries(courses.map(([code, value]) => {
             const context = `department ${department}.courses.${code}`;
             const course = requireRecord(value, context);

@@ -8,6 +8,7 @@ import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -417,6 +418,23 @@ class CheckpointedStateStore:
         self._latest_state_cache = (snapshot_id, state_hash, courses, sections)
         return courses, sections
 
+    @staticmethod
+    def _advance_last_seen(connection: sqlite3.Connection, timestamp: str) -> None:
+        cutoff = datetime.fromisoformat(timestamp) - timedelta(minutes=10)
+        connection.execute(
+            """
+            UPDATE state_snapshot SET last_seen_at = ?
+            WHERE sequence_no = (SELECT MAX(sequence_no) FROM state_snapshot)
+              AND julianday(last_seen_at) <= julianday(?)
+            """,
+            (timestamp, cutoff.isoformat()),
+        )
+
+    def record_unchanged_observation(self, timestamp: str) -> None:
+        with self.connection() as connection:
+            self._advance_last_seen(connection, timestamp)
+            connection.commit()
+
     def write_snapshot(self, snapshot: EnrollmentSnapshot) -> WriteResult:
         """Append one observation, or only advance last-seen when unchanged."""
         state_hash = canonical_state_hash(snapshot)
@@ -449,13 +467,7 @@ class CheckpointedStateStore:
                 if latest is not None and (
                     bytes(latest["state_hash"]) == state_hash or semantically_identical
                 ):
-                    connection.execute(
-                        """
-                        UPDATE state_snapshot SET last_seen_at = MAX(last_seen_at, ?)
-                        WHERE snapshot_id = ?
-                        """,
-                        (snapshot.timestamp, latest["snapshot_id"]),
-                    )
+                    self._advance_last_seen(connection, snapshot.timestamp)
                     connection.commit()
                     return WriteResult(
                         snapshot_id=int(latest["snapshot_id"]),

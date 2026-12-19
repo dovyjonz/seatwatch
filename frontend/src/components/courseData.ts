@@ -21,6 +21,7 @@ export function courseEventContext(code: string, { summary, detail, payload }: C
     const historyIndex = new Map(chronological.map(({ time }, position) => [time, position]));
     const context = {
         termState: state.termState, now: state.now, timestamps,
+        previousSeenAt: chronological.map(({ index }) => payload.changePreviousSeenAt[index]),
         slots: state.slots.map(slot => ({ ...slot, time: new Date(toInstant(slot.time)).toISOString() })),
         sectionTypeNames: summary.sectionTypeNames,
         sectionHistory: {
