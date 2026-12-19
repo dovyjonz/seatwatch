@@ -128,20 +128,23 @@ export function renderSlotStrip(
     const strip = node('div', '', 'registration-strip');
     strip.dataset.termState = termState;
 
-    const details = node('details', '', 'slot-toggle');
-    details.open = document.querySelector<HTMLElement>('.top').dataset.page === 'overview'
-        && document.documentElement.dataset.frame !== 'mini' && matchMedia('(width >= 600px)').matches;
-    const heading = node('summary', '', 'slotline');
     const line = node('span', '', 'slot-text');
-    const action = node('span', 'All slots', 'slot-action');
-    action.append(chevron());
     const stamp = node('span', `Last change found ${shortDay(summary.asOf)} ${formatTime(toInstant(summary.asOf))}`, 'stamp meta');
-    heading.append(line, action, stamp);
-    details.append(heading);
-    strip.append(details);
-
-    if (milestones.length) details.append(timetable(milestones, browserMilestoneIndex, termState === 'ended'));
-    else action.hidden = true;
+    if (milestones.length) {
+        const details = node('details', '', 'slot-toggle');
+        details.open = document.querySelector<HTMLElement>('.top').dataset.page === 'overview'
+            && document.documentElement.dataset.frame !== 'mini' && matchMedia('(width >= 600px)').matches;
+        const heading = node('summary', '', 'slotline');
+        const action = node('span', 'All slots', 'slot-action');
+        action.append(chevron());
+        heading.append(line, action, stamp);
+        details.append(heading, timetable(milestones, browserMilestoneIndex, termState === 'ended'));
+        strip.append(details);
+    } else {
+        const heading = node('div', '', 'slotline');
+        heading.append(line, stamp);
+        strip.append(heading);
+    }
 
     if (termState === 'live' && (stale || options.manifestStale)) {
         strip.append(node('p', `Data as of ${formatAstanaTime(summary.asOf, now)}. Seat counts update when the registrar publishes a new file.`, 'slot-stale meta'));

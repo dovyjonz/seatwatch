@@ -11,7 +11,7 @@
 .slot-recap th:first-child { width: 7.25rem; }
 .slot-recap th:last-child { width: 7rem; }
 .slot-recap .recap-current { background: var(--hl); color: var(--on-hl); }
-.activity-table .activity-time { width: 4.5rem; }
+.activity-table .activity-time { width: 7.5rem; }
 .activity-table .activity-change { width: 7rem; }
 .activity-table .activity-seats { width: 7rem; }
 @media (width < 768px) {
@@ -25,7 +25,7 @@
 .activity-table tbody:not(:has(.activity-more[open])) .activity-extra { display: none; }
 #changes .activity-table { margin-block-start: var(--s2); }
 @container surface (width < 600px) {
-  .activity-table .activity-time { width: 3.5rem; }
+  .activity-table .activity-time { width: 5.25rem; }
   .activity-table .activity-change { width: 6rem; }
   .activity-table .activity-seats { width: 4.75rem; }
 }
@@ -80,7 +80,7 @@
   .dept-table :is(th, td), .activity-table :is(th, td) { padding-inline-end: var(--s1); }
   .activity-table thead th { white-space: normal; }
   .activity-table a.hit { flex-wrap: wrap; gap: 0 var(--s1); }
-  .activity-table .activity-time { inline-size: 4rem; }
+  .activity-table .activity-time { inline-size: 5.25rem; }
   .activity-table .activity-change { inline-size: 5.5rem; }
   .activity-table .activity-seats { inline-size: 3.75rem; }
 }
