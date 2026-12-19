@@ -193,3 +193,7 @@ registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=pri
 "3" = [
     ["2025-05-14T10:00:00", "ALL"]
 ]
+
+# Spring 2025: registration times weren't recorded, so the site publishes it without slots.
+[semesters."Spring 2025"]
+registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=804"

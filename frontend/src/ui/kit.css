@@ -115,8 +115,8 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 }
 .header-term { white-space: nowrap; }
 #profile { margin-inline-start: auto; }
-:is(#profile, #theme) summary { white-space: nowrap; }
-:is(#profile, #theme) { position: relative; }
+:is(#profile, #theme, #terms) summary { white-space: nowrap; }
+:is(#profile, #theme, #terms) { position: relative; }
 
 #profile .profile-body { max-inline-size: min(17rem, 80vw); overflow-wrap: anywhere; }
 .profile-form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s3); align-items: center; }
@@ -132,6 +132,10 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 .loading-line { block-size: var(--s2); max-inline-size: 20rem; background: var(--bar-track); }
 .change-filters { gap: 0 var(--s3); }
 .change-filters .tab { min-inline-size: var(--target); min-block-size: var(--target); }
+#terms[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
+#terms:not([open]) .profile-body { display: none; }
+#terms .profile-body a { min-block-size: var(--target); justify-content: space-between; text-decoration: none; }
+#terms .profile-body a:hover { text-decoration: underline; text-underline-offset: 4px; }
 #theme[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
 #theme:not([open]) .profile-body { display: none; }
 .profile-body {
@@ -428,7 +432,8 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .chrome-bar .search:has([aria-controls=courses-table]) { flex-basis: 100%; }
   [data-frame=mini] .chrome-bar .search { order: 3; flex-basis: 100%; }
   :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) :is(#theme, .header-term) { order: 3; }
-  :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) #theme > summary::before { z-index: 1; }
+  :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) :is(#theme, #terms) > summary::before { z-index: 1; }
+  :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) .header-term { margin-inline-start: auto; }
   .slot-toggle { --target: 44px; }
   [data-frame=mini] .slot-toggle { padding-block-start: calc(var(--s1) / 2); }
   :is(#theme, .header-term) { order: 2; }
@@ -517,7 +522,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .slotline .slot-text time { white-space: nowrap; }
   .top[data-page=overview] ~ .slot-shell:has(.slot-skeleton) .slot-skeleton { min-block-size: 44px; }
   .chrome-bar #profile { margin-inline-start: auto; }
-  #theme .profile-body { inset-inline: auto 0; }
+  :is(#theme, #terms) .profile-body { inset-inline: auto 0; }
   .chrome-bar:has([aria-controls=courses-table]) #theme .profile-body {
     inset-inline: 0 auto;
     transform-origin: top left;

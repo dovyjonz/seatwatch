@@ -10,6 +10,7 @@ from seatwatch.services.website_service import WebsiteService
 from seatwatch.website.config import content_security_policy
 from seatwatch.website.nuspace import nuspace_course_url
 from seatwatch.website.templates import (
+    PageShell,
     build_courses_page,
     build_not_found_page,
     build_semester_page,
@@ -108,7 +109,8 @@ def test_courses_shell_uses_its_entry_and_clean_route(tmp_path):
     assert 'rel="modulepreload" href="/assets/header-test.js"' in html
     assert 'href="/assets/courses-test.css"' in html
     assert 'href="/assets/header-test.css"' in html
-    assert 'data-term="summer-2026"' in html
+    assert 'id="courses-terms"' not in html
+    assert 'href="/semesters/summer-2026/courses/"' in html
     assert 'id="global-search"' in html
     assert "<h1>Courses</h1>" in html
     assert 'aria-label="Course filters"' in html
@@ -411,3 +413,39 @@ def test_inline_scripts_are_allowed_by_both_policies(tmp_path):
         digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
         assert f"&#39;sha256-{digest}&#39;" in html
         assert f"'sha256-{digest}'" in content_security_policy(header=True)
+
+
+def test_course_term_menu_lists_every_term_newest_first_and_marks_gaps(tmp_path):
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps({}))
+    state = {
+        "semester": "Fall 2026",
+        "semesterSlug": "fall-2026",
+        "code": "CSCI 101",
+        "slug": "csci-101",
+        "hash": "abcdefgh",
+        "availability": {"sentence": "Open"},
+    }
+    html = build_semester_page(
+        {},
+        [],
+        "Fall 2026",
+        manifest_path=path,
+        semesters=["Fall 2026", "Summer 2026", "Spring 2025"],
+        course_state=state,
+        shell=PageShell("main.js", "main.css"),
+        offered_terms={
+            "Fall 2026": frozenset(["CSCI 101"]),
+            "Summer 2026": frozenset(),
+            "Spring 2025": frozenset(["CSCI 101"]),
+        },
+    )
+
+    menu = html.split('id="terms"')[1].split("</details>")[0]
+    assert (
+        menu.index("Fall 2026") < menu.index("Summer 2026") < menu.index("Spring 2025")
+    )
+    assert 'href="/courses/fall-2026/csci-101/" aria-current="page"' in menu
+    assert 'href="/semesters/summer-2026/courses/?q=CSCI+101"' in menu
+    assert menu.count("Not offered") == 1
+    assert 'href="/courses/spring-2025/csci-101/"' in menu

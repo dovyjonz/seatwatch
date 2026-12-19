@@ -5,7 +5,7 @@ import {
     type Column, type ListCourse, type Summary,
 } from '../components/courseList';
 import { textButton } from '../components/controls';
-import { currentTerm, showDataFailure, updateHeaderTerm } from '../components/header';
+import { currentTerm, publishedTerms, showDataFailure } from '../components/header';
 import { startWatchPage } from '../components/miniapp';
 import { seatsCaption } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
@@ -13,9 +13,9 @@ import { element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
 import {
-    COURSE_PAGE_SIZE, courseChoices, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState, switchCoursesTerm,
+    COURSE_PAGE_SIZE, courseChoices, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState,
 } from '../model/coursesFilter.mjs';
-import { compareSemesters, formatNumber } from '../model/format.mjs';
+import { formatNumber } from '../model/format.mjs';
 import { filterHandbookCourses, handbookOptions, handbookScope, selectedHandbookTags } from '../model/handbookTags.mjs';
 import { comparePriorCourse, loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { getSlotState } from '../model/slots.mjs';
@@ -36,12 +36,8 @@ const extras = { watched: false, newProfessor: false, capacity: '', verdict: '' 
 function startCourses() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
     const routeTerm = document.querySelector<HTMLElement>('.top').dataset.semester;
-    const termPicker = document.getElementById('courses-terms');
-    const terms = Array.from(termPicker.querySelectorAll<HTMLButtonElement>('button'))
-        .sort((a, b) => compareSemesters(a.textContent, b.textContent));
-    termPicker.append(...terms);
-    const latest = terms.at(-1);
-    const comparison = latest?.dataset.term === routeTerm ? terms.at(-2)?.dataset.term : routeTerm;
+    const terms = publishedTerms();
+    const isLatest = terms.at(-1)?.slug === routeTerm;
     const params = new URLSearchParams(location.search);
     const filters: Filters = {
         ...parseCoursesState(params), multiple: readMultipleFilters(params), watched: params.get('watched') === '1',
@@ -50,7 +46,6 @@ function startCourses() {
         verdict: ['risky', 'likely full', 'permission only', 'not open to you'].includes(params.get('verdict'))
             ? params.get('verdict') : '',
     };
-    if (!terms.some(term => term.dataset.term === filters.term) || filters.term === routeTerm) filters.term = '';
 
     const slots = document.getElementById('courses-slots');
     const loading = document.getElementById('courses-loading');
@@ -117,15 +112,8 @@ function startCourses() {
         request = new AbortController();
         const { signal } = request;
         draw = null;
-        const term = filters.term || routeTerm;
-        const isLatest = term === latest?.dataset.term;
-        for (const button of terms) {
-            const key = button.dataset.term;
-            button.hidden = !(key === term || key === latest?.dataset.term || key === comparison);
-            button.setAttribute('aria-pressed', String(key === term));
-        }
         writeUrl();
-        const termName = terms.find(button => button.dataset.term === term)?.textContent ?? document.body.dataset.semester;
+        const termName = document.body.dataset.semester;
         loading.hidden = false;
         loading.replaceChildren(element('p', 'Loading courses.', 'section-caption'), element('div', '', 'loading-line'));
         slots.replaceChildren();
@@ -135,8 +123,7 @@ function startCourses() {
         showDataFailure(false);
 
         try {
-            const pointer = filters.term ? `/data/${term}/manifest.json` : getManifestUrl(document);
-            const loaded = await loadSemesterManifest(pointer, { signal });
+            const loaded = await loadSemesterManifest(getManifestUrl(document), { signal });
             const summary = loaded.summary as Summary;
             if (!summary.asOf) throw new Error('Missing semester observation');
             const state = getSlotState(summary, { isLatest });
@@ -147,8 +134,8 @@ function startCourses() {
                 state.termState === 'ended' ? null : loadForecast(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
                 loadHandbookTags(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
                 loadPriorTerm(summary.semester, {
-                    previousManifestUrl: term === routeTerm ? document.body.dataset.previousManifestUrl : undefined,
-                    publishedSemesters: terms.map(button => button.textContent),
+                    previousManifestUrl: document.body.dataset.previousManifestUrl,
+                    publishedSemesters: terms.map(({ label }) => label),
                     signal,
                 }).catch(() => null),
             ]);
@@ -178,7 +165,6 @@ function startCourses() {
             slots.replaceChildren(strip);
             slots.classList.remove('slot-skeleton');
             slots.removeAttribute('aria-hidden');
-            updateHeaderTerm(summary.semester);
             document.title = `Courses: ${summary.semester} SeatWatch`;
 
             const ui = courseFilters(departments, filterRoot, {
@@ -199,7 +185,7 @@ function startCourses() {
                 applyProfile();
                 update({});
             }, profileApi, signal, entryYears);
-            const register = listRegistration(summary, state, term, priorities, forecast);
+            const register = listRegistration(summary, state, routeTerm, priorities, forecast);
 
             function applyProfile() {
                 highlightProfileSlots(strip, summary, profile);
@@ -302,7 +288,7 @@ function startCourses() {
                     if (searchCaption) caption.dataset.searchCopy = '';
                     section.append(caption);
                     const options = {
-                        groups, summary, state, term, watch, forecast, priorities: registrationVisible && Boolean(profile), sort, direction,
+                        groups, summary, state, term: routeTerm, watch, forecast, priorities: registrationVisible && Boolean(profile), sort, direction,
                         onSort, query: q, signal: rowListeners.signal, rows,
                     };
                     const table = renderCourseList(options);
@@ -368,14 +354,6 @@ function startCourses() {
         }
     }
 
-    for (const button of terms) {
-        button.addEventListener('click', () => {
-            const term = button.dataset.term === routeTerm ? '' : button.dataset.term;
-            if (term === filters.term) return;
-            Object.assign(filters, switchCoursesTerm(filters, term));
-            void load();
-        });
-    }
     void load();
 }
 

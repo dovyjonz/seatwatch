@@ -27,7 +27,12 @@ def publishable_catalog():
     with (
         patch(
             "seatwatch.services.website_service.build_publication_catalog",
-            return_value=[SimpleNamespace(label="Summer 2026")],
+            return_value=[
+                SimpleNamespace(
+                    label="Summer 2026",
+                    database=SimpleNamespace(latest_course_codes=frozenset),
+                )
+            ],
         ),
         patch(
             "seatwatch.services.website_service.get_registrar_files",
@@ -634,6 +639,10 @@ def test_archived_course_links_only_to_later_offerings(tmp_path):
                 minify_assets=False,
                 shell=PageShell("main.js", "main.css"),
                 later_term=("Fall 2026", frozenset(later_codes)),
+                offered_terms={
+                    "Fall 2026": frozenset(later_codes),
+                    "Fall 2025": frozenset(["CSCI 101"]),
+                },
             )
         return (tmp_path / "courses/fall-2025/csci-101/index.html").read_text()
 

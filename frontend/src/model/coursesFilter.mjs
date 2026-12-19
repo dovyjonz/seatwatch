@@ -9,7 +9,7 @@ export const courseLevelOptions = courseLevels.map(level =>
 export const COURSE_PAGE_SIZE = 60;
 
 const defaults = {
-    d: '', q: '', level: 0, seats: false, sort: 'code', term: '', slot: '', likely: false, tag: '', tagProgram: '',
+    d: '', q: '', level: 0, seats: false, sort: 'code', slot: '', likely: false, tag: '', tagProgram: '',
 };
 const sorts = ['code', 'sections', 'trend', 'professors', 'left', 'slot', 'gain', 'status', 'watch'];
 const byCode = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
@@ -31,7 +31,6 @@ export function parseCoursesState(search) {
         level: courseLevels.includes(level) ? level : defaults.level,
         seats: params.get('seats') === '1',
         sort: sorts.includes(sort?.replace(/^-/, '')) ? sort : defaults.sort,
-        term: params.get('term') ?? defaults.term,
         slot: ['p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
         likely: params.get('likely') === '1',
         tag: params.get('tag') ?? defaults.tag,
@@ -46,11 +45,6 @@ export function serializeCoursesState(state, search = '') {
         if ((state[key] ?? fallback) !== fallback) params.set(key, typeof fallback === 'boolean' ? '1' : String(state[key]));
     }
     return params;
-}
-
-export function switchCoursesTerm(state, term) {
-    if (state.term === term) return state;
-    return { ...state, term, sort: state.sort.replace(/^-/, '') === 'gain' ? 'code' : state.sort };
 }
 
 export function courseGain(course) {

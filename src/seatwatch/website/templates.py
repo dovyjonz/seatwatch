@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader
@@ -16,6 +17,7 @@ from .config import (
     WEB_ANALYTICS_TOKEN,
     content_security_policy,
     get_configured_semesters,
+    semester_sort_key,
     semester_to_slug,
 )
 from .nuspace import nuspace_course_url
@@ -133,6 +135,44 @@ def build_page_shell(
     )
 
 
+def _term_menu(
+    published: list[str],
+    page: str,
+    *,
+    course_state: dict[str, Any] | None = None,
+    offered_terms: dict[str, frozenset[str]] | None = None,
+    current: str,
+) -> list[dict[str, Any]]:
+    """List every published term, newest first, with where choosing it leads."""
+    menu = []
+    for label in sorted(published, key=semester_sort_key, reverse=True):
+        slug = semester_to_slug(label)
+        offered = True
+        if course_state:
+            code = course_state["code"]
+            offered = offered_terms is None or code in offered_terms.get(
+                label, frozenset()
+            )
+            href = (
+                f"/courses/{slug}/{course_state['slug']}/"
+                if offered
+                else f"/semesters/{slug}/courses/?{urlencode({'q': code})}"
+            )
+        elif page == "courses":
+            href = f"/semesters/{slug}/courses/"
+        else:
+            href = f"/semesters/{slug}/"
+        menu.append(
+            {
+                "label": label,
+                "href": href,
+                "current": label == current,
+                "offered": offered,
+            }
+        )
+    return menu
+
+
 def build_semester_page(
     data: dict[str, Any],
     milestones: list[dict[str, str]],
@@ -144,6 +184,7 @@ def build_semester_page(
     preview_state: dict[str, Any] | None = None,
     course_state: dict[str, Any] | None = None,
     later_term: str | None = None,
+    offered_terms: dict[str, frozenset[str]] | None = None,
     shell: PageShell | None = None,
 ) -> str:
     """
@@ -196,6 +237,13 @@ def build_semester_page(
             if later_term
             else None,
             "course_slug": course_slug,
+            "term_menu": _term_menu(
+                published,
+                "course",
+                course_state=course_state,
+                offered_terms=offered_terms,
+                current=semester,
+            ),
             "previous_manifest_url": f"/data/{previous[0]}/manifest.json"
             if previous
             else None,
@@ -225,6 +273,7 @@ def build_semester_page(
                 (semester_to_slug(label), label) for label in published
             ],
             is_latest=not published or semester == published[0],
+            term_menu=_term_menu(published, "overview", current=semester),
             previous_manifest_url=(
                 f"/data/{semester_to_slug(previous)}/manifest.json"
                 if previous
@@ -304,6 +353,7 @@ def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
         semester=semester,
         semester_slug=slug,
         published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        term_menu=_term_menu(semesters, "overview", current=semester or ""),
         manifest_filename=f"/data/{slug}/manifest.json" if slug else None,
         csp=content_security_policy(header=False),
         asset_base_url="/assets/",
@@ -332,6 +382,7 @@ def build_courses_page(
         semester=semester,
         semester_slug=slug,
         published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        term_menu=_term_menu(semesters, "courses", current=semester),
         manifest_filename=f"/data/{slug}/manifest.json",
         previous_manifest_url=(
             f"/data/{previous[0]}/manifest.json" if previous else None

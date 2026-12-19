@@ -518,7 +518,7 @@ test('Overview margins and controls reflow on desktop and phone', async ({ page 
     await page.locator('#theme summary').click();
     const right = await page.getByRole('group', { name: 'Theme' }).boundingBox();
     expect(right.x + right.width).toBeLessThanOrEqual(390);
-    await expect(page.locator('.header-term')).toHaveText('Fall 2026');
+    await expect(page.locator('.header-term summary')).toHaveText('Fall 2026');
 });
 
 test('Overview resolves theme overrides and an exact course search', async ({ page }) => {
@@ -1715,11 +1715,7 @@ for (const width of [390, 1440]) {
             await page.goto(coursesRoute);
             await page.getByRole('button', { name: 'Watch MATH 161' }).click();
             await page.evaluate(() => document.fonts.ready);
-            await expect(page.locator('#courses-terms button:visible')).toHaveText(['Summer 2026', 'Fall 2026']);
             await expectAlignedTitleRows(page);
-            if (width === 1440) {
-                await expect(page.locator('#courses-terms')).toBeVisible();
-            }
             const courseBadge = page.locator('[data-course-row] .kit-tag:visible').first();
             await expect(courseBadge).toHaveCSS('font-weight', '600');
 
@@ -1831,8 +1827,9 @@ test.describe('Courses redesign', () => {
 
         await page.getByRole('button', { name: /In P3/ }).click();
         await expect(page).toHaveURL(/sort=gain/);
-        await page.getByRole('group', { name: 'Term', exact: true }).getByRole('button', { name: 'Summer 2026' }).click();
-        await expect(page).toHaveURL(/\?term=summer-2026$/);
+        await page.locator('#terms summary').click();
+        await page.getByRole('group', { name: 'All terms' }).getByRole('link', { name: 'Summer 2026' }).click();
+        await expect(page).toHaveURL(/\/semesters\/summer-2026\/courses\/$/);
         await expect(page.getByRole('columnheader', { name: 'Full by' })).toBeVisible();
         await expect(page.getByRole('columnheader', { name: 'Seats taken' })).toBeVisible();
         await expect(page.getByRole('columnheader', { name: 'Course', exact: true })).toHaveAttribute('aria-sort', 'ascending');
@@ -1914,11 +1911,11 @@ test.describe('Courses redesign', () => {
         expect(menu.x + menu.width).toBeLessThanOrEqual(390);
         await theme.click();
         const [searchBox, themeBox, termBox] = await Promise.all([
-            search.boundingBox(), theme.boundingBox(), bar.locator('.header-term').boundingBox(),
+            search.boundingBox(), theme.boundingBox(), bar.locator('.header-term summary').boundingBox(),
         ]);
         expect(themeBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
         expect(themeBox.x).toBeLessThan(termBox.x);
-        await expectCentred(theme, bar.locator('.header-term'));
+        await expectCentred(theme, bar.locator('.header-term summary'));
         expect(themeBox.height).toBe(22);
         const chromeHeight = async () => (await bar.boundingBox()).height + (await strip.boundingBox()).height;
         expect(await chromeHeight()).toBeLessThanOrEqual(172);
@@ -2465,3 +2462,41 @@ for (const [name, found, previous, now, heading, label] of [
         }
     });
 }
+
+test.describe('header term menu', () => {
+    test('opens any published term from Overview in two clicks and closes like the other panels', async ({ page }) => {
+        await page.goto(overviewRoute);
+        const summary = page.locator('#terms summary');
+        await summary.click();
+        const menu = page.getByRole('group', { name: 'All terms' });
+        await expect(menu.getByRole('link').first()).toHaveText('Fall 2026');
+        await expect(menu.getByRole('link').nth(1)).toHaveText('Summer 2026');
+        await expect(menu.getByRole('link', { name: 'Fall 2026' })).toHaveAttribute('aria-current', 'page');
+        await page.locator('#theme summary').click();
+        await expect(page.locator('#terms')).not.toHaveAttribute('open', '');
+        await summary.click();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#terms')).not.toHaveAttribute('open', '');
+        await summary.click();
+        await menu.getByRole('link', { name: 'Summer 2026' }).click();
+        await expect(page).toHaveURL('/semesters/summer-2026/');
+        await expect(page.locator('#terms summary')).toHaveText('Summer 2026');
+    });
+
+    test('keeps the search when Courses changes term', async ({ page }) => {
+        await page.goto(`${coursesRoute}?q=math`);
+        await page.locator('#terms summary').click();
+        await page.getByRole('group', { name: 'All terms' }).getByRole('link', { name: 'Summer 2026' }).click();
+        await expect(page).toHaveURL('/semesters/summer-2026/courses/?q=math');
+        await expect(page.locator('#courses-terms')).toHaveCount(0);
+    });
+
+    test('keeps the course on Course and marks each term', async ({ page }) => {
+        await page.goto(courseRoute);
+        await page.locator('#terms summary').click();
+        const menu = page.getByRole('group', { name: 'All terms' });
+        await expect(menu.getByRole('link', { name: 'Fall 2026' })).toHaveAttribute('aria-current', 'page');
+        await menu.getByRole('link', { name: /^Summer 2026/ }).click();
+        await expect(page).toHaveURL(/\/courses\/summer-2026\/math-161\/|\/semesters\/summer-2026\/courses\/\?q=MATH\+161/);
+    });
+});

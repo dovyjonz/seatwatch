@@ -56,9 +56,19 @@ async function initNotFoundProfile() {
     }
 }
 
-export function updateHeaderTerm(semester: string) {
-    const label = document.querySelector('.header-term');
-    if (label) label.textContent = semester;
+/** On Courses, choosing another term keeps the search and filters, except a sort that only fits the old term. */
+function initTermMenu(menu: HTMLDetailsElement, page: string | undefined) {
+    if (page !== 'courses') return;
+    const keepFilters = () => {
+        const params = new URLSearchParams(location.search);
+        if (/^-?gain$/.test(params.get('sort') ?? '')) params.delete('sort');
+        const search = params.toString();
+        for (const link of menu.querySelectorAll('a')) link.search = search;
+    };
+    menu.addEventListener('toggle', () => {
+        if (menu.open) keepFilters();
+    });
+    menu.addEventListener('click', keepFilters);
 }
 
 function initTheme(menu: HTMLDetailsElement) {
@@ -236,6 +246,8 @@ if (header) {
 
     const theme = header.querySelector<HTMLDetailsElement>('#theme');
     if (theme) initTheme(theme);
+    const terms = header.querySelector<HTMLDetailsElement>('#terms');
+    if (terms) initTermMenu(terms, header.dataset.page);
     initSearch(header);
     if (header.dataset.page === 'not-found') void initNotFoundProfile();
     for (const menu of menus) dismissPanel(menu);

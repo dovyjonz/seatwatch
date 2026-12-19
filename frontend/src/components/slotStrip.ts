@@ -3,7 +3,6 @@ import { getSlotState, slotLabel, toInstant, yearInGroup } from '../model/slots.
 import { profileYear } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { chevron, textButton } from './controls';
-import { updateHeaderTerm } from './header';
 
 const day = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
@@ -128,7 +127,6 @@ export function renderSlotStrip(
     const { milestones, termState, browserMilestoneIndex, now, stale } = state;
     const strip = node('div', '', 'registration-strip');
     strip.dataset.termState = termState;
-    updateHeaderTerm(summary.semester);
 
     const details = node('details', '', 'slot-toggle');
     details.open = document.querySelector<HTMLElement>('.top').dataset.page === 'overview'
@@ -143,10 +141,7 @@ export function renderSlotStrip(
     strip.append(details);
 
     if (milestones.length) details.append(timetable(milestones, browserMilestoneIndex, termState === 'ended'));
-    else {
-        const empty = node('p', 'No published slots for this semester.', 'meta slot-stale');
-        details.append(empty);
-    }
+    else action.hidden = true;
 
     if (termState === 'live' && (stale || options.manifestStale)) {
         strip.append(node('p', `Data as of ${formatAstanaTime(summary.asOf, now)}. Seat counts update when the registrar publishes a new file.`, 'slot-stale meta'));
@@ -160,7 +155,9 @@ function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnT
     const line = strip.querySelector('.slot-text');
     const dateTime = document.createElement('strong');
     line.replaceChildren();
-    if (termState === 'ended') {
+    if (!milestones.length && !summary.termEnd) {
+        line.append("Registration times for this term weren't recorded.");
+    } else if (termState === 'ended') {
         line.append('Registration closed');
         const close = summary.termEnd ?? milestones.at(-1)?.time;
         if (close) {
