@@ -139,6 +139,10 @@ deadlines = [
 
 [semesters."Spring 2026"]
 registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=823"
+deadlines = [
+    ["2026-01-21T12:00:00", "Drop"],
+    ["2026-01-23T17:30:00", "Close"],
+]
 [semesters."Spring 2026".priorities]
 "1" = [
     ["2025-12-17T09:00:00", "Y4+"],
@@ -159,6 +163,10 @@ registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=pri
 
 [semesters."Fall 2025"]
 registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=822"
+deadlines = [
+    ["2025-08-27T12:00:00", "Drop"],
+    ["2025-08-29T17:30:00", "Close"],
+]
 [semesters."Fall 2025".priorities]
 "1" = [
     ["2025-08-06T09:00:00", "Y4+"],
@@ -179,6 +187,10 @@ registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=pri
 
 [semesters."Summer 2025"]
 registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=805"
+deadlines = [
+    ["2025-06-04T12:00:00", "Drop"],
+    ["2025-06-09T17:30:00", "Close"],
+]
 [semesters."Summer 2025".priorities]
 "1" = [
     ["2025-05-12T10:00:00", "Y4+"],
