@@ -240,7 +240,7 @@ if (header) {
     window.addEventListener('keydown', () => { delete root.dataset.pointerFocus; });
     document.addEventListener('click', event => {
         const details = event.target instanceof Element && event.target.closest('summary')?.parentElement;
-        if (!(details instanceof HTMLDetailsElement)) return;
+        if (!(details instanceof HTMLDetailsElement) || details.closest('.top')) return;
         details.classList.toggle('reveal', event.detail > 0 && !details.open);
     }, true);
 

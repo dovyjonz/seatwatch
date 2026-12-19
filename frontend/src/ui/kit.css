@@ -134,6 +134,11 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 .change-filters .tab { min-inline-size: var(--target); min-block-size: var(--target); }
 #terms[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
 #terms:not([open]) .profile-body { display: none; }
+#profile::details-content, #theme::details-content, #terms::details-content {
+  display: block; content-visibility: visible;
+}
+#profile:not([open])::details-content, #theme:not([open])::details-content, #terms:not([open])::details-content { display: none; }
+#profile:not([open]) .profile-body { display: none; }
 #terms .profile-body a { min-block-size: var(--target); justify-content: space-between; text-decoration: none; }
 #terms .profile-body a:hover { text-decoration: underline; text-underline-offset: 4px; }
 #theme[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
@@ -561,6 +566,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   :is(.results .list, .watch-list) .phone-detail .spark { inline-size: 64px; block-size: 16px; }
 }
 .list .prof-match { display: block; }
+.list .no-seats-detail { display: block; font-weight: 400; overflow-wrap: anywhere; }
 .prof-match mark { background: none; color: var(--ink); font-weight: 600; }
 .watch-list .watching-c > span { display: block; max-inline-size: 8rem; white-space: normal; }
 .mini-watch-why { display: inline; margin-inline-start: var(--s2); }
