@@ -116,7 +116,10 @@ def test_sixty_watches_half_whole_courses_fit_in_one_message():
 
     assert message.html.count("<tg-button") == 60
     assert "Showing" not in message.html
-    assert "Full<br>lecture" in message.html  # the lecture limits the course
+    assert (
+        "</tg-button><br>Lecture</td>" in message.html
+    )  # the lecture limits the course
+    assert '<td align="right">Full</td>' in message.html
     assert_within_telegram_limits(message.html)
 
 

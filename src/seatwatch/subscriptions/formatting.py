@@ -218,8 +218,8 @@ def render_course_facts(
     )
 
 
-def _course_seats(course: Course) -> tuple[str, str]:
-    """Taken and left for a whole course, naming a section type only if it limits."""
+def _course_seats(course: Course) -> tuple[str, str, str]:
+    """Taken, left, and optional limiting type label for a whole course."""
     availability = calculate_availability(
         {
             section.section_id: {
@@ -232,14 +232,13 @@ def _course_seats(course: Course) -> tuple[str, str]:
     )
     types = availability["types"]
     if not types:
-        return "0 of 0", NO_SEATS
+        return "0 of 0", NO_SEATS, ""
     limiting = min(types, key=lambda item: item["available"])
     left = availability["available"]
     remaining = str(left) if left else "Full"
     limits = availability["limitingTypes"]
-    if len(limits) < len(types):
-        remaining += f"<br>{escape(' and '.join(value.lower() for value in limits))}"
-    return f"{limiting['enrollment']} of {limiting['capacity']}", remaining
+    limit_label = " and ".join(limits) if len(limits) < len(types) else ""
+    return f"{limiting['enrollment']} of {limiting['capacity']}", remaining, limit_label
 
 
 def render_watches(
@@ -279,7 +278,9 @@ def render_watches(
         )
         section = course.sections.get(target.section_code) if course else None
         if course and target.is_course:
-            rows.append((cell, *_course_seats(course)))
+            taken, remaining, limit_label = _course_seats(course)
+            watch_cell = f"{cell}<br>{escape(limit_label)}" if limit_label else cell
+            rows.append((watch_cell, taken, remaining))
         elif section:
             rows.append(
                 (cell, _taken(section), _left(section.enrollment, section.capacity))
