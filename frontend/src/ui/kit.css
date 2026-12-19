@@ -379,7 +379,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-unavailable { fill: var(--rule); stroke: var(--muted); vector-effect: non-scaling-stroke; }
 .key-unavailable { display: inline-block; vertical-align: middle; background: var(--rule); border: 1px solid var(--muted); block-size: .65em; inline-size: .85em; }
 .graph-types { margin-block-end: var(--s2); }
-.chart-selection { fill: var(--ink); fill-opacity: .16; stroke: var(--muted); vector-effect: non-scaling-stroke; }
+.chart-selection { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .capacity-line { stroke: var(--muted); stroke-width: 1.25; }
 .prior-line { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 4 3; }
 .chart-plot .prior-line.replay { stroke-width: 4; }
@@ -467,7 +467,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .key-unavailable { forced-color-adjust: none; border-color: CanvasText; background: CanvasText; opacity: .5; }
   .chart-now, .chart-end { stroke: CanvasText; }
   .capacity-line { stroke: GrayText; }
-  .chart-selection { fill: CanvasText; stroke: CanvasText; }
+  .chart-selection { stroke: CanvasText; }
   [data-you].highlight, .heat-every thead th[data-you].highlight { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .section-bars i, .recap-bar i, .dep-meter { border: 1px solid CanvasText; }
 }

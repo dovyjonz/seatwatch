@@ -620,7 +620,9 @@ test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) 
     await graph.press('Home');
     await expect(readout).toContainText('P1 Y4+');
     await graph.press('ArrowRight');
-    await expect(readout).toContainText('P1 Y3');
+    await expect(readout).toContainText('5 Aug 09:05');
+    await graph.press('ArrowRight');
+    await expect(readout).toContainText('P2 Y4+');
     await graph.press('Escape');
     await expect(readout).toBeEmpty();
     await expect(page.locator('#registration-graph .chart-legend')).toBeVisible();
@@ -888,11 +890,11 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
     const { x, y, width } = await surface.boundingBox();
     const before = await page.locator('#professors').boundingBox();
     await page.mouse.move(x + width / 22, y + 30);
-    await expect(readout).toHaveText(/P1 Y4\+ 09:00.*\d+\/20 taken.*Fall 2025/);
+    await expect(readout).toHaveText(/P1 Y4\+ \d+ \w+ \d\d:\d\d\. \d+\/20 taken.*Fall 2025/);
     await expect(scrub).toHaveAttribute('visibility', 'visible');
     expect(await page.locator('#professors').boundingBox()).toEqual(before);
     await page.mouse.move(x + width * 0.9, y + 30);
-    await expect(readout).toContainText(/Drop|Close/);
+    await expect(readout).toContainText(/Taken (up|down) \d+ since the last check/);
     await graph.getByRole('heading').hover();
     await expect(readout).toBeEmpty();
     await expect(scrub).toHaveAttribute('visibility', 'hidden');
@@ -908,11 +910,13 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
     await surface.press('Home');
     await expect(readout).toHaveText(/P1 Y4\+.*\d+\/20 taken/);
     await surface.press('ArrowRight');
-    await expect(readout).toHaveText(/P1 Y3 11:00.*\d+\/20 taken/);
+    await expect(readout).toHaveText(/P1 Y4\+ 5 Aug 09:05\. \d+\/20 taken/);
+    await surface.press('ArrowRight');
+    await expect(readout).toHaveText(/P2 Y4\+ \d+ \w+ \d\d:\d\d\. \d+\/20 taken/);
     await surface.press('ArrowLeft');
     await expect(readout).toContainText('P1 Y4+');
     await surface.press('End');
-    await expect(readout).toContainText('Close');
+    await expect(readout).toContainText('P3');
     await surface.press('Escape');
     await expect(readout).toBeEmpty();
     await expect(scrub).toHaveAttribute('visibility', 'hidden');
@@ -2499,4 +2503,32 @@ test.describe('header term menu', () => {
         await menu.getByRole('link', { name: /^Summer 2026/ }).click();
         await expect(page).toHaveURL(/\/courses\/summer-2026\/math-161\/|\/semesters\/summer-2026\/courses\/\?q=MATH\+161/);
     });
+});
+
+test('Overview graph steps at every recorded count and the arrow keys read each one', async ({ page }) => {
+    const pointerPath = `/data/${semester}/manifest.json`;
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const manifestUrl = new URL(pointer.current, new URL(pointerPath, 'http://seatwatch.test'));
+    const summary = readSiteJson(new URL(pointer.currentManifest.summary.url, manifestUrl).pathname.slice(1));
+    const runs = summary.semesterHistory.runs.length;
+    expect(runs).toBeGreaterThan(1);
+
+    await page.goto(overviewRoute);
+    const graph = page.locator('#registration-graph .chart-plot svg');
+    const steps = ((await graph.locator('.current-line').getAttribute('d')).match(/H/g) ?? []).length;
+    expect(steps).toBe(runs);
+
+    const readout = page.locator('.chart-readout');
+    await graph.focus();
+    await graph.press('Home');
+    const times = [];
+    for (let read = 0; read < runs; read++) {
+        times.push(await readout.textContent());
+        if (read < runs - 1) await graph.press('ArrowRight');
+    }
+    expect(new Set(times).size).toBe(runs);
+    await graph.press('ArrowRight');
+    await expect(readout).toHaveText(times.at(-1));
+    await graph.press('ArrowRight');
+    await expect(readout).toHaveText(times.at(-1));
 });
