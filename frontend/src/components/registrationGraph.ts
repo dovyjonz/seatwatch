@@ -31,6 +31,7 @@ export const emptyTrack: Track = { points: [], end: 0 };
  * A prior term passes its own milestones as `source`: it takes the same fraction of its slot.
  */
 export function buildTrack(source: Milestones, series: Series, asOf: number, target: Milestones = source): Track {
+    if (!source.length || !target.length) return emptyTrack;
     const starts = source.map(slot => toInstant(slot.time));
     const columns = new Map<string, number>(target.map((slot, index) => [slotLabel(slot), index]));
     const place = (time: number) => {
