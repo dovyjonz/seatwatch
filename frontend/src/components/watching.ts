@@ -6,6 +6,7 @@ import { toInstant } from '../model/slots.mjs';
 import { buildTelegramImportText } from '../telegramImport.mjs';
 import { semesterToSlug } from '../urlSlugs.mjs';
 import { textButton } from './controls';
+import { dismissPanel } from './dismissPanel';
 import {
     courseListData, listForecastSource, listLegend, listRegistration, renderCourseList,
     type Column, type Forecast, type ListCourse, type SlotState, type Summary, type WatchStore,
@@ -53,6 +54,7 @@ export function renderWatching(
         });
         const details = disclosure('Import in Telegram', '', body);
         details.open = Boolean(content.querySelector('.watch-actions details[open]'));
+        dismissPanel(details, rowListeners.signal);
         const wrapper = element('div', '', 'cluster watch-actions');
         wrapper.append(details);
         return wrapper;

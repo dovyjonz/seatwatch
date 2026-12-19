@@ -67,6 +67,12 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 
 .star { justify-content: center; inline-size: var(--target); block-size: 22px; }
 .star[aria-pressed=false] { color: var(--muted); }
+.star:has(.star-half) { color: var(--risky); }
+.star-half { inline-size: 1em; block-size: 1em; flex: none; }
+.watch-control:has(.star-half) { gap: var(--s1); }
+.watch-undo { margin-block-end: var(--s2); }
+.registrar-files { margin-block-start: var(--s3); }
+.registrar-files a { white-space: nowrap; }
 .search { display: flex; }
 /* The input keeps the full target height; its underline sits just under the text. */
 .search input {

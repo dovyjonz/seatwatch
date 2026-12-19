@@ -35,6 +35,7 @@ from ..website.config import (
     content_security_policy,
     get_configured_semesters,
     get_milestones,
+    get_registrar_files,
     semester_key_map,
     semester_to_slug,
 )
@@ -241,6 +242,7 @@ class WebsiteService:
                 data=data,
                 milestones=milestones,
                 semester=semester,
+                registrar_files=get_registrar_files(semester),
             )
             publish_semester(
                 self.output_dir,

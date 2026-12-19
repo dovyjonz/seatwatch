@@ -4,7 +4,7 @@ import { fillsByText, forecastTimestampText, reasons } from '../model/forecast.m
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, type Profile } from '../model/profile.mjs';
 import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
-import { compareSections, sectionTypeName } from '../model/sectionTypes.mjs';
+import { compareSections, limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
 import { seatStatus } from '../model/status.mjs';
 import type { loadSemesterManifest, loadCourseIndex, loadForecast } from '../manifestData.mjs';
@@ -140,11 +140,11 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
 
 function seatsLabel(course: ListCourse, options: ListOptions) {
     const status = seatStatus(course.left, course.capacity, !course.sections.length);
-    const limit = course.limitingType && new Set(course.sections.map(([, type]) => type)).size > 1
-        ? sectionTypeName(options.summary, course.limitingType) : '';
+    const limit = limitingTypeLabel(options.summary, course.sections);
     const low = status.className === 'fast' && (options.state.termState !== 'before' || course.left < course.capacity);
+    const fullLabel = status.className === 'full' && limit ? `${limit}: full` : status.text;
     const tag = renderKitTag(course.left > 0
-        ? `${limit ? limit + ': ' : ''}${low ? 'Only ' : ''}${number(course.left)} left` : status.text,
+        ? `${limit ? limit + ': ' : ''}${low ? 'Only ' : ''}${number(course.left)} left` : fullLabel,
     course.left > 0 ? (low ? 'risky' : 'open') : status.className === 'full' ? 'full' : undefined);
     tag.dataset.status = '';
     const capChange = formatCapacityDeltas(course.capDeltas);

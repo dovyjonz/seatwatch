@@ -41,12 +41,10 @@ test('section type names come from the summary, as normalize_section_type does',
     assert.equal(sectionTypeName(summary, 'toString'), 'toString');
 });
 
-test('the limiting type is named only when it is not the lecture', () => {
-    assert.equal(limitingTypeLabel(summary, { limitingType: 'Lecture' }), '');
-    assert.equal(limitingTypeLabel(summary, { limitingType: 'L' }), '');
-    assert.equal(limitingTypeLabel(summary, { limitingType: 'Recitation' }), 'Recitation');
-    assert.equal(limitingTypeLabel(summary, { limitingType: 'B' }), 'Lab');
-    assert.equal(limitingTypeLabel(summary, { limitingType: null }), '');
+test('the limiting type is named from registrar codes, and a limiting lecture is named too', () => {
+    assert.equal(limitingTypeLabel(summary, [['1L', 'L', 10, 40], ['1R', 'R', 10, 20]]), 'Recitation');
+    assert.equal(limitingTypeLabel(summary, [['1L', 'L', 38, 40], ['1B', 'B', 10, 20]]), 'Lecture');
+    assert.equal(limitingTypeLabel(summary, [['1L', 'L', 10, 40], ['1B', 'B', 10, 20], ['2B', 'B', 0, 20]]), '');
 });
 
 test('registrar lab subtypes retain separate, readable groups in natural order', () => {

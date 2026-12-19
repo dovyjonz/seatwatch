@@ -240,9 +240,12 @@ class MiniAppApi:
             return _error(400, "Expected semester, course, and optional section")
         catalog = await self.forecasts.catalog(None)
         if catalog is None:
-            return _error(503, "No enrollment snapshot is available")
+            return _error(503, "Seat data isn't ready yet. Try again in a moment.")
         if not catalog.resolve(target):
-            return _error(404, "That course or section is not in the latest snapshot")
+            return _error(
+                404,
+                "That course or section isn't in this term's timetable. Check the code and try again.",
+            )
         added = await asyncio.to_thread(self.store.add_watch, user_id, target)
         return await self._watches(user_id, added=added)
 

@@ -41,12 +41,13 @@ export function renderCourseVerdict({ registration, slot, forecast, prediction, 
     }) {
     const result = registration;
     const outcome = prediction?.best.outcome;
-    const liveStatus = seats.gone ? 'Gone' : seats.left <= 0 ? 'Full'
+    const fullLabel = seats.limitingType ? `${seats.limitingType}: full` : 'Full';
+    const liveStatus = seats.gone ? 'Gone' : seats.left <= 0 ? fullLabel
         : `${seats.limitingType ? `${seats.limitingType}: ` : ''}${formatNumber(seats.left)} left`;
     const label = slot.opened ? liveStatus
         : result.status === 'notListed' ? 'Not open to you'
             : result.status === 'permission' ? 'Permission only'
-                : seats.gone ? 'Gone' : seats.left <= 0 ? 'Full' : outcome ? sentenceCase(outcome)
+                : seats.gone ? 'Gone' : seats.left <= 0 ? fullLabel : outcome ? sentenceCase(outcome)
                     : PRIORITY_STATUS_LABELS[result.status] ?? (result.status === 'round' ? 'Forecast unavailable' : 'Can I register?');
     const copy = courseVerdictCopy(result, slot, prediction);
     const caption = document.createDocumentFragment();

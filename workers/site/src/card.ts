@@ -210,7 +210,9 @@ const listFormat = new Intl.ListFormat('en-GB');
 function seatsText(availability: NonNullable<PreviewState['availability']>, closed: boolean): string {
   const close = closed ? ' at close' : '';
   const { available, kind, status, types = [], limitingTypes = [] } = availability;
-  const limits = listFormat.format(limitingTypes.map(type => type.toLowerCase()));
+  // A type limits the course only when another type has more seats left.
+  const everyType = types.length > 1 && limitingTypes.length === types.length;
+  const limits = everyType ? '' : listFormat.format(limitingTypes.map(type => type.toLowerCase()));
   if (status === 'required-type-full') return limits ? `No places left: every ${limits} section is full.` : 'No places left.';
   const places = kind === 'registration-places';
   const noun = `${places ? 'place' : 'seat'}${available === 1 ? '' : 's'}`;

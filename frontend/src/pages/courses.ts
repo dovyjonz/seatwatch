@@ -1,4 +1,4 @@
-import { sentences } from '../components/courseMarkup';
+import { registrarFiles, sentences } from '../components/courseMarkup';
 import { choiceKeys, courseFilters, readMultipleFilters, type Filters } from '../components/courseFilters';
 import {
     compareDepartments, courseListData, listForecastSource, listLegend, listRegistration, renderCourseList,
@@ -19,11 +19,18 @@ import { compareSemesters, formatNumber } from '../model/format.mjs';
 import { filterHandbookCourses, handbookOptions, handbookScope, selectedHandbookTags } from '../model/handbookTags.mjs';
 import { comparePriorCourse, loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { getSlotState } from '../model/slots.mjs';
+import { watchState } from '../model/watchStore.mjs';
 import { getManifestUrl } from '../urlSlugs.mjs';
 import '../ui/pages/courses.css';
 
 const number = formatNumber;
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function courseCounts(courses: Record<string, { department: string }>) {
+    const counts: Record<string, number> = { '': Object.keys(courses).length };
+    for (const { department } of Object.values(courses)) counts[department] = (counts[department] ?? 0) + 1;
+    return counts;
+}
+
 const extras = { watched: false, newProfessor: false, capacity: '', verdict: '' };
 
 function startCourses() {
@@ -150,6 +157,7 @@ function startCourses() {
             const registrationVisible = Boolean(priorities && state.termState !== 'ended');
             const courses = courseListData(summary, index);
             const watch = watchForTerm(summary);
+            const isWatched = (code: string) => watchState(watch, code).state !== 'none';
             const comparisons = new Map(courses.map(course => [course.code, comparePriorCourse(course.code, { summary, index }, prior)]));
             if (!Object.hasOwn(summary.departments, filters.d)) filters.d = '';
             if (!prior) {
@@ -174,7 +182,8 @@ function startCourses() {
             document.title = `Courses: ${summary.semester} SeatWatch`;
 
             const ui = courseFilters(departments, filterRoot, {
-                filters, departments: summary.departments, total: summary.totals, currentTerm: summary.semester,
+                filters, departments: summary.departments, total: summary.totals,
+                courseCounts: courseCounts(summary.courses), currentTerm: summary.semester,
                 priorTerm: priorYearTerm(summary.semester), priorAvailable: Boolean(prior), registration: registrationVisible,
                 forecast: Boolean(registrationVisible && forecast), showMeters: state.termState !== 'before' && summary.totals.enrolled > 0,
                 onClear: clear, onChange: update, browseHandbook,
@@ -239,10 +248,10 @@ function startCourses() {
                 lastHandbookScope = scope?.key ?? null;
                 Object.assign(filters, setCourseChoices(filters, 'tag', selected));
                 const capacity = courseChoices(filters, 'capacity');
-                const candidates = filterCourses(courses, filters, state.termState, watch.has)
+                const candidates = filterCourses(courses, filters, state.termState, isWatched)
                     .filter((course: ListCourse) => {
                         const comparison = comparisons.get(course.code);
-                        return (!filters.watched || watch.has(course.code))
+                        return (!filters.watched || isWatched(course.code))
                             && (!filters.newProfessor || comparison.newProfessor)
                             && (!capacity.length || capacity.includes(comparison.seatDirection));
                     }) as ListCourse[];
@@ -313,6 +322,8 @@ function startCourses() {
                         });
                     }
                     section.append(listLegend(options));
+                    const files = registrarFiles(summary.registrarFiles);
+                    if (files) section.append(files);
                     if (forecast && filtered.some(course => course.prediction) && registrationVisible) section.append(listForecastSource(forecast));
                 } else {
                     const empty = element('div', '', 'empty-results');

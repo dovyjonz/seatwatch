@@ -5,7 +5,7 @@ import hashlib
 import re
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from seatwatch.config import get_settings, get_timezone
 from seatwatch.registration import get_priority_milestones
@@ -74,6 +74,27 @@ def get_registrar_url(semester: str) -> str:
     if not url or not url.strip():
         raise ValueError(f"no registrar source configured for {semester!r}")
     return url.strip()
+
+
+def get_registrar_files(semester: str) -> dict[str, str]:
+    """Return the registrar's public PDF addresses for one canonical semester.
+
+    The term ID comes from the configured schedule address. The poller and
+    ``priorities refresh`` keep their own addresses.
+    """
+    termid = parse_qs(urlsplit(get_registrar_url(semester)).query).get("termid", [""])[
+        0
+    ]
+    if not termid.isdecimal():
+        raise ValueError(f"no registrar term ID configured for {semester!r}")
+    base = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument"
+    return {
+        key: f"{base}&name={name}&termid={termid}&academiclevel=1"
+        for key, name in (
+            ("sections", "school_schedule_by_term"),
+            ("priorities", "course_requirements"),
+        )
+    }
 
 
 # Default output directory

@@ -7,6 +7,22 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''
     return node;
 }
 
+/** Links to the registrar's own PDFs, which can be newer than the last SeatWatch update. */
+export function registrarFiles(files: { sections: string; priorities: string } | undefined) {
+    if (!files) return null;
+    const note = element('p', '', 'registrar-files');
+    const link = (text: string, href: string) => {
+        const anchor = element('a', text, 'action');
+        anchor.href = href;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener';
+        return anchor;
+    };
+    note.append('Check the registrar’s files: ', link('sections (PDF)', files.sections), ', ',
+        link('priorities (PDF)', files.priorities), '. They can be newer than SeatWatch.');
+    return note;
+}
+
 export function section(id: string, title: string, controls?: HTMLElement) {
     const root = element('section', '', 'section');
     root.id = id;

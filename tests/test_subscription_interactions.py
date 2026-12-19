@@ -141,7 +141,6 @@ async def test_profile_picker_and_watch_verdicts(
     publish_subscription_forecast()
     update = make_update()
     await bot.watch(update, make_context("CS 101 / 10L"))
-    await bot.watch(update, make_context("CS 101"))
     await bot.watches(update, context)
     for call in update.effective_message.reply_text.await_args_list:
         message = call.args[0]
@@ -151,9 +150,11 @@ async def test_profile_picker_and_watch_verdicts(
             in message
         )
         assert message.count("Forecast from 16 Jan") == 1
-    assert (
-        "Often full by P1 Y2" in update.effective_message.reply_text.await_args.args[0]
-    )
+    await bot.watch(update, make_context("CS 101"))
+    await bot.watches(update, context)
+    message = update.effective_message.reply_text.await_args.args[0]
+    assert "Your slot: P2 Y3 · Tue 23 Jan 11:00 — likely full" in message
+    assert "CS 101 / 10L" not in message
 
     confirmation = await tap(reply, "Clear")
     assert store.get_profile(41) is not None

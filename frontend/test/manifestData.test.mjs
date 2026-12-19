@@ -342,6 +342,7 @@ test('unsupported data model versions are rejected without loading blobs', async
 
 test('summary hash success and schema validation are enforced', async () => {
     const summary = emptyV3Summary();
+    summary.registrarFiles = { sections: 'https://registrar.test/s', priorities: 'https://registrar.test/p' };
     const time = '2026-05-12T10:00:00+05:00';
     summary.milestones = [
         { time, label: 'Y4+', kind: 'slot', round: 'P1', group: 'Y4+', fullSectionsAt: 0, totalsAt: { enrolled: 5, capacity: 10 } },
@@ -408,6 +409,7 @@ test('summary hash success and schema validation are enforced', async () => {
         [{ slotRecap: [{ ...summary.slotRecap[0], seatsLeftDelta: '2' }] }, /seatsLeftDelta/],
         [{ seatMovements: [summary.seatMovements[0].with(4, 0)] }, /invalid seat movement/],
         [{ reopenSummary: { seats: 0, sections: 0 } }, /unsupported fields/],
+        [{ registrarFiles: { sections: 'https://registrar.test/s' } }, /registrarFiles\.priorities/],
         [{ recentEvents: [{ ...summary.recentEvents[0], kind: 'reopened' }] }, /kind is unsupported/],
         [{ departments: { CSCI: { ...summary.departments.CSCI, spark: Array(24).fill(50) } } }, /per opened milestone/],
     ]) {

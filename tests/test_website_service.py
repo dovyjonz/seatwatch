@@ -24,9 +24,18 @@ from seatwatch.website.templates import PageShell
 
 @pytest.fixture(autouse=True)
 def publishable_catalog():
-    with patch(
-        "seatwatch.services.website_service.build_publication_catalog",
-        return_value=[SimpleNamespace(label="Summer 2026")],
+    with (
+        patch(
+            "seatwatch.services.website_service.build_publication_catalog",
+            return_value=[SimpleNamespace(label="Summer 2026")],
+        ),
+        patch(
+            "seatwatch.services.website_service.get_registrar_files",
+            return_value={
+                "sections": "https://registrar.test/sections",
+                "priorities": "https://registrar.test/priorities",
+            },
+        ),
     ):
         yield
 

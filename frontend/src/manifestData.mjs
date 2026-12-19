@@ -33,7 +33,7 @@ const CHANGE_FIELDS = new Set(['t', 'course', 'section', 'kind', 'value', 'over'
 const SUMMARY_FIELDS = new Set([
     'schemaVersion', 'kind', 'semester', 'lastReportTime', 'snapshotCount',
     'currentSnapshot', 'milestones', 'courses', 'asOf', 'openSlotIndex', 'termEnd',
-    'sectionTypeNames', 'totals', 'semesterHistory', 'slotRecap', 'dayWindow',
+    'sectionTypeNames', 'registrarFiles', 'totals', 'semesterHistory', 'slotRecap', 'dayWindow',
     'departments', 'timestamps', 'recentEvents', 'seatMovements',
 ]);
 const RECAP_FIELDS = new Set(['slotIndex', 'taken', 'filled', 'seatsLeftDelta']);
@@ -279,6 +279,12 @@ function validateSeatsLeftDelta(value, context) {
     }
 }
 
+function validateRegistrarFiles(value) {
+    if (value === undefined) return;
+    const files = requireRecord(value, 'summary.registrarFiles');
+    for (const field of ['sections', 'priorities']) requireText(files[field], `summary.registrarFiles.${field}`);
+}
+
 function validateSummaryAggregates(summary, slotCount) {
     for (const field of ['asOf', 'termEnd']) {
         if (summary[field] !== null) requireText(summary[field], `summary.${field}`);
@@ -289,6 +295,7 @@ function validateSummaryAggregates(summary, slotCount) {
     for (const name of Object.values(requireRecord(summary.sectionTypeNames, 'summary.sectionTypeNames'))) {
         requireText(name, 'summary.sectionTypeNames value');
     }
+    validateRegistrarFiles(summary.registrarFiles);
     validateCounts(summary.totals, 'summary.totals', [...SEAT_COUNT_FIELDS, 'courses', 'coursesWithSeats']);
     const day = requireRecord(summary.dayWindow, 'summary.dayWindow');
     for (const field of ['start', 'end']) {

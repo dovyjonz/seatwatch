@@ -237,7 +237,8 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await page.goto(`${courseRoute}#tgWebAppData=${encodeURIComponent(initData)}`);
     expect(await page.evaluate(() => window.earlyTheme)).toBeNull();
     await expect(page.getByRole('group', { name: 'Theme' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Watching MATH 161', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Watching 2 sections of MATH 161. Watch the whole course', exact: true }))
+        .toHaveText('Watching 2 sections');
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(false);
     const watchSection = page.getByRole('button', { name: 'Watch MATH 161 3L', exact: true });
     await watchSection.click();
@@ -288,7 +289,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await courseLink.evaluate(link => link.setAttribute('referrerpolicy', 'no-referrer'));
     await courseLink.click();
     await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\/\?v=[\w-]{8}$/);
-    await expect(page.getByRole('button', { name: 'Watching MATH 161', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Watching 2 sections of MATH 161. Watch the whole course', exact: true })).toHaveAttribute('aria-pressed', 'mixed');
     await expect(page.locator('#course-register .verdict-slot')).toHaveText(/^At your slot, P2 Y3, .*11:00 in \d+[dhm](?: \d+[hm])?\.$/);
     const table = page.getByRole('table', { name: 'Sections by slot' });
     const rightGap = await table.evaluate(node => {
@@ -307,7 +308,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(true);
     await page.reload();
     expect(await page.evaluate(() => window.earlyTheme)).toBe('dark');
-    await expect(page.getByRole('button', { name: 'Watching MATH 161', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Watching 2 sections of MATH 161. Watch the whole course', exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expectAlignedTitleRows(page);
     await expectCourseHeaderAligned(page.locator('.course-title'), page.locator('.course-actions'));
@@ -330,7 +331,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await expect(verdict).toContainText('P1 Y3');
 
     await page.getByRole('link', { name: 'Courses', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Watch MATH 161', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Watching 2 sections of MATH 161. Watch the whole course', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(true);
     await page.getByRole('button', { name: 'Watch KAZ 100', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Watching KAZ 100' })).toBeVisible();
@@ -1347,14 +1348,14 @@ test('Current seats and opened slots take precedence over a forecast', async ({ 
     const panel = page.locator('#course-register');
     const section = page.getByRole('table', { name: 'Sections by slot' }).getByRole('row')
         .filter({ has: page.getByRole('rowheader', { name: /^1R(?:\b|$)/ }) });
-    await expect(panel.getByRole('heading', { name: 'Full', exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Recitation: full', exact: true })).toBeVisible();
     await expect(panel.locator('[data-forecast]')).toHaveCount(0);
     await expect(section.getByText('Full', { exact: true })).toBeVisible();
     await expect(section.locator('[data-forecast]')).toHaveCount(0);
 
     await page.clock.setFixedTime(new Date(clocks.live));
     await page.reload();
-    await expect(panel.getByRole('heading', { name: 'Full', exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Recitation: full', exact: true })).toBeVisible();
     await expect(panel.getByText(/Your slot has opened. Full now./)).toBeVisible();
     await expect(page.locator('#sections-by-slot td.heat-status .kit-tag[data-tone=risky], #sections-by-slot td.heat-status .kit-tag:text-matches("Likely")')).toHaveCount(0);
 });
@@ -1927,7 +1928,7 @@ test.describe('Courses redesign', () => {
         await expectTouchTarget(watch);
         await watch.click();
         await page.reload();
-        const watching = page.getByRole('button', { name: 'Watching MATH 161', exact: true });
+        const watching = page.getByRole('button', { name: 'Stop watching MATH 161', exact: true });
         await expect(watching).toHaveAttribute('aria-pressed', 'true');
         await page.evaluate(() => document.fonts.ready);
         const label = await watching.evaluate(button => {
@@ -2297,4 +2298,91 @@ test('data tables and lists share row padding and line pitch at phone, tablet, a
         }
     }
     expect(failures).toEqual([]);
+});
+
+test('Watching only some sections shows a half star, a section count and an Undo for the whole-course watch', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const watched = JSON.stringify([{ semester: 'Fall 2026', course: 'MATH 161', section: '1L' }]);
+    await page.addInitScript(value => localStorage.setItem('courseBookmarks', value), watched);
+
+    await page.goto(`${overviewRoute}courses/?watched=1`);
+    const star = page.getByRole('button', { name: 'Watching 1 section of MATH 161. Watch the whole course', exact: true });
+    await expect(star).toHaveAttribute('aria-pressed', 'mixed');
+    await expect(star.locator('svg.star-half')).toBeVisible();
+    await expect(star).toHaveText('1');
+    await expect(page.getByRole('link', { name: /^MATH 161/ })).toBeVisible();
+
+    await star.click();
+    const whole = page.getByRole('button', { name: 'Stop watching MATH 161', exact: true });
+    await expect(whole).toHaveText('★');
+    await expect(page.locator('#watch-undo')).toContainText('Watching MATH 161. Replaced 1 section.');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('courseBookmarks')))).toEqual([
+        { semester: 'Fall 2026', course: 'MATH 161', section: '' },
+    ]);
+
+    await page.locator('#watch-undo').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: 'Watching 1 section of MATH 161. Watch the whole course' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('courseBookmarks')))).toEqual([
+        { semester: 'Fall 2026', course: 'MATH 161', section: '1L' },
+    ]);
+
+    await page.goto(courseRoute);
+    await expect(page.getByRole('button', { name: /^Watching 1 section of MATH 161/ })).toHaveText('Watching 1 section');
+});
+
+test('Courses counts each department’s courses and links to the registrar’s files', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const pointerPath = `/data/${semester}/manifest.json`;
+    const pointer = readSiteJson(pointerPath.slice(1));
+    const manifestUrl = new URL(pointer.current, new URL(pointerPath, 'http://seatwatch.test'));
+    const summary = readSiteJson(new URL(pointer.currentManifest.summary.url, manifestUrl).pathname.slice(1));
+    const counts = new Map();
+    for (const [department] of Object.values(summary.courses)) counts.set(department, (counts.get(department) ?? 0) + 1);
+
+    await page.goto(`${overviewRoute}courses/`);
+    const departments = page.getByRole('navigation', { name: 'Departments' });
+    await expect(departments.getByText('Courses', { exact: true })).toBeVisible();
+    await expect(departments.getByText('Total seats')).toHaveCount(0);
+    for (const [department, count] of counts) {
+        await expect(departments.locator(`[data-department="${department}"] .num`)).toHaveText(String(count));
+    }
+    const files = page.locator('#course-results .registrar-files');
+    await expect(files).toContainText('Check the registrar’s files: sections (PDF), priorities (PDF). They can be newer than SeatWatch.');
+    const base = 'https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument';
+    await expect(files.getByRole('link', { name: 'sections (PDF)' })).toHaveAttribute('href', `${base}&name=school_schedule_by_term&termid=826&academiclevel=1`);
+
+    await page.goto(courseRoute);
+    await expect(page.locator('.registrar-files')).toContainText('Check the registrar’s files');
+});
+
+test('Profile, Theme and Import close on outside click, Escape and focus leaving, and only one stays open', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('courseBookmarks', '["MATH 161"]'));
+    await page.goto(overviewRoute);
+    const panels = ['Profile', 'Theme', 'Import in Telegram'].map(name => page.locator('details').filter({ has: page.locator('summary', { hasText: name }) }));
+    const [profile, theme, importPanel] = panels;
+    await expect(importPanel).toBeVisible();
+    for (const panel of panels) {
+        await panel.locator('summary').click();
+        await expect(panel).toHaveAttribute('open', '');
+        await page.locator('h1, h2').first().click({ force: true });
+        await expect(panel).not.toHaveAttribute('open', '');
+        await panel.locator('summary').click();
+        await page.keyboard.press('Escape');
+        await expect(panel).not.toHaveAttribute('open', '');
+        await expect(panel.locator('summary')).toBeFocused();
+        await panel.locator('summary').click();
+        for (let step = 0; step < 12; step += 1) {
+            if (!(await panel.evaluate(el => el.open))) break;
+            await page.keyboard.press('Tab');
+        }
+        await expect(panel).not.toHaveAttribute('open', '');
+    }
+    await importPanel.locator('summary').click();
+    await theme.locator('summary').click();
+    await expect(importPanel).not.toHaveAttribute('open', '');
+    await profile.locator('summary').click();
+    await expect(theme).not.toHaveAttribute('open', '');
+    await importPanel.locator('summary').click();
+    await expect(profile).not.toHaveAttribute('open', '');
 });

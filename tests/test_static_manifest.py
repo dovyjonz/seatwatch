@@ -697,3 +697,16 @@ def test_published_handbook_tags_follow_the_profiles_entry_year(tmp_path, monkey
         {"id": "Major req", "label": "Major requirements", "group": "major"}
     ]
     assert set(payload["programs"]) == {"2026", "2023"}
+
+
+def test_registrar_files_use_the_term_id_from_the_schedule_address():
+    from seatwatch.website.config import get_registrar_files
+
+    base = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument"
+    assert get_registrar_files("Spring 2027") == {
+        "sections": f"{base}&name=school_schedule_by_term&termid=826&academiclevel=1",
+        "priorities": f"{base}&name=course_requirements&termid=826&academiclevel=1",
+    }
+    assert get_registrar_files("Fall 2026")["priorities"].endswith(
+        "name=course_requirements&termid=825&academiclevel=1"
+    )

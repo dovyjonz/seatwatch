@@ -46,7 +46,7 @@ SUMMARY_SCHEMA_VERSION = 3
 DEPARTMENT_SCHEMA_VERSION = 4
 COURSE_INDEX_SCHEMA_VERSION = 2
 # Republish existing terms when compatible changes add fields to these schemas.
-PUBLICATION_REVISION = 3
+PUBLICATION_REVISION = 4
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
@@ -63,6 +63,7 @@ _SUMMARY_FIELDS = {
     "openSlotIndex",
     "termEnd",
     "sectionTypeNames",
+    "registrarFiles",
     "totals",
     "semesterHistory",
     "slotRecap",
@@ -703,6 +704,14 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
         if not isinstance(name, str):
             raise TypeError("summary.sectionTypeNames values must be strings")
 
+    if "registrarFiles" in summary:
+        files = _mapping(summary["registrarFiles"], "summary.registrarFiles")
+        if files.keys() != {"sections", "priorities"}:
+            raise ValueError("summary.registrarFiles must name sections and priorities")
+        for value in files.values():
+            if not isinstance(value, str) or not value.startswith("https://"):
+                raise TypeError("summary.registrarFiles values must be https addresses")
+
     seat_fields = ("enrolled", "capacity", "sections", "fullSections")
     _require_fields(
         summary.get("totals"),
@@ -1089,6 +1098,7 @@ def build_frontend_payloads_v3(
     data: dict[str, Any],
     milestones: list[dict[str, Any]],
     semester: str,
+    registrar_files: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     """Build the versioned summary and lazy department-detail payloads."""
     data = _mapping(data, "data")
@@ -1269,6 +1279,7 @@ def build_frontend_payloads_v3(
         "milestones": summary_milestones,
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
         **aggregates,
+        **({"registrarFiles": registrar_files} if registrar_files else {}),
         **summarise_events(
             overview_changes,
             aggregates["dayWindow"],

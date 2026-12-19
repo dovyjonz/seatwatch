@@ -112,6 +112,7 @@ def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any
     else:
         noun = "place" if available == 1 else "places"
         limiting_text = " and ".join(value.lower() for value in limiting)
+        every_type = len(limiting) == len(ordered)
         if available == 0:
             if len(limiting) == 1:
                 subject = f"all {limiting[0]} sections are"
@@ -125,13 +126,16 @@ def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any
             else:
                 subject = f"all required {'/'.join(limiting)} sections are"
                 compact = "MULTIPLE TYPES FULL"
-            sentence = f"No registration places - {subject} full."
+            sentence = (
+                "No registration places left."
+                if every_type
+                else f"No registration places - {subject} full."
+            )
             status = "required-type-full"
         else:
-            sentence = (
-                f"{available} registration {noun} available. "
-                f"Limited by {limiting_text}."
-            )
+            sentence = f"{available} registration {noun} available."
+            if not every_type:
+                sentence += f" Limited by {limiting_text}."
             status = "open"
             compact = "OPEN"
         kind = "registration-places"

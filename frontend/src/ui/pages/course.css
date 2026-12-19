@@ -19,6 +19,7 @@
   .course-counts .count-tag { background: var(--bar-track); color: var(--ink); padding-inline: var(--s2); white-space: normal; }
   .course-watch::after { content: "☆" / ""; order: -1; }
   .course-watch[aria-pressed=true]::after { content: "★" / ""; }
+  .course-watch[aria-pressed=mixed]::after { content: none; }
   .course-loading .skeleton { min-block-size: 340px; margin-block-start: var(--s2); background: var(--bar-track); }
   .page--course .verdict-time { white-space: normal; }
   .page--course .verdict-detail > div > * + * { margin-block-start: var(--s2); }

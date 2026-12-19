@@ -3,12 +3,12 @@ import { formatDelta, formatNumber } from '../model/format.mjs';
 import { buildHeatmapTerm, heatmapColumns, otherTermSummary } from '../model/heatmap.mjs';
 import { forecastSlot, sectionForecast } from '../model/registrationForecast.mjs';
 import { sectionSlotSeatsLeftDelta } from '../model/seatMovement.mjs';
-import { compareSections, sectionGroupName, sectionTypeName } from '../model/sectionTypes.mjs';
+import { compareSections, limitingTypeLabel, sectionGroupName, sectionTypeName } from '../model/sectionTypes.mjs';
 import { openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
 import { seatStatus } from '../model/status.mjs';
 import { renderKitTag } from './tags';
 import { type Change, type CourseTerm, type SlotState } from './courseData';
-import { element, section, sentences, tabs } from './courseMarkup';
+import { element, registrarFiles, section, sentences, tabs } from './courseMarkup';
 import { type Forecast, type Registration, sentenceCase, verdictTone } from './courseVerdict';
 import { renderSlotHeatmap } from './slotHeatmap';
 
@@ -227,9 +227,10 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         const capacityLine = capacityDelta ? ` ${formatNumber(Math.abs(capacityDelta))} ${capacityDelta > 0 ? 'more' : 'fewer'} ${Math.abs(capacityDelta) === 1 ? 'seat' : 'seats'} than ${priorName}.` : '';
         const currentLine = gainTotal && currentLabel ? ` ${formatDelta(gainTotal)} seats left in ${currentLabel}.` : '';
         const caption = element('p', sentences(contextLine, currentLine.trim(), capacityLine.trim()), 'meta section-caption');
-        if (live && course.limitingType && liveRows.length) {
+        const limit = limitingTypeLabel(summary, liveRows.map(sec => ['', sec.t, sec.ce, sec.cc]));
+        if (live && limit && liveRows.length) {
             const status = seatTag(course.left, course.capacity, false, true);
-            status.textContent = `${course.limitingType}: ${status.textContent}`;
+            status.textContent = `${limit}: ${status.textContent}`;
             caption.append(' ', status, '.');
         }
         if (access) caption.append(` ${access}.`);
@@ -248,7 +249,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         } else legend.textContent = sentences('Each bar shows the share of seats taken', timing,
             live && estimates && 'To see when sections might fill, select Every slot',
             forecastMode && 'A dash under Full by means no estimate');
-        panel.replaceChildren(caption, table, legend);
+        panel.replaceChildren(caption, table, legend, ...[registrarFiles(summary.registrarFiles)].filter(Boolean));
         if (matrix) requestAnimationFrame(revealActiveColumn);
     }
 
