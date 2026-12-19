@@ -194,6 +194,25 @@ registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=pri
     ["2025-05-14T10:00:00", "ALL"]
 ]
 
-# Spring 2025: registration times weren't recorded, so the site publishes it without slots.
 [semesters."Spring 2025"]
 registrar_url = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument&name=xls_school_schedule_by_term&termid=804"
+deadlines = [
+    ["2025-01-22T12:00:00", "Drop"],
+    ["2025-01-24T17:30:00", "Close"]
+]
+[semesters."Spring 2025".priorities]
+"1" = [
+    ["2024-12-09T09:00:00", "Y4+"],
+    ["2024-12-09T11:00:00", "Y3"],
+    ["2024-12-09T13:00:00", "Y2"],
+    ["2024-12-09T15:00:00", "Y1"]
+]
+"2" = [
+    ["2024-12-10T09:00:00", "Y4+"],
+    ["2024-12-10T11:00:00", "Y3"],
+    ["2024-12-10T13:00:00", "Y2"],
+    ["2024-12-10T15:00:00", "Y1"]
+]
+"3" = [
+    ["2024-12-11T09:00:00", "ALL"]
+]
