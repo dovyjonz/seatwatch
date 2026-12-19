@@ -128,8 +128,9 @@ def table(
     rows: Iterable[Sequence[str]],
     *,
     group_tag: str = "td",
+    right_from: int = 1,
 ) -> str:
-    """A compact table: first column left, the rest right. Cells are HTML.
+    """A compact table: columns before `right_from` left, the rest right. Cells are HTML.
 
     A one-cell row spans the table, as a `group_tag` cell.
     """
@@ -142,8 +143,11 @@ def table(
                 f"{values[0]}</{tag}></tr>"
             )
         return (
-            f"<tr><{tag}>{values[0]}</{tag}>"
-            + "".join(f'<{tag} align="right">{value}</{tag}>' for value in values[1:])
+            "<tr>"
+            + "".join(
+                f"<{tag}{' align="right"' if idx >= right_from else ''}>{value}</{tag}>"
+                for idx, value in enumerate(values)
+            )
             + "</tr>"
         )
 

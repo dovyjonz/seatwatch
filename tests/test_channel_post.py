@@ -51,8 +51,7 @@ def test_filled_section_among_many_courses_leads_the_heading_and_rows():
     rows = re.findall(r"<tr>(.*?)</tr>", post.html)
     assert "CSCI 151" in rows[1]
     assert rows[2] == (
-        '<td>1L, Doe</td><td align="right">60/60 (+2)</td>'
-        '<td align="right"><b>Full</b></td>'
+        '<td>1L, Doe</td><td>60/60 (+2)</td><td align="right"><b>Full</b></td>'
     )
     # Twelve routine courses are folded under the important one.
     assert "<details><summary>Seat changes in 12 more courses</summary>" in post.html
@@ -88,7 +87,7 @@ def test_routine_changes_are_silent_and_capacity_changes_say_what_it_was():
     post = _post(current, previous)
 
     assert "<h4>A 1 1L is open again</h4>" in post.html  # 20/20 -> 20/30
-    assert ">20/30 (was 20)<" in post.html
+    assert ">20/30 (was 20 seats)<" in post.html
     assert not post.silent
 
     quiet = _post(
@@ -111,12 +110,10 @@ def test_added_and_removed_rows_and_no_seats():
 
     html = _post(current, previous).html
 
-    assert (
-        '<td></td><td align="right">New, 3 sections</td><td align="right"></td>' in html
-    )
-    assert '<td></td><td align="right">Removed</td><td align="right"></td>' in html
-    assert '<td>2L, Doe</td><td align="right">Removed</td>' in html
-    assert '<td align="right">0/0, new</td><td align="right">No seats</td>' in html
+    assert '<td></td><td>New, 3 sections</td><td align="right"></td>' in html
+    assert '<td></td><td>Removed</td><td align="right"></td>' in html
+    assert "<td>2L, Doe</td><td>Removed</td>" in html
+    assert '<td>0/0, new</td><td align="right">No seats</td>' in html
     assert "OLD 1</th>" in html  # never linked
 
 

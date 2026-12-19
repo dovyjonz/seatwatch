@@ -90,7 +90,7 @@ def _modified_row(code: str, change, course: Course) -> ChangeRow | None:
         if enrolled != prev_en:
             notes.append(f"{enrolled - prev_en:+d}")
         if cap != prev_cap:
-            notes.append(f"was {prev_cap}")
+            notes.append(f"was {prev_cap} seats")
         taken = (
             f"{enrolled}/{cap} ({', '.join(notes)})" if notes else f"{enrolled}/{cap}"
         )
@@ -207,11 +207,11 @@ def _compose(
 ) -> str:
     html = f"<h4>{escape(heading)}</h4>"
     if main:
-        html += table(HEADERS, _rows(main), group_tag="th")
+        html += table(HEADERS, _rows(main), group_tag="th", right_from=2)
     if folded:
         html += (
             f"<details><summary>Seat changes in {_courses(len(folded))}</summary>"
-            + table(HEADERS, _rows(folded), group_tag="th")
+            + table(HEADERS, _rows(folded), group_tag="th", right_from=2)
             + "</details>"
         )
     if left_out:
