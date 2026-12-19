@@ -60,6 +60,8 @@ class Course:
         present_types = set()
 
         for section in self.sections.values():
+            if section.capacity <= 0:
+                continue  # Sections without seats don't decide fullness.
             present_types.add(section.section_type)
             if not section.is_filled:
                 failed_types.add(section.section_type)

@@ -11,7 +11,9 @@ export type Filters = BaseState & {
     watched: boolean; newProfessor: boolean; capacity: string; verdict: string;
     multiple: Partial<Record<ChoiceKey, string[]>>;
 };
-const checks = [['seats', 'With seats'], ['watched', 'Watched only'], ['newProfessor', 'New professor']] as const;
+const checks = [
+    ['seats', 'With seats'], ['noSeats', 'No seats'], ['watched', 'Watched only'], ['newProfessor', 'New professor'],
+] as const;
 const verdicts = [
     ['', 'Any'], ['likely open', 'Likely open'], ['risky', 'Risky'], ['likely full', 'Likely full'],
     ['permission only', 'Permission only'], ['not open to you', 'Not open to you'],
@@ -33,6 +35,7 @@ type Options = {
     filters: Filters;
     departments: Record<string, Totals>;
     total: Totals;
+    courseCounts: Record<string, number>;
     currentTerm: string;
     priorTerm: string | null;
     priorAvailable: boolean;
@@ -45,12 +48,12 @@ type Options = {
 };
 
 export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Options) {
-    const { filters, departments, total, onChange, onClear } = options;
+    const { filters, departments, total, courseCounts, onChange, onClear } = options;
     const departmentCodes = Object.keys(departments).sort(compareDepartments);
     const entries = [['', total] as const, ...departmentCodes.map(code => [code, departments[code]] as const)];
     const deptLabel = (code: string) => code || 'All';
     const deptHeading = element('p', '', 'dep-heading meta');
-    const capacity = element('span', 'Total seats', 'num');
+    const capacity = element('span', 'Courses', 'num');
     deptHeading.append(element('span', 'Department'));
     if (options.showMeters) {
         deptHeading.classList.add('has-meter');
@@ -74,7 +77,7 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
             pick.append(track);
         }
         pick.dataset.department = code;
-        pick.append(element('span', formatNumber(totals.capacity), 'num'));
+        pick.append(element('span', formatNumber(courseCounts[code] ?? 0), 'num'));
         pick.addEventListener('click', () => onChange({ d: code }));
         departmentButtons.set(code, pick);
         group.append(pick);

@@ -106,9 +106,3 @@
   .page--courses { --t-page: 600 22px/28px "IBM Plex Sans", sans-serif; }
 }
 }
-
-@layer page-layout {
-@container surface (width < 600px) {
-  #courses-terms { --target: 44px; }
-}
-}

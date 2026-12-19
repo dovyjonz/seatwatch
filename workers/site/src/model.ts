@@ -22,7 +22,7 @@ export type PreviewState = {
     breakdown: string;
     available: number;
     kind?: 'seats' | 'registration-places';
-    status?: 'empty' | 'open' | 'full' | 'required-type-full';
+    status?: 'empty' | 'open' | 'full' | 'required-type-full' | 'no-seats';
     compact?: string;
     limitingTypes?: string[];
     types?: Array<{

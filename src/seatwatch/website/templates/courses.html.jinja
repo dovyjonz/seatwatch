@@ -8,11 +8,6 @@
 {% block page_content %}
     <div class="pagehead cluster">
         <h1>Courses</h1>
-        <div id="courses-terms" class="cluster" role="group" aria-label="Term">
-            {% for slug, label in published_semesters %}
-            <button type="button" class="tab hit" data-term="{{ slug }}" aria-pressed="{{ 'true' if slug == semester_slug else 'false' }}"{% if slug != semester_slug %} hidden{% endif %}><span class="tab-label" data-label="{{ label }}"><span>{{ label }}</span></span></button>
-            {% endfor %}
-        </div>
     </div>
     <div id="courses-loading" role="status" aria-label="Courses">
         <p class="section-caption">Loading courses.</p>

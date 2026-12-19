@@ -4,9 +4,10 @@ import { fillsByText, forecastTimestampText, reasons } from '../model/forecast.m
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, type Profile } from '../model/profile.mjs';
 import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
-import { compareSections, sectionTypeName } from '../model/sectionTypes.mjs';
+import { compareSections, limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
-import { seatStatus } from '../model/status.mjs';
+import { hasNoSeats, noSeatsDetail, seatStatus } from '../model/status.mjs';
+import { courseHasNoSeats } from '../model/coursesFilter.mjs';
 import type { loadSemesterManifest, loadCourseIndex, loadForecast } from '../manifestData.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
 import { appendInstructors, sentences } from './courseMarkup';
@@ -67,6 +68,7 @@ export function courseListData(summary: Summary, index: Awaited<ReturnType<typeo
     return Object.entries(index.courses).map(([code, data]) => ({ ...(summary.courses[code] as CourseIdentity), ...(data as Omit<ListCourse, keyof CourseIdentity>), code }));
 }
 
+
 export function listRegistration(summary: Summary, state: SlotState, term: string, priorities: Priorities, forecast: Forecast) {
     const lookup = priorities && state.termState !== 'ended'
         ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
@@ -83,9 +85,11 @@ export function listRegistration(summary: Summary, state: SlotState, term: strin
         ) : null;
         const { status, slot } = course.registration;
         const left = selected ? selected[3] - selected[2] : course.left;
+        const noSeats = selected ? hasNoSeats(selected[3]) : courseHasNoSeats(course);
         course.verdict = status === 'permission' ? 'permission only'
             : status === 'notListed' ? 'not open to you'
                 : status === 'unknown' ? 'not in the priority list'
+                    : noSeats ? 'no seats'
                     : left <= 0 && state.termState === 'live' ? 'full now'
                     : slot && toInstant(slot.time) <= state.now ? 'open now' : course.prediction?.best.outcome;
     };
@@ -140,11 +144,19 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
 
 function seatsLabel(course: ListCourse, options: ListOptions) {
     const status = seatStatus(course.left, course.capacity, !course.sections.length);
-    const limit = course.limitingType && new Set(course.sections.map(([, type]) => type)).size > 1
-        ? sectionTypeName(options.summary, course.limitingType) : '';
+    if (status.className === 'none') {
+        const content = element('span');
+        const tag = renderKitTag(status.text);
+        tag.dataset.status = '';
+        const enrolled = course.sections.reduce((sum, [, , count]) => sum + count, 0);
+        content.append(tag, ' ', element('span', noSeatsDetail(course.instructors, enrolled), 'meta'));
+        return content;
+    }
+    const limit = limitingTypeLabel(options.summary, course.sections);
     const low = status.className === 'fast' && (options.state.termState !== 'before' || course.left < course.capacity);
+    const fullLabel = status.className === 'full' && limit ? `${limit}: full` : status.text;
     const tag = renderKitTag(course.left > 0
-        ? `${limit ? limit + ': ' : ''}${low ? 'Only ' : ''}${number(course.left)} left` : status.text,
+        ? `${limit ? limit + ': ' : ''}${low ? 'Only ' : ''}${number(course.left)} left` : fullLabel,
     course.left > 0 ? (low ? 'risky' : 'open') : status.className === 'full' ? 'full' : undefined);
     tag.dataset.status = '';
     const capChange = formatCapacityDeltas(course.capDeltas);
@@ -189,10 +201,12 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     const watched = watchDetails ? watchDetails.sections.toSorted(compareSections).join(', ') : '';
     const sections = course.sections.map(([code, type, enrolled, capacity]) => ({ code, type, enrolled, capacity }));
     const open = sections.filter(section => section.enrolled < section.capacity).length;
-    const count = `${number(open)} of ${number(sections.length)} open`;
+    const noSeats = courseHasNoSeats(course);
+    const count = noSeats ? `${number(sections.length)} ${sections.length === 1 ? 'section' : 'sections'}`
+        : `${number(open)} of ${number(sections.length)} open`;
     const bars = element('span');
     bars.append(renderSectionBars(sections), element('span', count, 'meta watch-sections'));
-    const timing = state.slots[course.fullBy] ? slotLabel(state.slots[course.fullBy]) : 'Never full';
+    const timing = state.slots[course.fullBy] ? slotLabel(state.slots[course.fullBy]) : noSeats ? 'No seats' : 'Never full';
     const remove = watching ? textButton('×', 'star hit') : renderPageWatchToggle(watch, course.code, signal, '');
     if (watching) {
         remove.setAttribute('aria-label', `Stop watching ${course.code}${watchDetails && watchDetails.count > 1
@@ -217,7 +231,7 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     if (live && course.seatsLeftDelta) {
         cluster.append(element('span', `${deltaText(course.seatsLeftDelta)} ${Math.abs(course.seatsLeftDelta) === 1 ? 'seat' : 'seats'} left in ${live.slice(3)}`, 'meta list-delta'));
     }
-    if (closed) cluster.append(element('span', course.fullBy < 0 ? timing : `Full by ${timing}`, 'meta'));
+    if (closed && !noSeats) cluster.append(element('span', course.fullBy < 0 ? timing : `Full by ${timing}`, 'meta'));
     lower.append(cluster);
     phone.append(line, lower);
     const watchLabel = element('span', watched || 'All', watched ? '' : 'meta');

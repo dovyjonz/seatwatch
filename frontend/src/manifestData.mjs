@@ -9,6 +9,7 @@ import { PRIORITIES_SCHEMA_VERSION } from './model/priority.mjs';
 import { handbookGroups, TAGS_SCHEMA_VERSION } from './model/handbookTags.mjs';
 import { seatMovementKind } from './model/seatMovement.mjs';
 import { recapMilestones, toInstant } from './model/slots.mjs';
+import { seatFill } from './model/status.mjs';
 
 const MANIFEST_VERSION = 3;
 const DATA_MODEL_VERSION_V3 = 3;
@@ -23,6 +24,8 @@ const SUMMARY_SCHEMA_VERSION = 3;
 const DEPARTMENT_SCHEMA_VERSION = 4;
 const COURSE_INDEX_SCHEMA_VERSION = 2;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+// Summary rows carry availability only for these. Keep in sync with static_manifest.py.
+const SUMMARY_AVAILABILITY_STATUSES = new Set(['full', 'required-type-full', 'no-seats']);
 const SEAT_COUNT_FIELDS = ['enrolled', 'capacity', 'sections', 'fullSections'];
 const CHANGE_KINDS = new Set([
     'filled', 'capRaised', 'capCut', 'capReverted',
@@ -33,8 +36,8 @@ const CHANGE_FIELDS = new Set(['t', 'course', 'section', 'kind', 'value', 'over'
 const SUMMARY_FIELDS = new Set([
     'schemaVersion', 'kind', 'semester', 'lastReportTime', 'snapshotCount',
     'currentSnapshot', 'milestones', 'courses', 'asOf', 'openSlotIndex', 'termEnd',
-    'sectionTypeNames', 'totals', 'semesterHistory', 'slotRecap', 'dayWindow',
-    'departments', 'timestamps', 'recentEvents', 'seatMovements',
+    'sectionTypeNames', 'registrarFiles', 'totals', 'semesterHistory', 'slotRecap', 'dayWindow',
+    'departments', 'timestamps', 'previousSeenAt', 'recentEvents', 'seatMovements',
 ]);
 const RECAP_FIELDS = new Set(['slotIndex', 'taken', 'filled', 'seatsLeftDelta']);
 // Wire order for summary.courses rows. Keep in sync with static_manifest.py.
@@ -279,6 +282,12 @@ function validateSeatsLeftDelta(value, context) {
     }
 }
 
+function validateRegistrarFiles(value) {
+    if (value === undefined) return;
+    const files = requireRecord(value, 'summary.registrarFiles');
+    for (const field of ['sections', 'priorities']) requireText(files[field], `summary.registrarFiles.${field}`);
+}
+
 function validateSummaryAggregates(summary, slotCount) {
     for (const field of ['asOf', 'termEnd']) {
         if (summary[field] !== null) requireText(summary[field], `summary.${field}`);
@@ -289,6 +298,7 @@ function validateSummaryAggregates(summary, slotCount) {
     for (const name of Object.values(requireRecord(summary.sectionTypeNames, 'summary.sectionTypeNames'))) {
         requireText(name, 'summary.sectionTypeNames value');
     }
+    validateRegistrarFiles(summary.registrarFiles);
     validateCounts(summary.totals, 'summary.totals', [...SEAT_COUNT_FIELDS, 'courses', 'coursesWithSeats']);
     const day = requireRecord(summary.dayWindow, 'summary.dayWindow');
     for (const field of ['start', 'end']) {
@@ -347,8 +357,8 @@ function decodeSummaryCourse(code, value, slotCount) {
     }
     if (course.availability !== null) {
         const availability = requireRecord(course.availability, `${context}.availability`);
-        if (availability.status !== 'full' && availability.status !== 'required-type-full') {
-            throw new Error(`${context}.availability.status must describe a full course`);
+        if (!SUMMARY_AVAILABILITY_STATUSES.has(availability.status)) {
+            throw new Error(`${context}.availability.status must describe a full course or no seats`);
         }
         requireText(availability.compact, `${context}.availability.compact`);
         requireText(availability.sentence, `${context}.availability.sentence`);
@@ -382,6 +392,7 @@ function validateV3Summary(summary, semester) {
     if (recent.length > 150) throw new Error('summary.recentEvents exceeds the event limit');
     const timestamps = requireArray(summary.timestamps, 'summary.timestamps');
     for (const time of timestamps) requireText(time, 'summary.timestamps entry');
+    validatePreviousSeen(summary.previousSeenAt, timestamps, 'summary.previousSeenAt');
     validateChanges(recent, timestamps.length, 'summary.recentEvents');
     const recapCount = recapMilestones(summary.milestones).length;
     const seatMovements = (Object.hasOwn(summary, 'seatMovements')
@@ -501,10 +512,8 @@ function decodeHistoryRows(value, context, section) {
         }
         const [timestampIdx, enrollment, capacity, fill] = row;
         if (!section) return { timestampIdx, fill: enrollment };
-        if (row.length === 3 && capacity === 0) {
-            throw new Error(`${context}[${index}] requires explicit fill when capacity is zero`);
-        }
-        return { timestampIdx, enrollment, capacity, fill: row.length === 3 ? enrollment / capacity : fill };
+        // Capacity 0 (no seats) implies fill 0.
+        return { timestampIdx, enrollment, capacity, fill: row.length === 3 ? seatFill(enrollment, capacity) : fill };
     });
 }
 
@@ -592,6 +601,13 @@ function validateV3DepartmentCourse(
     }
 }
 
+function validatePreviousSeen(value, timestamps, field) {
+    const checks = requireArray(value, field);
+    if (checks.length !== timestamps.length || checks.some(time => (
+        time !== null && (typeof time !== 'string' || !Number.isFinite(Date.parse(time)))
+    ))) throw new Error(`${field} must align with its timestamps`);
+}
+
 function validateV3Department(payload, semester, department) {
     requireSupportedVersion(
         payload.schemaVersion,
@@ -619,12 +635,16 @@ function validateV3Department(payload, semester, department) {
             throw new Error('department.extraChangeTimestamps must be sorted and distinct');
         }
     }
+    validatePreviousSeen(payload.previousSeenAt, timestamps, 'department.previousSeenAt');
+    validatePreviousSeen(payload.extraChangePreviousSeenAt, extra, 'department.extraChangePreviousSeenAt');
     const changeTimestamps = timestamps.concat(extra);
+    const changePreviousSeenAt = payload.previousSeenAt.concat(payload.extraChangePreviousSeenAt);
     validateChanges(payload.changes, changeTimestamps.length, 'department.changes');
     const courses = Object.entries(requireRecord(payload.courses, 'department.courses'));
     return {
         ...payload,
         changeTimestamps,
+        changePreviousSeenAt,
         courses: Object.fromEntries(courses.map(([code, value]) => {
             const context = `department ${department}.courses.${code}`;
             const course = requireRecord(value, context);

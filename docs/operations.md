@@ -127,6 +127,17 @@ sync and verify first (`seatwatch doctor`), then start the scheduler. The check
 resumes by itself on the first successful poll's ping; there is no separate resume
 step. Create the read-write API key in the Healthchecks.io project settings.
 
+### Pre-registration checks
+
+1. Run `seatwatch doctor` to check local prerequisites and see the active term's
+   last recorded successful poll, last change, last reported state, and any
+   changes waiting to be reported. Unchanged polls update the saved poll time
+   at most once every 10 minutes.
+2. Run `seatwatch doctor --telegram` to check whether the bot can post in the
+   channel. It sends no message. Exit code 0 means the bot can post, 1 means the
+   check failed, 2 means the channel is unavailable, and 3 means the bot lacks
+   posting rights.
+
 After a long stop, before the first start:
 
 1. `seatwatch rehearse [--semester S]` copies the semester database to a scratch
@@ -157,7 +168,9 @@ bundle, system verification applies. The registrar file embeds a generation
 timestamp, so its bytes differ on every download; the scheduler instead compares a
 digest of the parsed rows with the previous poll's, and an unchanged poll skips the
 snapshot write, comparison, report, and publish. `data/downloads` keeps the newest 5
-files and `data/changes` the newest 200 reports. Each download attempt logs
+files and `data/changes` the newest 200 channel posts, as the sent `.html`. Text reports
+(`*.txt`) from before rich channel posts are no longer read or pruned; delete them
+once on the VM with `rm data/changes/*.txt`. Each download attempt logs
 `Download <ok|failed> … status=… bytes=… duration_s=… error=…` (it is cut off after 35
 seconds in total) and each poll logs `Poll <status> duration=… peak_rss=…`; each
 generation phase logs its duration and peak RSS, and each digest batch logs
@@ -382,10 +395,13 @@ identifiers, or full registrar payloads.
 
 ### Heartbeat and errors
 
-After every successful poll, changed or unchanged, the scheduler pings
-`HEARTBEAT_URL` (a Healthchecks.io check). Configure the check's grace period and its
-Telegram integration there; a quiet scheduler alerts without a unit on the VM. A
-failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
+After a successful poll, changed or unchanged, the scheduler pings
+`HEARTBEAT_URL` (a Healthchecks.io check). Failed reports retry after the next
+successful poll, even when the registrar file is unchanged. The report cooldown
+starts after a successful send. After 30 minutes of failed reports, the scheduler
+stops pinging and sends a ping as soon as a report succeeds. Configure the check's
+grace period and Telegram integration in Healthchecks.io to alert when pings stop.
+A failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
 (and optionally `SENTRY_ENVIRONMENT`) to report unhandled errors to Sentry; unset, it
 is off. Events carry no local variables or incoming request data, and the bot
 token, webhook secret and heartbeat URL are redacted before sending.
@@ -531,7 +547,7 @@ in private chats. Browsing, searching, and picking sections happen in the Mini A
 - Stopping a watch, clearing all watches, and deleting bot data require
   confirmation. Data and settings in My watches deletes immediately on confirmation.
 - Deep links `t.me/<bot>?start=<payload>` open the bot at a course. Each course
-  heading in a channel report links to `?start=watch_<semester>_<course>`. They never
+  code in a channel post links to `?start=watch_<semester>_<course>`. They never
   subscribe silently: the payload is resolved against the latest snapshot (stale,
   unknown, or ambiguous codes are rejected) and needs confirmation.
 - A new exact watch replies with the state-addressed website link and one large
@@ -626,6 +642,24 @@ stop affected writers, preserve the damaged files, restore under the runtime own
 verify, then restart. Bot recovery can replay deliveries or lose watches created
 after the last replicated write; reconcile before resuming. Site Worker deployment
 stays separately authorized.
+
+### Schema v3 migration (one-off)
+
+Schema v3 allows capacity 0. Each step needs authorization. Order, so hidden rows
+aren't posted as new and no service opens a database of the wrong version:
+
+1. Stop `seatwatch.service` and `seatwatch-bot.service`.
+2. Back up every published term's database, e.g.
+   `sqlite3 data/enrollment_spring_2027.db ".backup data/enrollment_spring_2027.v2.db"`.
+3. Deploy the code.
+4. Migrate each database: `seatwatch db migrate --semester "Spring 2027" --backup
+   data/enrollment_spring_2027.v2.db`. It refuses a backup that doesn't match the
+   database as it is now, and opens SQLite directly because `DatabaseManager` refuses
+   other versions.
+5. Run `seatwatch poll`, then `seatwatch baseline`, then start both services.
+
+To undo: stop both services, restore the backups and deploy the old revision. Delete
+`seatwatch db migrate` and `migrate_v3.py` once production is migrated.
 
 ## Registration forecast
 

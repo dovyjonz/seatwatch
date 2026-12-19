@@ -49,6 +49,13 @@ def later_course_terms(
     return result
 
 
+def offered_course_terms(
+    catalog: list[PublishedSemester],
+) -> dict[str, frozenset[str]]:
+    """Index every published term's current course codes for the Course page menu."""
+    return {entry.label: entry.database.latest_course_codes() for entry in catalog}
+
+
 def build_publication_catalog(
     *,
     database_factory: DatabaseFactory | None = None,

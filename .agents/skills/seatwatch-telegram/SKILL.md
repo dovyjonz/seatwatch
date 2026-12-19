@@ -29,12 +29,32 @@ section of `docs/operations.md`.
 - Browsing, search, and section picking belong to the Mini App. Keep the bot to exact
   codes, deep-link confirmation, listing and removing watches, settings, `/import`,
   and digests; do not rebuild multi-step flows in `interactions.py`.
-- Channel report course headings carry one-tap deep links
+- Channel post course codes carry one-tap deep links
   (`/start watch_<semester>_<course>`); keep the payload compact, resolve it
   against the latest snapshot, and keep the confirmation step.
-- Keep interactions private, acknowledge callbacks first, validate every payload,
-  and require confirmation for deep links and destructive actions.
-- Course watches supersede overlapping section watches in one digest.
+- Keep interactions private and validate every payload. Answer each button press
+  once, after its action, in a `finally` (no text if it failed or returned early);
+  ignore Telegram's "query is too old" error. Callback data stays within 64 bytes:
+  `d:`, `w:` and `u:` plus a target. Unknown or old buttons show My watches with
+  "That button expired."
+- A deep link shows course facts; watching still needs a tap on Watch. Stopping a
+  watch takes one tap and offers Watch again. Clearing all watches and deleting
+  data still ask first, with a red (`style: danger`) button.
+- `/import` (in the command menu) takes the site's list: a term line, then one
+  course or `COURSE / SECTION` per line. Unknown lines don't block the rest; a whole
+  course replaces its section lines.
+- Rich messages for anything with rows: course facts, My watches and digests, built
+  in `formatting.py`, and channel posts, built in `reporting/channel_post.py` from the
+  comparison (one message, no buttons, silent unless a section opened, opened again
+  or filled, or a course or section was added or removed); all are sent or edited through `reporting/telegram_rich.py`
+  (`sendRichMessage` via `bot.do_api_request`, `skip_entity_detection`). It raises
+  the normal Telegram errors, so retry code is shared. Escape registrar text. Short
+  confirmations stay normal messages. Keep each message within 450 blocks and
+  30,000 characters (`rich_size`); digests split between courses and keep a message
+  index for half-sent deliveries. `render_personal_digest()` returns messages with
+  their buttons; the dispatcher adds none.
+- Course watches supersede overlapping section watches in one digest. Professor
+  changes on watched sections appear only next to another change.
 - When `TELEGRAM_BOT_TEST_USER_ID` is set, show `/test` only to that operator and
   do not expose the configured ID. Never use it to restrict ordinary interactions
   or personal delivery.

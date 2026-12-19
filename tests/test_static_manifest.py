@@ -332,7 +332,9 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
             "snapshotIdx": 2,
         }
     )
+    data["snapshots"][1]["lastSeenAt"] = "2026-06-02T06:00:00+05:00"
     summary, departments = _build_v3(data)
+    assert departments["CSCI"]["previousSeenAt"] == [None, "2026-06-02T06:00:00+05:00"]
     assert summary["courses"]["CSCI 101"]["title"] == "Computer Science"
     assert summary["courses"]["CSCI 101"]["instructors"] == ["A. Instructor"]
 
@@ -364,6 +366,7 @@ def test_v3_builder_emits_small_summary_and_local_department_histories() -> None
         "dayWindow",
         "departments",
         "timestamps",
+        "previousSeenAt",
         "recentEvents",
         "seatMovements",
     }
@@ -448,9 +451,9 @@ def test_department_v3_wire_history_round_trips_without_reindexing_raw_events(tm
     assert wire["changes"][0]["t"] == len(wire["timestamps"])
     with pytest.raises(ValueError, match="unsupported schemaVersion"):
         _validate_department_v3({**wire, "schemaVersion": 3}, "Summer 2026", "CSCI")
+    # Capacity 0 (no seats) implies fill 0, so the row needs no explicit fill.
     course["sectionHistory"]["1L"][0] = [0, 5, 0]
-    with pytest.raises(ValueError, match="requires explicit fill"):
-        _validate_department_v3(wire, "Summer 2026", "CSCI")
+    _validate_department_v3(wire, "Summer 2026", "CSCI")
 
 
 @pytest.mark.parametrize(
@@ -697,3 +700,16 @@ def test_published_handbook_tags_follow_the_profiles_entry_year(tmp_path, monkey
         {"id": "Major req", "label": "Major requirements", "group": "major"}
     ]
     assert set(payload["programs"]) == {"2026", "2023"}
+
+
+def test_registrar_files_use_the_term_id_from_the_schedule_address():
+    from seatwatch.website.config import get_registrar_files
+
+    base = "https://registrar.nu.edu.kz/registrar_downloads/json?method=printDocument"
+    assert get_registrar_files("Spring 2027") == {
+        "sections": f"{base}&name=school_schedule_by_term&termid=826&academiclevel=1",
+        "priorities": f"{base}&name=course_requirements&termid=826&academiclevel=1",
+    }
+    assert get_registrar_files("Fall 2026")["priorities"].endswith(
+        "name=course_requirements&termid=825&academiclevel=1"
+    )

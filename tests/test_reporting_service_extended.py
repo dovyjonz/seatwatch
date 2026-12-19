@@ -6,107 +6,61 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+from seatwatch.core.exceptions import ReportGenerationError
 from seatwatch.services.reporting_service import ReportingService
 
 
-class TestGenerateAndSendReports:
-    """Tests for generate_and_send_reports."""
-
-    @pytest.mark.asyncio
-    async def test_generates_text_report_with_previous_snapshot(
-        self, current_snapshot, previous_snapshot
+@pytest.mark.asyncio
+async def test_without_a_previous_snapshot_nothing_is_written_or_sent(
+    current_snapshot,
+):
+    with (
+        patch("seatwatch.services.reporting_service.DatabaseManager"),
+        patch("seatwatch.services.reporting_service.TelegramReporter") as telegram_cls,
     ):
-        with (
-            patch("seatwatch.services.reporting_service.DatabaseManager"),
-            patch("seatwatch.services.reporting_service.SnapshotComparator"),
-            patch("seatwatch.services.reporting_service.ReportFormatter"),
-        ):
-            service = ReportingService()
+        service = ReportingService()
+        assert await service.generate_and_send_reports(current_snapshot) == (True, [])
 
-        with (
-            patch.object(
-                service,
-                "_generate_text_report",
-                new_callable=AsyncMock,
-                return_value="/tmp/report.txt",
-            ),
-            patch.object(service, "_send_reports_via_telegram", new_callable=AsyncMock),
-        ):
-            success, files = await service.generate_and_send_reports(
-                current_snapshot, previous_snapshot, send_telegram=False
-            )
+    telegram_cls.assert_not_called()
 
-        assert success is True
-        assert files == ["/tmp/report.txt"]
 
-    @pytest.mark.asyncio
-    async def test_skips_generation_when_no_previous_snapshot(self, current_snapshot):
-        with (
-            patch("seatwatch.services.reporting_service.DatabaseManager"),
-            patch("seatwatch.services.reporting_service.SnapshotComparator"),
-            patch("seatwatch.services.reporting_service.ReportFormatter"),
-        ):
-            service = ReportingService()
-
-        with patch.object(
-            service, "_generate_text_report", new_callable=AsyncMock
-        ) as mock_gen:
-            success, files = await service.generate_and_send_reports(
-                current_snapshot, None, send_telegram=False
-            )
-
-        assert success is True
-        assert files == []
-        mock_gen.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_sends_via_telegram_when_requested(
-        self, current_snapshot, previous_snapshot
+@pytest.mark.asyncio
+async def test_debug_mode_writes_the_post_without_sending(
+    tmp_path, make_settings, current_snapshot, previous_snapshot
+):
+    settings = make_settings(directories={"text_reports": str(tmp_path)})
+    with (
+        patch("seatwatch.services.reporting_service.DatabaseManager"),
+        patch("seatwatch.services.reporting_service.TelegramReporter") as telegram_cls,
+        patch("seatwatch.config.get_settings", return_value=settings),
     ):
-        with (
-            patch("seatwatch.services.reporting_service.DatabaseManager"),
-            patch("seatwatch.services.reporting_service.SnapshotComparator"),
-            patch("seatwatch.services.reporting_service.ReportFormatter"),
-        ):
-            service = ReportingService()
+        service = ReportingService()
+        ok, files = await service.generate_and_send_reports(
+            current_snapshot, previous_snapshot, debug_mode=True
+        )
 
-        with (
-            patch.object(
-                service,
-                "_generate_text_report",
-                new_callable=AsyncMock,
-                return_value="/tmp/report.txt",
-            ),
-            patch.object(
-                service, "_send_reports_via_telegram", new_callable=AsyncMock
-            ) as mock_send,
-        ):
-            await service.generate_and_send_reports(
-                current_snapshot, previous_snapshot, send_telegram=True
-            )
+    assert ok
+    assert [p.suffix for p in tmp_path.iterdir()] == [".html"]
+    assert len(files) == 1
+    telegram_cls.assert_not_called()
 
-        mock_send.assert_awaited_once_with("/tmp/report.txt", snapshot=current_snapshot)
 
-    @pytest.mark.asyncio
-    async def test_raises_report_generation_error_on_failure(
-        self, current_snapshot, previous_snapshot
+@pytest.mark.asyncio
+async def test_a_failed_send_raises_report_generation_error(
+    tmp_path, make_settings, current_snapshot, previous_snapshot
+):
+    reporter = AsyncMock()
+    reporter.course_link = AsyncMock(return_value=lambda _code: None)
+    reporter.send_post.side_effect = OSError("fail")
+    settings = make_settings(directories={"text_reports": str(tmp_path)})
+    with (
+        patch("seatwatch.services.reporting_service.DatabaseManager"),
+        patch(
+            "seatwatch.services.reporting_service.TelegramReporter",
+            return_value=reporter,
+        ),
+        patch("seatwatch.config.get_settings", return_value=settings),
     ):
-        with (
-            patch("seatwatch.services.reporting_service.DatabaseManager"),
-            patch("seatwatch.services.reporting_service.SnapshotComparator"),
-            patch("seatwatch.services.reporting_service.ReportFormatter"),
-        ):
-            service = ReportingService()
-
-        with patch.object(
-            service,
-            "_generate_text_report",
-            new_callable=AsyncMock,
-            side_effect=Exception("fail"),
-        ):
-            from seatwatch.core.exceptions import ReportGenerationError
-
-            with pytest.raises(ReportGenerationError, match="Report generation failed"):
-                await service.generate_and_send_reports(
-                    current_snapshot, previous_snapshot
-                )
+        service = ReportingService()
+        with pytest.raises(ReportGenerationError, match="Report generation failed"):
+            await service.generate_and_send_reports(current_snapshot, previous_snapshot)

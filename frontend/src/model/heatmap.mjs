@@ -137,7 +137,7 @@ export function buildProfessorRows(detail, prior, timestamps, summary, slots) {
         const full = new Map();
         for (const { code, section, at } of priorSections) {
             const point = at(snapshot);
-            if (!point) continue;
+            if (!point?.c) continue; // Sections without seats are neither full nor open.
             for (const name of instructorNames(getInstructorAtSnapshot(code, section, prior.ev, snapshot))) {
                 const key = normalizeInstructorName(name);
                 full.set(key, (full.get(key) ?? true) && point.e >= point.c);

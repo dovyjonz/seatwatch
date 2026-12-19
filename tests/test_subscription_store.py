@@ -207,3 +207,21 @@ def test_version_two_bot_store_upgrades_and_persists_entry_year(store):
     assert upgraded.get_profile(41) == original
     upgraded.clear_profile(41)
     assert upgraded.get_profile(41) is None
+
+
+def test_adding_a_course_watch_replaces_that_courses_section_watches(store):
+    store.touch_user(telegram_user_id=41, private_chat_id=91)
+    store.add_watch(41, SubscriptionTarget("Fall 2026", "MATH 162", "1L"))
+    store.add_watch(41, SubscriptionTarget("Fall 2026", "MATH 162", "2L"))
+    other = SubscriptionTarget("Fall 2026", "CSCI 151", "1L")
+    store.add_watch(41, other)
+
+    whole = SubscriptionTarget("Fall 2026", "MATH 162")
+    assert store.add_watch(41, whole) is True
+
+    assert sorted(
+        (item.course_code, item.section_code) for item in store.list_subscriptions(41)
+    ) == [("CSCI 151", "1L"), ("MATH 162", "")]
+    assert (
+        store.add_watch(41, SubscriptionTarget("Fall 2026", "MATH 162", "1L")) is False
+    )

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createWatchStore } from '../src/model/watchStore.mjs';
+import { createWatchStore, watchState } from '../src/model/watchStore.mjs';
 
 function memoryStorage(initial = {}) {
     const data = new Map(Object.entries(initial));
@@ -130,6 +130,7 @@ test('browser course and section targets coexist, persist and stay in their term
     assert.equal(store.add('NOPE 100', '1L'), false);
     assert.equal(store.add('MATH 161', '2L'), true);
     assert.equal(store.add('MATH 161'), true);
+    assert.equal(store.add('MATH 161', '2L'), true);
     assert.deepEqual(store.list(), ['MATH 161', 'PHIL 210']);
     assert.deepEqual(store.details('PHIL 210'), { count: 2, sections: ['1L'], forecasts: [] });
 
@@ -197,4 +198,29 @@ test('Mini App retains confirmed state after a partial removal and can retry', a
     assert.deepEqual(calls.map(([, path]) => path), [
         '/watches', '/watches/first', '/watches/second', '/watches/second',
     ]);
+});
+
+test('adding a course watch leaves no section watch for that course', () => {
+    const storage = memoryStorage();
+    const store = createWatchStore(current, { storage });
+    store.add('MATH 161', '1L');
+    store.add('MATH 161', '2L');
+    store.add('PHIL 210', '1L');
+    assert.deepEqual(watchState(store, 'MATH 161'), { state: 'sections', sections: ['1L', '2L'] });
+    assert.deepEqual(watchState(store, 'WCS 200'), { state: 'none', sections: [] });
+    assert.equal(store.add('MATH 161'), true);
+    assert.deepEqual(watchState(store, 'MATH 161'), { state: 'course', sections: [] });
+    assert.deepEqual(store.details('MATH 161'), { count: 1, sections: [], forecasts: [] });
+    assert.deepEqual(watchState(store, 'PHIL 210'), { state: 'sections', sections: ['1L'] });
+    const saved = JSON.parse(storage.getItem('courseBookmarks'));
+    assert.deepEqual(saved.filter(entry => entry.course === 'MATH 161'),
+        [{ semester: activeSemester, course: 'MATH 161', section: '' }]);
+});
+
+test('stored course and section watches together read as a course watch', () => {
+    const storage = memoryStorage({ courseBookmarks: JSON.stringify([
+        { semester: activeSemester, course: 'MATH 161', section: '' },
+        { semester: activeSemester, course: 'MATH 161', section: '1L' },
+    ]) });
+    assert.equal(watchState(createWatchStore(current, { storage }), 'MATH 161').state, 'course');
 });

@@ -3,12 +3,12 @@ import { formatDelta, formatNumber } from '../model/format.mjs';
 import { buildHeatmapTerm, heatmapColumns, otherTermSummary } from '../model/heatmap.mjs';
 import { forecastSlot, sectionForecast } from '../model/registrationForecast.mjs';
 import { sectionSlotSeatsLeftDelta } from '../model/seatMovement.mjs';
-import { compareSections, sectionGroupName, sectionTypeName } from '../model/sectionTypes.mjs';
+import { compareSections, limitingTypeLabel, sectionGroupName, sectionTypeName } from '../model/sectionTypes.mjs';
 import { openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
-import { seatStatus } from '../model/status.mjs';
+import { NO_SEATS, seatStatus } from '../model/status.mjs';
 import { renderKitTag } from './tags';
 import { type Change, type CourseTerm, type SlotState } from './courseData';
-import { element, section, sentences, tabs } from './courseMarkup';
+import { element, registrarFiles, section, sentences, tabs } from './courseMarkup';
 import { type Forecast, type Registration, sentenceCase, verdictTone } from './courseVerdict';
 import { renderSlotHeatmap } from './slotHeatmap';
 
@@ -34,7 +34,7 @@ export function seatTag(left: number, capacity: number, removed = false, count =
     const status = before && !removed && left > 0 && left === capacity
         ? { text: 'Open', className: '' } : seatStatus(left, capacity, removed);
     const tone = status.className === 'full' ? 'full' : status.className === 'fast' ? 'risky'
-        : removed ? undefined : 'open';
+        : removed || status.className === 'none' ? undefined : 'open';
     const text = !count || left <= 0 ? status.text
         : `${status.text === 'Few left' ? 'Only ' : ''}${formatNumber(left)} left`;
     return renderKitTag(text, tone);
@@ -132,6 +132,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
                     const estimated = forecast?.course.sections[sectionCode];
                     const forecastIndex = forecast?.data.slots.indexOf(label) ?? -1;
                     if (estimates && future(slot)) {
+                        if (sec.cc === 0) return { label: '—', fill: null, unavailableReason: NO_SEATS };
                         const probability = left > 0 && forecastIndex >= 0
                             ? estimated?.live?.p[label] ?? estimated?.p[forecastIndex] : null;
                         if (probability != null) return { label: percent.format(probability), fill: probability };
@@ -212,24 +213,28 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         });
 
         const liveRows = Object.values(detail.s);
+        const noSeats = liveRows.length > 0 && liveRows.every(sec => sec.cc === 0);
         const open = liveRows.filter(sec => sec.ce < sec.cc).length;
         const breadth = `${formatNumber(open)} of ${formatNumber(liveRows.length)}`;
         const gainTotal = Object.values(gain).reduce((sum: number, count) => sum + Number(count ?? 0), 0);
-        const capacity = liveRows.reduce((sum, sec) => sum + sec.cc, 0);
-        const taken = liveRows.reduce((sum, sec) => sum + sec.ce, 0);
-        const left = liveRows.reduce((sum, sec) => sum + Math.max(0, sec.cc - sec.ce), 0);
+        const seatedRows = liveRows.filter(sec => sec.cc > 0);
+        const capacity = seatedRows.reduce((sum, sec) => sum + sec.cc, 0);
+        const taken = seatedRows.reduce((sum, sec) => sum + sec.ce, 0);
+        const left = seatedRows.reduce((sum, sec) => sum + Math.max(0, sec.cc - sec.ce), 0);
         const capacityDelta = forecastMode && prior
             ? capacity - Object.values(prior.detail.s).reduce((sum, sec) => sum + sec.cc, 0) : 0;
         const contextLine = `${summary.semester}${old || ended ? ' at close' : forecastMode ? ' forecast'
-            : live && currentLabel ? `, in ${currentLabel}` : ''}. ${liveRows.length
-            ? `${formatNumber(left)} of ${formatNumber(capacity)} seats left${capacity && (state.termState !== 'before' || taken)
+            : live && currentLabel ? `, in ${currentLabel}` : ''}. ${noSeats
+            ? `${NO_SEATS} in ${formatNumber(liveRows.length)} ${liveRows.length === 1 ? 'section' : 'sections'}.`
+            : liveRows.length ? `${formatNumber(left)} of ${formatNumber(capacity)} seats left${capacity && (state.termState !== 'before' || taken)
                 ? ` (${percent.format(taken / capacity)} taken)` : ''}, ${breadth} ${liveRows.length === 1 ? 'section' : 'sections'} open.` : 'All sections removed.'}`;
         const capacityLine = capacityDelta ? ` ${formatNumber(Math.abs(capacityDelta))} ${capacityDelta > 0 ? 'more' : 'fewer'} ${Math.abs(capacityDelta) === 1 ? 'seat' : 'seats'} than ${priorName}.` : '';
         const currentLine = gainTotal && currentLabel ? ` ${formatDelta(gainTotal)} seats left in ${currentLabel}.` : '';
         const caption = element('p', sentences(contextLine, currentLine.trim(), capacityLine.trim()), 'meta section-caption');
-        if (live && course.limitingType && liveRows.length) {
+        const limit = limitingTypeLabel(summary, liveRows.map(sec => ['', sec.t, sec.ce, sec.cc]));
+        if (live && limit && liveRows.length) {
             const status = seatTag(course.left, course.capacity, false, true);
-            status.textContent = `${course.limitingType}: ${status.textContent}`;
+            status.textContent = `${limit}: ${status.textContent}`;
             caption.append(' ', status, '.');
         }
         if (access) caption.append(` ${access}.`);
@@ -248,7 +253,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
         } else legend.textContent = sentences('Each bar shows the share of seats taken', timing,
             live && estimates && 'To see when sections might fill, select Every slot',
             forecastMode && 'A dash under Full by means no estimate');
-        panel.replaceChildren(caption, table, legend);
+        panel.replaceChildren(caption, table, legend, ...[registrarFiles(summary.registrarFiles)].filter(Boolean));
         if (matrix) requestAnimationFrame(revealActiveColumn);
     }
 

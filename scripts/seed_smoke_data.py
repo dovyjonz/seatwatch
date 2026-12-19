@@ -26,7 +26,7 @@ _YEARS = ("Y4+", "Y3", "Y2", "Y1")
 
 SMOKE_SEMESTERS = {
     SMOKE_SEMESTER: Semester(
-        registrar_url="https://registrar.smoke.test/fall-2026",
+        registrar_url="https://registrar.smoke.test/fall-2026?termid=826",
         priorities={
             "1": [
                 *_slots("2026-08-05", (9, 11, 14), _YEARS[:3]),
@@ -38,7 +38,7 @@ SMOKE_SEMESTERS = {
         deadlines=[("2026-08-26T12:00:00", "Drop"), ("2026-08-28T17:30:00", "Close")],
     ),
     "Summer 2026": Semester(
-        registrar_url="https://registrar.smoke.test/summer-2026",
+        registrar_url="https://registrar.smoke.test/summer-2026?termid=825",
         priorities={
             "1": _slots("2026-05-12", (10, 11, 12, 13), _YEARS),
             "2": _slots("2026-05-13", (10, 11), ("Y3+", "Y1+")),
@@ -48,7 +48,7 @@ SMOKE_SEMESTERS = {
         deadlines=[("2026-06-03T12:00:00", "Drop"), ("2026-06-05T17:30:00", "Close")],
     ),
     "Spring 2026": Semester(
-        registrar_url="https://registrar.smoke.test/spring-2026",
+        registrar_url="https://registrar.smoke.test/spring-2026?termid=824",
         priorities={
             "1": _slots("2025-12-17", (9, 11, 13, 15), _YEARS),
             "2": _slots("2025-12-18", (9, 11, 13, 15), _YEARS),
@@ -56,7 +56,7 @@ SMOKE_SEMESTERS = {
         },
     ),
     "Fall 2025": Semester(
-        registrar_url="https://registrar.smoke.test/fall-2025",
+        registrar_url="https://registrar.smoke.test/fall-2025?termid=823",
         priorities={
             "1": [
                 *_slots("2025-08-06", (9, 11, 13), _YEARS[:3]),
@@ -67,7 +67,7 @@ SMOKE_SEMESTERS = {
         },
     ),
     "Summer 2025": Semester(
-        registrar_url="https://registrar.smoke.test/summer-2025",
+        registrar_url="https://registrar.smoke.test/summer-2025?termid=822",
         priorities={
             "1": _slots("2025-05-12", (10, 11, 12, 13), _YEARS),
             "2": _slots("2025-05-13", (10, 11), ("Y3+", "Y1+")),
@@ -366,7 +366,7 @@ def seed_spring_priority_course(data_dir: Path) -> Semester:
         data_dir=data_dir,
     )
     return Semester(
-        registrar_url="https://registrar.smoke.test/spring-2027",
+        registrar_url="https://registrar.smoke.test/spring-2027?termid=827",
         priorities={"1": _slots("2026-12-22", (9, 11, 13, 15), _YEARS)},
     )
 

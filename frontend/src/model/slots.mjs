@@ -5,13 +5,6 @@ const STALE_AFTER = 3 * HOUR;
 const PHONE_SLOTS = 4;
 const ASTANA_OFFSET = '+05:00';
 const localTimestamp = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?$/;
-const dayName = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
-});
-const calendarDay = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit',
-});
-
 export const YEARS = Object.freeze(['Y1', 'Y2', 'Y3', 'Y4+']);
 
 /**
@@ -83,23 +76,6 @@ export function fullByLabel(slots, index) {
     const slot = index >= 0 ? slots[index] : undefined;
     if (!slot) return { text: 'never', className: 'mute' };
     return { text: `${slot.round} ${slot.group}`, className: index < 3 ? 'fl' : 'mute' };
-}
-
-/**
- * The summary's day window with its label (its start time) and heading. On a
- * quiet day the `asOf` day is not today, so the heading names the day.
- */
-export function getDayWindow(summary, now = Date.now()) {
-    const { start, end } = summary.dayWindow;
-    const asOf = toInstant(summary.asOf);
-    const today = calendarDay.format(asOf) === calendarDay.format(now);
-    return {
-        start: toInstant(start),
-        end: toInstant(end),
-        label: formatTime(start),
-        today,
-        heading: today ? 'Section changes today' : `Section changes, ${dayName.format(asOf).replace(',', '')}`,
-    };
 }
 
 export function slotLabel({ kind, label, round, group }) {

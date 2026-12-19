@@ -17,8 +17,8 @@ lasting decisions), `docs/operations.md` (production), `README.md` (setup).
 
 ## Invariants
 
-- SQLite is the enrollment source of truth, v2 schema only. Do not restore JSON
-  snapshot paths.
+- SQLite is the enrollment source of truth, schema v3 (v2 plus capacity 0) for
+  published terms. Do not restore JSON snapshot paths.
 - Keep bot state separate from enrollment databases.
 - Derive semester, scheduler, notification, and website behavior from
   `settings.toml`.

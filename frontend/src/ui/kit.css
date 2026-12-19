@@ -67,6 +67,12 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 
 .star { justify-content: center; inline-size: var(--target); block-size: 22px; }
 .star[aria-pressed=false] { color: var(--muted); }
+.star:has(.star-half) { color: var(--risky); }
+.star-half { inline-size: 1em; block-size: 1em; flex: none; }
+.watch-control:has(.star-half) { gap: var(--s1); }
+.watch-undo { margin-block-end: var(--s2); }
+.registrar-files { margin-block-start: var(--s3); }
+.registrar-files a { white-space: nowrap; }
 .search { display: flex; }
 /* The input keeps the full target height; its underline sits just under the text. */
 .search input {
@@ -109,8 +115,8 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 }
 .header-term { white-space: nowrap; }
 #profile { margin-inline-start: auto; }
-:is(#profile, #theme) summary { white-space: nowrap; }
-:is(#profile, #theme) { position: relative; }
+:is(#profile, #theme, #terms) summary { white-space: nowrap; }
+:is(#profile, #theme, #terms) { position: relative; }
 
 #profile .profile-body { max-inline-size: min(17rem, 80vw); overflow-wrap: anywhere; }
 .profile-form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s3); align-items: center; }
@@ -126,6 +132,10 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
 .loading-line { block-size: var(--s2); max-inline-size: 20rem; background: var(--bar-track); }
 .change-filters { gap: 0 var(--s3); }
 .change-filters .tab { min-inline-size: var(--target); min-block-size: var(--target); }
+#terms[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
+#terms:not([open]) .profile-body { display: none; }
+#terms .profile-body a { min-block-size: var(--target); justify-content: space-between; text-decoration: none; }
+#terms .profile-body a:hover { text-decoration: underline; text-underline-offset: 4px; }
 #theme[open] .profile-body { display: grid; gap: 0; padding-block: var(--s2); }
 #theme:not([open]) .profile-body { display: none; }
 .profile-body {
@@ -369,7 +379,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-unavailable { fill: var(--rule); stroke: var(--muted); vector-effect: non-scaling-stroke; }
 .key-unavailable { display: inline-block; vertical-align: middle; background: var(--rule); border: 1px solid var(--muted); block-size: .65em; inline-size: .85em; }
 .graph-types { margin-block-end: var(--s2); }
-.chart-selection { fill: var(--ink); fill-opacity: .16; stroke: var(--muted); vector-effect: non-scaling-stroke; }
+.chart-selection { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .capacity-line { stroke: var(--muted); stroke-width: 1.25; }
 .prior-line { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 4 3; }
 .chart-plot .prior-line.replay { stroke-width: 4; }
@@ -422,7 +432,8 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .chrome-bar .search:has([aria-controls=courses-table]) { flex-basis: 100%; }
   [data-frame=mini] .chrome-bar .search { order: 3; flex-basis: 100%; }
   :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) :is(#theme, .header-term) { order: 3; }
-  :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) #theme > summary::before { z-index: 1; }
+  :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) :is(#theme, #terms) > summary::before { z-index: 1; }
+  :root:not([data-frame=mini]) .chrome-bar:has([aria-controls=courses-table]) .header-term { margin-inline-start: auto; }
   .slot-toggle { --target: 44px; }
   [data-frame=mini] .slot-toggle { padding-block-start: calc(var(--s1) / 2); }
   :is(#theme, .header-term) { order: 2; }
@@ -456,7 +467,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .key-unavailable { forced-color-adjust: none; border-color: CanvasText; background: CanvasText; opacity: .5; }
   .chart-now, .chart-end { stroke: CanvasText; }
   .capacity-line { stroke: GrayText; }
-  .chart-selection { fill: CanvasText; stroke: CanvasText; }
+  .chart-selection { stroke: CanvasText; }
   [data-you].highlight, .heat-every thead th[data-you].highlight { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .section-bars i, .recap-bar i, .dep-meter { border: 1px solid CanvasText; }
 }
@@ -511,7 +522,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
   .slotline .slot-text time { white-space: nowrap; }
   .top[data-page=overview] ~ .slot-shell:has(.slot-skeleton) .slot-skeleton { min-block-size: 44px; }
   .chrome-bar #profile { margin-inline-start: auto; }
-  #theme .profile-body { inset-inline: auto 0; }
+  :is(#theme, #terms) .profile-body { inset-inline: auto 0; }
   .chrome-bar:has([aria-controls=courses-table]) #theme .profile-body {
     inset-inline: 0 auto;
     transform-origin: top left;

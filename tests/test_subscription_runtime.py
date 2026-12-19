@@ -203,6 +203,7 @@ def test_public_command_menu_never_exposes_developer_command():
         "start",
         "watch",
         "watches",
+        "import",
         "profile",
         "help",
     ]

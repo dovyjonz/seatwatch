@@ -129,26 +129,24 @@ def watch_deep_link(bot_username: str, target: SubscriptionTarget) -> str:
     return f"https://t.me/{bot_username}?start={encode_watch_payload(target)}"
 
 
-def encode_course_import(semester: str, course_codes: list[str]) -> str:
-    """Render a portable Telegram command containing website course bookmarks."""
-    normalized = sorted(
-        dict.fromkeys(code.strip() for code in course_codes if code.strip())
-    )
+def encode_watch_import(semester: str, watches: list[str]) -> str:
+    """Render a portable Telegram command: one course or "course / section" per line."""
+    normalized = sorted(dict.fromkeys(line.strip() for line in watches if line.strip()))
     if SEMESTER_PATTERN.fullmatch(semester) is None or not normalized:
-        raise ValueError("Invalid course import")
-    if any("\n" in code or len(code) > 80 for code in normalized):
-        raise ValueError("Invalid imported courses")
+        raise ValueError("Invalid watch import")
+    if any("\n" in line or len(line) > 80 for line in normalized):
+        raise ValueError("Invalid imported watches")
     return "\n".join(["/import", semester, *normalized])
 
 
-def decode_course_import(value: str) -> tuple[str, list[str]]:
-    """Parse a portable website selection pasted into the bot."""
+def decode_watch_import(value: str) -> tuple[str, list[str]]:
+    """Parse watches pasted from the website: a semester, then one watch per line."""
     lines = [line.strip() for line in value.splitlines() if line.strip()]
     if (
         len(lines) < 3
         or IMPORT_COMMAND_PATTERN.fullmatch(lines[0]) is None
         or SEMESTER_PATTERN.fullmatch(lines[1]) is None
-        or any(len(code) > 80 for code in lines[2:])
+        or any(len(line) > 80 for line in lines[2:])
     ):
-        raise ValueError("Invalid course import")
+        raise ValueError("Invalid watch import")
     return lines[1], list(dict.fromkeys(lines[2:]))

@@ -2,6 +2,7 @@ import { buildSectionActivityTimeline, normalizeInstructorName } from '../histor
 import { loadCourseIndex, loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
 import { semesterToSlug } from '../urlSlugs.mjs';
 import { getSlots, toInstant } from './slots.mjs';
+import { isFull } from './status.mjs';
 
 export function priorYearTerm(semester) {
     const match = /^(Spring|Summer|Fall) (\d{4})$/.exec(semester);
@@ -69,7 +70,7 @@ function fullBySlot(code, section, detail, timestamps, snapshots) {
         if (!activity.isActiveAt(snapshot)) continue;
         const point = section.h.findLast(value => value.i <= snapshot);
         if (!point) continue;
-        if (point.e >= point.c) return slot;
+        if (isFull(point.e, point.c)) return slot;
         observed = true;
     }
     return observed ? -1 : null;

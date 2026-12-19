@@ -4,7 +4,7 @@ import { departmentActivity, seatsCaption, sectionChanges, slotRecap } from '../
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
-import { alignSlotObservations, renderRegistrationGraph, slotObservations } from '../components/registrationGraph';
+import { buildTrack, emptyTrack, renderRegistrationGraph } from '../components/registrationGraph';
 import type { renderSlotChart } from '../components/slotChart';
 import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
@@ -96,9 +96,9 @@ async function initOverview() {
     const milestones = heatmapColumns(summary.milestones);
     const before = state.termState === 'before';
     const asOf = Math.min(toInstant(summary.asOf), state.now);
-    const current = before ? [] : slotObservations(milestones, asOf, graphData(summary));
-    const prior = previous ? alignSlotObservations(milestones, heatmapColumns(previous.milestones),
-        toInstant(previous.asOf), graphData(previous)) : [];
+    const current = before ? emptyTrack : buildTrack(milestones, graphData(summary), asOf);
+    const prior = previous ? buildTrack(heatmapColumns(previous.milestones), graphData(previous),
+        toInstant(previous.asOf), milestones) : emptyTrack;
     const currentSlot = state.termState === 'live' ? openSlotAt(milestones, asOf) ?? undefined : undefined;
     const caption = seatsCaption({ ...summary.totals, seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta }, state);
 

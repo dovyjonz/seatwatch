@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Any, NamedTuple
 
+from seatwatch.availability import is_full, seat_fill
 from seatwatch.config import get_timezone
 from seatwatch.data.checkpointed_state import CheckpointedStateStore
 from seatwatch.data.database_manager import DatabaseManager
@@ -144,7 +145,7 @@ def _compact_section_history(
     return [
         {
             "snapshotIdx": snapshot_indices[position],
-            "fill": enrollment / capacity,
+            "fill": seat_fill(enrollment, capacity),
             "enrollment": enrollment,
             "capacity": capacity,
         }
@@ -324,10 +325,11 @@ def _checkpointed_semester_data(
                 "id": int(row[0]),
                 "timestamp": str(row[1]),
                 "overallFill": float(row[2]),
+                "lastSeenAt": str(row[3]),
             }
             for row in connection.execute(
                 """
-                SELECT snapshot_id, observed_at, overall_fill
+                SELECT snapshot_id, observed_at, overall_fill, last_seen_at
                 FROM state_snapshot ORDER BY sequence_no
                 """
             )
@@ -485,7 +487,7 @@ def _checkpointed_semester_data(
                 "instructor": instructor or "",
                 "currentEnrollment": enrollment,
                 "currentCapacity": capacity,
-                "currentFill": enrollment / capacity,
+                "currentFill": seat_fill(enrollment, capacity),
                 "sectionId": section_ids[(course_code, section_code)],
                 "history": _compact_section_history(
                     section_runs,
@@ -500,18 +502,24 @@ def _checkpointed_semester_data(
         if raw_events:
             course_data["events"] = raw_events
         course_sections = course_data["sections"]
-        total_fill = sum(section["currentFill"] for section in course_sections.values())
+        # Sections without seats count in neither fill nor fullness.
+        with_seats = [
+            section
+            for section in course_sections.values()
+            if section["currentCapacity"] > 0
+        ]
         course_data["averageFill"] = (
-            total_fill / len(course_sections) if course_sections else 0.0
+            sum(section["currentFill"] for section in with_seats) / len(with_seats)
+            if with_seats
+            else 0.0
         )
-        sections_by_type: dict[str, list[float]] = {}
-        for section in course_sections.values():
+        sections_by_type: dict[str, list[bool]] = {}
+        for section in with_seats:
             sections_by_type.setdefault(section.get("type", ""), []).append(
-                section["currentFill"]
+                is_full(section["currentEnrollment"], section["currentCapacity"])
             )
         course_data["isFilled"] = any(
-            fills and all(fill >= 1.0 for fill in fills)
-            for fills in sections_by_type.values()
+            fills and all(fills) for fills in sections_by_type.values()
         )
         course_data["averageHistory"] = _compact_average_history(
             chart_runs,

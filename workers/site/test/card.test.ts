@@ -76,25 +76,48 @@ describe('preview card', () => {
       semester: 'Spring 2026',
       semesterSlug: 'spring-2026',
       availability: {
-        sentence: '7 registration places available. Limited by lab and lecture.',
+        sentence: '6 registration places available. Limited by lab.',
         breakdown: 'Labs 1/2 open, Lecture 1/1 open.',
-        available: 7,
+        available: 6,
         kind: 'registration-places',
-        limitingTypes: ['Lab', 'Lecture'],
+        limitingTypes: ['Lab'],
         types: [
           { type: 'Lecture', enrollment: 50, capacity: 60, available: 10 },
-          { type: 'Lab', enrollment: 45, capacity: 50, available: 5 },
+          { type: 'Lab', enrollment: 44, capacity: 50, available: 6 },
         ],
       },
       priority: { compact: 'P3 · ALL', full: 'Priority 3 - All students' },
     });
 
     expect(html).toContain('<p class="status open">Open</p>');
-    expect(html).toContain('7 places left, limited by lab and lecture.');
+    expect(html).toContain('6 places left, limited by lab.');
     expect(html).not.toContain('Lab + Lecture');
-    expect(html).toContain('45/50');
+    expect(html).toContain('44/50');
     expect(html).toContain('P3 open now.');
-    expect(html).not.toContain('7 registration places available');
+    expect(html).not.toContain('6 registration places available');
+  });
+
+  it('names no type when every type has the same number of places left', () => {
+    const types = [
+      { type: 'Lecture', enrollment: 30, capacity: 60, available: 30 },
+      { type: 'Recitation', enrollment: 10, capacity: 40, available: 30 },
+    ];
+    const base = { schemaVersion: 1, kind: 'course', hash: 'obLD1OX2', semester: 'Fall 2026', semesterSlug: 'fall-2026' } as const;
+    const open = renderCard({
+      ...base,
+      availability: { sentence: '', breakdown: '', available: 30, kind: 'registration-places', limitingTypes: ['Lecture', 'Recitation'], types },
+    });
+    expect(open).toContain('30 places left.');
+    expect(open).not.toContain('limited by');
+    const full = renderCard({
+      ...base,
+      availability: {
+        sentence: '', breakdown: '', available: 0, kind: 'registration-places', status: 'required-type-full',
+        limitingTypes: ['Lecture', 'Recitation'], types: types.map(item => ({ ...item, available: 0 })),
+      },
+    });
+    expect(full).toContain('No places left.');
+    expect(full).not.toContain('every');
   });
 
   it('uses the readout width for the next milestone', () => {
@@ -156,6 +179,25 @@ describe('preview card', () => {
     expect(html).toContain('every lab section is full');
     expect(html).toContain('No places left');
     expect(html).toContain('<p class="status full">Full</p>');
+  });
+
+  it('calls a course without seats neither full nor open', () => {
+    const html = renderCard({
+      schemaVersion: 1,
+      kind: 'course',
+      hash: 'obLD1OX2',
+      semester: 'Spring 2027',
+      semesterSlug: 'spring-2027',
+      code: 'KOR 101',
+      availability: {
+        sentence: 'No seats.', breakdown: '', available: 0, kind: 'seats', status: 'no-seats',
+        compact: 'NO SEATS', limitingTypes: [], types: [],
+      },
+    });
+
+    expect(html).toContain('<p class="status muted">No seats</p>');
+    expect(html).toContain('The registrar lists this course without seats.');
+    expect(html).not.toMatch(/>(Full|Open|Few left)</);
   });
 
   it('summarizes mixed open and full sections', () => {

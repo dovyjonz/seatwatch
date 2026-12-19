@@ -1,16 +1,18 @@
 import { formatNumber, formatTime } from '../model/format.mjs';
-import { indexedStepPath } from '../model/slotChart.mjs';
+import { observationAt, slotPosition, slotSample, stepPath } from '../model/slotChart.mjs';
 import { toInstant } from '../model/slots.mjs';
 import { sentences } from './courseMarkup';
 import { chevron, textButton } from './controls';
 
 type Slot = { label: string; time: string; round?: string | null };
-type Point = { taken: number; capacity: number };
-type Observation = Point | null;
+/** One recorded count. `x` counts slot columns; a null `taken` is a gap in recording. */
+export type Observation = { t: number; x: number; taken: number | null; capacity: number | null };
+/** Every observation, plus where the line ends. */
+export type Track = { points: readonly Observation[]; end: number };
 type ChartSeries = {
     label: string;
-    current: readonly Observation[];
-    prior: readonly Observation[];
+    current: Track;
+    prior: Track;
     unavailable?: readonly boolean[];
 };
 type Options = {
@@ -25,7 +27,7 @@ type Options = {
     annotatePrior?: boolean;
     caption?: string;
     cutoff?: number;
-    events?: readonly { t: number; label: string; count?: number }[];
+    events?: readonly { t: number; label: string; count?: number; range?: string }[];
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -130,10 +132,10 @@ export function renderSlotChart({
     const width = slots.length * 100;
     const graphic = svg('svg', {
         viewBox: `0 0 ${width} 100`, preserveAspectRatio: 'none', tabindex: 0,
-        role: 'group', 'aria-label': 'Seats taken by slot. Use the arrow keys to read each slot.',
+        role: 'group', 'aria-label': 'Seats taken by slot. Use the arrow keys to read each check.',
     });
-    const selection = svg('rect', {
-        class: 'chart-selection', y: 0, width: 100, height: 100, visibility: 'hidden', 'aria-hidden': 'true',
+    const selection = svg('line', {
+        class: 'chart-selection', y1: 0, y2: 100, visibility: 'hidden', 'aria-hidden': 'true',
     });
     const grid = svg('g', { 'aria-hidden': 'true' });
     for (const y of [0, 50, 100]) grid.append(svg('line', { class: 'chart-guide', 'data-decor': '', x1: 0, x2: width, y1: y, y2: y }));
@@ -149,28 +151,31 @@ export function renderSlotChart({
     const eventLayer = svg('g', { class: 'chart-events' });
     graphic.append(marks, selection, grid, series, eventLayer);
     const times = slots.map(slot => toInstant(slot.time));
+    const plotEnd = Math.max(
+        times.at(-1) ?? 0,
+        cutoff ?? 0,
+        ...events.map(event => event.t),
+        ...views.flatMap(seriesView => seriesView.current.points.map(point => point.t)),
+    );
     function plotPosition(time: number) {
-        const index = times.findLastIndex(start => start <= time);
-        if (index < 0) return 0;
-        const start = times[index];
-        const end = times[index + 1];
-        return 100 * (index + (end ? (time - start) / (end - start) : 0));
+        return 100 * (slotPosition(times, plotEnd, time) ?? 0);
     }
     function drawEvents(pixelWidth: number) {
         eventLayer.replaceChildren();
-        const placed: { x: number; label: string; count: number }[] = [];
+        const placed: { x: number; label: string; count: number; ranges: Set<string> }[] = [];
         for (const event of events) {
             const x = plotPosition(event.t);
             const last = placed.at(-1);
             if (last && (x - last.x) * pixelWidth / width < 8) {
+                if (event.range) last.ranges.add(event.range);
                 last.count += event.count ?? 1;
                 last.label = `${formatNumber(last.count)} changes`;
-            } else placed.push({ x, label: event.label, count: event.count ?? 1 });
+            } else placed.push({ x, label: event.label, count: event.count ?? 1, ranges: new Set(event.range ? [event.range] : []) });
         }
-        for (const { x, label } of placed) {
+        for (const { x, label, ranges } of placed) {
             const line = svg('line', { x1: x, x2: x, y1: 0, y2: 100, class: 'chart-event' });
             const title = svg('title', {});
-            title.textContent = label;
+            title.textContent = [label, ...ranges].join(', ');
             line.append(title);
             eventLayer.append(line);
         }
@@ -212,9 +217,26 @@ export function renderSlotChart({
     let useSeats = false;
     let selected = -1;
     let pointer: number;
+    type Stop = { x: number; slot: number; point?: Observation };
+    let stops: Stop[] = [];
+    const primary = () => view.current.points.length ? view.current : view.prior;
     function pointText(point: Observation) {
-        if (!point || !point.capacity) return 'No seat count recorded';
+        if (!point.capacity) return 'No seat count recorded';
         return `${formatNumber(point.taken)}/${formatNumber(point.capacity)} taken (${percent.format(point.taken / point.capacity)})`;
+    }
+    function change(now: Observation, before?: Observation) {
+        if (!before) return [];
+        const step = (word: string, amount: number) => amount === 0 ? undefined
+            : `${word} ${amount > 0 ? 'up' : 'down'} ${formatNumber(Math.abs(amount))}`;
+        const taken = now.taken - before.taken;
+        const cap = now.capacity - before.capacity;
+        return [taken === 0
+            ? (cap === 0 ? 'No change since the last check' : 'Seats taken unchanged since the last check')
+            : `${step('Taken', taken)} since the last check`,
+        step('Capacity', cap)];
+    }
+    function stamp(time: number) {
+        return `${monthDay.format(time)} ${formatTime(time)}`;
     }
     function show(index: number) {
         selected = index;
@@ -223,33 +245,46 @@ export function renderSlotChart({
             readout.replaceChildren();
             return;
         }
-        selection.setAttribute('x', String(index * 100));
-        const slot = slots[index];
+        const { x, slot: position, point } = stops[index];
+        selection.setAttribute('x1', String(x * 100));
+        selection.setAttribute('x2', String(x * 100));
+        const slot = slots[position];
         const summary = element('span');
         summary.append(element('strong', '', slot.label),
-            ` ${slot.round ? '' : `${monthDay.format(toInstant(slot.time))} `}${formatTime(toInstant(slot.time))}`);
-        const current = view.current.length ? view.current[index] : view.prior[index];
-        const prior = view.prior[index];
-        const caption = !current && !slot.round && !ended ? 'Scheduled'
-            : current ? pointText(current) : ended ? 'No seat count recorded' : 'No seat count yet';
-        readout.replaceChildren(summary, `. ${sentences(caption)}`);
-        if (priorTerm && view.prior.some(Boolean)) {
-            const actual = useSeats ? formatNumber(prior?.taken ?? 0)
-                : prior ? percent.format(prior.taken / prior.capacity) : '';
-            readout.append(` ${sentences(`${priorTerm}${view.current.length ? ` ${prior ? actual : 'no seat count recorded'}` : ''}`)}`);
+            ` ${point ? stamp(point.t) : `${slot.round ? '' : `${monthDay.format(toInstant(slot.time))} `}${formatTime(toInstant(slot.time))}`}`);
+        const caption = point ? pointText(point)
+            : !slot.round && !ended ? 'Scheduled' : ended ? 'No seat count recorded' : 'No seat count yet';
+        readout.replaceChildren(summary, `. ${sentences(caption, ...(point ? change(point, stops[index - 1]?.point) : []))}`);
+        if (priorTerm && view.prior.points.length) {
+            const prior = view.current.points.length && x <= view.prior.end ? observationAt(view.prior.points, x) : undefined;
+            if (!view.current.points.length) readout.append(` ${sentences(priorTerm)}`);
+            else {
+                const value = prior ? (useSeats ? formatNumber(prior.taken) : percent.format(prior.taken / prior.capacity)) : '';
+                readout.append(` ${sentences(prior ? `${priorTerm} ${value}, ${stamp(prior.t)}` : `${priorTerm} no seat count recorded`)}`);
+            }
         }
-        if (view.unavailable?.[index]) readout.append(' A required section type is full.');
+        if (view.unavailable?.[position]) readout.append(' A required section type is full.');
     }
 
     function draw() {
-        const observations = view.current.length ? view.current : view.prior;
+        const observations = primary();
         const maximum = useSeats
-            ? Math.max(100, Math.ceil(Math.max(...[...view.prior, ...view.current].map(p => p ? Math.max(p.capacity, p.taken) : 0)) / 100) * 100)
+            ? Math.max(100, Math.ceil(Math.max(0, ...[...view.prior.points, ...view.current.points]
+                .map(p => p.taken === null ? 0 : Math.max(p.capacity, p.taken))) / 100) * 100)
             : 1;
-        const values = (data: readonly Observation[]) => data.map(point =>
-            point && (useSeats || point.capacity) ? (useSeats ? point.taken : Math.min(1, point.taken / point.capacity)) : null);
-        const prior = indexedStepPath(values(view.prior), maximum);
-        const current = indexedStepPath(values(view.current), maximum);
+        const value = (point: Observation) => point.taken === null || !(useSeats || point.capacity) ? null
+            : useSeats ? point.taken : Math.min(1, point.taken / point.capacity);
+        const level = (read: (point: Observation) => number | null) => (point: Observation) => {
+            const amount = read(point);
+            return amount === null ? null : 100 * (1 - amount / maximum);
+        };
+        const prior = stepPath(view.prior.points, view.prior.end, level(value));
+        const current = stepPath(view.current.points, view.current.end, level(value));
+        stops = observations.points.some(point => point.taken !== null)
+            ? observations.points.filter(point => point.taken !== null)
+                .map(point => ({ x: point.x, slot: Math.min(slots.length - 1, Math.floor(point.x)), point }))
+            : slots.map((_, index) => ({ x: index + 0.5, slot: index }));
+        selected = Math.min(selected, stops.length - 1);
         axis.replaceChildren(...[maximum, maximum / 2, 0].map(value =>
             element('span', '', useSeats ? formatNumber(value) : percent.format(value))));
         series.replaceChildren();
@@ -268,11 +303,13 @@ export function renderSlotChart({
         }
         line(`prior-line${current ? ' replay' : ''}`, prior, priorTerm ?? 'Prior term', 'prior');
         line('current-line', current, currentTerm);
-        if (useSeats) line('capacity-line', indexedStepPath(observations.map(point => point?.capacity ?? null), maximum),
+        if (useSeats) line('capacity-line', stepPath(observations.points, observations.end, level(point => point.taken === null ? null : point.capacity)),
             'Capacity', 'capacity');
         if (annotatePrior && !useSeats) {
-            for (const [index, value] of values(view.prior).entries()) {
-                if (value === null) continue;
+            for (const index of slots.keys()) {
+                const sample = slotSample(view.prior, index);
+                if (!sample?.capacity) continue;
+                const value = Math.min(1, sample.taken / sample.capacity);
                 const label = element('span', 'chart-point meta', percent.format(value));
                 label.style.left = `${(index + 0.5) * 100 / slots.length}%`;
                 label.style.top = `${(1 - value) * 100}%`;
@@ -319,7 +356,7 @@ export function renderSlotChart({
         table.tHead?.remove();
         table.tBodies[0]?.remove();
         const header = table.createTHead().insertRow();
-        for (const [index, title] of ['Slot', 'Time', 'Taken', 'Capacity', ...(view.current.length && priorTerm && view.prior.some(Boolean) ? [priorTerm] : [])].entries()) {
+        for (const [index, title] of ['Slot', 'Time', 'Taken', 'Capacity', ...(view.current.points.length && priorTerm && view.prior.points.length ? [priorTerm] : [])].entries()) {
             const cell = element('th', index >= 2 ? 'num' : '', title);
             cell.scope = 'col';
             header.append(cell);
@@ -330,8 +367,8 @@ export function renderSlotChart({
             const label = element('th', '', slot.label);
             label.scope = 'row';
             row.append(label);
-            const point = observations[index];
-            const counts = [point?.taken, point?.capacity, ...(header.cells.length === 5 ? [view.prior[index]?.taken] : [])];
+            const point = slotSample(observations, index);
+            const counts = [point?.taken, point?.capacity, ...(header.cells.length === 5 ? [slotSample(view.prior, index)?.taken] : [])];
             row.insertCell().textContent = formatTime(toInstant(slot.time));
             for (const value of counts) {
                 const cell = row.insertCell();
@@ -353,7 +390,8 @@ export function renderSlotChart({
     });
     function pointAt(event: PointerEvent) {
         const rect = graphic.getBoundingClientRect();
-        return Math.max(0, Math.min(slots.length - 1, Math.floor((event.clientX - rect.left) * slots.length / rect.width)));
+        const x = Math.max(0, Math.min(slots.length, (event.clientX - rect.left) * slots.length / rect.width));
+        return stops.reduce((best, stop, index) => Math.abs(stop.x - x) < Math.abs(stops[best].x - x) ? index : best, 0);
     }
     graphic.addEventListener('pointerdown', event => {
         if (!event.isPrimary) return;
@@ -372,17 +410,17 @@ export function renderSlotChart({
     graphic.addEventListener('lostpointercapture', () => { pointer = undefined; });
     graphic.addEventListener('blur', () => show(-1));
     graphic.addEventListener('keydown', event => {
-        const last = slots.length - 1;
-        const keys = {
-            ArrowLeft: selected < 0 ? last : Math.max(0, selected - 1),
-            ArrowUp: selected < 0 ? last : Math.max(0, selected - 1),
-            ArrowRight: Math.min(last, selected + 1),
-            ArrowDown: Math.min(last, selected + 1),
-            Home: 0, End: last, Escape: -1,
+        const last = stops.length - 1;
+        const keys: Record<string, () => number> = {
+            ArrowLeft: () => selected < 0 ? last : Math.max(0, selected - 1),
+            ArrowUp: () => selected < 0 ? last : Math.max(0, selected - 1),
+            ArrowRight: () => Math.min(last, selected + 1),
+            ArrowDown: () => Math.min(last, selected + 1),
+            Home: () => 0, End: () => last, Escape: () => -1,
         };
         if (!Object.hasOwn(keys, event.key)) return;
         event.preventDefault();
-        show(keys[event.key as keyof typeof keys]);
+        show(keys[event.key]());
     });
     draw();
     return root;

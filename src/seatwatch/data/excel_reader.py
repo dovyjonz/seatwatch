@@ -112,18 +112,15 @@ class ExcelReader:
                 enr = 0
             record["Enr"] = enr
 
-            # Cap processing
+            # A blank or unreadable capacity is unknown (None), not 0.
             try:
-                val = record.get("Cap", 0)
-                if val == "":
-                    val = 0
-                cap = int(float(val))
+                cap: int | None = int(float(record.get("Cap", "")))
             except (ValueError, TypeError):
-                cap = 0
+                cap = None
             record["Cap"] = cap
 
             # Fill processing
-            if cap > 0:
+            if cap is not None and cap > 0:
                 # Use Decimal for precision matching pandas/numpy "round half to even"
                 fill = float(
                     (Decimal(enr) / Decimal(cap)).quantize(

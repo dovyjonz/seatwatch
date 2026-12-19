@@ -1,11 +1,11 @@
-import { sentences } from '../components/courseMarkup';
+import { registrarFiles, sentences } from '../components/courseMarkup';
 import { choiceKeys, courseFilters, readMultipleFilters, type Filters } from '../components/courseFilters';
 import {
     compareDepartments, courseListData, listForecastSource, listLegend, listRegistration, renderCourseList,
     type Column, type ListCourse, type Summary,
 } from '../components/courseList';
 import { textButton } from '../components/controls';
-import { currentTerm, showDataFailure, updateHeaderTerm } from '../components/header';
+import { currentTerm, publishedTerms, showDataFailure } from '../components/header';
 import { startWatchPage } from '../components/miniapp';
 import { seatsCaption } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
@@ -13,28 +13,33 @@ import { element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
 import {
-    COURSE_PAGE_SIZE, courseChoices, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState, switchCoursesTerm,
+    COURSE_PAGE_SIZE, courseChoices, courseHasNoSeats, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState,
 } from '../model/coursesFilter.mjs';
-import { compareSemesters, formatNumber } from '../model/format.mjs';
+import { formatNumber } from '../model/format.mjs';
+import { isFull } from '../model/status.mjs';
 import { filterHandbookCourses, handbookOptions, handbookScope, selectedHandbookTags } from '../model/handbookTags.mjs';
 import { comparePriorCourse, loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { getSlotState } from '../model/slots.mjs';
+import { watchState } from '../model/watchStore.mjs';
 import { getManifestUrl } from '../urlSlugs.mjs';
 import '../ui/pages/courses.css';
 
 const number = formatNumber;
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function courseCounts(courses: Record<string, { department: string }>) {
+    const counts: Record<string, number> = { '': Object.keys(courses).length };
+    for (const { department } of Object.values(courses)) counts[department] = (counts[department] ?? 0) + 1;
+    return counts;
+}
+
+const NO_SEATS_CAPTION = 'The registrar lists these courses without seats. In past terms, some opened later and others were removed.';
 const extras = { watched: false, newProfessor: false, capacity: '', verdict: '' };
 
 function startCourses() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);
     const routeTerm = document.querySelector<HTMLElement>('.top').dataset.semester;
-    const termPicker = document.getElementById('courses-terms');
-    const terms = Array.from(termPicker.querySelectorAll<HTMLButtonElement>('button'))
-        .sort((a, b) => compareSemesters(a.textContent, b.textContent));
-    termPicker.append(...terms);
-    const latest = terms.at(-1);
-    const comparison = latest?.dataset.term === routeTerm ? terms.at(-2)?.dataset.term : routeTerm;
+    const terms = publishedTerms();
+    const isLatest = terms.at(-1)?.slug === routeTerm;
     const params = new URLSearchParams(location.search);
     const filters: Filters = {
         ...parseCoursesState(params), multiple: readMultipleFilters(params), watched: params.get('watched') === '1',
@@ -43,7 +48,6 @@ function startCourses() {
         verdict: ['risky', 'likely full', 'permission only', 'not open to you'].includes(params.get('verdict'))
             ? params.get('verdict') : '',
     };
-    if (!terms.some(term => term.dataset.term === filters.term) || filters.term === routeTerm) filters.term = '';
 
     const slots = document.getElementById('courses-slots');
     const loading = document.getElementById('courses-loading');
@@ -92,7 +96,7 @@ function startCourses() {
 
     function clear() {
         update({
-            q: '', d: '', level: 0, seats: false, slot: '', likely: false, tag: '', tagProgram: '', multiple: {}, ...extras,
+            q: '', d: '', level: 0, seats: false, noSeats: false, slot: '', likely: false, tag: '', tagProgram: '', multiple: {}, ...extras,
         });
         query.focus();
     }
@@ -110,15 +114,8 @@ function startCourses() {
         request = new AbortController();
         const { signal } = request;
         draw = null;
-        const term = filters.term || routeTerm;
-        const isLatest = term === latest?.dataset.term;
-        for (const button of terms) {
-            const key = button.dataset.term;
-            button.hidden = !(key === term || key === latest?.dataset.term || key === comparison);
-            button.setAttribute('aria-pressed', String(key === term));
-        }
         writeUrl();
-        const termName = terms.find(button => button.dataset.term === term)?.textContent ?? document.body.dataset.semester;
+        const termName = document.body.dataset.semester;
         loading.hidden = false;
         loading.replaceChildren(element('p', 'Loading courses.', 'section-caption'), element('div', '', 'loading-line'));
         slots.replaceChildren();
@@ -128,8 +125,7 @@ function startCourses() {
         showDataFailure(false);
 
         try {
-            const pointer = filters.term ? `/data/${term}/manifest.json` : getManifestUrl(document);
-            const loaded = await loadSemesterManifest(pointer, { signal });
+            const loaded = await loadSemesterManifest(getManifestUrl(document), { signal });
             const summary = loaded.summary as Summary;
             if (!summary.asOf) throw new Error('Missing semester observation');
             const state = getSlotState(summary, { isLatest });
@@ -140,8 +136,8 @@ function startCourses() {
                 state.termState === 'ended' ? null : loadForecast(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
                 loadHandbookTags(loaded.manifest, loaded.manifestUrl, { signal }).catch(() => null),
                 loadPriorTerm(summary.semester, {
-                    previousManifestUrl: term === routeTerm ? document.body.dataset.previousManifestUrl : undefined,
-                    publishedSemesters: terms.map(button => button.textContent),
+                    previousManifestUrl: document.body.dataset.previousManifestUrl,
+                    publishedSemesters: terms.map(({ label }) => label),
                     signal,
                 }).catch(() => null),
             ]);
@@ -150,6 +146,7 @@ function startCourses() {
             const registrationVisible = Boolean(priorities && state.termState !== 'ended');
             const courses = courseListData(summary, index);
             const watch = watchForTerm(summary);
+            const isWatched = (code: string) => watchState(watch, code).state !== 'none';
             const comparisons = new Map(courses.map(course => [course.code, comparePriorCourse(course.code, { summary, index }, prior)]));
             if (!Object.hasOwn(summary.departments, filters.d)) filters.d = '';
             if (!prior) {
@@ -170,11 +167,11 @@ function startCourses() {
             slots.replaceChildren(strip);
             slots.classList.remove('slot-skeleton');
             slots.removeAttribute('aria-hidden');
-            updateHeaderTerm(summary.semester);
             document.title = `Courses: ${summary.semester} SeatWatch`;
 
             const ui = courseFilters(departments, filterRoot, {
-                filters, departments: summary.departments, total: summary.totals, currentTerm: summary.semester,
+                filters, departments: summary.departments, total: summary.totals,
+                courseCounts: courseCounts(summary.courses), currentTerm: summary.semester,
                 priorTerm: priorYearTerm(summary.semester), priorAvailable: Boolean(prior), registration: registrationVisible,
                 forecast: Boolean(registrationVisible && forecast), showMeters: state.termState !== 'before' && summary.totals.enrolled > 0,
                 onClear: clear, onChange: update, browseHandbook,
@@ -190,7 +187,7 @@ function startCourses() {
                 applyProfile();
                 update({});
             }, profileApi, signal, entryYears);
-            const register = listRegistration(summary, state, term, priorities, forecast);
+            const register = listRegistration(summary, state, routeTerm, priorities, forecast);
 
             function applyProfile() {
                 highlightProfileSlots(strip, summary, profile);
@@ -239,10 +236,10 @@ function startCourses() {
                 lastHandbookScope = scope?.key ?? null;
                 Object.assign(filters, setCourseChoices(filters, 'tag', selected));
                 const capacity = courseChoices(filters, 'capacity');
-                const candidates = filterCourses(courses, filters, state.termState, watch.has)
+                const candidates = filterCourses(courses, filters, state.termState, isWatched)
                     .filter((course: ListCourse) => {
                         const comparison = comparisons.get(course.code);
-                        return (!filters.watched || watch.has(course.code))
+                        return (!filters.watched || isWatched(course.code))
                             && (!filters.newProfessor || comparison.newProfessor)
                             && (!capacity.length || capacity.includes(comparison.seatDirection));
                     }) as ListCourse[];
@@ -264,7 +261,7 @@ function startCourses() {
                 for (const course of filtered) {
                     const totals = matchedGroups.get(course.department) ?? { count: 0, full: 0 };
                     totals.count++;
-                    if (course.left === 0) totals.full++;
+                    if (course.left === 0 && !courseHasNoSeats(course)) totals.full++;
                     matchedGroups.set(course.department, totals);
                 }
                 const groups = page.groups.map(group => ({ ...group, ...matchedGroups.get(group.department) }));
@@ -281,10 +278,12 @@ function startCourses() {
                         if (course.left > 0) withSeats++;
                         totals.seatsLeftDelta += course.seatsLeftDelta ?? 0;
                         for (const [, , enrolled, capacity] of course.sections) {
+                            totals.sections++;
+                            // Sections without seats count as sections only.
+                            if (!capacity) continue;
                             totals.capacity += capacity;
                             totals.enrolled += enrolled;
-                            totals.sections++;
-                            if (enrolled >= capacity) totals.fullSections++;
+                            if (isFull(enrolled, capacity)) totals.fullSections++;
                         }
                     }
                     const caption = element('p', sentences(searchCaption,
@@ -292,8 +291,11 @@ function startCourses() {
                         seatsCaption(totals, state)), 'meta section-caption');
                     if (searchCaption) caption.dataset.searchCopy = '';
                     section.append(caption);
+                    if (filters.noSeats) {
+                        section.append(element('p', NO_SEATS_CAPTION, 'meta section-caption'));
+                    }
                     const options = {
-                        groups, summary, state, term, watch, forecast, priorities: registrationVisible && Boolean(profile), sort, direction,
+                        groups, summary, state, term: routeTerm, watch, forecast, priorities: registrationVisible && Boolean(profile), sort, direction,
                         onSort, query: q, signal: rowListeners.signal, rows,
                     };
                     const table = renderCourseList(options);
@@ -313,6 +315,8 @@ function startCourses() {
                         });
                     }
                     section.append(listLegend(options));
+                    const files = registrarFiles(summary.registrarFiles);
+                    if (files) section.append(files);
                     if (forecast && filtered.some(course => course.prediction) && registrationVisible) section.append(listForecastSource(forecast));
                 } else {
                     const empty = element('div', '', 'empty-results');
@@ -357,14 +361,6 @@ function startCourses() {
         }
     }
 
-    for (const button of terms) {
-        button.addEventListener('click', () => {
-            const term = button.dataset.term === routeTerm ? '' : button.dataset.term;
-            if (term === filters.term) return;
-            Object.assign(filters, switchCoursesTerm(filters, term));
-            void load();
-        });
-    }
     void load();
 }
 

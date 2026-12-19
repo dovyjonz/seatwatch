@@ -15,7 +15,7 @@ Usage:
     seatwatch [--debug] deploy [--deploy | --dry-run | --upload-only]
     seatwatch [--debug] baseline [--semester S]
     seatwatch [--debug] rehearse [--semester S] [--keep]
-    seatwatch [--debug] doctor [--json]
+    seatwatch [--debug] doctor [--telegram] [--json]
     seatwatch [--debug] db <command>
 """
 
@@ -26,6 +26,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from .cli import (
     BaselineCommand,
@@ -44,7 +45,7 @@ from .forecast.build import run_command as run_forecast_command
 from .handbooks import add_commands as add_handbooks_commands
 from .handbooks import run_command as run_handbooks_command
 from .observability import init_sentry
-from .operational import build_doctor_report, write_json
+from .operational import build_doctor_report, check_telegram_posting, write_json
 from .priorities import add_commands as add_priorities_commands
 from .priorities import run_command as run_priorities_command
 
@@ -280,6 +281,11 @@ Telegram Control:
         description="Check tools, configuration, writable paths, frontend prerequisites, and SQLite health",
     )
     doctor_parser.add_argument(
+        "--telegram",
+        action="store_true",
+        help="Check whether the bot can post in the Telegram channel",
+    )
+    doctor_parser.add_argument(
         "--json",
         action="store_true",
         help="Print the full machine-readable report",
@@ -334,11 +340,30 @@ Telegram Control:
         "initialize",
         help="Create an empty semester database",
         description=(
-            "Initialize a fresh semester directly with checkpointed v2 tables."
+            "Initialize a fresh semester directly with checkpointed v3 tables."
         ),
     )
     initialize_parser.add_argument("--semester", required=True)
     initialize_parser.add_argument("--database", type=Path)
+
+    # One-off: delete after production is migrated to schema v3.
+    migrate_parser = db_subparsers.add_parser(
+        "migrate",
+        help="Migrate a semester database from schema v2 to v3",
+        description=(
+            "Rebuild the section state tables so capacity 0 is allowed. Stop the "
+            "scheduler and bot first. Refuses to run without a backup that matches "
+            "the database as it is now."
+        ),
+    )
+    migrate_parser.add_argument("--semester", required=True)
+    migrate_parser.add_argument("--database", type=Path)
+    migrate_parser.add_argument(
+        "--backup",
+        type=Path,
+        required=True,
+        help="A copy made just before, e.g. with sqlite3 .backup",
+    )
     return parser
 
 
@@ -463,6 +488,12 @@ async def handle_db_command(args) -> int:
             semester=args.semester,
             database=getattr(args, "database", None),
         )
+    elif args.db_command == "migrate":
+        success = await command.migrate(
+            semester=args.semester,
+            database=getattr(args, "database", None),
+            backup=args.backup,
+        )
     else:
         logger.error("Invalid database command: %s", args.db_command)
         return 1
@@ -472,21 +503,41 @@ async def handle_db_command(args) -> int:
 
 async def handle_doctor_command(args) -> int:
     """Handle bounded operational diagnostics."""
-    report = build_doctor_report()
+    report: dict[str, Any]
+    if args.telegram:
+        exit_code, message = await check_telegram_posting()
+        report = {"ok": exit_code == 0, "message": message}
+    else:
+        report = build_doctor_report()
+        exit_code = 0 if report["ok"] else 1
     output = getattr(args, "output", None)
     if output:
         write_json(report, output)
     if getattr(args, "json", False):
         print(json.dumps(report, indent=2, sort_keys=True))
+    elif args.telegram:
+        print(report["message"])
     else:
         for check in report["checks"]:
             print(f"[{check['status'].upper():4}] {check['name']}: {check['message']}")
+        if term := report["active_term"]:
+            print(f"Active term: {term['term']}")
+            print(f"Last successful poll: {term['last_successful_poll']}")
+            print(f"Last change recorded: {term['last_changed_snapshot']}")
+            print(
+                f"Last state reported: {term['last_reported_snapshot'] or 'None recorded'}"
+            )
+            print(
+                f"Changes waiting to be reported: {'Yes' if term['changes_waiting'] else 'No'}"
+            )
+        else:
+            print("No active term could be determined.")
         summary = report["summary"]
         print(
             f"Doctor: {summary['pass']} passed, {summary['warn']} warnings, "
             f"{summary['fail']} failed"
         )
-    return 0 if report["ok"] else 1
+    return exit_code
 
 
 async def async_main() -> int:
@@ -509,6 +560,8 @@ async def async_main() -> int:
         enable_file=not is_doctor,
         json_logs=is_service,
     )
+    if is_doctor:
+        logging.getLogger().addHandler(logging.NullHandler())
     if not (is_doctor or is_rehearsal):
         init_sentry()
 

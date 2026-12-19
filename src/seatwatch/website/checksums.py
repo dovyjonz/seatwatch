@@ -38,7 +38,7 @@ def compute_semester_hash(
     database: DatabaseManager | None = None,
     milestones: list[dict[str, Any]] | None = None,
     archived: bool = False,
-    later_courses: frozenset[str] = frozenset(),
+    offered_terms: dict[str, frozenset[str]] | None = None,
 ) -> str:
     """
     Compute a hash representing everything a semester's pages are built from.
@@ -92,8 +92,12 @@ def compute_semester_hash(
         f"{priorities_hash}:"
         f"{_file_hash(live_forecast_path(data_root, slug))}"
     )
-    if later_courses:
-        hash_input += json.dumps(sorted(later_courses), separators=(",", ":"))
+    if offered_terms:
+        hash_input += json.dumps(
+            {term: sorted(codes) for term, codes in offered_terms.items()},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
     if tag_inputs:
         hash_input += json.dumps(tag_inputs, separators=(",", ":"))
     return hashlib.md5(hash_input.encode()).hexdigest()[:12]
@@ -127,7 +131,7 @@ def get_semesters_needing_update(
     checksums_file: Path | None = None,
     *,
     semesters: list[str] | None = None,
-    later_terms: dict[str, tuple[str, frozenset[str]]] | None = None,
+    offered_terms: dict[str, frozenset[str]] | None = None,
 ) -> list[str]:
     """
     Determine which semesters need their pages regenerated.
@@ -147,12 +151,11 @@ def get_semesters_needing_update(
 
     for position, semester in enumerate(candidates):
         # Candidates are newest first; every semester but the newest is archived.
-        later = (later_terms or {}).get(semester)
         current_hash = compute_semester_hash(
             semester,
             publication_semesters=candidates,
             archived=position > 0,
-            later_courses=later[1] if later else frozenset(),
+            offered_terms=offered_terms,
         )
         stored_hash = stored.get(semester)
 

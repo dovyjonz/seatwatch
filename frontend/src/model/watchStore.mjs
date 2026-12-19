@@ -21,6 +21,19 @@ function readBrowserWatches(options) {
 }
 
 /**
+ * How a course is watched: not at all, by some sections (with their codes), or as a whole.
+ * A course watch wins over section watches left in older stored data.
+ * @param {{ hasTarget(code: string, section?: string): boolean,
+ *           details(code: string): { sections: string[] } | undefined }} store
+ * @returns {{ state: 'none' | 'sections' | 'course', sections: string[] }}
+ */
+export function watchState(store, code) {
+    if (store.hasTarget(code)) return { state: 'course', sections: [] };
+    const sections = store.details(code)?.sections ?? [];
+    return { state: sections.length ? 'sections' : 'none', sections };
+}
+
+/**
  * has/remove with just a course operate on all its targets; hasTarget and
  * add use an exact target. Pass an empty section to remove only the course watch.
  * @param {{ semester?: string, courses: Record<string, unknown> }} summary
@@ -71,6 +84,7 @@ function browserStore(summary, options, notify) {
     function setWatched(code, section, active) {
         if (!canWatch(code, section) || has(code, section) === active) return false;
         if (active) {
+            if (!section) watched = watched.filter(entry => !matches(entry, code));
             watched.push(summary.semester ? { semester: summary.semester, course: code, section } : code);
         } else {
             watched = watched.filter(entry => !matches(entry, code, section));
@@ -178,6 +192,7 @@ function miniAppStore(summary, request, reportError, notify) {
         },
         add: (code, section = '') => enqueue(async () => {
             if (!canWatch(code, section) || has(code, section)) return false;
+            // The server drops this course's section watches when it adds the course watch.
             const target = { semester: summary.semester, course: code };
             if (section) target.section = section;
             apply(await request('POST', '/watches', target));

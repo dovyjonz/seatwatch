@@ -1,6 +1,6 @@
 # Watching, bot and data fixes: spec
 
-Status: ready-for-agent. Slice 0 (writing rule) is done in the pull request that adds this spec.
+Status: implemented locally (Slices 0–9 on `t3/implement-bugfixing-spec`; unpushed, awaiting owner push/PR and post-freeze deploy). Slice 0 (writing rule) is done in the pull request that adds this spec.
 Source: owner, 16 Dec 2026, twelve reported issues, then: use Telegram's newest features such as
 rich messages, and make the channel posts readable. 17 Dec: hide the section type when none limits the
 course.
@@ -367,8 +367,8 @@ Three columns, to fit a phone. Other rows use the same columns:
 - **Words, not colors.** Remove the emoji. "Full" replaces the red dot. Numbers carry the rest.
 - **Sound.** Send with sound only if a section got its first seats, filled or opened again (also when
   seats were added), or a course or section was added or removed. Otherwise set `disable_notification`.
-- **Buttons.** Under the post: "Get alerts" (bot) and "See all courses" (site). Course codes keep
-  their watch links.
+- **Buttons.** None under channel posts (at 43 posts/day they add visual noise; course codes keep
+  their watch links, and bot/site links live in the channel bio/pinned post).
 - **Size.** Always one message. Past 450 blocks or 30,000 characters, leave out routine courses from
   the end, then the least important ones, and say "Seat changes in N more courses are on the site."
   One message means a post can't be half sent, so no new delivery state is needed.
@@ -406,6 +406,8 @@ the freeze, drop registrar links, then the department count.
 | 13 | No widgets, streaming, topics or ephemeral messages | *Assumed*: reasons in the evidence |
 | 14 | No section type is shown when none limits the course | Owner, 17 Dec |
 | 15 | Types with the same number of seats left don't limit the course. If only some of them tie for the fewest, the names shown today stay | *Assumed* |
+| 16 | No inline buttons under channel posts (keep clickable course-code watch links) | Owner, 19 Dec |
+| 17 | No `PageUp`/`PageDown` shortcuts on graphs; keep linear time inside equal-width slot columns | Owner, 19 Dec |
 
 ## 6. Out of scope
 
@@ -490,3 +492,16 @@ Fixed: a table can't hold a collapsible block; services must stop before the mig
 between plain and rich messages needs a test; a callback could be 65 bytes; button presses could go
 unanswered; HTML reports would escape cleanup; four columns were too wide. For split channel posts it
 proposed storing which part was sent. The spec keeps each post to one message instead.
+
+**19 Dec 2026, Slice 8a live Telegram check + owner approvals.** Sent all 4 rich-message samples,
+both `<tg-time>` probes, and all 3 edit transitions to the owner's account. Findings: 3-column
+compact tables fit iPhone without clipping; `<tg-time>` without `format` renders natively as a
+tappable date/time; `rich -> rich`, `plain -> rich`, and `rich -> plain` edits all succeed in-place.
+Owner approved the 8a layout and all user-facing strings across Slices 1–7 + 8a, and decided to
+drop inline buttons under channel posts in Slice 9 (Decision #16).
+
+**19 Dec 2026, Slices 8b and 9 completed locally.** Both implemented on Claude Opus 5.5 and
+cross-family reviewed on Codex Astra medium (all findings fixed). Slice 9 AC 20 replay over all
+1,419 Fall 2026 snapshots (1,418 pairs): 1,253 single-message posts, max 294 blocks / 29,600 chars /
+depth 5, 0 limit/tag violations, 486 silent (39%), 3 left courses out. All 9 slices are complete
+locally on `t3/implement-bugfixing-spec` (unpushed).

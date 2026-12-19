@@ -92,7 +92,14 @@
                     <button class="tab" type="button" value="dark" aria-pressed="false">Dark</button>
                 </div>
             </details>
-            <span class="header-term meta">{{ semester }}</span>
+            <details id="terms" class="header-term" name="header-panel">
+                <summary class="tbtn"><span class="term-name">{{ semester }}</span><span class="chevron" aria-hidden="true"></span></summary>
+                <div class="profile-body" role="group" aria-label="All terms">
+                    {% for term in term_menu %}
+                    <a class="tab hit" href="{{ term.href }}"{% if term.current %} aria-current="page"{% endif %}><span class="tab-label" data-label="{{ term.label }}"><span>{{ term.label }}</span></span>{% if not term.offered %} <span class="meta">Not offered</span>{% endif %}</a>
+                    {% endfor %}
+                </div>
+            </details>
         </div>
     </header>
     <template id="published-terms">
@@ -101,6 +108,7 @@
     {% endif %}
     {% block slot_shell %}{% endblock %}
     <main id="main-content" class="page page--{{ design_page }}" tabindex="-1">
+        <div id="watch-undo" class="watch-undo meta" role="status" hidden></div>
         {% block page_content %}{% endblock %}
     </main>
     <div id="status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>

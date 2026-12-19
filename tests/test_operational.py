@@ -7,17 +7,107 @@ import sqlite3
 import subprocess
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pydantic import SecretStr
+from telegram import ChatMemberAdministrator
+from telegram.error import BadRequest, NetworkError
 
 from seatwatch.data.checkpointed_state import CHECKPOINTED_SCHEMA_VERSION
 from seatwatch.data.database_manager import DatabaseManager
+from seatwatch.main import create_parser, handle_doctor_command
 from seatwatch.operational import (
     _ca_bundle_checks,
     _database_checks,
     build_doctor_report,
 )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("state", "exit_code", "message"),
+    [
+        ("allowed", 0, "The bot can post in the Telegram channel."),
+        ("missing", 2, "Telegram channel unavailable. Check TELEGRAM_CHAT_ID."),
+        (
+            "denied",
+            3,
+            "The bot cannot post. Grant it permission to post in the channel.",
+        ),
+        (
+            "offline",
+            1,
+            "Could not check Telegram posting permissions. Check the connection and configuration.",
+        ),
+    ],
+)
+async def test_telegram_doctor(state, exit_code, message, capsys, make_settings):
+    token, channel_id, bot_id, title = (
+        "123:private-token",
+        -1001234567890,
+        123456789,
+        "Private title",
+    )
+    settings = make_settings(
+        telegram_bot_token=SecretStr(token),
+        telegram_chat_id=SecretStr(str(channel_id)),
+    )
+    bot = MagicMock(id=bot_id)
+    bot.get_chat = AsyncMock(
+        return_value=MagicMock(type="channel", id=channel_id, title=title)
+    )
+    bot.get_chat_member = AsyncMock(
+        return_value=MagicMock(
+            spec=ChatMemberAdministrator, can_post_messages=state == "allowed"
+        )
+    )
+    if state == "missing":
+        bot.get_chat.side_effect = BadRequest(f"Chat not found: {channel_id}")
+    if state == "offline":
+        bot.get_chat.side_effect = NetworkError(
+            f"{token} {channel_id} {bot_id} {title}"
+        )
+
+    args = create_parser().parse_args(["doctor", "--telegram"])
+    with (
+        patch("seatwatch.operational.get_settings", return_value=settings),
+        patch("seatwatch.operational.Bot") as bot_class,
+    ):
+        bot_class.return_value.__aenter__.return_value = bot
+        assert await handle_doctor_command(args) == exit_code
+
+    captured = capsys.readouterr()
+    assert captured.out.strip() == message
+    assert captured.err == ""
+    for secret in (token, str(channel_id), str(bot_id), title):
+        assert secret not in captured.out + captured.err
+    bot.get_chat.assert_awaited_once_with(str(channel_id))
+    if state in {"allowed", "denied"}:
+        bot.get_chat_member.assert_awaited_once_with(channel_id, bot_id)
+    bot.send_message.assert_not_called()
+
+
+def test_doctor_shows_active_term_status(tmp_path, previous_snapshot, current_snapshot):
+    _write_required_inputs(tmp_path)
+    db = DatabaseManager(
+        db_path=str(tmp_path / "data/enrollment_spring_2024.db"),
+        semester="Spring 2024",
+    )
+    baseline = db.store_enrollment_snapshot(previous_snapshot)
+    db.add_reporting_log(baseline.snapshot_id, changes_were_found=False)
+    latest = db.store_enrollment_snapshot(current_snapshot)
+    db.record_unchanged_observation("2024-01-15 10:45:00")
+
+    assert build_doctor_report(tmp_path)["active_term"] == {
+        "term": "Spring 2024",
+        "last_successful_poll": "2024-01-15 10:45:00",
+        "last_changed_snapshot": current_snapshot.timestamp,
+        "last_reported_snapshot": previous_snapshot.timestamp,
+        "changes_waiting": True,
+    }
+    db.add_reporting_log(latest.snapshot_id, changes_were_found=True)
+    assert build_doctor_report(tmp_path)["active_term"]["changes_waiting"] is False
 
 
 def _write_required_inputs(root: Path) -> None:
@@ -69,7 +159,7 @@ def test_database_diagnostics_fail_for_corrupt_database(tmp_path: Path):
 
 
 @pytest.mark.parametrize(
-    ("schema_version", "status"), [(2, "pass"), (1, "warn"), (99, "warn")]
+    ("schema_version", "status"), [(3, "pass"), (2, "warn"), (99, "warn")]
 )
 def test_database_diagnostics_recognize_expected_schema(
     tmp_path: Path, schema_version: int, status: str
@@ -83,7 +173,7 @@ def test_database_diagnostics_recognize_expected_schema(
     check = _database_checks(tmp_path, {})[0]
 
     assert check["status"] == status
-    assert check["expected_schema_version"] == 2
+    assert check["expected_schema_version"] == 3
 
 
 def test_doctor_report_summarizes_failures(tmp_path: Path):

@@ -3,7 +3,6 @@
 from collections import defaultdict
 
 from ..models import CourseChangeDetail, EnrollmentComparison
-from ..reporting.report_formatter import ReportFormatter
 from .models import SubscriptionTarget
 
 
@@ -11,7 +10,7 @@ def filter_comparison(
     comparison: EnrollmentComparison,
     targets: list[SubscriptionTarget],
 ) -> EnrollmentComparison:
-    """Return only reportable changes covered by course or section watches."""
+    """Return only changes covered by course or section watches."""
     watched_courses = {target.course_code for target in targets if target.is_course}
     watched_sections: dict[str, set[str]] = defaultdict(set)
     for target in targets:
@@ -60,6 +59,7 @@ def filter_comparison(
                 if section.section_id in section_ids
             ],
         )
-        if ReportFormatter.has_reportable_course_change(scoped):
+        # Keep professor-only changes: the digest shows them next to other changes.
+        if scoped.added_sections or scoped.removed_sections or scoped.modified_sections:
             filtered.changed_courses.append(scoped)
     return filtered

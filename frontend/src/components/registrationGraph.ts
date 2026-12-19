@@ -1,15 +1,15 @@
 import { buildCourseSeries } from '../model/courseSeries.mjs';
 import { formatNumber } from '../model/format.mjs';
-import { valueAt } from '../model/graphScale.mjs';
 import { heatmapColumns } from '../model/heatmap.mjs';
 import { compareSections, sectionGroupName } from '../model/sectionTypes.mjs';
+import { slotPosition, slotSample } from '../model/slotChart.mjs';
 import { slotLabel, toInstant } from '../model/slots.mjs';
-import { renderSlotChart } from './slotChart';
+import { renderSlotChart, type Observation, type Track } from './slotChart';
 import type { CourseTerm, SlotState } from './courseData';
+import { isFull } from '../model/status.mjs';
 
 type Chart = Parameters<typeof renderSlotChart>[0];
 type Milestones = ReturnType<typeof heatmapColumns>;
-type Point = Chart['views'][number]['current'][number];
 type Series = { taken: [number, number | null][]; capacity: [number, number | null][] };
 type CourseGraphOptions = {
     term: CourseTerm;
@@ -23,25 +23,45 @@ type CourseGraphOptions = {
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 
-/** End-of-slot samples, preserving gaps and the last observation in the active slot. */
-export function slotObservations(
-    milestones: Milestones, asOf: number,
-    series: Series,
-): Point[] {
-    return milestones.map((slot, index) => {
-        const start = toInstant(slot.time);
-        if (!(start <= asOf)) return null;
-        const end = Math.min(asOf, toInstant(milestones[index + 1]?.time) || asOf);
-        const taken = valueAt(series.taken, end);
-        const capacity = valueAt(series.capacity, end);
-        return taken === null || !capacity ? null : { taken, capacity };
-    });
-}
+export const emptyTrack: Track = { points: [], end: 0 };
 
-export function alignSlotObservations(target: Milestones, source: Milestones, asOf: number, series: Series) {
-    const samples = slotObservations(source, asOf, series);
-    const byLabel = new Map(source.map((slot, index) => [slotLabel(slot), samples[index]]));
-    return target.map(slot => byLabel.get(slotLabel(slot)) ?? null);
+/**
+ * Every observation of a series, placed in the equal-width slot columns of `target`.
+ * Time runs linearly inside each slot, and the last column ends at `asOf`, the last observation.
+ * A prior term passes its own milestones as `source`: it takes the same fraction of its slot.
+ */
+export function buildTrack(source: Milestones, series: Series, asOf: number, target: Milestones = source): Track {
+    const starts = source.map(slot => toInstant(slot.time));
+    const columns = new Map<string, number>(target.map((slot, index) => [slotLabel(slot), index]));
+    const place = (time: number) => {
+        const position = slotPosition(starts, asOf, Math.min(time, asOf)) ?? 0;
+        const index = Math.min(source.length - 1, Math.floor(position));
+        const column = columns.get(slotLabel(source[index]));
+        return column === undefined ? null : column + position - index;
+    };
+    const points: Observation[] = [];
+    let lastMatched = 0;
+    // Taken and capacity record only their own changes, so merge them by time.
+    const moments = [...new Set([...series.taken, ...series.capacity].map(([t]) => t))].sort((a, b) => a - b);
+    let [takenAt, capacityAt] = [0, 0];
+    for (const t of moments) {
+        if (!(t <= asOf)) break;
+        while (series.taken[takenAt + 1]?.[0] <= t) takenAt++;
+        while (series.capacity[capacityAt + 1]?.[0] <= t) capacityAt++;
+        const taken = series.taken[takenAt]?.[0] <= t ? series.taken[takenAt][1] : null;
+        const capacity = series.capacity[capacityAt]?.[0] <= t ? series.capacity[capacityAt][1] : null;
+        const x = place(t);
+        if (x === null) {
+            if (points.at(-1)?.taken !== null) points.push({ t, x: lastMatched, taken: null, capacity: null });
+        } else {
+            lastMatched = Math.max(lastMatched, x);
+            const point: Observation = taken === null || !capacity ? { t, x, taken: null, capacity: null } : { t, x, taken, capacity };
+            if (x === 0 && t < starts[0] && points.length && points.at(-1).x === 0) points[points.length - 1] = point;
+            else points.push(point);
+        }
+    }
+    const end = place(asOf);
+    return { points, end: end === null ? lastMatched : Math.max(lastMatched, end) };
 }
 
 /** Overview supplies its aggregated chart data. Course supplies its decoded department series. */
@@ -63,9 +83,9 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
     const priorMilestones = previous ? heatmapColumns(previous.summary.milestones) : [];
     const labels = milestones.map(slotLabel);
     const views = [...types].sort((a, b) => compareSections('', '', a, b)).map(type => {
-        const samples = before ? [] : slotObservations(milestones, asOf, byType.get(type));
+        const samples = before ? emptyTrack : buildTrack(milestones, byType.get(type), asOf);
         const priorType = before && previous ? byType.get(type) : comparison?.byType.get(type);
-        const prior = priorType ? alignSlotObservations(milestones, priorMilestones, toInstant(previous.summary.asOf), priorType) : [];
+        const prior = priorType ? buildTrack(priorMilestones, priorType, toInstant(previous.summary.asOf), milestones) : emptyTrack;
         return {
             label: sectionGroupName(type), current: samples, prior,
             unavailable: before ? [] : milestones.map((slot, index) => {
@@ -79,15 +99,17 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
         ? milestones.indexOf(state.milestones[state.buildMilestoneIndex]) : -1;
     const defaultView = sectionGroupName(defaultType);
     const active = views.find(view => view.label === defaultView) ?? views[0];
-    const observation = (before ? active?.prior : active?.current)?.findLast(Boolean);
+    const observation = (before ? active?.prior : active?.current)?.points.findLast(point => point.taken !== null);
     const hasSeries = state.termState === 'live' && views.length > 0
-        || views.some(view => view.current.some(Boolean) || view.prior.some(Boolean));
+        || views.some(view => view.current.points.length || view.prior.points.length);
     const label = before ? previous?.summary.semester : term.summary.semester;
+    // Sections without seats are neither full nor open, so they don't count here.
+    const withSeats = Object.values(term.detail.s).filter(section => section.cc > 0);
     const allSectionsFull = state.termState === 'ended' && views.length > 0
-        && Object.values(term.detail.s).every(section => section.ce >= section.cc);
+        && withSeats.length > 0 && withSeats.every(section => isFull(section.ce, section.cc));
     const fullByIndex = allSectionsFull ? milestones.findIndex((_, index) => views.every(({ current }) => {
-        const point = current[index];
-        return point && point.taken >= point.capacity;
+        const point = slotSample(current, index);
+        return Boolean(point) && isFull(point.taken, point.capacity);
     })) : -1;
     const fullBy = milestones[fullByIndex];
     const caption = observation ? `${label}, ${percent.format(observation.taken / observation.capacity)} taken${before
@@ -96,7 +118,7 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
         slots: milestones.map(slot => ({
             label: slotLabel(slot), time: slot.time, round: slot.round,
         })),
-        views: hasSeries ? views : events?.length && !before ? [{ label: '', current: [], prior: [] }] : [],
+        views: hasSeries ? views : events?.length && !before ? [{ label: '', current: emptyTrack, prior: emptyTrack }] : [],
         defaultView,
         currentTerm: term.summary.semester,
         priorTerm: previous?.summary.semester,

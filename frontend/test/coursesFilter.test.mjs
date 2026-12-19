@@ -3,7 +3,7 @@ import test from 'node:test';
 import { formatCapacityDeltas } from '../src/model/format.mjs';
 import {
     courseChoices, courseLevelOptions, filterCourses, pageCourses, parseCoursesState,
-    serializeCoursesState, setCourseChoices, switchCoursesTerm,
+    serializeCoursesState, setCourseChoices,
 } from '../src/model/coursesFilter.mjs';
 
 const defaults = parseCoursesState('');
@@ -107,14 +107,6 @@ test('reverses and persists sorts for the additional table columns before pagina
     assert.equal(filterCourses(items, { ...defaults, sort: '-trend' }, 'live').at(-1).code, 'PHIL 210');
 });
 
-test('changing term resets the gain column sort and preserves other filters and sorts', () => {
-    const state = { ...defaults, q: 'math', d: 'MATH', level: 100, seats: true, sort: 'gain' };
-    assert.equal(switchCoursesTerm(state, ''), state);
-    const changed = switchCoursesTerm(state, 'fall-2025');
-    assert.deepEqual(changed, { ...state, term: 'fall-2025', sort: 'code' });
-    assert.equal(switchCoursesTerm({ ...changed, sort: 'left' }, '').sort, 'left');
-});
-
 test('pages by 60 courses, grouping only the All courses code sort', () => {
     const rows = Array.from({ length: 125 }, (_, index) => ({
         code: `TEST ${index}`, department: index < 58 ? 'A' : 'B',
@@ -131,7 +123,7 @@ test('pages by 60 courses, grouping only the All courses code sort', () => {
 
 test('round-trips the URL and handles omitted or invalid controls', () => {
     const state = {
-        d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, sort: 'gain', term: 'fall-2025', slot: 'p2', likely: true,
+        d: 'CSCI', q: ' x & ß/4 ', level: 500, seats: true, noSeats: true, sort: 'gain', slot: 'p2', likely: true,
         tag: 'Tech elective', tagProgram: '2025|Computer Science',
     };
     const params = serializeCoursesState(state, '?other=1&d=ANT&q=old&seats=0');
@@ -142,6 +134,22 @@ test('round-trips the URL and handles omitted or invalid controls', () => {
     assert.deepEqual(parseCoursesState('?level=501&sort=title&seats=yes'), defaults);
     assert.deepEqual(parseCoursesState('?d=csci'), { ...defaults, d: 'CSCI' });
     assert.equal(serializeCoursesState(defaults, params).toString(), 'other=1');
+});
+
+test('the No seats filter keeps courses whose every section has capacity 0', () => {
+    const rows = [
+        { code: 'KOR 101', department: 'KOR', instructors: [], level: 100, left: 0, capacity: 0,
+            sections: [['1L', 'L', 0, 0]] },
+        { code: 'KAZ 202', department: 'KAZ', instructors: [], level: 200, left: 5, capacity: 20,
+            sections: [['1L', 'L', 15, 20], ['11L', 'L', 0, 0]] },
+        { code: 'BIOL 110', department: 'BIOL', instructors: [], level: 100, left: 0, capacity: 30,
+            sections: [['1L', 'L', 30, 30]] },
+    ];
+    const pick = state => filterCourses(rows, { ...defaults, ...state }, 'live').map(row => row.code);
+    assert.deepEqual(pick({ noSeats: true }), ['KOR 101']);
+    // Neither full nor open: "With seats" leaves them out.
+    assert.deepEqual(pick({ seats: true }), ['KAZ 202']);
+    assert.equal(serializeCoursesState({ ...defaults, noSeats: true }).toString(), 'noSeats=1');
 });
 
 test('live course sort uses seats-left movement, including capacity changes', () => {

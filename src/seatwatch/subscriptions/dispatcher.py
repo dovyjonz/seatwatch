@@ -8,8 +8,7 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Protocol
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.constants import ParseMode
+from telegram import Bot
 from telegram.error import (
     BadRequest,
     Forbidden,
@@ -20,7 +19,8 @@ from telegram.error import (
 
 from ..data.snapshot_comparator import SnapshotComparator
 from ..models import EnrollmentSnapshot
-from .formatting import render_personal_digest
+from ..reporting.telegram_rich import send_rich
+from .formatting import BotLinks, render_personal_digest
 from .store import SubscriptionStore
 
 logger = logging.getLogger(__name__)
@@ -30,17 +30,6 @@ class EnrollmentReader(Protocol):
     def get_snapshot_data(self, snapshot_id: int) -> EnrollmentSnapshot | None: ...
 
 
-class PersonalMessenger(Protocol):
-    def send_message(
-        self,
-        *,
-        chat_id: int,
-        text: str,
-        parse_mode: str,
-        reply_markup: InlineKeyboardMarkup | None,
-    ) -> Awaitable[object]: ...
-
-
 class SubscriptionDispatcher:
     """Claim due deliveries, match changes, and persist every send transition."""
 
@@ -48,8 +37,9 @@ class SubscriptionDispatcher:
         self,
         store: SubscriptionStore,
         enrollment_db: EnrollmentReader | None,
-        messenger: PersonalMessenger,
+        messenger: Bot,
         *,
+        links: BotLinks,
         reader_for_semester: Callable[[str], EnrollmentReader] | None = None,
         lease_seconds: int = 120,
         retry_base_seconds: float = 5,
@@ -62,6 +52,7 @@ class SubscriptionDispatcher:
         self.store = store
         self.enrollment_db = enrollment_db
         self.messenger = messenger
+        self.links = links
         self.reader_for_semester = reader_for_semester
         self.lease_seconds = lease_seconds
         self.retry_base_seconds = retry_base_seconds
@@ -118,12 +109,13 @@ class SubscriptionDispatcher:
             return True
 
         try:
-            chunks = await asyncio.to_thread(
+            messages = await asyncio.to_thread(
                 render_personal_digest,
                 comparison,
                 current,
                 previous,
                 targets,
+                self.links,
             )
         except ValueError:
             logger.warning("A personal delivery could not be rendered")
@@ -134,34 +126,23 @@ class SubscriptionDispatcher:
                 category="rendering",
             )
             return True
-        if not chunks:
+        if not messages:
             await asyncio.to_thread(
                 self.store.finish_delivery, delivery.delivery_id, status="skipped"
             )
             return True
 
         try:
-            for index, chunk in enumerate(
-                chunks[delivery.next_chunk_index :], start=delivery.next_chunk_index
+            # A half-sent digest resumes at the first message not yet sent.
+            for index, message in enumerate(
+                messages[delivery.next_chunk_index :], start=delivery.next_chunk_index
             ):
                 await self._respect_limits(delivery.private_chat_id)
-                await self.messenger.send_message(
-                    chat_id=delivery.private_chat_id,
-                    text=chunk,
-                    parse_mode=ParseMode.MARKDOWN_V2,
-                    reply_markup=(
-                        InlineKeyboardMarkup(
-                            [
-                                [
-                                    InlineKeyboardButton(
-                                        "My watches", callback_data="subs:0"
-                                    )
-                                ]
-                            ]
-                        )
-                        if index == len(chunks) - 1
-                        else None
-                    ),
+                await send_rich(
+                    self.messenger,
+                    delivery.private_chat_id,
+                    message.html,
+                    message.markup,
                 )
                 self._last_send[delivery.private_chat_id] = self._monotonic()
                 self._last_global_send = self._last_send[delivery.private_chat_id]

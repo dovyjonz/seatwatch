@@ -38,9 +38,20 @@ export function sectionGroupName(type) {
     return lookup(type)?.plural ?? type;
 }
 
-// The summary already picked the limiting type using Python's availability rules.
-export function limitingTypeLabel(summary, { limitingType }) {
-    if (!limitingType) return '';
-    const name = sectionTypeName(summary, limitingType);
-    return name === 'Lecture' ? '' : name;
+/**
+ * Name the section type that limits a course, or '' when none does: with one type, or the same
+ * number of seats left in every type, no type is the reason. Ties name the first type by name.
+ * @param {{ sectionTypeNames: Record<string, string> }} summary
+ * @param {Iterable<readonly [string, string, number, number]>} sections code, type, enrolled, capacity
+ */
+export function limitingTypeLabel(summary, sections) {
+    const left = new Map();
+    for (const [, type, enrolled, capacity] of sections) {
+        if (capacity === 0) continue; // Sections without seats don't limit the course.
+        const name = sectionTypeName(summary, type);
+        left.set(name, (left.get(name) ?? 0) + Math.max(capacity - enrolled, 0));
+    }
+    const least = Math.min(...left.values());
+    const limiting = [...left].filter(([, value]) => value === least).map(([name]) => name).sort();
+    return left.size > 1 && limiting.length < left.size ? limiting[0] : '';
 }

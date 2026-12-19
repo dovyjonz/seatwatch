@@ -1,7 +1,8 @@
 import { changeKind, loadChangeKinds, saveChangeKinds } from '../model/changeFilter.mjs';
+import { changeDay, changeRange, changeRangeCaption, sameChangeDay } from '../model/changeTime.mjs';
 import { overviewRows } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
-import { getDayWindow, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
+import { recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
 import { courseToSlug } from '../urlSlugs.mjs';
 import { textButton } from './controls';
 import { compareDepartments, deltaText, inSlot, type SlotState, type Summary } from './courseList';
@@ -56,16 +57,14 @@ const kinds = [
 ];
 
 export function sectionChanges(summary: Summary, state: SlotState, term: string) {
-    const window = getDayWindow(summary, state.now);
+    const { start, end } = summary.dayWindow;
     const before = state.termState === 'before';
-    const title = before ? 'Section changes today' : window.heading;
-    const section = pageSection('changes', title);
     const timestamps = (summary.timestamps as string[]).map(time => new Date(toInstant(time)).toISOString());
     const published = summary.semesterHistory.timestamps[0];
     const milestones = recapMilestones(state.milestones);
     const inWindow = (index: number) => {
         const time = toInstant(timestamps[index]);
-        return time >= window.start && time <= Math.min(window.end, state.now) && (!published || time > toInstant(published));
+        return time >= toInstant(start) && time <= Math.min(toInstant(end), state.now) && (!published || time > toInstant(published));
     };
     const activity = summary.seatMovements.filter(row => inWindow(row.t)).map(row => ({
         ...row, description: row.kind === 'filled' ? 'Section filled' : row.kind === 'seatsTaken' ? 'Seats taken' : 'Seats released',
@@ -83,10 +82,15 @@ export function sectionChanges(summary: Summary, state: SlotState, term: string)
         }));
     });
     const entries = [...activity, ...structural].sort((a, b) => b.t - a.t);
+    const previous = summary.previousSeenAt;
+    const today = entries.length > 0 && entries.every(({ t }) => previous[t]
+        && !changeRange(timestamps[t], previous[t]) && sameChangeDay(timestamps[t], state.now));
+    const title = today ? 'Section changes today' : 'Latest section changes';
+    const section = pageSection('changes', title);
     if (!entries.length) {
-        section.append(element('p', before && published
-            ? `No changes since the timetable was published on ${day(published)}.`
-            : 'No section changes recorded today.'));
+        section.append(element('p', summary.snapshotCount === 1 && published
+            ? `No changes since the timetable was published on ${changeDay(published)}.`
+            : 'No section changes in this period.'));
         return section;
     }
     const chosen = new Set(loadChangeKinds(localStorage, true));
@@ -103,7 +107,7 @@ export function sectionChanges(summary: Summary, state: SlotState, term: string)
             return;
         }
         const table = gridTable(title, [
-            ['Time', 'activity-time'], ['Course and section'], ['Change', 'activity-change'], ['Seats left change', 'num activity-seats'],
+            ['When found', 'activity-time'], ['Course and section'], ['Change', 'activity-change'], ['Seats left change', 'num activity-seats'],
         ], 'activity-table');
         const groups = new Map<number, typeof selected>();
         for (const row of selected) {
@@ -115,7 +119,9 @@ export function sectionChanges(summary: Summary, state: SlotState, term: string)
             const group = table.createTBody();
             const label = milestones[index] ? slotLabel(milestones[index]) : `before ${state.slots[0]?.round ?? 'registration'}`;
             const add = (entry: typeof entries[number], extra = false) => {
-                const time = element('time', formatTime(timestamps[entry.t]));
+                const found = timestamps[entry.t];
+                const range = changeRange(found, previous[entry.t]);
+                const time = element('time', range ?? formatTime(found));
                 time.dateTime = timestamps[entry.t];
                 const link = element('a', entry.course, 'hit');
                 const anchor = entry.section ? `#changes-${encodeURIComponent(entry.section)}` : '';
@@ -141,7 +147,11 @@ export function sectionChanges(summary: Summary, state: SlotState, term: string)
                 rows.slice(5).forEach(entry => add(entry, true));
             }
         }
-        body.replaceChildren(element('p', 'Each slot shows the net change, so a seat dropped and retaken in the same slot isn’t shown.', 'meta'), table);
+        const captions = [...new Set(selected.map(({ t }) => t))]
+            .filter(t => changeRange(timestamps[t], previous[t]))
+            .map(t => element('p', changeRangeCaption(timestamps[t], previous[t]), 'meta'));
+        if (!before) captions.push(element('p', 'Each slot shows the net change, so a seat dropped and retaken in the same slot isn’t shown.', 'meta'));
+        body.replaceChildren(...captions, table);
     }
     for (const [kind, label] of kinds) {
         const count = entries.filter(row => row.kind === kind).length;

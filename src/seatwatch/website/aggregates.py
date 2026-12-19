@@ -9,8 +9,10 @@ from operator import itemgetter
 from typing import Any
 
 from seatwatch.availability import (
+    FULL_STATUSES,
     SECTION_TYPE_NAMES,
     calculate_availability,
+    is_full,
     normalize_section_type,
 )
 
@@ -32,11 +34,14 @@ class _Seats:
 
     @classmethod
     def section(cls, enrolled: int, capacity: int) -> "_Seats":
+        if capacity <= 0:
+            # A section without seats counts as a section, not in seat totals.
+            return cls(sections=1)
         return cls(
             enrolled,
             capacity,
             1,
-            int(enrolled >= capacity),
+            int(is_full(enrolled, capacity)),
             max(0, capacity - enrolled),
         )
 
@@ -111,7 +116,7 @@ def _course_totals(
                     "currentEnrollment": state.enrollment,
                     "currentCapacity": state.capacity,
                 }
-        if sections and calculate_availability(sections)["available"] == 0:
+        if sections and calculate_availability(sections)["status"] in FULL_STATUSES:
             full_by = index
             break
     return {
@@ -124,6 +129,7 @@ def _course_totals(
                 state.enrollment
                 for run in runs.values()
                 if (state := _section_at(run, slot_start)) is not None
+                and state.capacity > 0
                 and normalize_section_type(state.section_type) == limiting_type
             )
             if slot_start >= 0 and limiting_type is not None

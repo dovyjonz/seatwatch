@@ -172,7 +172,7 @@ class TestGetSemestersNeedingUpdate:
         semesters = ["Fall 2024", "Spring 2024"]
 
         def record(
-            semester, *, publication_semesters, archived=False, later_courses=()
+            semester, *, publication_semesters, archived=False, offered_terms=None
         ):
             assert publication_semesters == semesters
             seen[semester] = archived

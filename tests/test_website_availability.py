@@ -48,9 +48,7 @@ def test_registrar_section_codes_use_the_dashboard_display_names():
     )
 
     assert result["limitingTypes"] == ["Lab", "Lecture"]
-    assert result["sentence"] == (
-        "5 registration places available. Limited by lab and lecture."
-    )
+    assert result["sentence"] == "5 registration places available."
     assert result["breakdown"] == "Lab 1/1 open, Lecture 1/1 open."
 
 
@@ -84,6 +82,4 @@ def test_three_required_types_full_use_compact_summary_and_full_enumeration():
     )
 
     assert result["compact"] == "MULTIPLE TYPES FULL"
-    assert result["sentence"] == (
-        "No registration places - all required Lab/Lecture/Recitation sections are full."
-    )
+    assert result["sentence"] == "No registration places left."

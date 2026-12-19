@@ -24,7 +24,11 @@ from ..forecast.read import (
     read_publication_forecast,
 )
 from ..priorities.download import load_latest
-from ..website.catalog import build_publication_catalog, later_course_terms
+from ..website.catalog import (
+    build_publication_catalog,
+    later_course_terms,
+    offered_course_terms,
+)
 from ..website.checksums import (
     compute_semester_hash,
     get_semesters_needing_update,
@@ -35,6 +39,7 @@ from ..website.config import (
     content_security_policy,
     get_configured_semesters,
     get_milestones,
+    get_registrar_files,
     semester_key_map,
     semester_to_slug,
 )
@@ -173,6 +178,7 @@ class WebsiteService:
         database: DatabaseManager | None = None,
         publication_semesters: list[str] | None = None,
         later_term: tuple[str, frozenset[str]] | None = None,
+        offered_terms: dict[str, frozenset[str]] | None = None,
     ) -> tuple[Path | None, float]:
         """
         Generate a single semester page.
@@ -186,6 +192,7 @@ class WebsiteService:
             catalog = build_publication_catalog()
             publication_semesters = [entry.label for entry in catalog]
             later_term = later_course_terms(catalog).get(semester)
+            offered_terms = offered_course_terms(catalog)
         semesters = publication_semesters
         archived = bool(semesters and semester != semesters[0])
         milestones = get_milestones(semester)
@@ -199,7 +206,7 @@ class WebsiteService:
             database=database,
             milestones=milestones,
             archived=archived,
-            later_courses=later_term[1] if later_term else frozenset(),
+            offered_terms=offered_terms,
         )
 
         with self._phase(f"{semester}: read data"):
@@ -241,6 +248,7 @@ class WebsiteService:
                 data=data,
                 milestones=milestones,
                 semester=semester,
+                registrar_files=get_registrar_files(semester),
             )
             publish_semester(
                 self.output_dir,
@@ -287,6 +295,7 @@ class WebsiteService:
                 semesters=semesters,
                 archived_semester=archived,
                 later_term=later_term,
+                offered_terms=offered_terms,
                 published_at=(summary_payload.get("currentSnapshot") or {}).get(
                     "observedAt"
                 ),
@@ -349,6 +358,7 @@ class WebsiteService:
         minify_assets: bool,
         shell: PageShell | None = None,
         later_term: str | None = None,
+        offered_terms: dict[str, frozenset[str]] | None = None,
     ) -> Path:
         route = (
             self.output_dir
@@ -367,6 +377,7 @@ class WebsiteService:
             semesters=semesters,
             course_state=state,
             later_term=later_term,
+            offered_terms=offered_terms,
             shell=shell,
         )
         self._write_page(route, html)
@@ -385,6 +396,7 @@ class WebsiteService:
         minify_assets: bool,
         shell: PageShell | None = None,
         later_term: tuple[str, frozenset[str]] | None = None,
+        offered_terms: dict[str, frozenset[str]] | None = None,
     ) -> int:
         """Publish current routes and archive previously published removals."""
         states: dict[str, dict] = {}
@@ -444,6 +456,7 @@ class WebsiteService:
                 later_term=later_term[0]
                 if later_term and state["code"] in later_term[1]
                 else None,
+                offered_terms=offered_terms,
             )
         logger.info("Published clean course routes count=%d", len(states))
         return len(states)
@@ -977,6 +990,7 @@ class WebsiteService:
                 return False
 
             later_terms = later_course_terms(catalog)
+            offered_terms = offered_course_terms(catalog)
 
             # Build frontend assets first
             with self._phase("frontend assets"):
@@ -1017,6 +1031,7 @@ class WebsiteService:
                     minify_assets=minify,
                     publication_semesters=publishable_semesters,
                     later_term=later_terms.get(semester),
+                    offered_terms=offered_terms,
                 )
             else:
                 # Generate all semesters (incremental by default)
@@ -1024,7 +1039,7 @@ class WebsiteService:
                     force=force,
                     checksums_file=self.checksums_file,
                     semesters=publishable_semesters,
-                    later_terms=later_terms,
+                    offered_terms=offered_terms,
                 )
                 # Overview pages have multiple Vite chunk references. Republish their
                 # HTML when those assets change, even for terms with unchanged data.
@@ -1059,6 +1074,7 @@ class WebsiteService:
                             minify_assets=minify,
                             publication_semesters=publishable_semesters,
                             later_term=later_terms.get(semester),
+                            offered_terms=offered_terms,
                         )
                         total_size += size_kb
 

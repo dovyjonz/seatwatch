@@ -490,3 +490,41 @@ class TestBaselineCommand:
         assert await BaselineCommand().run(semester="Spring 2027") is False
         assert "no database" in caplog.text
         assert not (live.parent / "enrollment_spring_2027.db").exists()
+
+
+@pytest.mark.asyncio
+async def test_unchanged_poll_refreshes_last_seen_at_most_every_ten_minutes(
+    tmp_path, monkeypatch, sample_snapshot
+):
+    from seatwatch.cli.commands import PollCommand
+    from seatwatch.config import get_settings
+    from seatwatch.data.database_manager import DatabaseManager
+    from seatwatch.data.excel_reader import ExcelReader
+    from seatwatch.services.monitoring_service import rows_digest
+
+    monkeypatch.setenv("DIRECTORIES__DATA_STORAGE", str(tmp_path))
+    get_settings.cache_clear()
+    semester = sample_snapshot.semester = "Spring 2027"
+    manager = DatabaseManager(
+        db_path=str(tmp_path / "enrollment_spring_2027.db"), semester=semester
+    )
+    sample_snapshot.timestamp = "2024-01-15 10:00:00"
+    snapshot_id = manager.store_enrollment_snapshot(sample_snapshot).snapshot_id
+    rows = [{"course": "CS 101"}]
+    digest = rows_digest(semester, rows)
+    file_path = tmp_path / "poll.xls"
+    file_path.touch()
+    for timestamp, expected in [
+        ("2024-01-15 10:09:59", sample_snapshot.timestamp),
+        ("2024-01-15 10:10:00", "2024-01-15 10:10:00"),
+        ("2024-01-15 10:15:00", "2024-01-15 10:10:00"),
+    ]:
+        with patch.object(
+            ExcelReader, "read_excel_data", return_value=(semester, timestamp, rows)
+        ):
+            result = await PollCommand().run_with_result(
+                file_path=str(file_path), semester=semester, previous_digest=digest
+            )
+        assert result.unchanged
+        assert result.snapshot_id_after == snapshot_id
+        assert manager.get_latest_snapshot_last_seen_at() == expected

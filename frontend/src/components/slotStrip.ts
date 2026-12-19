@@ -3,7 +3,6 @@ import { getSlotState, slotLabel, toInstant, yearInGroup } from '../model/slots.
 import { profileYear } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { chevron, textButton } from './controls';
-import { updateHeaderTerm } from './header';
 
 const day = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Almaty', weekday: 'short', day: 'numeric', month: 'short',
@@ -128,24 +127,23 @@ export function renderSlotStrip(
     const { milestones, termState, browserMilestoneIndex, now, stale } = state;
     const strip = node('div', '', 'registration-strip');
     strip.dataset.termState = termState;
-    updateHeaderTerm(summary.semester);
 
-    const details = node('details', '', 'slot-toggle');
-    details.open = document.querySelector<HTMLElement>('.top').dataset.page === 'overview'
-        && document.documentElement.dataset.frame !== 'mini' && matchMedia('(width >= 600px)').matches;
-    const heading = node('summary', '', 'slotline');
     const line = node('span', '', 'slot-text');
-    const action = node('span', 'All slots', 'slot-action');
-    action.append(chevron());
-    const stamp = node('span', `Data from ${shortDay(summary.asOf)} ${formatTime(toInstant(summary.asOf))}`, 'stamp meta');
-    heading.append(line, action, stamp);
-    details.append(heading);
-    strip.append(details);
-
-    if (milestones.length) details.append(timetable(milestones, browserMilestoneIndex, termState === 'ended'));
-    else {
-        const empty = node('p', 'No published slots for this semester.', 'meta slot-stale');
-        details.append(empty);
+    const stamp = node('span', `Last change found ${shortDay(summary.asOf)} ${formatTime(toInstant(summary.asOf))}`, 'stamp meta');
+    if (milestones.length) {
+        const details = node('details', '', 'slot-toggle');
+        details.open = document.querySelector<HTMLElement>('.top').dataset.page === 'overview'
+            && document.documentElement.dataset.frame !== 'mini' && matchMedia('(width >= 600px)').matches;
+        const heading = node('summary', '', 'slotline');
+        const action = node('span', 'All slots', 'slot-action');
+        action.append(chevron());
+        heading.append(line, action, stamp);
+        details.append(heading, timetable(milestones, browserMilestoneIndex, termState === 'ended'));
+        strip.append(details);
+    } else {
+        const heading = node('div', '', 'slotline');
+        heading.append(line, stamp);
+        strip.append(heading);
     }
 
     if (termState === 'live' && (stale || options.manifestStale)) {
@@ -160,7 +158,9 @@ function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnT
     const line = strip.querySelector('.slot-text');
     const dateTime = document.createElement('strong');
     line.replaceChildren();
-    if (termState === 'ended') {
+    if (!milestones.length && !summary.termEnd) {
+        line.append("Registration times for this term weren't recorded.");
+    } else if (termState === 'ended') {
         line.append('Registration closed');
         const close = summary.termEnd ?? milestones.at(-1)?.time;
         if (close) {

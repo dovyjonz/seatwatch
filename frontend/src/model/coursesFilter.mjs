@@ -1,5 +1,5 @@
 import { toInstant } from './slots.mjs';
-import { seatStatus } from './status.mjs';
+import { hasNoSeats, isFull, seatStatus } from './status.mjs';
 import { filterHandbookCourses } from './handbookTags.mjs';
 
 const courseLevels = [0, 100, 200, 300, 400, 500];
@@ -9,7 +9,7 @@ export const courseLevelOptions = courseLevels.map(level =>
 export const COURSE_PAGE_SIZE = 60;
 
 const defaults = {
-    d: '', q: '', level: 0, seats: false, sort: 'code', term: '', slot: '', likely: false, tag: '', tagProgram: '',
+    d: '', q: '', level: 0, seats: false, noSeats: false, sort: 'code', slot: '', likely: false, tag: '', tagProgram: '',
 };
 const sorts = ['code', 'sections', 'trend', 'professors', 'left', 'slot', 'gain', 'status', 'watch'];
 const byCode = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
@@ -30,8 +30,8 @@ export function parseCoursesState(search) {
         q: params.get('q') ?? defaults.q,
         level: courseLevels.includes(level) ? level : defaults.level,
         seats: params.get('seats') === '1',
+        noSeats: params.get('noSeats') === '1',
         sort: sorts.includes(sort?.replace(/^-/, '')) ? sort : defaults.sort,
-        term: params.get('term') ?? defaults.term,
         slot: ['p1', 'p2', 'p3'].includes(slot) ? slot : defaults.slot,
         likely: params.get('likely') === '1',
         tag: params.get('tag') ?? defaults.tag,
@@ -48,9 +48,9 @@ export function serializeCoursesState(state, search = '') {
     return params;
 }
 
-export function switchCoursesTerm(state, term) {
-    if (state.term === term) return state;
-    return { ...state, term, sort: state.sort.replace(/^-/, '') === 'gain' ? 'code' : state.sort };
+/** Every section of the course is listed without seats. */
+export function courseHasNoSeats(course) {
+    return course.sections.length > 0 && hasNoSeats(course.capacity);
 }
 
 export function courseGain(course) {
@@ -101,6 +101,7 @@ export function filterCourses(courses, state, termState, isWatched = () => false
         (!state.d || course.department === state.d)
         && (!levels.length || levels.some(level => level === 500 ? course.level >= 500 : course.level === level))
         && (!state.seats || course.left > 0)
+        && (!state.noSeats || courseHasNoSeats(course))
         && (!slots.length || slots.some(slot => matchesSlotFilter(course.registration, slot)))
         && (!verdicts.length || verdicts.includes(course.verdict))
         && (!query || normalize([course.code, course.title, ...course.instructors].join(' ')).includes(query)),
@@ -111,7 +112,7 @@ export function filterCourses(courses, state, termState, isWatched = () => false
     function sortValue(course) {
         switch (column) {
             case 'code': return course.code;
-            case 'sections': return course.sections.filter(([, , enrolled, capacity]) => enrolled < capacity).length;
+            case 'sections': return course.sections.filter(([, , enrolled, capacity]) => capacity > 0 && !isFull(enrolled, capacity)).length;
             case 'trend': return course.spark.findLast(value => value !== null);
             case 'professors': return course.instructors.join(', ');
             case 'left': return course.left;

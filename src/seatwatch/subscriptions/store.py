@@ -260,7 +260,10 @@ class SubscriptionStore:
             return cursor.rowcount == 1
 
     def add_watch(self, telegram_user_id: int, target: SubscriptionTarget) -> bool:
-        """Add a UI watch without narrowing an existing whole-course watch."""
+        """Add a UI watch; a course watch replaces that course's section watches.
+
+        A section watch never narrows an existing whole-course watch.
+        """
         with self._transaction() as connection:
             current = self._course_section_codes(
                 connection,
@@ -270,6 +273,15 @@ class SubscriptionStore:
             )
             if not target.is_course and "" in current:
                 return False
+            if target.is_course:
+                connection.execute(
+                    """
+                    DELETE FROM subscription
+                    WHERE telegram_user_id = ? AND semester = ? AND course_code = ?
+                      AND section_code <> ''
+                    """,
+                    (telegram_user_id, target.semester, target.course_code),
+                )
             cursor = connection.execute(
                 """
                 INSERT OR IGNORE INTO subscription(

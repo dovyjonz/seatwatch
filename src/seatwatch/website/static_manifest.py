@@ -14,7 +14,7 @@ from numbers import Real
 from pathlib import Path
 from typing import Any
 
-from ..availability import calculate_availability
+from ..availability import FULL_STATUSES, calculate_availability, is_full
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
 from ..forecast.read import (
     FORECAST_SCHEMA_VERSION,
@@ -46,7 +46,7 @@ SUMMARY_SCHEMA_VERSION = 3
 DEPARTMENT_SCHEMA_VERSION = 4
 COURSE_INDEX_SCHEMA_VERSION = 2
 # Republish existing terms when compatible changes add fields to these schemas.
-PUBLICATION_REVISION = 3
+PUBLICATION_REVISION = 5
 EMPTY_GENERATED_AT = "1970-01-01T00:00:00+00:00"
 
 _MISSING = object()
@@ -63,12 +63,14 @@ _SUMMARY_FIELDS = {
     "openSlotIndex",
     "termEnd",
     "sectionTypeNames",
+    "registrarFiles",
     "totals",
     "semesterHistory",
     "slotRecap",
     "dayWindow",
     "departments",
     "timestamps",
+    "previousSeenAt",
     "recentEvents",
     "seatMovements",
 }
@@ -83,6 +85,8 @@ _CHANGE_FIELDS = {
     "old",
     "new",
 }
+# Summary rows carry availability only for these. Keep in sync with manifestData.mjs.
+SUMMARY_AVAILABILITY_STATUSES = FULL_STATUSES | {"no-seats"}
 # Wire order for summary.courses rows. Keep in sync with manifestData.mjs.
 _SUMMARY_COURSE_FIELDS = (
     "department",
@@ -231,8 +235,12 @@ def _snapshot_timestamp(snapshot: dict[str, Any], context: str) -> str:
     return _text(timestamp, f"{context}.timestamp")
 
 
+def _source_snapshots(data: dict[str, Any]) -> list[Any]:
+    return _list(_value(data, "snapshots", "sn", default=[]), "data.snapshots")
+
+
 def _source_snapshot_timestamps(data: dict[str, Any]) -> list[str]:
-    snapshots = _list(_value(data, "snapshots", "sn", default=[]), "data.snapshots")
+    snapshots = _source_snapshots(data)
     return [
         _snapshot_timestamp(
             _mapping(snapshot, f"data.snapshots[{index}]"), f"data.snapshots[{index}]"
@@ -476,7 +484,8 @@ def _normalise_course(
         section = _mapping(raw_section, f"{context}.sections.{section_code}")
         current = _normalise_section(section, f"{context}.sections.{section_code}")
         current_sections[section_code] = current
-        all_section_fills.append(current["currentFill"])
+        if current["currentCapacity"] > 0:
+            all_section_fills.append(current["currentFill"])
         history_values = _value(section, "history", "h", default=[])
         history = _list(
             history_values,
@@ -548,13 +557,13 @@ def _normalise_course(
     )
     is_filled_value = _value(course, "isFilled", "if", default=None)
     if is_filled_value is None:
-        sections_by_type: defaultdict[str, list[float | int]] = defaultdict(list)
+        sections_by_type: defaultdict[str, list[bool]] = defaultdict(list)
         for section in current_sections.values():
-            sections_by_type[section["type"]].append(section["currentFill"])
-        is_filled = any(
-            fills and all(fill >= 1.0 for fill in fills)
-            for fills in sections_by_type.values()
-        )
+            if section["currentCapacity"] > 0:
+                sections_by_type[section["type"]].append(
+                    is_full(section["currentEnrollment"], section["currentCapacity"])
+                )
+        is_filled = any(fills and all(fills) for fills in sections_by_type.values())
     elif not isinstance(is_filled_value, bool):
         raise TypeError(f"{context}.isFilled must be a boolean")
     else:
@@ -623,7 +632,9 @@ def _encode_department_history(payload: dict[str, Any]) -> dict[str, Any]:
             point["fill"],
         )
         row = [point["timestampIdx"], enrollment, capacity]
-        if not capacity or fill != enrollment / capacity or copysign(1, fill) < 0:
+        # Capacity 0 implies fill 0, so the wire row leaves it out.
+        implied = enrollment / capacity if capacity else 0.0
+        if fill != implied or copysign(1, fill) < 0:
             row.append(fill)
         return row
 
@@ -702,6 +713,14 @@ def _validate_summary_aggregates(summary: dict[str, Any], slot_count: int) -> No
     ).values():
         if not isinstance(name, str):
             raise TypeError("summary.sectionTypeNames values must be strings")
+
+    if "registrarFiles" in summary:
+        files = _mapping(summary["registrarFiles"], "summary.registrarFiles")
+        if files.keys() != {"sections", "priorities"}:
+            raise ValueError("summary.registrarFiles must name sections and priorities")
+        for value in files.values():
+            if not isinstance(value, str) or not value.startswith("https://"):
+                raise TypeError("summary.registrarFiles values must be https addresses")
 
     seat_fields = ("enrolled", "capacity", "sections", "fullSections")
     _require_fields(
@@ -829,6 +848,7 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
     timestamps = _list(summary.get("timestamps"), "summary.timestamps")
     if any(not isinstance(time, str) for time in timestamps):
         raise TypeError("summary.timestamps must contain strings")
+    _validate_previous_seen(summary, "previousSeenAt", timestamps, "summary")
     _validate_changes(recent, len(timestamps), "summary.recentEvents")
     movements = _list(summary.get("seatMovements"), "summary.seatMovements")
     recap_count = len(_recap_milestones(milestones))
@@ -892,8 +912,10 @@ def _validate_summary_v3(summary: dict[str, Any], semester: str) -> None:
         if availability is not None:
             context = f"{field}.availability"
             _require_fields(availability, context, str, "status", "compact", "sentence")
-            if availability["status"] not in {"full", "required-type-full"}:
-                raise ValueError(f"{context}.status must describe a full course")
+            if availability["status"] not in SUMMARY_AVAILABILITY_STATUSES:
+                raise ValueError(
+                    f"{context}.status must describe a full course or no seats"
+                )
 
 
 def _validate_index(index: Any, timestamp_count: int, context: str) -> int:
@@ -941,8 +963,6 @@ def _validate_history_row(
             raise ValueError(
                 f"{context} enrollment and capacity must be non-negative integers"
             )
-        if len(row) == 3 and row[2] == 0:
-            raise ValueError(f"{context} requires explicit fill when capacity is zero")
     if (not section or len(row) == 4) and (
         type(row[-1]) not in (int, float) or not isfinite(row[-1])
     ):
@@ -981,6 +1001,12 @@ def _validate_department_v3(
     )
     if any(not isinstance(time, str) for time in extra):
         raise TypeError("department.extraChangeTimestamps must contain strings")
+    _validate_previous_seen(
+        department_payload, "previousSeenAt", timestamps, "department"
+    )
+    _validate_previous_seen(
+        department_payload, "extraChangePreviousSeenAt", extra, "department"
+    )
     if extra != sorted(set(extra) - set(timestamps)):
         raise ValueError("department.extraChangeTimestamps must be sorted and distinct")
     _validate_changes(
@@ -1089,6 +1115,7 @@ def build_frontend_payloads_v3(
     data: dict[str, Any],
     milestones: list[dict[str, Any]],
     semester: str,
+    registrar_files: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     """Build the versioned summary and lazy department-detail payloads."""
     data = _mapping(data, "data")
@@ -1152,11 +1179,12 @@ def build_frontend_payloads_v3(
             "isFilled": course_payload["isFilled"],
             "sectionCount": len(sections),
             "fullSectionCount": sum(
-                1 for section in sections.values() if section["currentFill"] >= 1.0
+                is_full(section["currentEnrollment"], section["currentCapacity"])
+                for section in sections.values()
             ),
             "availability": (
                 {key: availability[key] for key in ("status", "compact", "sentence")}
-                if availability["status"] in {"full", "required-type-full"}
+                if availability["status"] in SUMMARY_AVAILABILITY_STATUSES
                 else None
             ),
         }
@@ -1190,6 +1218,21 @@ def build_frontend_payloads_v3(
     )
 
     snapshot_indices = {time: index for index, time in enumerate(snapshot_timestamps)}
+    previous_seen = {
+        current: previous.get("lastSeenAt", time)
+        for current, previous, time in zip(
+            dates[1:],
+            _source_snapshots(data)[:-1],
+            snapshot_timestamps[:-1],
+            strict=True,
+        )
+    }
+
+    def previous_seen_at(timestamps: list[str]) -> list[str | None]:
+        return [
+            previous_seen.get(_parse_registrar_timestamp(time)) for time in timestamps
+        ]
+
     all_events = data.get("changeEvents")
     changes_by_department: defaultdict[str, list[TimedChange]] = defaultdict(list)
     overview_changes: list[TimedChange] = []
@@ -1237,6 +1280,7 @@ def build_frontend_payloads_v3(
     for department_payload in departments.values():
         timestamps = sorted(set(department_payload["timestamps"]))
         department_payload["timestamps"] = timestamps
+        department_payload["previousSeenAt"] = previous_seen_at(timestamps)
         timestamp_indices = {
             timestamp: index for index, timestamp in enumerate(timestamps)
         }
@@ -1252,6 +1296,7 @@ def build_frontend_payloads_v3(
             **{time: index for index, time in enumerate(extra, start=len(timestamps))},
         }
         department_payload["extraChangeTimestamps"] = extra
+        department_payload["extraChangePreviousSeenAt"] = previous_seen_at(extra)
         department_payload["changes"] = [
             {"t": change_indices[time], **change}
             for time, change in sorted(
@@ -1259,6 +1304,14 @@ def build_frontend_payloads_v3(
             )
         ]
 
+    activity = summarise_events(
+        overview_changes,
+        aggregates["dayWindow"],
+        section_runs,
+        snapshot_timestamps,
+        summary_milestones,
+        before_registration=bool(slots and dates and dates[-1] < slots[0]),
+    )
     summary = {
         "schemaVersion": SUMMARY_SCHEMA_VERSION,
         "kind": "semester-summary",
@@ -1269,16 +1322,23 @@ def build_frontend_payloads_v3(
         "milestones": summary_milestones,
         "courses": {code: summary_courses[code] for code in sorted(summary_courses)},
         **aggregates,
-        **summarise_events(
-            overview_changes,
-            aggregates["dayWindow"],
-            section_runs,
-            snapshot_timestamps,
-            summary_milestones,
-        ),
+        **({"registrarFiles": registrar_files} if registrar_files else {}),
+        **activity,
+        "previousSeenAt": previous_seen_at(activity["timestamps"]),
     }
     # publish_semester validates both payloads before anything is written.
     return summary, departments
+
+
+def _validate_previous_seen(
+    data: dict[str, Any], field: str, timestamps: list[str], context: str
+) -> None:
+    times = _list(data.get(field), f"{context}.{field}")
+    if len(times) != len(timestamps):
+        raise ValueError(f"{context}.{field} must align with its timestamps")
+    for time in times:
+        if time is not None:
+            _parse_registrar_timestamp(_text(time, f"{context}.{field}"))
 
 
 def _validate_course_index(

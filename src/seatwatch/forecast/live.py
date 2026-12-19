@@ -12,7 +12,10 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, NamedTuple
 
 from seatwatch.config import get_settings, get_timezone
-from seatwatch.data.checkpointed_state import CheckpointedStateStore
+from seatwatch.data.checkpointed_state import (
+    CHECKPOINTED_SCHEMA_VERSION,
+    CheckpointedStateStore,
+)
 from seatwatch.registration import get_priority_milestones
 from seatwatch.website.config import semester_to_slug
 
@@ -74,8 +77,12 @@ def active_slot(
 
 def snapshot_index(store: CheckpointedStateStore) -> dict[datetime, int]:
     with store.connection() as connection:
-        if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
-            raise ValueError(f"{store.path}: expected an enrollment v2 database")
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        if version != CHECKPOINTED_SCHEMA_VERSION:
+            raise ValueError(
+                f"{store.path}: expected an enrollment "
+                f"v{CHECKPOINTED_SCHEMA_VERSION} database"
+            )
         return {
             datetime.fromisoformat(row["observed_at"]): row["snapshot_id"]
             for row in connection.execute(
@@ -155,6 +162,8 @@ def live_features(
         for (code, sec, section), fill in zip(group, fills, strict=True):
             initial = baseline.get((code, sec))
             if initial is None:
+                continue
+            if initial.capacity <= 0:
                 continue
             values = (
                 fill,

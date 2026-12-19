@@ -10,6 +10,14 @@ function appendRun(points, time, value) {
 }
 
 /** Reconstruct seat totals for each section type at the department's observation times. */
+/** The section's count at an index, or null when it's inactive or has no seats. */
+function seatPointAt(section, index) {
+    while (section.history[section.cursor + 1]?.i <= index) section.cursor++;
+    const point = section.history[section.cursor];
+    // Sections without seats (capacity 0) don't count in seat totals.
+    return point?.c && point.i <= index && section.activity.isActiveAt(index) ? point : null;
+}
+
 export function buildCourseSeries(detail, timestamps, summary, course) {
     const times = timestamps.map(toInstant);
     const sections = Object.entries(detail.s).map(([code, section]) => ({
@@ -35,9 +43,8 @@ export function buildCourseSeries(detail, timestamps, summary, course) {
     for (const index of [...indices].sort((a, b) => a - b)) {
         const totals = new Map();
         for (const section of sections) {
-            while (section.history[section.cursor + 1]?.i <= index) section.cursor++;
-            const point = section.history[section.cursor];
-            if (!point || point.i > index || !section.activity.isActiveAt(index)) continue;
+            const point = seatPointAt(section, index);
+            if (!point) continue;
             const total = totals.get(section.type) ?? { taken: 0, capacity: 0, left: 0 };
             total.taken += point.e;
             total.capacity += point.c;

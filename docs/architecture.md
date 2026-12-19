@@ -54,7 +54,7 @@ frontend/               Vite multi-page website source
 - **Bot store**: the separate SQLite database for users, subscriptions, batches,
   and delivery state. It never copies enrollment state.
 - **Watch deep link**: `t.me/<bot>?start=watch_<semester>_<course>`, placed on each
-  course heading in a channel report; the bot confirms before it adds the watch.
+  course code in a channel post; the bot confirms before it adds the watch.
 - **Mini App**: the generated dashboard opened inside Telegram; it adds Watch and
   Unwatch buttons that call the bot's `/miniapp/*` API with signed `initData`.
 - **Generated dashboard**: static HTML and immutable data files in `frontend/public`,
@@ -62,9 +62,12 @@ frontend/               Vite multi-page website source
 
 ## Enrollment storage
 
-Each semester has one database such as `data/enrollment_fall_2026.db`. All of them
-use schema v2 (`PRAGMA user_version = 2`); a database with any other version is
-rejected on open. Schema changes are forward-only migrations in code. New
+Each semester has one database such as `data/enrollment_fall_2026.db`. Published
+terms use schema v3 (`PRAGMA user_version = 3`); a database with any other version is
+rejected on open. v3 differs from v2 only in allowing `capacity_count = 0`: the registrar
+lists some courses without seats, and they are stored and shown as "No seats". Older,
+unpublished terms stay at v2, and forecast training reads both. Schema changes are
+forward-only migrations in code. New
 semesters start with `seatwatch db initialize --semester "<name>"`. SQLite is
 authoritative for presence, enrollment, capacity, and overall fill; raw
 spreadsheets are input, not a read path.

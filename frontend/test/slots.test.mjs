@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-    fullByLabel, getDayWindow, getSlotState, phoneMilestoneWindow,
+    fullByLabel, getSlotState, phoneMilestoneWindow,
     slotGainHeader, toInstant, yearInGroup,
 } from '../src/model/slots.mjs';
 
@@ -108,30 +108,6 @@ test('Full by names the slot, rust for the first three, never otherwise', () => 
     assert.deepEqual(fullByLabel(slots, 3), { text: 'P1 Y1', className: 'mute' });
     assert.deepEqual(fullByLabel(slots, 8), { text: 'P3 ALL', className: 'mute' });
     assert.deepEqual(fullByLabel(slots, -1), { text: 'never', className: 'mute' });
-});
-
-test('day window says today, or names the day on a quiet P3 day', () => {
-    const today = getDayWindow(spring2027, at('2026-12-22T14:00:00'));
-    assert.equal(today.label, '08:00');
-    assert.equal(today.heading, 'Section changes today');
-    assert.equal(today.today, true);
-
-    // Spring 2027 in P3: the last change was on Wednesday, the browser reads it on Friday.
-    const quiet = {
-        ...spring2027,
-        asOf: '2027-01-13T16:42:00',
-        openSlotIndex: 8,
-        dayWindow: { start: '2027-01-13T08:00:00', end: '2027-01-13T16:42:00' },
-    };
-    const window = getDayWindow(quiet, at('2027-01-15T10:00:00'));
-    assert.equal(window.today, false);
-    assert.equal(window.label, '08:00');
-    assert.equal(window.heading, 'Section changes, Wed 13 Jan');
-    assert.equal(window.start, Date.parse('2027-01-13T03:00:00Z'));
-    assert.equal(window.end, Date.parse('2027-01-13T11:42:00Z'));
-
-    // Summer 2026 P2 day: the window opens an hour before the first slot.
-    assert.equal(getDayWindow(summer2026, at('2026-05-13T10:30:00')).label, '09:00');
 });
 
 test('groups contain years as settings.toml labels them', () => {

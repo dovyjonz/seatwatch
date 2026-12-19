@@ -19,6 +19,7 @@ import { loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
 import { readOverrides, saveOverride, type Profile } from '../model/profile.mjs';
 import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
+import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 
@@ -183,7 +184,10 @@ async function renderCourse() {
             }) : null;
             root.replaceWith(renderCourseVerdict({
                 registration: result, slot, forecast: forecastData, prediction, priorityList,
-                seats: { ...course, gone, openTime: state.slots[state.browserOpenSlotIndex]?.time },
+                seats: {
+                    ...course, gone,
+                    limitingType: limitingTypeLabel(summary, Object.entries(detail.s).map(([name, sec]) => [name, sec.t, sec.ce, sec.cc])),
+                    openTime: state.slots[state.browserOpenSlotIndex]?.time },
                 viewProfessors,
                 openPanel, focus, openProfile: profileControl.open,
                 setOverride(value) {

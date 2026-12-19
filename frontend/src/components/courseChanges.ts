@@ -1,3 +1,4 @@
+import { changeRange, changeRangeCaption } from '../model/changeTime.mjs';
 import { changeKind, changeKinds, filterChanges } from '../model/changeFilter.mjs';
 import { allChangesEntry } from '../model/eventText.mjs';
 import { formatAstanaTime, formatDelta, formatNumber } from '../model/format.mjs';
@@ -12,7 +13,7 @@ const kindOptions = [...changeKinds, ['seatsTaken', 'Seats taken'], ['seatsRelea
 const preferenceKey = 'seatwatch.courseChangeKind';
 
 type Entry = {
-    sections: string[]; kind: string; text: string; time: string; when: string; slotIndex: number; strike?: string;
+    sections: string[]; kind: string; text: string; time: string; when: string; slotIndex: number; strike?: string; previous?: string | null;
 };
 
 export function renderCourseChanges(code: string, term: CourseTerm, state: SlotState, changed: (visible: Change[]) => void) {
@@ -28,15 +29,20 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
         const when = context.timestamps[change.t];
         return [{ sections: [entry.section, change.related].filter(Boolean), kind: changeKind(change),
             text: entry.text, time: entry.time, when, strike: entry.strike,
+            previous: context.previousSeenAt[change.t],
             slotIndex: openSlotAt(slots, toInstant(when)) ?? -1 }];
     });
     const enrolled: Entry[] = state.termState === 'before' ? [] : netCourseSeatMovements({
         course: code, detail, timestamps: payload.timestamps, milestones: summary.milestones, asOf: summary.asOf,
-    }).map(move => ({
-        sections: [move.section], kind: move.kind,
-        text: `${{ filled: 'Section filled', seatsTaken: 'Seats taken', seatsReleased: 'Seats released' }[move.kind]} (${formatDelta(move.seatsLeftDelta)})`,
-        when: move.timestamp, time: formatAstanaTime(move.timestamp, state.now), slotIndex: move.slotIndex,
-    }));
+    }).map(move => {
+        const previous = payload.previousSeenAt[payload.timestamps.indexOf(move.timestamp)];
+        return {
+            sections: [move.section], kind: move.kind,
+            text: `${{ filled: 'Section filled', seatsTaken: 'Seats taken', seatsReleased: 'Seats released' }[move.kind]} (${formatDelta(move.seatsLeftDelta)})`,
+            when: move.timestamp, previous,
+            time: changeRange(move.timestamp, previous) ?? formatAstanaTime(move.timestamp, state.now), slotIndex: move.slotIndex,
+        };
+    });
     const all = [...structural, ...enrolled].sort((a, b) => b.slotIndex - a.slotIndex || toInstant(b.when) - toInstant(a.when));
     const slotName = (index: number) => index < 0 ? 'Before P1' : slotLabel(slots[index]);
     const currentIndex = state.termState === 'before' ? -1
@@ -77,7 +83,9 @@ export function renderCourseChanges(code: string, term: CourseTerm, state: SlotS
             group.push(entry);
             groups.set(entry.slotIndex, group);
         }
-        const nodes = [];
+        const captions = new Set(visible.flatMap(({ when, previous }) => previous && changeRange(when, previous)
+            ? [changeRangeCaption(when, previous)] : []));
+        const nodes: HTMLElement[] = [...captions].map(text => element('p', text, 'meta'));
         if (visible.length) nodes.push(element('p', 'Each slot shows the net change, so a seat dropped and retaken in the same slot isn’t shown.', 'meta'));
         for (const [index, entries] of groups) {
             const label = slotName(index);

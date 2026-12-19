@@ -73,6 +73,7 @@ function emptyV3Summary(semester = SEMESTER) {
         slotRecap: [],
         dayWindow: { start: null, end: null },
         timestamps: [],
+        previousSeenAt: [],
         recentEvents: [],
         departments: {},
         milestones: [],
@@ -87,7 +88,9 @@ function emptyV3Department(department, semester = SEMESTER) {
         semester,
         department,
         timestamps: [],
+        previousSeenAt: [],
         extraChangeTimestamps: [],
+        extraChangePreviousSeenAt: [],
         changes: [],
         courses: {},
     };
@@ -342,6 +345,7 @@ test('unsupported data model versions are rejected without loading blobs', async
 
 test('summary hash success and schema validation are enforced', async () => {
     const summary = emptyV3Summary();
+    summary.registrarFiles = { sections: 'https://registrar.test/s', priorities: 'https://registrar.test/p' };
     const time = '2026-05-12T10:00:00+05:00';
     summary.milestones = [
         { time, label: 'Y4+', kind: 'slot', round: 'P1', group: 'Y4+', fullSectionsAt: 0, totalsAt: { enrolled: 5, capacity: 10 } },
@@ -353,6 +357,7 @@ test('summary hash success and schema validation are enforced', async () => {
     summary.slotRecap = [{ slotIndex: 0, taken: 0, filled: 0, seatsLeftDelta: 2 }];
     summary.semesterHistory = { timestamps: [time], runs: [[0, 5, 10]] };
     summary.timestamps = [time];
+    summary.previousSeenAt = [null];
     summary.recentEvents = [{ t: 0, course: 'CSCI 101', section: '1L', kind: 'capRaised', value: 2 }];
     summary.seatMovements = [[0, 0, 'CSCI 101', '1L', 2, 5]];
     summary.departments.CSCI = {
@@ -408,6 +413,7 @@ test('summary hash success and schema validation are enforced', async () => {
         [{ slotRecap: [{ ...summary.slotRecap[0], seatsLeftDelta: '2' }] }, /seatsLeftDelta/],
         [{ seatMovements: [summary.seatMovements[0].with(4, 0)] }, /invalid seat movement/],
         [{ reopenSummary: { seats: 0, sections: 0 } }, /unsupported fields/],
+        [{ registrarFiles: { sections: 'https://registrar.test/s' } }, /registrarFiles\.priorities/],
         [{ recentEvents: [{ ...summary.recentEvents[0], kind: 'reopened' }] }, /kind is unsupported/],
         [{ departments: { CSCI: { ...summary.departments.CSCI, spark: Array(24).fill(50) } } }, /per opened milestone/],
     ]) {
@@ -586,6 +592,8 @@ test('department v4 accepts fills and capacity raises with separate change times
     const between = '2026-06-01T09:00:00+00:00';
     department.timestamps = [first, second];
     department.extraChangeTimestamps = [between];
+    department.previousSeenAt = [null, between];
+    department.extraChangePreviousSeenAt = [first];
     department.changes = [
         { t: 2, course: 'CSCI 101', section: '1L', kind: 'capRaised', value: 5 },
         { t: 1, course: 'CSCI 101', section: '2L', kind: 'filled' },

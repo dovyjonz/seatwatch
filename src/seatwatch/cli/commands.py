@@ -39,7 +39,7 @@ class PollResult:
     snapshot_id_after: int | None = None
     changed: bool = False
     change_score: float = 0.0
-    # The parsed rows matched ``previous_digest``: nothing was stored or compared.
+    # The parsed rows matched ``previous_digest``: no new state was stored or compared.
     unchanged: bool = False
     rows_digest: str | None = None
     # Handed on so the rest of the poll reads the same manager and snapshots.
@@ -90,7 +90,7 @@ class PollCommand:
             file_path: Optional downloaded file to process instead of downloading
             semester: The known active semester; skips detection across databases
             previous_digest: Digest of the last processed rows. With ``file_path``,
-                a file whose parsed rows match it is skipped entirely.
+                matching rows skip state reconstruction.
         """
         started = time.perf_counter()
         result = await self._run(file_path, semester, previous_digest)
@@ -151,7 +151,7 @@ class PollCommand:
                     processed.digest,
                 )
                 if processed.unchanged:
-                    logger.info("Registrar data unchanged; nothing stored")
+                    logger.info("Registrar data unchanged")
                     return PollResult(
                         success=True,
                         semester=detected_semester,
@@ -508,20 +508,51 @@ class DatabaseCommands:
     def __init__(self, debug: bool = False):
         self.debug = debug
 
+    @staticmethod
+    def _semester_database(semester: str) -> Path:
+        data_dir = Path(get_settings().directories.data_storage)
+        slug = DatabaseManager._sanitize_semester_name_static(semester)
+        return data_dir / f"enrollment_{slug}.db"
+
+    async def migrate(
+        self,
+        *,
+        semester: str,
+        backup: Path,
+        database: Path | None = None,
+    ) -> bool:
+        """Migrate one semester database to schema v3. Delete after production."""
+        from ..data.migrate_v3 import MigrationError, migrate
+
+        if not semester.strip():
+            logger.error("Migration needs a semester")
+            return False
+        database = database or self._semester_database(semester)
+        try:
+            status = migrate(database, backup)
+        except MigrationError as error:
+            print(f"Migration refused: {error}", file=sys.stderr)
+            return False
+        except Exception:
+            logger.exception(
+                "Migration failed semester=%s database=%s", semester, database
+            )
+            return False
+        logger.info("Migration %s semester=%s database=%s", status, semester, database)
+        return True
+
     async def initialize_fresh_storage(
         self,
         *,
         semester: str,
         database: Path | None = None,
     ) -> bool:
-        """Create one empty semester database on the v2 schema."""
+        """Create one empty semester database on the current schema."""
         try:
             if not semester.strip():
                 raise ValueError("fresh-semester initialization requires a semester")
             if database is None:
-                data_dir = Path(get_settings().directories.data_storage)
-                slug = DatabaseManager._sanitize_semester_name_static(semester)
-                database = data_dir / f"enrollment_{slug}.db"
+                database = self._semester_database(semester)
             if database.exists() and database.stat().st_size > 0:
                 with sqlite3.connect(database) as connection:
                     version = int(

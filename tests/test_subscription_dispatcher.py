@@ -4,14 +4,30 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from telegram.error import Forbidden, RetryAfter
+from telegram.error import BadRequest, Forbidden, RetryAfter
 
 from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
+from seatwatch.subscriptions.formatting import BotLinks
 from seatwatch.subscriptions.models import SubscriptionTarget
 from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
+
+LINKS = BotLinks("https://seatwatch.example")
+
+
+def dispatcher_for(store, enrollment_db, messenger, **kwargs):
+    return SubscriptionDispatcher(
+        store, enrollment_db, messenger, links=LINKS, **kwargs
+    )
+
+
+def sent(messenger, index=-1):
+    """The method and rich HTML of one sendRichMessage call."""
+    call = messenger.do_api_request.await_args_list[index]
+    method, params = call.args
+    return method, params
 
 
 def prepare_delivery(tmp_path, target):
@@ -37,16 +53,22 @@ async def test_dispatches_only_watched_section(
     enrollment_db = MagicMock()
     enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
     messenger = AsyncMock()
-    dispatcher = SubscriptionDispatcher(store, enrollment_db, messenger)
+    dispatcher = dispatcher_for(store, enrollment_db, messenger)
 
     assert await dispatcher.dispatch_one() is True
 
-    text = messenger.send_message.await_args.kwargs["text"]
-    reply_markup = messenger.send_message.await_args.kwargs["reply_markup"]
+    method, params = sent(messenger)
+    text = params["rich_message"]["html"]
+    reply_markup = params["reply_markup"]
+    assert method == "sendRichMessage"
+    assert params["chat_id"] == 91
+    assert params["rich_message"]["skip_entity_detection"] is True
     assert "10L" in text
     assert "11L" not in text
     assert "Spring 2024" in text
-    assert reply_markup.inline_keyboard[0][0].callback_data == "subs:0"
+    buttons = reply_markup.inline_keyboard[0]
+    assert buttons[0].callback_data == "watches"
+    assert buttons[1].text == "Open course"
     assert store.list_deliveries(batch.batch_id)[0].status == "sent"
 
 
@@ -58,17 +80,34 @@ async def test_retry_after_is_persisted(tmp_path, current_snapshot, previous_sna
     enrollment_db = MagicMock()
     enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
     messenger = AsyncMock()
-    messenger.send_message.side_effect = RetryAfter(timedelta(seconds=7))
+    messenger.do_api_request.side_effect = RetryAfter(timedelta(seconds=7))
 
-    assert (
-        await SubscriptionDispatcher(store, enrollment_db, messenger).dispatch_one()
-        is True
-    )
+    assert await dispatcher_for(store, enrollment_db, messenger).dispatch_one() is True
 
     delivery = store.list_deliveries(batch.batch_id)[0]
     assert delivery.status == "retry"
     assert delivery.attempt_count == 1
     assert delivery.error_category == "rate_limit"
+
+
+@pytest.mark.asyncio
+async def test_rejected_rich_message_fails_only_its_delivery(
+    tmp_path, current_snapshot, previous_snapshot
+):
+    store, batch = prepare_delivery(
+        tmp_path, SubscriptionTarget("Spring 2024", "CS 101")
+    )
+    enrollment_db = MagicMock()
+    enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
+    messenger = AsyncMock()
+    messenger.do_api_request.side_effect = BadRequest("Can't parse rich message")
+
+    assert await dispatcher_for(store, enrollment_db, messenger).dispatch_one()
+
+    delivery = store.list_deliveries(batch.batch_id)[0]
+    assert store.get_user(41).active is True
+    assert delivery.status == "permanent_failed"
+    assert delivery.error_category == "bad_request"
 
 
 @pytest.mark.asyncio
@@ -81,12 +120,9 @@ async def test_forbidden_deactivates_user(
     enrollment_db = MagicMock()
     enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
     messenger = AsyncMock()
-    messenger.send_message.side_effect = Forbidden("blocked")
+    messenger.do_api_request.side_effect = Forbidden("blocked")
 
-    assert (
-        await SubscriptionDispatcher(store, enrollment_db, messenger).dispatch_one()
-        is True
-    )
+    assert await dispatcher_for(store, enrollment_db, messenger).dispatch_one() is True
 
     assert store.get_user(41).active is False
     assert store.list_deliveries(batch.batch_id)[0].status == "permanent_failed"
@@ -102,12 +138,9 @@ async def test_unsubscribed_delivery_is_skipped(
     enrollment_db = MagicMock()
     messenger = AsyncMock()
 
-    assert (
-        await SubscriptionDispatcher(store, enrollment_db, messenger).dispatch_one()
-        is True
-    )
+    assert await dispatcher_for(store, enrollment_db, messenger).dispatch_one() is True
 
-    messenger.send_message.assert_not_awaited()
+    messenger.do_api_request.assert_not_awaited()
     enrollment_db.get_snapshot_data.assert_not_called()
     assert store.list_deliveries(batch.batch_id)[0].status == "skipped"
 
@@ -118,7 +151,7 @@ async def test_oversized_course_digest_fails_only_its_delivery(tmp_path):
         tmp_path, SubscriptionTarget("Spring 2024", "CS 101")
     )
     previous_sections = {
-        f"{index:03}L": Section(f"{index:03}L", "L", 0, 30, 0) for index in range(250)
+        f"{index:03}L": Section(f"{index:03}L", "L", 0, 30, 0) for index in range(600)
     }
     current_sections = {
         code: Section(code, "L", 1, 30, 1 / 30) for code in previous_sections
@@ -139,12 +172,9 @@ async def test_oversized_course_digest_fails_only_its_delivery(tmp_path):
     enrollment_db.get_snapshot_data.side_effect = [current, previous]
     messenger = AsyncMock()
 
-    assert (
-        await SubscriptionDispatcher(store, enrollment_db, messenger).dispatch_one()
-        is True
-    )
+    assert await dispatcher_for(store, enrollment_db, messenger).dispatch_one() is True
 
-    messenger.send_message.assert_not_awaited()
+    messenger.do_api_request.assert_not_awaited()
     delivery = store.list_deliveries(batch.batch_id)[0]
     assert delivery.status == "permanent_failed"
     assert delivery.error_category == "rendering"
@@ -170,7 +200,7 @@ async def test_batch_snapshots_and_comparison_are_computed_once(
         current_snapshot if snapshot_id == 11 else previous_snapshot
     )
     messenger = AsyncMock()
-    dispatcher = SubscriptionDispatcher(
+    dispatcher = dispatcher_for(
         store, enrollment_db, messenger, per_chat_interval=0, global_interval=0
     )
 
@@ -179,7 +209,7 @@ async def test_batch_snapshots_and_comparison_are_computed_once(
             pass
 
     assert enrollment_db.get_snapshot_data.call_count == 2
-    assert messenger.send_message.await_count == 2
+    assert messenger.do_api_request.await_count == 2
     lines = [r.getMessage() for r in caplog.records if "Digest batch" in r.getMessage()]
     assert len(lines) == 1
     assert "deliveries=2" in lines[0]
