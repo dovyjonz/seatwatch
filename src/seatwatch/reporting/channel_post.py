@@ -91,7 +91,9 @@ def _modified_row(code: str, change, course: Course) -> ChangeRow | None:
             notes.append(f"{enrolled - prev_en:+d}")
         if cap != prev_cap:
             notes.append(f"was {prev_cap}")
-        taken = f"{enrolled}/{cap} ({', '.join(notes)})"
+        taken = (
+            f"{enrolled}/{cap} ({', '.join(notes)})" if notes else f"{enrolled}/{cap}"
+        )
         if cap <= 0 < prev_cap:
             kind = SEATS
         elif is_full(prev_en, prev_cap) and not is_full(enrolled, cap):
