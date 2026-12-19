@@ -76,7 +76,9 @@ def test_hidden_milestones_are_excluded_only_from_the_website(
     [
         ("Spring 2027", _SPRING_SLOTS, "2027-01-23T17:30:00+05:00"),
         ("Summer 2026", _SUMMER_SLOTS, "2026-06-06T17:30:00+05:00"),
-        ("Spring 2026", _SPRING_SLOTS, "2025-12-26T09:00:00+05:00"),
+        ("Spring 2026", _SPRING_SLOTS, "2026-01-24T17:30:00+05:00"),
+        ("Fall 2025", _SPRING_SLOTS, "2025-08-30T17:30:00+05:00"),
+        ("Summer 2025", _SUMMER_SLOTS, "2025-06-10T17:30:00+05:00"),
     ],
 )
 def test_slot_shape_and_term_end(semester, expected_slots, term_end):
