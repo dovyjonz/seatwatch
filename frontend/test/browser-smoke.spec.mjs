@@ -1,4 +1,4 @@
-import { clocks, semester, longTitle, readSiteJson, routeFixtureBlob, routeFixturePriorities } from './browser-fixtures.mjs';
+import { clocks, semester, longTitle, longInstructors, readSiteJson, routeFixtureBlob, routeFixturePriorities } from './browser-fixtures.mjs';
 import { expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -2207,6 +2207,41 @@ test('long course titles, instructors and cohorts reflow without page overflow',
             }, width === 360);
             expect(layout, path).toEqual({ overflow: 0, squeezed: [] });
         }
+    }
+});
+
+test('courses without seats keep the course column wide and the detail readable', async ({ page }) => {
+    await routeFixturePriorities(page, { many: true, noSeats: true });
+
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${coursesRoute}?noSeats=1`);
+        await expect(page.locator('#courses-table')).toBeVisible();
+        await expect(page.getByText('The registrar lists these courses without seats. In past terms, some opened later and others were removed.')).toBeVisible();
+        const row = page.locator('[data-course-row="MATH 161"]');
+        await expect(row.locator('.course-name')).toHaveText(longTitle);
+        await expect(row.locator('.seats')).toHaveText('No seats');
+        await expect(row.locator('.no-seats-detail')).toHaveText(`Taught by ${longInstructors.join(', ')}`);
+        const layout = await row.evaluate(row => {
+            const table = row.closest('table');
+            const course = row.querySelector('.course-name');
+            const range = document.createRange();
+            range.selectNodeContents(course);
+            const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+            return {
+                overflow: document.documentElement.scrollWidth - innerWidth,
+                lines,
+                nameWidth: course.getBoundingClientRect().width,
+                rowHeight: row.getBoundingClientRect().height,
+                tableWidth: table.getBoundingClientRect().width,
+                courseWidth: row.children[0].getBoundingClientRect().width,
+            };
+        });
+        expect(layout.overflow).toBe(0);
+        expect(layout.lines).toBeLessThanOrEqual(width < 700 ? 3 : 2);
+        expect(layout.courseWidth).toBeGreaterThan(layout.tableWidth * 0.4);
+        expect(layout.nameWidth).toBeGreaterThan(width < 700 ? 120 : 260);
+        expect(layout.rowHeight).toBeLessThan(width < 700 ? 180 : 100);
     }
 });
 

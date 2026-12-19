@@ -145,12 +145,9 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
 function seatsLabel(course: ListCourse, options: ListOptions) {
     const status = seatStatus(course.left, course.capacity, !course.sections.length);
     if (status.className === 'none') {
-        const content = element('span');
         const tag = renderKitTag(status.text);
         tag.dataset.status = '';
-        const enrolled = course.sections.reduce((sum, [, , count]) => sum + count, 0);
-        content.append(tag, ' ', element('span', noSeatsDetail(course.instructors, enrolled), 'meta'));
-        return content;
+        return tag;
     }
     const limit = limitingTypeLabel(options.summary, course.sections);
     const low = status.className === 'fast' && (options.state.termState !== 'before' || course.left < course.capacity);
@@ -204,6 +201,11 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     const noSeats = courseHasNoSeats(course);
     const count = noSeats ? `${number(sections.length)} ${sections.length === 1 ? 'section' : 'sections'}`
         : `${number(open)} of ${number(sections.length)} open`;
+    const detail = noSeats
+        ? noSeatsDetail(course.instructors, sections.reduce((sum, section) => sum + section.enrolled, 0)) : '';
+    const noSeatDetail = noSeats
+        ? element('span', `${course.instructors.length ? 'Taught by ' : ''}${detail}`, 'meta no-seats-detail')
+        : null;
     const bars = element('span');
     bars.append(renderSectionBars(sections), element('span', count, 'meta watch-sections'));
     const timing = state.slots[course.fullBy] ? slotLabel(state.slots[course.fullBy]) : noSeats ? 'No seats' : 'Never full';
@@ -252,7 +254,8 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     row.dataset.courseRow = course.code;
     row.querySelector('a').title = course.title;
     row.querySelector<HTMLElement>('.course-name').title = course.title;
-    const match = professorMatch(course, options.query);
+    if (noSeatDetail) row.cells[0].append(noSeatDetail);
+    const match = noSeatDetail ? null : professorMatch(course, options.query);
     if (match) row.cells[0].append(match);
     const notes = options.notes?.(course) ?? [];
     if (notes.length) row.cells[0].append(element('span', notes.join(' · '), 'meta watch-note'));

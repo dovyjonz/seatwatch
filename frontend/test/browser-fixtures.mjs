@@ -20,7 +20,7 @@ export async function routeFixtureBlob(page, reference, url, payload) {
 export const longInstructors = ['Saniya Barbolova', 'Zharaskhan Temirkhanov', 'Moldir Kaiynbayeva', 'Raola Yerbolat'];
 export const longTitle = 'Fundamentals of Social and Cultural Data Science with Python';
 
-export async function routeFixturePriorities(page, { forecast = false, full = false, live = false, tags = false, many = false, older = false, term = semester } = {}) {
+export async function routeFixturePriorities(page, { forecast = false, full = false, live = false, tags = false, many = false, noSeats = false, older = false, term = semester } = {}) {
     const pointerPath = `/data/${term}/manifest.json`;
     const pointer = readSiteJson(pointerPath.slice(1));
     const manifest = pointer.currentManifest;
@@ -115,13 +115,13 @@ export async function routeFixturePriorities(page, { forecast = false, full = fa
             });
         }
     }
-    if (full || many) await routeFixtureMathRows(page, pointerPath, pointer, { full, many });
+    if (full || many || noSeats) await routeFixtureMathRows(page, pointerPath, pointer, { full, many, noSeats });
     await page.route(`**${pointerPath}`, route => route.fulfill({ json: pointer }));
     await routeFixtureBlob(page, manifest.priorities, url, priorities);
 }
 
 
-async function routeFixtureMathRows(page, pointerPath, pointer, { full, many }) {
+async function routeFixtureMathRows(page, pointerPath, pointer, { full, many, noSeats }) {
     const manifest = pointer.currentManifest;
     const manifestUrl = new URL(pointer.current, `http://seatwatch.test${pointerPath}`);
     const department = manifest.departments.MATH;
@@ -148,6 +148,17 @@ async function routeFixtureMathRows(page, pointerPath, pointer, { full, many }) 
     if (many) {
         course[1] = longTitle;
         course[2] = longInstructors;
+    }
+    if (noSeats) {
+        // Summary row: enrolled(7), capacity(8), left(9), limitingType(10), atSlotStart(11), fullBy(12), availability(13).
+        course.splice(7, 3, 0, 0, 0);
+        course[10] = null;
+        course[12] = -1;
+        course[13] = { status: 'no-seats', compact: 'No seats', sentence: 'The registrar lists this course without seats.' };
+        const indexPath = new URL(manifest.courseIndex.url, manifestUrl).pathname;
+        const index = readSiteJson(indexPath.slice(1));
+        index.courses['MATH 161'][0] = index.courses['MATH 161'][0].map(([code, type]) => [code, type, 0, 0]);
+        await routeFixtureBlob(page, manifest.courseIndex, indexPath, index);
     }
     await routeFixtureBlob(page, manifest.summary, summaryUrl, summary);
 }
