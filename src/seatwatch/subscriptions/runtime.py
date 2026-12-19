@@ -368,6 +368,12 @@ class SubscriptionBotRuntime:
             test_user_id=self.test_user_id,
             diagnostics=self.diagnostics.snapshot,
             app_url=self.app_url,
+            site_url=settings.website.base_url,
+            reporting_channel=(
+                settings.telegram_chat_id.get_secret_value()
+                if self.test_user_id is not None and settings.telegram_chat_id
+                else None
+            ),
         ).register(self.application)
         self.application.add_handler(
             ChatMemberHandler(self._chat_member, ChatMemberHandler.MY_CHAT_MEMBER)

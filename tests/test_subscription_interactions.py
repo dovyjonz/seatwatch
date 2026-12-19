@@ -601,3 +601,36 @@ async def test_a_second_tap_on_the_same_button_is_not_an_error(interaction):
     update.callback_query.edit_message_text.side_effect = BadRequest("Chat not found")
     with pytest.raises(BadRequest, match="Chat not found"):
         await bot.callback(update, make_context())
+
+
+@pytest.mark.asyncio
+async def test_rich_rehearsal_ignores_other_users_and_group_chats(interaction):
+    interactions, _ = interaction
+    interactions.test_user_id = 41
+    bot = Mock()
+    bot.do_api_request = AsyncMock()
+    context = SimpleNamespace(args=["rich"], bot=bot)
+    for update in (make_update(user_id=42), make_update(private=False)):
+        await interactions.developer_diagnostics(update, context)
+        update.effective_message.reply_text.assert_not_awaited()
+    bot.do_api_request.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_rich_rehearsal_rejects_reporting_channel_alias(interaction):
+    interactions, _ = interaction
+    interactions.test_user_id = 41
+    interactions._reporting_channel = "@reporting"
+    bot = Mock()
+    bot.get_chat = AsyncMock(return_value=SimpleNamespace(id=-100123))
+    bot.do_api_request = AsyncMock()
+    update = make_update()
+    context = SimpleNamespace(args=["rich", "-100123"], bot=bot)
+
+    await interactions.developer_diagnostics(update, context)
+
+    bot.get_chat.assert_awaited_once_with("@reporting")
+    bot.do_api_request.assert_not_awaited()
+    assert update.effective_message.reply_text.await_args.args[0].startswith(
+        "Could not verify the test channel."
+    )

@@ -9,14 +9,16 @@ from html import escape
 from secrets import token_hex
 
 from telegram import (
+    Bot,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LinkPreviewOptions,
+    Message,
     Update,
     WebAppInfo,
 )
 from telegram.constants import ChatType, ParseMode
-from telegram.error import BadRequest
+from telegram.error import BadRequest, TelegramError
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -29,6 +31,7 @@ from telegram.helpers import escape_markdown
 
 from ..availability import seat_word
 from ..data.snapshot_comparator import SnapshotComparator
+from ..reporting.telegram_rich import edit_rich, send_rich
 from ..utils import get_section_sort_key
 from ..website.share import published_course_share_url
 from .catalog import SubscriptionCatalog
@@ -44,6 +47,14 @@ from .payloads import (
     decode_watch_import,
     decode_watch_payload,
     encode_target,
+)
+from .rich_test import (
+    EDIT_BUTTONS,
+    PLAIN_PROBE,
+    previous_observation,
+    private_test_channel,
+    render_samples,
+    send_probe,
 )
 from .store import SubscriptionStore
 
@@ -73,6 +84,8 @@ class SubscriptionInteractions:
         diagnostics: DiagnosticsProvider | None = None,
         course_share_url: CourseShareUrlProvider = published_course_share_url,
         app_url: str | None = None,
+        site_url: str = "",
+        reporting_channel: str | None = None,
     ) -> None:
         self.store = store
         self.forecasts = forecasts
@@ -81,6 +94,8 @@ class SubscriptionInteractions:
         self._course_share_url = course_share_url
         # Set when the Mini App is enabled: the site to open inside Telegram.
         self._app_url = app_url
+        self._site_url = site_url.rstrip("/")
+        self._reporting_channel = reporting_channel
 
     def register(self, application: Application) -> None:
         application.add_handler(CommandHandler("start", self.start))
@@ -91,6 +106,9 @@ class SubscriptionInteractions:
         application.add_handler(CommandHandler("help", self.help))
         if self.test_user_id is not None:
             application.add_handler(CommandHandler("test", self.developer_diagnostics))
+        application.add_handler(
+            CallbackQueryHandler(self._rich_test_callback, pattern=r"^test:rich:")
+        )
         application.add_handler(CallbackQueryHandler(self.callback))
         application.add_handler(
             MessageHandler(filters.TEXT & ~filters.COMMAND, self.watch_text)
@@ -413,11 +431,18 @@ class SubscriptionInteractions:
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
     ) -> None:
         """Show private operational diagnostics to the configured operator."""
-        if not await self._prepare_private(update):
-            return
         message = update.effective_message
         user = update.effective_user
-        if message is None or user is None or self.test_user_id != user.id:
+        if (
+            message is None
+            or user is None
+            or self.test_user_id != user.id
+            or not await self._prepare_private(update, reply=False)
+        ):
+            return
+        args = context.args or []
+        if args and args[0] == "rich":
+            await self._rich_test(message, context.bot, args[1:])
             return
         catalog = await self.forecasts.catalog(None)
         if catalog is None:
@@ -466,6 +491,102 @@ class SubscriptionInteractions:
                 ]
             ),
         )
+
+    async def _rich_test(self, message: Message, bot: Bot, args: list[str]) -> None:
+        if len(args) > 1:
+            await message.reply_text("Use /test rich with one private test channel ID.")
+            return
+        mode = args[0] if args else None
+        try:
+            if mode == "edits":
+                await send_probe(bot, message, mode, "")
+                return
+            catalog = await self.forecasts.catalog(None)
+            if catalog is None:
+                await message.reply_text(
+                    "Seat data is unavailable. Try again when seats appear on the dashboard."
+                )
+                return
+            current = catalog.snapshot
+            if mode in {"time-format", "time-no-format"}:
+                await send_probe(bot, message, mode, current.timestamp)
+                return
+            channel_id = None
+            if mode is not None:
+                channel_id = await private_test_channel(
+                    bot, mode, self._reporting_channel
+                )
+                if channel_id is None:
+                    await message.reply_text(
+                        "Could not verify the test channel. Use a private channel ID and add the bot as an administrator."
+                    )
+                    return
+            previous = await asyncio.to_thread(
+                previous_observation, current, str(self.forecasts.root)
+            )
+            samples = render_samples(
+                current,
+                previous,
+                bot.username,
+                self._site_url,
+                mini_app_enabled=self._app_url is not None,
+            )
+            if not samples:
+                await message.reply_text(
+                    "No sections are available. Try again when sections appear on the dashboard."
+                )
+                return
+            for html, markup in samples:
+                await send_rich(bot, message.chat_id, html, markup)
+            if channel_id is not None:
+                html, markup = samples[-1]
+                await send_rich(bot, channel_id, html, markup)
+        except TelegramError:
+            await message.reply_text(
+                "Telegram could not send a test message. Check the channel permissions if posting to a channel, then try again."
+            )
+
+    async def _rich_test_callback(
+        self, update: Update, context: ContextTypes.DEFAULT_TYPE
+    ) -> None:
+        query = update.callback_query
+        user = update.effective_user
+        chat = update.effective_chat
+        if query is None:
+            return
+        if (
+            user is None
+            or self.test_user_id != user.id
+            or chat is None
+            or chat.type != ChatType.PRIVATE
+        ):
+            await query.answer()
+            return
+        if query.data == "test:rich:row":
+            await query.answer("Watch selected")
+            return
+        await query.answer()
+        message = update.effective_message
+        if message is None:
+            return
+        try:
+            if query.data == "test:rich:edit-rich":
+                await edit_rich(
+                    context.bot,
+                    chat.id,
+                    message.message_id,
+                    "<h4>Rich message edited</h4>",
+                    EDIT_BUTTONS,
+                )
+            elif query.data == "test:rich:edit-plain":
+                await query.edit_message_text(PLAIN_PROBE, reply_markup=EDIT_BUTTONS)
+            elif query.data == "test:rich:watches":
+                await self._show_subscriptions(message.reply_text, user.id, page=0)
+        except BadRequest as error:
+            if "message is not modified" not in error.message.lower():
+                await message.reply_text(
+                    "Telegram rejected the edit. Run /test rich edits to try with fresh messages."
+                )
 
     async def callback(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
