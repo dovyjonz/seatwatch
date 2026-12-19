@@ -113,12 +113,10 @@ def _report(current: EnrollmentSnapshot, previous: EnrollmentSnapshot) -> str:
 def test_seats_opened_and_removed_are_reportable():
     opened = _report(_snapshot(24), _snapshot(0))
     assert "<h4>Seats opened in KOR 101 1L</h4>" in opened
-    assert '<td align="right">0/24, opened</td><td align="right">24</td>' in opened
+    assert '<td>0/24, opened</td><td align="right">24</td>' in opened
 
     removed = _report(_snapshot(0), _snapshot(24))
-    assert (
-        '<td align="right">0/0 (was 24)</td><td align="right">No seats</td>' in removed
-    )
+    assert '<td>0/0 (was 24 seats)</td><td align="right">No seats</td>' in removed
     assert "Full" not in removed
 
 

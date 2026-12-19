@@ -129,11 +129,15 @@ def table(
     *,
     group_tag: str = "td",
     right_from: int = 1,
+    right_cols: set[int] | None = None,
 ) -> str:
-    """A compact table: columns before `right_from` left, the rest right. Cells are HTML.
+    """A compact table: numeric columns right-aligned, text columns left-aligned.
 
     A one-cell row spans the table, as a `group_tag` cell.
     """
+
+    def is_right(idx: int) -> bool:
+        return idx in right_cols if right_cols is not None else idx >= right_from
 
     def row(tag: str, values: Sequence[str]) -> str:
         if len(values) == 1:
@@ -145,7 +149,7 @@ def table(
         return (
             "<tr>"
             + "".join(
-                f"<{tag}{' align="right"' if idx >= right_from else ''}>{value}</{tag}>"
+                f"<{tag}{' align="right"' if is_right(idx) else ''}>{value}</{tag}>"
                 for idx, value in enumerate(values)
             )
             + "</tr>"
@@ -586,13 +590,21 @@ def _compose(heading: str, main, rest, footer: str) -> str:
     headers = ("Section", "Taken", "Change", "Left")
     html = f"<h4>{escape(heading)}</h4>"
     if main:
-        html += table(headers, [cells for c in main for cells in _course_block(c)])
+        html += table(
+            headers,
+            [cells for c in main for cells in _course_block(c)],
+            right_cols={1, 3},
+        )
     if rest:
         count = len(rest)
         html += (
             f"<details><summary>Seat changes in {count} more "
             f"course{'s' * (count != 1)}</summary>"
-            + table(headers, [cells for c in rest for cells in _course_block(c)])
+            + table(
+                headers,
+                [cells for c in rest for cells in _course_block(c)],
+                right_cols={1, 3},
+            )
             + "</details>"
         )
     return html + footer

@@ -144,7 +144,7 @@ def test_one_filled_section_names_it_in_the_heading():
 
     assert message.html.startswith("<h4>CSCI 151 1L is full</h4>")
     assert "<td>1L, Ghosh</td>" in message.html
-    assert '<td align="right">+2</td><td align="right">Full</td>' in message.html
+    assert '<td>+2</td><td align="right">Full</td>' in message.html
     assert "Spring 2027. Seats as of <tg-time" in message.html
     assert message.markup is not None
     labels = [button.text for button in message.markup.inline_keyboard[0]]
@@ -193,7 +193,7 @@ def test_professor_changes_show_only_next_to_another_change():
     ):
         assert digest(previous, professor_only, targets) == []
         [message] = digest(previous, with_seats, targets)
-        assert '<td align="right">Now Bakytzhanova</td>' in message.html
+        assert "<td>Now Bakytzhanova</td>" in message.html
 
 
 def test_routine_courses_past_five_go_into_details():
