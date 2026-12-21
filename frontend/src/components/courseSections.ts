@@ -245,7 +245,7 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             const shading = element('span');
             const swatch = element('i', '', 'heat-swatch');
             swatch.setAttribute('aria-hidden', 'true');
-            shading.append(swatch, ' Darker means ', forecastMode ? 'more likely to be full.'
+            shading.append(swatch, ' Stronger shading means ', forecastMode ? 'more likely to be full.'
                 : estimates && live ? 'fewer seats left or more likely to be full.' : 'fewer seats left.');
             legend.append(shading, ' ', sentences(reader >= 0 && 'Yellow marks your slot',
                 estimates && live && 'The bottom row counts sections with seats in past slots and sections likely open in later slots',
