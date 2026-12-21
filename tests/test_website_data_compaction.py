@@ -94,6 +94,18 @@ def test_average_history_only_counts_sections_present_at_each_point():
     ]
 
 
+def test_average_history_skips_sections_without_seats():
+    section_runs = [
+        [(0, 1, 5, 10), (2, 3, 0, 0)],
+        [(0, 3, 0, 0)],
+    ]
+
+    assert _compact_average_history(section_runs, IDENTITY) == [
+        {"snapshotIdx": 0, "fill": 0.5},
+        {"snapshotIdx": 1, "fill": 0.5},
+    ]
+
+
 def test_average_history_without_runs_is_empty():
     assert _compact_average_history([[], []], IDENTITY) == []
     assert _compact_average_history([], IDENTITY) == []

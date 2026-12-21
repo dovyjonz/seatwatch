@@ -177,7 +177,8 @@ def _compact_average_history(
             while cursor < len(runs) and runs[cursor][1] < start:
                 cursor += 1
             cursors[index] = cursor
-            if cursor < len(runs) and runs[cursor][0] <= start:
+            # Sections without seats count in no fill, as in averageFill.
+            if cursor < len(runs) and runs[cursor][0] <= start and runs[cursor][3] > 0:
                 fills.append(runs[cursor][2] / runs[cursor][3])
         if fills:
             segments.append((start, stop - 1, sum(fills) / len(fills)))
