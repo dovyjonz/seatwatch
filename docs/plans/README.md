@@ -10,7 +10,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | [Spring 2027 poller fixes](spring-2027-immediate-spec.md) | Live since 15 Dec | Archive the Spring 2027 requirements again before 22 Dec (owner-run) |
 | [Website redesign](website-redesign-spec/spec.md), round 3 | Live since 15 Dec | Close ticket 33, then delete the spec |
 | [Site redesign](site-redesign/spec.md) | Live since 15 Dec | Finish the ledger check (AC 13), then delete the spec |
-| [Registration estimator](registration-estimator-spec/spec.md) | Live since 15 Dec, except the last forecast rebuild | 07: rebuild by Mon 21 Dec and check the bot; 08 from Fri 25 Dec |
+| [Registration estimator](registration-estimator-spec/spec.md) | Live since 15 Dec; forecast rebuilt 21 Dec | 08 from Fri 25 Dec |
 | [Stagger heavy work on the VM](stagger-runtime-work.md) | Live since 15 Dec | Watch it during registration |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then measure during the period (owner-run) |
 | [Move production to the OVH VPS](ovh-vps-migration-spec.md) | Production moved 15 Dec ([record](ovh-combined-cutover.md)) | Slices 3b and 6, from Sun 24 Jan |
@@ -29,11 +29,9 @@ not deploying: check the running revision before assuming a later merge is live.
      In the main checkout run `scripts/fetch_registrar_ca.sh` once, then
      `seatwatch priorities refresh --semester "Spring 2027"`. A changed list is saved in
      `data/priorities/spring-2027/`; copy that PDF to R2 too.
-2. Rebuild the forecast by Mon 21 Dec: the registrar changed the priority list after the
-   15 Dec build ([ticket 07](registration-estimator-spec/issues/07-production.md)).
-3. In Telegram, check the Mini App, `/profile` and `/watches`.
 
-Remove this section when all three are done.
+Remove this section when it is done. The forecast rebuild and the Telegram check were done
+on 21 Dec ([ticket 07](registration-estimator-spec/issues/07-production.md)).
 
 ## Dates
 
