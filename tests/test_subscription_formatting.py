@@ -278,7 +278,7 @@ async def test_a_half_sent_digest_resumes_at_the_next_message(tmp_path):
 
 
 BANNED = ("snapshot", "catalog", "payload", "(es)")
-OPERATOR_ONLY = {"developer_diagnostics", "_rich_test", "_simulate_change_preview"}
+OPERATOR_ONLY = {"rich_test", "_simulate_change_preview"}
 
 
 def _user_strings(path):
@@ -305,7 +305,9 @@ def _user_strings(path):
     ]
 
 
-@pytest.mark.parametrize("name", ["interactions.py", "formatting.py", "miniapp.py"])
+@pytest.mark.parametrize(
+    "name", ["interactions.py", "formatting.py", "miniapp.py", "operator.py"]
+)
 def test_user_facing_strings_avoid_system_words(name):
     path = Path(__file__).parents[1] / "src/seatwatch/subscriptions" / name
     for text in _user_strings(path):

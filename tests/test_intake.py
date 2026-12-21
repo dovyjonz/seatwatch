@@ -1,0 +1,171 @@
+"""Announcement intake: recorded once, hidden milestones added by default."""
+
+import datetime as dt
+import sqlite3
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from seatwatch.control.intake import intake
+from seatwatch.control.store import ControlStore
+
+pytestmark = pytest.mark.unit
+
+ALMATY = ZoneInfo("Asia/Almaty")
+
+
+@pytest.fixture
+def store(tmp_path):
+    return ControlStore(tmp_path / "control.db")
+
+
+@pytest.fixture
+def load(registrar_email):
+    return registrar_email
+
+
+@pytest.fixture
+def take(store, registrar_email):
+    def run(message_id, *, now, received=None):
+        subject, body, fixture_received = registrar_email(message_id)
+        return intake(
+            store,
+            message_id=message_id,
+            subject=subject,
+            body=body,
+            received_at=received or fixture_received,
+            now=now,
+            tz=ALMATY,
+        )
+
+    return run
+
+
+def test_the_same_message_twice_adds_one_announcement_and_one_milestone(
+    store, load, take
+):
+    _, _, received = load("1a03cdefd9ff8ea1")
+    now = received + dt.timedelta(minutes=2)
+
+    note = take("1a03cdefd9ff8ea1", now=now)
+    again = take("1a03cdefd9ff8ea1", now=now)
+
+    assert again is None
+    assert len(store.announcements()) == 1
+    (milestone,) = store.milestones()
+    assert milestone.at == dt.datetime(2026, 8, 26, 16, 0, tzinfo=ALMATY)
+    assert (milestone.label, milestone.source) == ("Capacity change", "email")
+    assert note is not None
+    assert note.cancellable
+    assert note.text == (
+        "Capacity change from 16:00, Wed 26 Aug\n"
+        "NUSM 401 1L; NUSM 402 1L and 4 more\n"
+        "Hidden milestone added: checks speed up around it."
+    )
+
+
+def test_a_classroom_change_adds_no_milestone_but_sends_a_plain_note(store):
+    now = dt.datetime(2026, 8, 27, 12, 0, tzinfo=ALMATY)
+    note = intake(
+        store,
+        message_id="classroom-1",
+        subject="[SCHEDULE ANNOUNCEMENT] CLASSROOM UPDATES FOR COURSES - EFFECTIVE IMMEDIATELY",
+        body="Dear Students, the following rooms change.",
+        received_at=now,
+        now=now,
+        tz=ALMATY,
+    )
+
+    assert store.milestones() == []
+    assert note is not None
+    assert not note.cancellable
+    assert note.text.startswith("Classroom change: [SCHEDULE ANNOUNCEMENT] CLASSROOM")
+    assert note.text.endswith("Dear Students, the following rooms change.")
+
+
+def test_an_announcement_received_2h_before_intake_is_recorded_silently(
+    store, load, take
+):
+    _, _, received = load("1a03cdefd9ff8ea1")
+
+    note = take("1a03cdefd9ff8ea1", now=received + dt.timedelta(hours=2))
+
+    assert note is None
+    assert len(store.announcements()) == 1
+    # 16:00 local is still ahead of 14:00 local, so the milestone is kept.
+    assert len(store.milestones()) == 1
+
+
+def test_an_effective_time_more_than_1h_past_adds_no_milestone(store, load, take):
+    _, _, received = load("1a03cdefd9ff8ea1")
+    late = dt.datetime(2026, 8, 26, 17, 30, tzinfo=ALMATY)
+
+    note = take("1a03cdefd9ff8ea1", now=late, received=late)
+
+    assert store.milestones() == []
+    assert note is not None
+    assert not note.cancellable
+    assert (
+        "It took effect at 16:00, Wed 26 Aug, so no milestone was added." in note.text
+    )
+
+
+def test_other_emails_are_recorded_without_a_note(store):
+    now = dt.datetime(2026, 12, 1, 12, 0, tzinfo=ALMATY)
+    note = intake(
+        store,
+        message_id="exam-1",
+        subject="Final exam schedule",
+        body="See the attached schedule.",
+        received_at=now,
+        now=now,
+        tz=ALMATY,
+    )
+
+    assert note is None
+    assert [item.kind for item in store.announcements()] == ["other"]
+
+
+def test_cancelling_an_announcement_cancels_all_its_milestones(store, load, take):
+    _, _, received = load("19fd0f8af8cba7a5")
+    note = take("19fd0f8af8cba7a5", now=received)
+    assert note is not None
+    assert note.text.endswith(
+        "The site shows the old slot times until settings.toml changes."
+    )
+
+    assert store.set_announcement_cancelled(note.announcement_id, True) == 1
+    assert store.active_milestone_times() == ()
+    store.set_announcement_cancelled(note.announcement_id, False)
+    assert len(store.active_milestone_times()) == 1
+
+
+def test_a_failed_milestone_insert_leaves_no_announcement(store):
+    at = dt.datetime(2026, 8, 26, 16, 0, tzinfo=ALMATY)
+    with pytest.raises(sqlite3.IntegrityError):
+        store.add_announcement(
+            message_id="m1",
+            received_at=at,
+            subject="Capacity",
+            kind="capacity",
+            effective_times=(at,),
+            sections=(),
+            excerpt="",
+            milestones=((at, None, "email"),),  # type: ignore[arg-type]
+        )
+    assert store.announcements() == []
+    assert not store.has_announcement("m1")  # the next poll retries it
+
+
+def test_an_effective_time_over_120_days_ahead_adds_no_milestone(store, take):
+    early = dt.datetime(2026, 4, 1, 12, 0, tzinfo=ALMATY)  # 147 days before
+
+    note = take("1a03cdefd9ff8ea1", now=early, received=early)
+
+    assert store.milestones() == []
+    assert note is not None
+    assert not note.cancellable
+    assert (
+        "It takes effect at 16:00, Wed 26 Aug, more than 120 days ahead, "
+        "so no milestone was added." in note.text
+    )

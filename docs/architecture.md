@@ -139,6 +139,20 @@ It uses foreign keys, WAL, a busy timeout, idempotent unique keys, and short
 Completed batches are kept 90 days. Inactive users without subscriptions are
 removed after 180 days; subscribed users stay until they clear or delete their data.
 
+## Control storage
+
+`data/control.db` (package `seatwatch.control`) is shared by the scheduler and the
+bot and owns no enrollment data. Both processes write it, so it is SQLite in WAL mode
+with a busy timeout and one short connection per call.
+
+| Table | Written by | Purpose |
+|---|---|---|
+| `runtime_milestones` | bot | Hidden milestones added from the operator menu or registrar email |
+| `requests` | bot, then scheduler | Queued check, site and priority work, its outcome, and whether the operator was told |
+| `scheduler_status` | scheduler | One JSON status document, rewritten every 15 s |
+| `log_records` | both | Newest 200 redacted warnings (plus `Heavy job` lines) per process |
+| `announcements` | bot | Each registrar email once per message id, parsed |
+
 ### Notification delivery
 
 Personal alerts describe the same snapshot pair as the channel report, so they are
@@ -290,6 +304,11 @@ tokens, base styles, shared components, and page styles live in
   a second credential path to the store. The bot serves `/miniapp/*` next to its
   webhook from one small ASGI app (python-telegram-bot's custom-webhook pattern),
   behind the same Tunnel hostname; the user always comes from verified `initData`.
+- Runtime milestones are the one exception to deriving scheduler behavior from
+  `settings.toml`: the scheduler merges uncancelled ones from `data/control.db` into its
+  `Schedule` (hot windows and the heavy-job quiet window only; never the site, slot
+  forecasts or bot text), so a registrar announcement can speed up polling without a
+  commit and a VM sync. Configured milestones stay in `settings.toml`.
 - One monolithic semester JSON and one blob per course were rejected in favor of
   department-level blobs.
 - Use a multi-page architecture with static HTML and a Vite entry per page.

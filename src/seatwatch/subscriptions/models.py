@@ -41,7 +41,6 @@ class BotDiagnostics:
     users: int
     active_users: int
     pending_deliveries: int
-    recent_logs: tuple[str, ...]
 
 
 @dataclass(frozen=True)
