@@ -46,7 +46,7 @@ from .formatting import (
     target_callback,
     target_label,
 )
-from .models import BotDiagnostics, BotProfile, SubscriptionTarget
+from .models import BotProfile, SubscriptionTarget
 from .payloads import (
     decode_target,
     decode_watch_import,
@@ -63,7 +63,6 @@ from .rich_test import (
 )
 from .store import SubscriptionStore
 
-DiagnosticsProvider = Callable[[], Awaitable[BotDiagnostics]]
 Show = Callable[..., Awaitable[object]]
 PAGE_SIZE = 6
 WATCH_PROMPT = "Send a course code, such as CSCI 151 or CSCI 151 / 1L."
@@ -93,7 +92,6 @@ class SubscriptionInteractions:
         forecasts: SubscriptionForecasts,
         *,
         test_user_id: int | None = None,
-        diagnostics: DiagnosticsProvider | None = None,
         app_url: str | None = None,
         site_url: str = "",
         reporting_channel: str | None = None,
@@ -101,7 +99,6 @@ class SubscriptionInteractions:
         self.store = store
         self.forecasts = forecasts
         self.test_user_id = test_user_id
-        self._diagnostics_provider = diagnostics
         # app_url is set when the Mini App is enabled: the site inside Telegram.
         self._app_url = app_url
         self._site_url = site_url.rstrip("/")
@@ -115,8 +112,6 @@ class SubscriptionInteractions:
         application.add_handler(CommandHandler("watches", self.watches))
         application.add_handler(CommandHandler("profile", self.profile))
         application.add_handler(CommandHandler("help", self.help))
-        if self.test_user_id is not None:
-            application.add_handler(CommandHandler("test", self.developer_diagnostics))
         application.add_handler(
             CallbackQueryHandler(self._rich_test_callback, pattern=r"^test:rich:")
         )
@@ -452,72 +447,8 @@ class SubscriptionInteractions:
             reply_markup=self._find_courses_markup(),
         )
 
-    async def developer_diagnostics(
-        self, update: Update, context: ContextTypes.DEFAULT_TYPE
-    ) -> None:
-        """Show private operational diagnostics to the configured operator."""
-        message = update.effective_message
-        user = update.effective_user
-        if (
-            message is None
-            or user is None
-            or self.test_user_id != user.id
-            or not await self._prepare_private(update, reply=False)
-        ):
-            return
-        args = context.args or []
-        if args and args[0] == "rich":
-            await self._rich_test(message, context.bot, args[1:])
-            return
-        catalog = await self.forecasts.catalog(None)
-        if catalog is None:
-            snapshot = "No enrollment snapshot is available."
-        else:
-            snapshot = (
-                f"Semester: {catalog.snapshot.semester}\n"
-                f"Latest snapshot: {catalog.snapshot.timestamp}"
-            )
-        count = len(await asyncio.to_thread(self.store.list_subscriptions, user.id))
-        diagnostics = (
-            await self._diagnostics_provider()
-            if self._diagnostics_provider is not None
-            else None
-        )
-        if diagnostics is None:
-            runtime_status = "Bot: running (runtime statistics unavailable)"
-            recent = "• Recent logs unavailable."
-        else:
-            runtime_status = (
-                f"Bot: running (uptime {escape(diagnostics.uptime)})\n"
-                f"Users: {diagnostics.users} total, {diagnostics.active_users} active\n"
-                f"Pending deliveries: {diagnostics.pending_deliveries}"
-            )
-            event_lines = "\n".join(
-                f"• <code>{escape(event)}</code>" for event in diagnostics.recent_logs
-            )
-            recent = event_lines or "• No recent log records."
-        await message.reply_text(
-            "<b>Developer diagnostics</b>\n\n"
-            f"{snapshot}\n"
-            f"{runtime_status}\n"
-            f"Watches: {count}\n\n"
-            f"<b>Recent logs</b>\n{recent}\n\n"
-            "Previewing a simulated change does not modify enrollment or send a "
-            "real notification.",
-            parse_mode=ParseMode.HTML,
-            reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            "Simulate watched change",
-                            callback_data="test:simulate",
-                        )
-                    ]
-                ]
-            ),
-        )
-
-    async def _rich_test(self, message: Message, bot: Bot, args: list[str]) -> None:
+    async def rich_test(self, message: Message, bot: Bot, args: list[str]) -> None:
+        """Send rich message samples or probes for ``/test rich``."""
         if len(args) > 1:
             await message.reply_text("Use /test rich with one private test channel ID.")
             return

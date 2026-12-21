@@ -14,6 +14,7 @@ when a spec starts, lands or is dropped. Finished specs are deleted (git keeps t
 | [Stagger heavy work on the VM](stagger-runtime-work.md) | Live since 15 Dec | Watch it during registration |
 | [Restructure](repository-restructure.md) | Production steps and measurements left | Check the VM, then measure during the period (owner-run) |
 | [Move production to the OVH VPS](ovh-vps-migration-spec.md) | Production moved 15 Dec ([record](ovh-combined-cutover.md)) | Slices 3b and 6, from Sun 24 Jan |
+| [Operator menu](admin-menu/spec.md) | Built, in review | Slices 1 to 4 before 22 Dec 09:00; deploy owner-authorized |
 | [Roadmap ideas](future-roadmap-ideas.md) | Exploratory, after Spring 2027 | none |
 
 Start each ticket from `main` and merge it back.

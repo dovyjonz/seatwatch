@@ -608,12 +608,53 @@ off.
 Delivery: flood-control delays are honored, transient failures back off, and a user
 who blocks the bot is deactivated until they message it again.
 
-Developer diagnostics: set `TELEGRAM_BOT_TEST_USER_ID` to one numeric user ID and
-restart. `/test` appears only in that account's menu and is rejected for everyone
-else. It reports the active semester, latest snapshot, uptime, aggregate user and
-delivery counts, the operator's watch count, up to five recent identifier-free log
-records, and a button that renders one synthetic change through the real digest
-formatter without writing state. Unset it and restart to remove the command.
+Operator menu: set `TELEGRAM_BOT_TEST_USER_ID` to one numeric user ID and restart.
+`/test` appears only in that account's menu and works only in its private chat. Pages
+edit one message in place:
+
+- Home: scheduler health (stopped when its status is older than 2 minutes), the next
+  milestone, pending deliveries.
+- Status: the scheduler's status document (mode, last and next check, hot window, heavy
+  jobs, last report), bot uptime and user counts, email intake, latest stored seats,
+  `control.db` size and free disk.
+- Logs: the newest warnings from both processes, 10 a page.
+- Milestones: upcoming `settings.toml` milestones (`_` labels show as hidden) and runtime
+  milestones with Cancel/Restore. Add takes `YYYY-MM-DD HH:MM label` in registrar time
+  (1 hour past to 120 days ahead) or a pasted registrar email.
+- Announcements: the 10 newest registrar emails and their milestone state.
+- Actions: Check now, Publish site, Refresh priorities. The scheduler takes requests
+  within 15 s (site and priorities still wait for a quiet window and run one at a time);
+  an untaken request expires after 10 minutes. The bot sends each result.
+- Previews: the simulated watched change and `/test rich` samples; `/test rich <channel
+  ID>` also posts them to a private channel.
+
+State is in `data/control.db` (see `docs/architecture.md`). Unset the ID and restart to
+remove the command.
+
+### Registrar email intake
+
+The bot reads `announcements.sender` mail from a Gmail account every
+`announcements.poll_seconds` and turns schedule announcements into hidden milestones
+by default, then sends the operator a note with Cancel (the note is stored with the
+announcement, so one Telegram refused is sent again within 5 s). It is off until all three
+secrets are in `.env`; Status then says "Email intake is off."
+
+1. In Google Cloud Console, create a project, enable the Gmail API, and configure the
+   OAuth consent screen (External or Internal; add the mailbox as a test user).
+2. Create an OAuth client of type Web application with redirect URI
+   `https://developers.google.com/oauthplayground`.
+3. In the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), open
+   the settings, tick "Use your own OAuth credentials" and enter the client ID and
+   secret. Authorize scope `https://www.googleapis.com/auth/gmail.readonly` with the
+   mailbox that receives registrar email, then exchange the code for tokens.
+4. Put `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_REFRESH_TOKEN` in the VM's
+   `.env` and restart `seatwatch-bot.service`.
+
+An External app in Testing status gets refresh tokens that expire after 7 days;
+publish the app (or use an Internal app on a Workspace domain) for a lasting token. A
+university Workspace may block the consent screen for unverified apps. When Google
+rejects the token, the bot sends "Email intake stopped: Google rejected the token.
+Renew GMAIL_REFRESH_TOKEN." once a day; repeat step 3 and restart.
 
 ## Backup and recovery
 

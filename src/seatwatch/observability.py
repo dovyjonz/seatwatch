@@ -22,17 +22,20 @@ def _secrets() -> Iterator[tuple[str, str]]:
         yield url.partition("?")[0], "[heartbeat url]"
     if secret := os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip():
         yield secret, "[webhook secret]"
+    for name in ("GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"):
+        if secret := os.environ.get(name, "").strip():
+            yield secret, f"[{name.lower()}]"
 
 
-def _redact(value: Any) -> Any:
+def redact(value: Any) -> Any:
     if isinstance(value, str):
         for secret, label in _secrets():
             value = value.replace(secret, label)
         return _BOT_TOKEN.sub("[bot token]", value)
     if isinstance(value, dict):
-        return {_redact(key): _redact(item) for key, item in value.items()}
+        return {redact(key): redact(item) for key, item in value.items()}
     if isinstance(value, list | tuple):
-        return [_redact(item) for item in value]
+        return [redact(item) for item in value]
     return value
 
 
@@ -42,7 +45,7 @@ def _before_send(event: Any, hint: Any) -> Any:
     event.pop("request", None)
     for crumb in (event.get("breadcrumbs") or {}).get("values") or []:
         (crumb.get("data") or {}).pop("http.query", None)
-    return _redact(event)
+    return redact(event)
 
 
 def init_sentry() -> bool:

@@ -249,6 +249,18 @@ def _fresh_settings(tmp_path, monkeypatch):
     config_mod.get_settings.cache_clear()
 
 
+@pytest.fixture(autouse=True)
+def _isolated_control_store(tmp_path, monkeypatch):
+    """Point every ``ControlStore.from_settings`` at ``tmp_path``, never ``data/``."""
+    from seatwatch.control.store import ControlStore
+
+    monkeypatch.setattr(
+        ControlStore,
+        "from_settings",
+        classmethod(lambda cls, settings=None: cls(tmp_path / "control.db")),
+    )
+
+
 @pytest.fixture
 def make_settings():
     """Build ``Settings`` from the repository settings with targeted overrides.
@@ -488,3 +500,24 @@ def build_summary_fixture(tmp_path):
         )[0]
 
     return build
+
+
+@pytest.fixture
+def registrar_email():
+    """Load a trimmed registrar email from ``tests/fixtures/announcements``.
+
+    Fixture format: ``Subject:`` and ``Received:`` lines, a blank line, the body.
+    Returns ``(subject, body, received_at)``.
+    """
+    import datetime as dt
+    from pathlib import Path
+
+    folder = Path(__file__).parent / "fixtures" / "announcements"
+
+    def load(message_id: str) -> tuple[str, str, dt.datetime]:
+        text = (folder / f"{message_id}.txt").read_text()
+        head, _, body = text.partition("\n\n")
+        fields = dict(line.split(": ", 1) for line in head.splitlines())
+        return fields["Subject"], body, dt.datetime.fromisoformat(fields["Received"])
+
+    return load

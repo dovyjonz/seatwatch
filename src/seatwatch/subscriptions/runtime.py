@@ -5,7 +5,6 @@ import hmac
 import logging
 import re
 import sqlite3
-from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,7 +31,10 @@ from telegram import (
 from telegram.ext import Application, BaseUpdateProcessor, ChatMemberHandler
 
 from ..cli.utils import find_active_semester
-from ..config import Settings, get_settings
+from ..config import Settings, get_settings, get_timezone
+from ..control.gmail import GmailPoller
+from ..control.logs import ControlLogHandler
+from ..control.store import ControlStore
 from ..data.database_manager import DatabaseManager
 from ..website.config import get_configured_semesters, semester_to_slug
 from .catalog import SubscriptionCatalog
@@ -42,6 +44,7 @@ from .formatting import BotLinks
 from .interactions import SubscriptionInteractions
 from .miniapp import MiniAppApi
 from .models import BotDiagnostics
+from .operator import OperatorMenu
 from .publication import ReportPublication
 from .store import SubscriptionStore
 
@@ -55,7 +58,8 @@ BOT_COMMANDS = [
     BotCommand("profile", "Set your registration profile"),
     BotCommand("help", "Get help"),
 ]
-BOT_DIAGNOSTICS_COMMAND = BotCommand("test", "Open developer diagnostics")
+BOT_DIAGNOSTICS_COMMAND = BotCommand("test", "Open the operator menu")
+OPERATOR_NOTES_SECONDS = 5.0
 BOT_ALLOWED_UPDATES = [Update.MESSAGE, Update.CALLBACK_QUERY, Update.MY_CHAT_MEMBER]
 MAX_CONCURRENT_UPDATES = 8
 MAX_QUEUED_UPDATES = 1024
@@ -196,10 +200,6 @@ class BotRuntimeDiagnostics:
         self._store = store
         self._clock = clock
         self._started_at = clock()
-        self._logs: deque[str] = deque(maxlen=5)
-
-    def record(self, record: logging.LogRecord) -> None:
-        self._logs.append(f"{record.levelname}: {record.getMessage()}")
 
     async def snapshot(self) -> BotDiagnostics:
         stats = await asyncio.to_thread(self._store.operational_stats)
@@ -212,17 +212,7 @@ class BotRuntimeDiagnostics:
             users=stats["users"],
             active_users=stats["active_users"],
             pending_deliveries=stats["pending_deliveries"],
-            recent_logs=tuple(self._logs),
         )
-
-
-class RecentSubscriptionLogHandler(logging.Handler):
-    def __init__(self, diagnostics: BotRuntimeDiagnostics) -> None:
-        super().__init__(level=logging.INFO)
-        self._diagnostics = diagnostics
-
-    def emit(self, record: logging.LogRecord) -> None:
-        self._diagnostics.record(record)
 
 
 class LatencyTrackingUpdateProcessor(BaseUpdateProcessor):
@@ -332,7 +322,7 @@ class SubscriptionBotRuntime:
         )
         self.store = SubscriptionStore(settings.directories.telegram_bot_state)
         self.diagnostics = BotRuntimeDiagnostics(self.store)
-        self._diagnostics_log_handler = RecentSubscriptionLogHandler(self.diagnostics)
+        self.control = ControlStore.from_settings(settings)
         self._catalog_lock = asyncio.Lock()
         self._clock: Callable[[], float] = monotonic
         self._semester_cache: tuple[float, str | None] | None = None
@@ -364,11 +354,10 @@ class SubscriptionBotRuntime:
             ),
             site_origin=self.site_origin,
         )
-        SubscriptionInteractions(
+        interactions = SubscriptionInteractions(
             self.store,
             forecasts,
             test_user_id=self.test_user_id,
-            diagnostics=self.diagnostics.snapshot,
             app_url=self.app_url,
             site_url=settings.website.base_url,
             reporting_channel=(
@@ -376,7 +365,26 @@ class SubscriptionBotRuntime:
                 if self.test_user_id is not None and settings.telegram_chat_id
                 else None
             ),
-        ).register(self.application)
+        )
+        self.operator = OperatorMenu(
+            self.control,
+            settings=settings,
+            tz=get_timezone(settings),
+            test_user_id=self.test_user_id,
+            forecasts=forecasts,
+            diagnostics=self.diagnostics.snapshot,
+            rich_test=interactions.rich_test,
+        )
+        self.gmail = GmailPoller.from_settings(
+            settings,
+            self.control,
+            send_alert=lambda text: self.operator.send(self.application.bot, text),
+        )
+        if self.gmail is not None:
+            self.operator.email_status = self.gmail.status_text
+        # The operator's handlers go first: its ^op: buttons before the generic one.
+        self.operator.register(self.application)
+        interactions.register(self.application)
         self.application.add_handler(
             ChatMemberHandler(self._chat_member, ChatMemberHandler.MY_CHAT_MEMBER)
         )
@@ -388,10 +396,13 @@ class SubscriptionBotRuntime:
         server: uvicorn.Server | None = None
         serve_task: asyncio.Task | None = None
         delivery_task: asyncio.Task | None = None
-        subscription_logger = logging.getLogger("seatwatch.subscriptions")
-        diagnostics_handler = getattr(self, "_diagnostics_log_handler", None)
-        if diagnostics_handler is not None:
-            subscription_logger.addHandler(diagnostics_handler)
+        results_task: asyncio.Task | None = None
+        gmail_task: asyncio.Task | None = None
+        app_logger = logging.getLogger("seatwatch")
+        control = getattr(self, "control", None)
+        log_handler = ControlLogHandler(control, "bot") if control else None
+        if log_handler is not None:
+            app_logger.addHandler(log_handler)
         try:
             await self.application.initialize()
             initialized = True
@@ -422,26 +433,36 @@ class SubscriptionBotRuntime:
             )
             logger.info("Telegram webhook listening on port %d", self.webhook.port)
             delivery_task = asyncio.create_task(self._delivery_loop())
-            done, _ = await asyncio.wait(
-                {serve_task, delivery_task}, return_when=asyncio.FIRST_COMPLETED
-            )
+            tasks = {serve_task, delivery_task}
+            if getattr(self, "operator", None) is not None:
+                results_task = asyncio.create_task(self._operator_notes_loop())
+                tasks.add(results_task)
+            if getattr(self, "gmail", None) is not None:
+                gmail_task = asyncio.create_task(self.gmail.run())
+                tasks.add(gmail_task)
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()
         finally:
             if server is not None:
                 server.should_exit = True
-            if delivery_task is not None:
-                delivery_task.cancel()
+            for task in (delivery_task, results_task, gmail_task):
+                if task is not None:
+                    task.cancel()
             await asyncio.gather(
-                *(task for task in (serve_task, delivery_task) if task is not None),
+                *(
+                    task
+                    for task in (serve_task, delivery_task, results_task, gmail_task)
+                    if task is not None
+                ),
                 return_exceptions=True,
             )
             if started:
                 await self.application.stop()
             if initialized:
                 await self.application.shutdown()
-            if diagnostics_handler is not None:
-                subscription_logger.removeHandler(diagnostics_handler)
+            if log_handler is not None:
+                app_logger.removeHandler(log_handler)
 
     async def _configure_commands(self) -> None:
         await self.application.bot.set_my_commands(bot_commands())
@@ -543,6 +564,15 @@ class SubscriptionBotRuntime:
                 backoff.reset()
             else:
                 await asyncio.sleep(backoff.next_delay())
+
+    async def _operator_notes_loop(self) -> None:
+        """Send the operator announcement notes and request results."""
+        while True:
+            try:
+                await self.operator.notify(self.application.bot)
+            except Exception:
+                logger.warning("Operator notes unavailable", exc_info=True)
+            await asyncio.sleep(OPERATOR_NOTES_SECONDS)
 
     def _recover_pending_batches(self) -> None:
         semesters = {batch.semester for batch in self.store.list_pending_batches()}

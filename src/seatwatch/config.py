@@ -132,6 +132,13 @@ class TelegramBot(_Section):
     webhook_port: PositiveInt = 8443
 
 
+class Announcements(_Section):
+    """Registrar emails read from Gmail by the bot (off without GMAIL_* secrets)."""
+
+    sender: str = "schedule-registrar@nu.edu.kz"
+    poll_seconds: PositiveInt = 120
+
+
 class Semester(_Section):
     registrar_url: str | None = None
     priorities_url: str | None = None
@@ -163,6 +170,7 @@ class Settings(BaseSettings):
     notifications: Notifications = Notifications()
     website: Website
     telegram_bot: TelegramBot = TelegramBot()
+    announcements: Announcements = Announcements()
     semesters: dict[str, Semester] = Field(default_factory=dict)
 
     # Secrets and operator ids: environment or .env only.
@@ -187,6 +195,15 @@ class Settings(BaseSettings):
     cloudflare_account_id: SecretStr | None = Field(
         default=None, validation_alias="CLOUDFLARE_ACCOUNT_ID"
     )
+    gmail_client_id: SecretStr | None = Field(
+        default=None, validation_alias="GMAIL_CLIENT_ID"
+    )
+    gmail_client_secret: SecretStr | None = Field(
+        default=None, validation_alias="GMAIL_CLIENT_SECRET"
+    )
+    gmail_refresh_token: SecretStr | None = Field(
+        default=None, validation_alias="GMAIL_REFRESH_TOKEN"
+    )
 
     @field_validator("timezone")
     @classmethod
@@ -202,6 +219,9 @@ class Settings(BaseSettings):
         "telegram_webhook_secret",
         "cloudflare_api_token",
         "cloudflare_account_id",
+        "gmail_client_id",
+        "gmail_client_secret",
+        "gmail_refresh_token",
         mode="before",
     )
     @classmethod

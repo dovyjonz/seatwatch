@@ -22,6 +22,7 @@ from virtual_time import VirtualTimeLoop
 from seatwatch.automation import scheduler as scheduler_module
 from seatwatch.automation.scheduler import TwoPhaseScheduler
 from seatwatch.cli.commands import PollResult
+from seatwatch.control.store import Action, ControlStore
 
 pytestmark = pytest.mark.unit
 
@@ -88,6 +89,9 @@ class Simulation:
         self.poll_score = 0.0
         self.old_scope_ends: float | None = None
         self.scope_lingers_after_stop = False
+        self.requests: list[
+            tuple[float, Action]
+        ] = []  # (seconds from the slot, action)
 
     def with_forecast(self, *, live_slot: str | None = None) -> None:
         folder = self.data / "forecasts"
@@ -213,6 +217,12 @@ class Simulation:
                     file = asyncio.create_task(asyncio.sleep(0, "changed"))
                     await scheduler.pending_polls.put((file, SLOT))
 
+            async def make_requests():
+                control = ControlStore.from_settings()
+                for at, action in self.requests:
+                    await asyncio.sleep(at - now())
+                    control.add_request(action)
+
             scheduler = TwoPhaseScheduler()
             scheduler.report_cooldown_seconds = 0.0  # it runs on the host's clock
             scheduler.reporting_service = MagicMock(run_stateful_report_cycle=report)
@@ -247,10 +257,13 @@ class Simulation:
                     running = asyncio.create_task(scheduler.start())
                     await restore_check()
                 changing = asyncio.create_task(make_changes())
+                requesting = asyncio.create_task(make_requests())
                 await asyncio.sleep(stop - now())
-                for task in (changing, running):
+                for task in (changing, requesting, running):
                     task.cancel()
-                await asyncio.gather(changing, running, return_exceptions=True)
+                await asyncio.gather(
+                    changing, requesting, running, return_exceptions=True
+                )
 
         with (
             patch(f"{MODULE}.get_settings", return_value=settings),
@@ -629,3 +642,70 @@ def test_live_checks_asof_after_a_restart_and_successful_poll(simulation, covere
     simulation.with_forecast(live_slot="P1 Y4+" if covered else None)
     run = simulation.run(start=45 * MINUTE, stop=50 * MINUTE)
     assert run.starts("live") == ([] if covered else [45 * MINUTE + 5])
+
+
+def _requests() -> list:
+    control = ControlStore.from_settings()
+    return [control.request(i) for i in range(1, 10) if control.request(i)]
+
+
+def test_a_requested_build_waits_for_the_running_job_then_skips_its_rest(simulation):
+    # Due at start: refresh 0-40, build 40-80, upload 80-120; the build would rest
+    # until 420. Priorities are requested at 150, the site while they run.
+    simulation.requests = [(-3 * HOUR + 150, "priorities"), (-3 * HOUR + 170, "site")]
+    run = simulation.run(start=-3 * HOUR, stop=-2.5 * HOUR, child=lambda *_: (40.0, 0))
+
+    refresh, build = run.starts("refresh"), run.starts("build")
+    assert len(refresh) == 2
+    assert len(build) == 2
+    second_refresh = next(c for c in run.children if c.started == refresh[1])
+    assert -3 * HOUR + 150 <= refresh[1] <= -3 * HOUR + 166
+    assert second_refresh.ended is not None
+    assert second_refresh.ended <= build[1] < -3 * HOUR + 420
+    priorities, site = _requests()
+    assert (priorities.action, priorities.outcome) == ("priorities", "ok")
+    assert (site.action, site.outcome) == ("site", "ok")
+    assert site.started_at is not None
+    assert site.finished_at is not None
+
+
+def test_a_build_requested_in_the_quiet_window_waits_for_its_end(simulation):
+    simulation.requests = [(-15 * MINUTE, "site")]
+    run = simulation.run(
+        start=-30 * MINUTE, stop=15 * MINUTE, child=lambda *_: (5.0, 0)
+    )
+
+    builds = run.starts("build")
+    assert len(builds) == 2
+    assert 10 * MINUTE <= builds[1] <= 10 * MINUTE + 16
+    [site] = _requests()
+    assert site.outcome == "ok"
+
+
+def test_a_job_requested_while_it_runs_runs_again_right_after(simulation):
+    # Priorities run 0-40 and would rest an hour; the request arrives at 20.
+    simulation.requests = [(-3 * HOUR + 20, "priorities")]
+    run = simulation.run(start=-3 * HOUR, stop=-2.5 * HOUR, child=lambda *_: (40.0, 0))
+
+    refresh = run.starts("refresh")
+    assert len(refresh) == 2
+    assert -3 * HOUR + 40 <= refresh[1] <= -3 * HOUR + 56
+    [priorities] = _requests()
+    assert priorities.outcome == "ok"
+
+
+def test_a_job_requested_while_it_fails_retries_right_after(simulation):
+    # The first priorities run fails at 40; without the request it would retry
+    # 600 s later.
+    simulation.requests = [(-3 * HOUR + 20, "priorities")]
+    run = simulation.run(
+        start=-3 * HOUR,
+        stop=-2.5 * HOUR,
+        child=lambda name, began: (40.0, 1 if began < -3 * HOUR + 30 else 0),
+    )
+
+    refresh = run.starts("refresh")
+    assert len(refresh) >= 2
+    assert -3 * HOUR + 40 <= refresh[1] <= -3 * HOUR + 56
+    [priorities] = _requests()
+    assert priorities.outcome == "ok"

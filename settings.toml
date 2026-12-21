@@ -52,6 +52,12 @@ cleanup_interval_seconds = 3600
 completed_batch_days = 90
 inactive_user_days = 180
 
+[announcements]
+# Registrar emails become hidden milestones. Off until GMAIL_CLIENT_ID,
+# GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN are in .env (docs/operations.md).
+sender = "schedule-registrar@nu.edu.kz"
+poll_seconds = 120
+
 # ==============================================================================
 # Registration schedule — single source of truth
 # ==============================================================================
