@@ -17,8 +17,7 @@ Read the Production section of `docs/operations.md` completely before acting.
 - Default to read-only checks. Production sync, database mutation, Worker deployment,
   unit installation, and service-state changes each need explicit authorization.
 - Units: `seatwatch.service`, `seatwatch-bot.service`, `seatwatch-tunnel.service` (Cloudflare Tunnel for the
-  webhook), `seatwatch-litestream.service` (R2 replication), and
-  `seatwatch-network-watchdog.timer`. Liveness is an external heartbeat (`HEARTBEAT_URL`), not a unit.
+  webhook), and `seatwatch-litestream.service` (R2 replication). Liveness is an external heartbeat (`HEARTBEAT_URL`), not a unit.
 - Before deploying TLS-related changes, run `scripts/fetch_registrar_ca.sh` on the
   VM to write the registrar CA bundle; downloads never skip verification.
 - Deploy code with `make deploy-vm REV=<revision> UNIT=<unit>.service` only when

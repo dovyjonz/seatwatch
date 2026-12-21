@@ -1,6 +1,6 @@
 # 07: Final forecast and production
 
-Status: ready-for-human. Steps 2–6 were replaced by the 15 Dec cutover; the 21 Dec rebuild is live on the VPS and only the owner's Telegram check remains (see Comments)
+Status: resolved. Steps 2–6 were replaced by the 15 Dec cutover; the 21 Dec rebuild is live on the VPS and the owner checked the bot in Telegram (see Comments)
 Blocked by: the owner's explicit authorization for each step
 Size: subtle
 Touches: owner's laptop (`data/`), production (VM `data/forecasts/`, bot DB, site), `docs/plans/registration-estimator-spec/evidence/`
@@ -50,3 +50,4 @@ If E3 wasn't green by Wed 16 Dec: do step 1 only (for scoring) and skip the rest
 - 2026-12-10 (Claude review fixes): made Dec 16 a data-only rebuild (thresholds locked in ticket 10) with explicit fallback to ticket 10's accepted build, removed circular `Blocked by: 13`, and noted `data/priorities/` refresh for the Undeclared-year fix.
 - 2026-12-15: the estimator went live with the [combined cutover](../../ovh-combined-cutover.md), which replaced steps 2–6. Left: rebuild the forecast by Mon 21 Dec, because the registrar changed the priority list after the build (ECON 120 tiers; ELCE 355 became ELCE 350), copy it to the VPS and publish; then check `/profile` and `/watches` in Telegram.
 - 2026-12-21: rebuilt from the 19 Dec schedule and 21 Dec priority list and recorded in `evidence/frozen.md`; copied to the VPS (`b3a1d9fd…`) and published (`seatwatch deploy --force --deploy`, Spring 2027 manifest forecast blob `e9ccf882…`). `forecast live --semester "Spring 2027"` refused as expected. Only the owner's Telegram `/profile` and `/watches` check remains.
+- 2026-12-21: the owner checked the Mini App, `/profile` and `/watches` in Telegram. Resolved.

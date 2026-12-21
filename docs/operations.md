@@ -19,9 +19,10 @@ Commands: `make help` and `seatwatch --help`. Times use `Asia/Almaty`. Never pri
 | `seatwatch-bot.service` | private subscriptions, digest delivery, and the Mini App API |
 | `seatwatch-tunnel.service` | Cloudflare Tunnel (`cloudflared`) forwarding the bot hostname (Telegram webhook and Mini App API) to the bot's loopback listener |
 | `seatwatch-litestream.service` | continuous replication of every SQLite database to R2 |
-| `seatwatch-network-watchdog.timer` | restarts `systemd-networkd` when metadata connectivity is lost |
 
-Cron is not an execution path. The scheduler is stopped between registration
+`setup_vps.sh` still generates `seatwatch-network-watchdog.*`, a Google Cloud leftover that
+is not installed on the VPS; slice 3b of the [OVH migration](plans/ovh-vps-migration-spec.md)
+deletes it. Cron is not an execution path. The scheduler is stopped between registration
 periods, so check live unit state before assuming anything is running.
 
 `scripts/setup_vps.sh` generates the units but never installs, enables, starts,
@@ -405,9 +406,6 @@ A failed ping is logged (never the URL) and does not affect polling. Set `SENTRY
 (and optionally `SENTRY_ENVIRONMENT`) to report unhandled errors to Sentry; unset, it
 is off. Events carry no local variables or incoming request data, and the bot
 token, webhook secret and heartbeat URL are redacted before sending.
-
-The network watchdog timer is generic VM network recovery and is independent of
-polling.
 
 ## Website publication
 
