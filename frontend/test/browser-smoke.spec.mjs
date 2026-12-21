@@ -751,6 +751,24 @@ async function everySlot(page) {
     return root;
 }
 
+async function heatSwatchStops(page) {
+    return page.locator('.heat-swatch').evaluate(element =>
+        [...getComputedStyle(element).backgroundImage.matchAll(/oklch\(([\d.]+)/g)].map(match => Number(match[1])));
+}
+
+test('The heatmap legend swatch follows the cell shading in both themes', async ({ page }) => {
+    for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        await page.goto(courseRoute);
+        const root = await everySlot(page);
+        await expect(root.locator('.legend')).toContainText('Stronger shading means');
+        const stops = await heatSwatchStops(page);
+        expect(stops).toHaveLength(2);
+        if (colorScheme === 'light') expect(stops[0]).toBeGreaterThan(stops[1]);
+        else expect(stops[0]).toBeLessThan(stops[1]);
+    }
+});
+
 for (const [state, time] of Object.entries(clocks)) {
     test(`Course shows the approved ${state} blocks and seat counts`, async ({ page }) => {
         await page.clock.setFixedTime(new Date(time));
