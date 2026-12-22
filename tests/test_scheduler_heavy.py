@@ -224,7 +224,6 @@ class Simulation:
                     control.add_request(action)
 
             scheduler = TwoPhaseScheduler()
-            scheduler.report_cooldown_seconds = 0.0  # it runs on the host's clock
             scheduler.reporting_service = MagicMock(run_stateful_report_cycle=report)
             with (
                 patch(f"{MODULE}.asyncio.create_subprocess_exec", list_scopes),
@@ -308,28 +307,20 @@ def test_jobs_due_together_run_one_by_one_in_order(simulation, caplog):
     ]
 
 
-@pytest.mark.parametrize("deadline", [False, True], ids=["slot", "deadline"])
-def test_no_build_starts_in_the_quiet_window(simulation, caplog, deadline):
-    simulation.deadline = deadline
-    changes = (-21 * MINUTE, -19 * MINUTE, 0.0, 5 * MINUTE)
+def test_the_site_is_published_during_the_rush(simulation):
+    changes = tuple(second * 1.0 for second in range(0, 601, 30))
+    run = simulation.run(start=-30 * MINUTE, stop=10 * MINUTE, changes=changes)
 
-    with caplog.at_level(logging.INFO, logger=MODULE):
-        run = simulation.run(start=-30 * MINUTE, stop=25 * MINUTE, changes=changes)
-
-    startup, *later = run.starts("build")
-    assert startup < -29 * MINUTE
-    assert later == [-21 * MINUTE, 10 * MINUTE]
-    held = [m for m in caplog.messages if m.startswith("Quiet window")]
-    assert held == [
-        "Quiet window holds heavy work names=site until=2026-12-22T09:10:00"
-    ]
+    # Each build and upload takes 6s, then the site rests for 2 minutes.
+    rush = [at for at in run.starts("build") if at >= 0]
+    assert rush == [0.0, 126.0, 252.0, 378.0, 504.0]
 
 
-def test_restart_in_the_quiet_window_still_builds_after_it(simulation):
-    run = simulation.run(start=5 * MINUTE, stop=20 * MINUTE)
+def test_every_change_is_reported_at_once(simulation):
+    changes = (5.0, 15.0, 45.0)
+    run = simulation.run(start=-10 * MINUTE, stop=10 * MINUTE, changes=changes)
 
-    assert run.starts("refresh") == [10 * MINUTE]
-    assert run.starts("build") == [10 * MINUTE + 3]
+    assert run.reports == [5.0, 15.0, 45.0]
 
 
 def test_nothing_starts_while_a_job_from_before_the_restart_runs(
@@ -366,53 +357,31 @@ def test_the_next_job_waits_if_scope_cleanup_times_out(simulation, monkeypatch):
     assert run.polls[0] < build
 
 
-def test_polls_and_reports_do_not_wait_for_a_heavy_job(simulation, caplog):
+def test_polls_and_reports_do_not_wait_for_a_heavy_job(simulation):
     def slow_build(name, began):
         return (30 * MINUTE if name == "build" and began > -25 * MINUTE else 3.0), 0
 
-    window = {"start": -30 * MINUTE, "stop": 25 * MINUTE}
+    window = {"start": -30 * MINUTE, "stop": 24.5 * MINUTE}
     changes = (-21 * MINUTE, 1 * MINUTE)
     usual = simulation.run(**window, changes=changes)
-    caplog.clear()
     busy = simulation.run(**window, changes=changes, child=slow_build)
 
     assert busy.children[3].ended == 9 * MINUTE  # it ran across the slot
     assert 0.0 in busy.polls
     assert busy.polls == usual.polls
     assert busy.reports == [-21 * MINUTE, 1 * MINUTE]
-    warnings = [m for m in caplog.messages if "still running" in m]
-    assert warnings == [
-        "Heavy job still running at milestone name=site milestone=2026-12-22T09:00:00"
-    ]
 
 
 def test_heavy_jobs_start_while_polls_are_always_in_flight(simulation):
     simulation.poll_seconds = 30.0
-    simulation.poll_score = 30.0  # a poll every 10 seconds
+    simulation.poll_score = 30.0  # the next poll is due before this one ends
     changes = tuple(minute * MINUTE for minute in range(12, 40))
 
     run = simulation.run(start=11 * MINUTE, stop=40 * MINUTE, changes=changes)
 
     burst = run.polls[2:]
-    assert max(b - a for a, b in itertools.pairwise(burst)) < simulation.poll_seconds
+    assert {b - a for a, b in itertools.pairwise(burst)} == {30.0}
     assert len(run.starts("build")) >= 4
-
-
-@pytest.mark.parametrize(
-    ("build_seconds", "rest"), [(4 * MINUTE, 12 * MINUTE), (30.0, 5 * MINUTE)]
-)
-def test_the_next_build_rests_in_proportion_to_the_last(
-    simulation, build_seconds, rest
-):
-    def child(name, _began):
-        return {"build": build_seconds - 5, "upload": 5.0}.get(name, 3.0), 0
-
-    changes = tuple(minute * MINUTE for minute in range(61, 100))
-    run = simulation.run(start=HOUR, stop=100 * MINUTE, changes=changes, child=child)
-
-    uploads = [child for child in run.children if child.name == "upload"]
-    starts = run.starts("build")
-    assert starts[1] == uploads[0].ended + rest
 
 
 def test_a_failed_job_is_retried_without_blocking_the_others(simulation):
@@ -428,15 +397,6 @@ def test_a_failed_job_is_retried_without_blocking_the_others(simulation):
     assert refresh_retry == refresh + 3 + 10 * MINUTE
     assert build_retry == build + 3 + 10 * MINUTE
     assert len(run.starts("upload")) == 1  # a failed build uploads nothing
-
-
-def test_a_retry_waits_for_the_quiet_window_to_end(simulation):
-    def child(name, began):
-        return 3.0, int(name == "build" and began < 0)
-
-    run = simulation.run(start=-25 * MINUTE, stop=20 * MINUTE, child=child)
-
-    assert run.starts("build")[1:] == [10 * MINUTE]
 
 
 def test_without_an_active_term_the_build_is_skipped(simulation, caplog):
@@ -651,7 +611,7 @@ def _requests() -> list:
 
 def test_a_requested_build_waits_for_the_running_job_then_skips_its_rest(simulation):
     # Due at start: refresh 0-40, build 40-80, upload 80-120; the build would rest
-    # until 420. Priorities are requested at 150, the site while they run.
+    # until 240. Priorities are requested at 150, the site while they run.
     simulation.requests = [(-3 * HOUR + 150, "priorities"), (-3 * HOUR + 170, "site")]
     run = simulation.run(start=-3 * HOUR, stop=-2.5 * HOUR, child=lambda *_: (40.0, 0))
 
@@ -661,25 +621,12 @@ def test_a_requested_build_waits_for_the_running_job_then_skips_its_rest(simulat
     second_refresh = next(c for c in run.children if c.started == refresh[1])
     assert -3 * HOUR + 150 <= refresh[1] <= -3 * HOUR + 166
     assert second_refresh.ended is not None
-    assert second_refresh.ended <= build[1] < -3 * HOUR + 420
+    assert second_refresh.ended <= build[1] < -3 * HOUR + 240
     priorities, site = _requests()
     assert (priorities.action, priorities.outcome) == ("priorities", "ok")
     assert (site.action, site.outcome) == ("site", "ok")
     assert site.started_at is not None
     assert site.finished_at is not None
-
-
-def test_a_build_requested_in_the_quiet_window_waits_for_its_end(simulation):
-    simulation.requests = [(-15 * MINUTE, "site")]
-    run = simulation.run(
-        start=-30 * MINUTE, stop=15 * MINUTE, child=lambda *_: (5.0, 0)
-    )
-
-    builds = run.starts("build")
-    assert len(builds) == 2
-    assert 10 * MINUTE <= builds[1] <= 10 * MINUTE + 16
-    [site] = _requests()
-    assert site.outcome == "ok"
 
 
 def test_a_job_requested_while_it_runs_runs_again_right_after(simulation):

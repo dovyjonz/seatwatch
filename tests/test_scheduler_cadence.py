@@ -100,9 +100,9 @@ class TestElapsed:
         assert decision.interval == 0
 
     def test_the_milestone_cut_ignores_elapsed_time(self):
-        milestone = NOON + timedelta(seconds=90, milliseconds=500)
-        decision = Cadence().step(0.0, NOON, Schedule((milestone,)), elapsed=20)
-        assert decision.interval == 91  # never a moment early
+        milestone = NOON + timedelta(seconds=50, milliseconds=500)
+        decision = Cadence().step(0.0, NOON, Schedule((milestone,)), elapsed=5)
+        assert decision.interval == 51  # never a moment early
 
 
 class TestSchedule:
@@ -118,11 +118,22 @@ class TestSchedule:
         assert schedule.in_hot_zone(self.MILESTONE + timedelta(minutes=30))
         assert not schedule.in_hot_zone(self.MILESTONE + timedelta(minutes=31))
 
-    def test_hot_zone_caps_interval_at_five_minutes(self):
-        now = self.MILESTONE + timedelta(minutes=10)
-        cadence = Cadence()
-        cadence.step(0.0, now, self.schedule())
-        assert cadence.step(0.0, now, self.schedule()).interval == 300
+    @pytest.mark.parametrize(
+        ("minutes", "longest"),
+        [(-5, 60), (0, 30), (9, 30), (10, 60), (29, 60), (30, 300), (119, 300)],
+    )
+    def test_milestones_limit_the_interval(self, minutes, longest):
+        now = self.MILESTONE + timedelta(minutes=minutes)
+        assert Cadence().step(0.0, now, self.schedule()).interval == longest
+
+    def test_the_limit_ends_two_hours_after(self):
+        now = self.MILESTONE + timedelta(hours=2)
+        assert Cadence().step(0.0, now, self.schedule()).interval == 1800
+
+    def test_the_closest_milestone_sets_the_limit(self):
+        later = self.MILESTONE + timedelta(hours=1)
+        schedule = Schedule((self.MILESTONE, later))
+        assert Cadence().step(0.0, later, schedule).interval == 30
 
     def test_interval_is_cut_to_the_next_window_start(self):
         now = self.MILESTONE - timedelta(minutes=25)
@@ -130,8 +141,8 @@ class TestSchedule:
         assert interval == 1200  # window opens 5 minutes before the milestone
 
     def test_interval_aligns_with_milestone_when_inside_window(self):
-        now = self.MILESTONE - timedelta(seconds=120)
-        assert Cadence().step(0.0, now, self.schedule()).interval == 120
+        now = self.MILESTONE - timedelta(seconds=20)
+        assert Cadence().step(0.0, now, self.schedule()).interval == 20
 
     def test_burst_cadence_survives_hot_zone(self):
         now = self.MILESTONE + timedelta(minutes=10)

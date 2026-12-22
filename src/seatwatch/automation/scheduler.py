@@ -8,18 +8,18 @@ Quiet mode (default) polls every 5/15/30 minutes by score and backs off by 1.5x
 after each silent poll up to 2h by day and 4h by night. A score of 12 or more
 enters burst mode at once (60s at 12+, 10s at 25+, 120s/180s while cooling down),
 which ends after three polls under 5. Leaving burst, waking from silence, and the
-day/night change each restart from 5 minutes. Within 5 minutes before to 30 minutes
-after a milestone the interval is at most 5 minutes, and a poll is always aligned to
-the next window start or milestone.
+day/night change each restart from 5 minutes. Around a milestone ``HOT_CAPS`` limits
+the interval whatever the score, because the first poll at an opening often shows the
+state just before the rush. A poll is always aligned to the next window start or
+milestone.
 
 Intervals run from the start of the last poll and are re-evaluated as soon as a poll
-finishes. A poll that fails inside that milestone window says nothing about activity,
-so it leaves the cadence alone and is retried 20s, 30s, then every 60s after the
-failure, one poll at a time.
+finishes; the next poll never starts before that. A poll that fails between 5 minutes
+before and 30 minutes after a milestone says nothing about activity, so it leaves the
+cadence alone and is retried 20s, 30s, then every 60s after the failure.
 
 Heavy work (priority refresh, live re-forecast, site build and upload) goes through one
-``HeavyQueue``: one job at a time, none started around a milestone, and never in the
-way of a poll.
+``HeavyQueue``: one job at a time, at low priority, and never in the way of a poll.
 
 A control task shares state with the bot through ``control.db``: it merges runtime
 milestones (added by the operator or from registrar email) into the ``Schedule``,
@@ -52,7 +52,7 @@ from ..forecast.live import POLL_DELAY, UPDATE_DELAY, active_slot, configured_sl
 from ..forecast.read import forecast_path, live_forecast_path, load_live_forecast
 from ..heartbeat import send_heartbeat
 from ..website.config import semester_to_slug
-from .downloader import DataDownloader
+from .downloader import DOWNLOAD_DEADLINE_SECONDS, DataDownloader
 
 if TYPE_CHECKING:
     from ..cli.commands import PollResult
@@ -74,20 +74,19 @@ DAY_CAP_SECONDS = 7200
 NIGHT_CAP_SECONDS = 14400
 RESET_INTERVAL_SECONDS = 300
 HOT_WINDOW = (dt.timedelta(minutes=-5), dt.timedelta(minutes=30))
-HOT_CAP_SECONDS = 300
+# (minutes after a milestone, longest interval in seconds), checked in order; the
+# first one starts with the hot window. Two hours reach the next slot of the day.
+HOT_CAPS = ((0, 60), (10, 30), (30, 60), (120, 300))
 HOT_RETRY_SECONDS = (20, 30, 60)  # after consecutive failures; the last one repeats
-COOLDOWN_SECONDS = 300.0
 REPORT_FAILURE_HEARTBEAT_SECONDS = 30 * 60
 HEAVY_OOM_SCORE_ADJ = "500"  # the kernel kills a heavy job before the poller
 HEAVY_SCOPE_PREFIX = "seatwatch-heavy-"
-# No heavy job starts from 20 minutes before to 10 minutes after a milestone.
-QUIET_WINDOW = (dt.timedelta(minutes=-20), dt.timedelta(minutes=10))
 HEAVY_RETRY_SECONDS = 600.0
 HEAVY_SCOPE_CHECK_SECONDS = 10.0
 HEAVY_SCOPE_STOP_SECONDS = 15.0
 HEAVY_CHILD_POLL_SECONDS = 0.125
-SITE_REST_MIN_SECONDS = 300.0
-SITE_REST_FACTOR = 3  # builds take at most about a quarter of the time
+# Open pages need the previous build's files while they load, and only one is kept.
+SITE_REST_SECONDS = 120.0
 PRIORITIES_INTERVAL_SECONDS = 3600.0
 PRIORITIES_TIMEOUT_SECONDS = 600.0
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -296,12 +295,18 @@ class Schedule:
         before, after = HOT_WINDOW
         return any(m + before <= now <= m + after for m in self.milestones)
 
-    def quiet_until(self, now: dt.datetime) -> dt.datetime | None:
-        """End of the quiet window for heavy work around ``now``, if inside one."""
-        before, after = QUIET_WINDOW
-        return max(
-            (m + after for m in self.milestones if m + before <= now < m + after),
-            default=None,
+    def longest_interval(self, now: dt.datetime) -> float:
+        """Upper limit on the poll interval around milestones, else infinity."""
+        offsets = [now - m for m in self.milestones if now - m >= HOT_WINDOW[0]]
+        return min(
+            (
+                next(
+                    (s for end, s in HOT_CAPS if offset < dt.timedelta(minutes=end)),
+                    math.inf,
+                )
+                for offset in offsets
+            ),
+            default=math.inf,
         )
 
     def seconds_until_next_event(self, now: dt.datetime) -> float | None:
@@ -313,12 +318,16 @@ class Schedule:
         return min(upcoming, default=None)
 
     def cut_to_next_event(self, wait: float, now: dt.datetime) -> float:
-        """Shorten ``wait`` so a poll starts right after the next event.
+        """Fit ``wait`` so a poll starts right after the next event.
 
-        Whole seconds, rounded up: starting a moment early would poll twice.
+        A poll that could still be downloading then moves to the event, so it never
+        delays the opening one. Whole seconds, rounded up: starting a moment early
+        would poll twice.
         """
         until_event = self.seconds_until_next_event(now)
-        return wait if until_event is None else min(wait, math.ceil(until_event))
+        if until_event is None or wait <= until_event - DOWNLOAD_DEADLINE_SECONDS:
+            return wait
+        return math.ceil(until_event)
 
 
 @dataclass
@@ -382,8 +391,7 @@ class Cadence:
         if reset:
             interval = RESET_INTERVAL_SECONDS
             silent = 0
-        if schedule.in_hot_zone(now):
-            interval = min(interval, HOT_CAP_SECONDS)
+        interval = min(interval, schedule.longest_interval(now))
         wait = schedule.cut_to_next_event(max(0.0, interval - elapsed), now)
 
         if update:
@@ -433,7 +441,7 @@ class HeavyJob:
 
     name: str
     run: Callable[[], Awaitable[bool]]  # returns success
-    rest: Callable[[float], float]  # seconds to wait after a run of this length
+    rest: float  # seconds to wait after a successful run
     needed: Callable[[], bool] = lambda: True  # False clears the job without a run
     repeats: bool = False  # due again by itself after a success
     due: bool = True  # everything is due at start: a restart forgets waiting work
@@ -450,7 +458,7 @@ RequestReport = Callable[[tuple[int, ...], bool | None], None]
 
 
 class HeavyQueue:
-    """Run heavy jobs one at a time, in list order, outside the quiet windows.
+    """Run heavy jobs one at a time, in list order.
 
     ``report`` hears about operator requests a run takes: ``None`` when it
     starts, then whether it succeeded.
@@ -459,19 +467,12 @@ class HeavyQueue:
     def __init__(
         self,
         jobs: list[HeavyJob],
-        schedule: Callable[[], Schedule] = Schedule.from_settings,
         report: RequestReport = lambda _ids, _outcome: None,
     ) -> None:
         self.jobs = jobs
-        self.schedule = schedule
         self.report = report
         self.running: str | None = None  # name of the job in progress
         self._requested = asyncio.Event()
-        self._held_until: dt.datetime | None = None  # quiet window already logged
-
-    def wake(self) -> None:
-        """Re-evaluate waits, e.g. after the milestones changed."""
-        self._requested.set()
 
     def request(self, job: HeavyJob) -> None:
         """Mark ``job`` due; requests made before it starts become one run."""
@@ -490,21 +491,10 @@ class HeavyQueue:
                 if job.due and (delay := job.ready_in(now)) is not None
             }
             ready = [job for job, delay in waits.items() if delay <= 0]
-            quiet_until = self.schedule().quiet_until(now)
-            if ready and quiet_until is None:
+            if ready:
                 await self._run_job(ready[0])
                 continue
-            if ready and quiet_until is not None:
-                wait = (quiet_until - now).total_seconds()
-                if quiet_until != self._held_until:
-                    self._held_until = quiet_until
-                    logger.info(
-                        "Quiet window holds heavy work names=%s until=%s",
-                        ",".join(job.name for job in ready),
-                        quiet_until.isoformat(),
-                    )
-            else:
-                wait = min(waits.values(), default=None)
+            wait = min(waits.values(), default=None)
             with contextlib.suppress(TimeoutError):
                 async with asyncio.timeout(wait):
                     await self._requested.wait()
@@ -514,8 +504,6 @@ class HeavyQueue:
         job.due = False  # a request during the run makes it due again
         taken, job.requests = tuple(job.requests), []
         started = loop.time()
-        now = _registrar_now()
-        overrun_warnings = []
         succeeded = False
         self.running = job.name
         self.report(taken, None)
@@ -529,24 +517,11 @@ class HeavyQueue:
                 self.report(taken, False)
                 return
             logger.info("Heavy job started name=%s", job.name)
-            overrun_warnings = [
-                loop.call_later(
-                    (milestone - now).total_seconds(),
-                    logger.warning,
-                    "Heavy job still running at milestone name=%s milestone=%s",
-                    job.name,
-                    milestone.isoformat(),
-                )
-                for milestone in self.schedule().milestones
-                if milestone > now
-            ]
             succeeded = await job.run()
         except Exception:
             logger.exception("Heavy job raised name=%s", job.name)
         finally:
             self.running = None
-            for warning in overrun_warnings:
-                warning.cancel()
         ended = loop.time()
         duration = ended - started
         job.retrying = not succeeded
@@ -560,7 +535,7 @@ class HeavyQueue:
             )
             job.due = job.due or job.repeats
             # A request that arrived during the run skips the rest.
-            job.not_before = 0.0 if job.requests else ended + job.rest(duration)
+            job.not_before = 0.0 if job.requests else ended + job.rest
         else:
             logger.error("Heavy job failed name=%s duration_s=%.1f", job.name, duration)
             job.due = True
@@ -637,10 +612,8 @@ class TwoPhaseScheduler:
         self._last_failure: dt.datetime | None = None
         self._hot_failures = 0  # consecutive failed polls inside a hot window
         self._last_change_score = 0.0
-        self._deferred = False  # a report was held back by its cooldown
         self._report_failure_since: float | None = None
-        self.last_report_sent_time: dt.datetime | None = None
-        self.report_cooldown_seconds = COOLDOWN_SECONDS
+        self.last_report_sent_time: dt.datetime | None = None  # registrar wall time
 
         self._report_cycle_lock = asyncio.Lock()
         self._report_job = _Coalesced(
@@ -649,9 +622,7 @@ class TwoPhaseScheduler:
         self._site_job = HeavyJob(
             "site",
             self._build_and_upload_site,
-            rest=lambda duration: max(
-                SITE_REST_MIN_SECONDS, SITE_REST_FACTOR * duration
-            ),
+            rest=SITE_REST_SECONDS,
             needed=self._any_semester_active,
         )
         self._successful_poll_starts: dict[str, dt.datetime] = {}
@@ -659,20 +630,19 @@ class TwoPhaseScheduler:
         self._live_job = HeavyJob(
             "forecast-live",
             self._run_live_forecast,
-            rest=lambda _: 0.0,
+            rest=0.0,
             repeats=True,
             ready_in=self._live_ready_in,
         )
         self._priorities_job = HeavyJob(
             "priorities",
             self._refresh_priorities,
-            rest=lambda _: PRIORITIES_INTERVAL_SECONDS,
+            rest=PRIORITIES_INTERVAL_SECONDS,
             repeats=True,
         )
         # In priority order, so one build publishes what the jobs before it changed.
         self._heavy = HeavyQueue(
             [self._priorities_job, self._live_job, self._site_job],
-            schedule=self._schedule,
             report=self._report_requests,
         )
         self.reporting_service = None
@@ -716,7 +686,6 @@ class TwoPhaseScheduler:
                 logger.info("Runtime milestones changed count=%d", len(times))
                 self._runtime_milestones = times
                 self._poll_finished.set()  # the loop recomputes its wait
-                self._heavy.wake()  # quiet windows moved
             self._flush_requests(self.control)
             self._take_requests(self.control)
             self.control.write_status(self._status())
@@ -741,7 +710,7 @@ class TwoPhaseScheduler:
                 continue
             job = self._site_job if request.action == "site" else self._priorities_job
             job.requests.append(request.id)
-            job.not_before = 0.0  # skip the rest; the quiet window still holds
+            job.not_before = 0.0  # skip the rest
             self._heavy.request(job)
 
     def _report_requests(self, ids: tuple[int, ...] | list[int], ok: bool | None):
@@ -805,7 +774,6 @@ class TwoPhaseScheduler:
                 "duration_s": job.last_duration,
                 "ok": job.last_ok,
             }
-        report = self.last_report_sent_time
         poll_started, poll_ok = self._last_poll or (None, None)
         return {
             "mode": self.mode,
@@ -819,7 +787,7 @@ class TwoPhaseScheduler:
             "next_milestone": upcoming
             and {"at": aware(upcoming), "runtime": upcoming in runtime},
             "jobs": jobs,
-            "last_report": report and report.astimezone().isoformat(),
+            "last_report": aware(self.last_report_sent_time),
         }
 
     def get_next_poll_interval(
@@ -854,8 +822,8 @@ class TwoPhaseScheduler:
         """Seconds until the next poll, or None to wait for the one in flight."""
         now = _registrar_now()
         schedule = self._schedule()
-        if self._hot_failures and self._in_flight:
-            return None  # also when the window ends while a retry is running
+        if self._in_flight:
+            return None
         if self._poll_now:
             self._poll_now = False
             return 0.0
@@ -1016,9 +984,6 @@ class TwoPhaseScheduler:
             self._heavy.request(self._site_job)
         return succeeded
 
-    def _cooled_down(self, last, seconds: float, now: dt.datetime) -> bool:
-        return last is None or (now - last).total_seconds() >= seconds
-
     async def _check_and_trigger_updates(self):
         """Report and publish when unreported snapshots hold significant changes."""
         try:
@@ -1029,7 +994,6 @@ class TwoPhaseScheduler:
             from seatwatch.data.snapshot_comparator import SnapshotComparator
 
         try:
-            self._deferred = False
             poll, self._latest_poll = self._latest_poll, None
             if poll is not None and poll.db_manager is not None:
                 db_manager = poll.db_manager
@@ -1174,11 +1138,7 @@ class TwoPhaseScheduler:
                 if result is not None and result.success:
                     if result.unchanged:
                         logger.info("No registrar changes; nothing stored")
-                    if (
-                        not result.unchanged
-                        or self._deferred
-                        or self._report_failure_since is not None
-                    ):
+                    if not result.unchanged or self._report_failure_since is not None:
                         await self._check_and_trigger_updates()
                 self.pending_polls.task_done()
             except asyncio.CancelledError:
@@ -1206,13 +1166,6 @@ class TwoPhaseScheduler:
             )
         else:
             change_score = self._last_change_score
-
-        if not self.no_telegram and not self._cooled_down(
-            self.last_report_sent_time, self.report_cooldown_seconds, dt.datetime.now()
-        ):
-            self._deferred = True
-            logger.info("Telegram report on cooldown; will report next cycle")
-            return change_score
 
         try:
             if self._reporting_service_class and not self.reporting_service:
@@ -1248,7 +1201,7 @@ class TwoPhaseScheduler:
             logger.info("Report generated; not sent (--no-telegram)")
         elif not get_settings().notifications.dry_run:
             logger.info("Report generated and sent")
-            self.last_report_sent_time = dt.datetime.now()
+            self.last_report_sent_time = _registrar_now()
         if resume_heartbeat:
             await send_heartbeat()
         return change_score
@@ -1314,7 +1267,7 @@ class TwoPhaseScheduler:
                     else _registrar_now() + dt.timedelta(seconds=wait)
                 )
                 if wait is None:
-                    logger.info("Waiting for the retry in flight")
+                    logger.info("Waiting for the poll in flight")
                 else:
                     logger.info(
                         "Next poll in wait_s=%d mode=%s failures=%d",

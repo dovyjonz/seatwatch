@@ -383,6 +383,7 @@ class OperatorMenu:
             return self._time(dt.datetime.fromisoformat(value))
 
         poll = document.get("last_poll") or {}
+        next_poll = document.get("next_poll")  # None while a check runs
         result = {True: "ok", False: "failed"}.get(poll.get("ok"), "")
         lines = [
             (
@@ -390,7 +391,7 @@ class OperatorMenu:
                 f"{'yes' if document.get('hot') else 'no'}"
             ),
             f"Last check: {when(poll.get('started'))}{', ' + result if result else ''}",
-            f"Next check: {when(document.get('next_poll'))}",
+            f"Next check: {when(next_poll) if next_poll else 'in progress'}",
         ]
         milestone = document.get("next_milestone")
         if milestone:

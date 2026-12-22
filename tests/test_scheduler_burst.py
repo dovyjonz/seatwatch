@@ -88,24 +88,54 @@ def simulate(make_settings, attempts, *, start=-6 * MINUTE, stop=30 * MINUTE):
     return [began for began, _ in polls], peak
 
 
+def after_gate(starts):
+    return [began for began in starts if began >= 0]
+
+
 def test_gate_poll_enters_burst_as_soon_as_it_finishes(make_settings):
     def attempts(began):
-        return (15, 30.0) if began >= 0 else (2, 0.0)
+        return (15 if began == 0 else 4, 30.0) if began >= 0 else (2, 0.0)
 
     starts, _ = simulate(make_settings, attempts, stop=60)
 
-    # Window start, the gate, then every 10s once the 15s gate poll has finished.
-    assert starts[:2] == [-360, -300]
-    assert starts[2:7] == [0, 15, 25, 35, 45]
+    # Window start, every minute to the gate, then every 10s once its poll finished.
+    assert starts[:7] == [-360, -300, -240, -180, -120, -60, 0]
+    assert after_gate(starts)[:5] == [0, 15, 25, 35, 45]
+
+
+def test_a_quiet_gate_poll_does_not_leave_the_rush_unwatched(make_settings):
+    # 22 Dec 2026: the 09:00 file took 21s, still showed no enrollment and scored 7.6.
+    def attempts(began):
+        return (21, 7.6) if began == 0 else (5, 0.0)
+
+    starts, _ = simulate(make_settings, attempts, stop=130 * MINUTE)
+
+    rush = after_gate(starts)
+    assert rush[:3] == [0, 30, 60]
+
+    def longest_gap(begin, end):
+        polls = [at for at in rush if begin * MINUTE <= at <= end * MINUTE]
+        return max(b - a for a, b in itertools.pairwise(polls))
+
+    assert longest_gap(0, 10) == 30
+    assert longest_gap(10, 30) == 60
+    assert longest_gap(30, 120) == 300
+
+
+def test_a_slow_download_is_never_overlapped(make_settings):
+    starts, peak = simulate(make_settings, lambda _: (34, 30.0), stop=5 * MINUTE)
+
+    assert after_gate(starts)[:3] == [0, 34, 68]  # nor does one delay the gate
+    assert peak == 1
 
 
 def test_interval_runs_from_the_poll_start(make_settings):
     def attempts(began):
         return (4, 15.0) if began >= 0 else (2, 0.0)
 
-    starts, _ = simulate(make_settings, attempts, stop=200)
+    starts, _ = simulate(make_settings, attempts, stop=100)
 
-    assert starts[2:] == [0, 60, 120, 180]
+    assert after_gate(starts) == [0, 30, 60, 90]
 
 
 @pytest.mark.parametrize(
@@ -121,8 +151,9 @@ def test_failures_in_the_window_retry_politely_one_at_a_time(
 
     starts, peak = simulate(make_settings, attempts, stop=10 * MINUTE)
 
-    waits = [b - a - seconds for a, b in itertools.pairwise(starts[2:])]
-    assert starts[2] == 0
+    rush = after_gate(starts)
+    waits = [b - a - seconds for a, b in itertools.pairwise(rush)]
+    assert rush[0] == 0
     assert waits[:5] == [20, 30, 60, 60, 60]
     assert peak == 1
 
@@ -152,7 +183,7 @@ def test_recovery_after_a_failed_gate_poll_enters_burst(make_settings):
 
     starts, _ = simulate(make_settings, attempts, stop=80)
 
-    assert starts[2:] == [0, 55, 65, 75]
+    assert after_gate(starts) == [0, 55, 65, 75]
 
 
 def test_a_backoff_is_cut_short_at_the_gate(make_settings):
@@ -178,6 +209,7 @@ def test_failures_outside_the_window_keep_the_quiet_backoff(make_settings):
         return 5, FileProcessingError("down")
 
     hour = 60 * MINUTE
-    starts, _ = simulate(make_settings, attempts, start=hour, stop=4 * hour)
+    begin = 3 * hour  # past the limits that follow a milestone
+    starts, _ = simulate(make_settings, attempts, start=begin, stop=6 * hour)
 
-    assert starts[:4] == [hour, hour + 1800, hour + 4500, hour + 8550]
+    assert starts[:4] == [begin, begin + 1800, begin + 4500, begin + 8550]

@@ -314,7 +314,7 @@ class TestCheckAndTriggerUpdates:
             await scheduler._report_job.task
             assert scheduler.last_report_sent_time is None
 
-            # The next poll can retry immediately, even inside the send cooldown.
+            # The next poll retries immediately.
             scheduler_time.monotonic.return_value = 2.0
             processor = asyncio.create_task(scheduler._process_pending_polls_loop())
             try:

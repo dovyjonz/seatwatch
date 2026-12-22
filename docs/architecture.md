@@ -190,15 +190,16 @@ access.
 
 The scheduler derives a `Schedule` from milestones in `settings.toml` and a small
 `Cadence` state machine from tier tables (quiet 5/15/30 minutes with backoff, burst
-down to 10 seconds, capped inside registration windows). A poll whose parsed rows
+down to 10 seconds, with an upper limit on the interval around milestones). One poll runs
+at a time. A poll whose parsed rows
 match the previous poll's digest skips the write, compare, and publish but still
 counts as healthy and pings the heartbeat. Parsing and the SQLite write run in a
 worker thread.
 
 Heavy work (the priority list refresh, then the site build and upload) goes through one
-queue in the scheduler, the only place that knows both the slots and the polls. It runs
-one job at a time, starts none from 20 minutes before to 10 minutes after a milestone,
-and rests after each build in proportion to its length. Polls and reports never wait for
+queue in the scheduler, the only place that knows when the data changed. It runs
+one job at a time, also around milestones, and rests 2 minutes after each site build.
+Polls and reports never wait for
 it. Each job runs as a child process in its own memory-capped `systemd-run --user` scope
 at low CPU and I/O priority, so it cannot starve or take down the poller. There are no
 separate timers for heavy work, and a running job is not stopped at a milestone: a build
@@ -306,7 +307,7 @@ tokens, base styles, shared components, and page styles live in
   behind the same Tunnel hostname; the user always comes from verified `initData`.
 - Runtime milestones are the one exception to deriving scheduler behavior from
   `settings.toml`: the scheduler merges uncancelled ones from `data/control.db` into its
-  `Schedule` (hot windows and the heavy-job quiet window only; never the site, slot
+  `Schedule` (polling and report frequency only; never the site, slot
   forecasts or bot text), so a registrar announcement can speed up polling without a
   commit and a VM sync. Configured milestones stay in `settings.toml`.
 - One monolithic semester JSON and one blob per course were rejected in favor of
