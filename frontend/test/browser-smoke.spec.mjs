@@ -628,6 +628,19 @@ test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) 
     await expect(page.locator('#registration-graph .chart-legend')).toBeVisible();
 });
 
+test('the strip says when a slot really closes', async ({ page }) => {
+    for (const [time, text] of [
+        ['2026-08-05T10:00:00+05:00', /P1 Y4\+ open now\s*Y3 opens 11:00/],
+        ['2026-08-12T20:00:00+05:00', /P1 Y1 open now\s*closes Thu 08:00/],
+        ['2026-08-13T08:30:00+05:00', /P1 closed\s*P2 Y4\+ opens 09:00/],
+        ['2026-08-15T09:00:00+05:00', /P3 open now\s*Drop 26 Aug 12:00/],
+    ]) {
+        await page.clock.setFixedTime(new Date(time));
+        await page.goto(overviewRoute);
+        await expect(page.locator('.registration-strip .slot-text')).toHaveText(text);
+    }
+});
+
 test('the phone strip advances through Drop and Close as current milestones', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     const strip = page.locator('.registration-strip');
@@ -650,6 +663,9 @@ test('Overview keeps the current slot separate from the reader’s slot', async 
     await page.clock.setFixedTime(new Date(clocks.live));
     await page.goto(overviewRoute);
     const graph = page.locator('#registration-graph');
+    await expect(graph.locator('.chart-legend')).toContainText('The yellow band marks your slot, P3.');
+    await page.clock.setFixedTime(new Date('2026-08-12T10:00:00+05:00'));
+    await page.reload();
     await expect(graph.locator('.chart-legend')).toContainText('The yellow band marks your slot, P1 Y3.');
     await expect(graph.locator('.chart-legend span:has(> [data-now])')).toHaveText('Now');
     await expect(graph.locator('svg .chart-now[data-now]')).toHaveCount(1);
@@ -1243,7 +1259,7 @@ test('Profile, course registration and overrides work across the Course and Cour
 
     await page.clock.setFixedTime(new Date(clocks.live));
     await page.reload();
-    await expect(panel).toContainText(/Opened .*11:00/);
+    await expect(panel).toContainText(/At your slot, P3, .*Your slot has opened\./);
     await page.clock.setFixedTime(new Date(clocks.ended));
     await page.reload();
     await expect(panel).toBeHidden();

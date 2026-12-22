@@ -10,7 +10,7 @@ import { renderWatching } from '../components/watching';
 import { loadSemesterManifest } from '../manifestData.mjs';
 import { heatmapColumns } from '../model/heatmap.mjs';
 import { profileYear } from '../model/priority.mjs';
-import { getSlotState, openSlotAt, slotLabel, toInstant, yearInGroup } from '../model/slots.mjs';
+import { getSlotState, openSlotAt, readerOpening, slotLabel, toInstant } from '../model/slots.mjs';
 import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
 import type { Summary } from '../components/courseList';
 import '../ui/pages/overview.css';
@@ -103,7 +103,8 @@ async function initOverview() {
     const caption = seatsCaption({ ...summary.totals, seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta }, state);
 
     function drawGraph() {
-        const readerSlot = profile ? milestones.findIndex(slot => slot.kind === 'slot' && yearInGroup(profileYear(profile.year), slot.group)) : undefined;
+        const opening = profile && readerOpening(state.slots, profileYear(profile.year), 'P1', state.now);
+        const readerSlot = profile ? milestones.indexOf(opening) : undefined;
         const chart: Parameters<typeof renderSlotChart>[0] = {
             slots: milestones.map(slot => ({ label: slotLabel(slot), time: slot.time, round: slot.round })),
             views: [{ label: 'All courses', current, prior }],

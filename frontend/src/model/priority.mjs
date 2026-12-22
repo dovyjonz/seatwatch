@@ -1,4 +1,4 @@
-import { slotLabel, yearInGroup } from './slots.mjs';
+import { readerOpening, slotLabel } from './slots.mjs';
 
 export const PRIORITIES_SCHEMA_VERSION = 1;
 
@@ -83,12 +83,12 @@ export function courseRound(lookup, code, profile, allRounds = []) {
     };
 }
 
-export function registrationFor(lookup, code, profile, slots, override) {
+/** The reader's round in the list, and the slot open now or next from that round on. */
+export function registrationFor(lookup, code, profile, { slots, now }, override) {
     const list = lookup(code, profile);
     const round = override?.startsWith('P') ? Number(override[1]) : list.round;
     const status = override ? (override.startsWith('P') ? 'round' : override) : profile ? list.status : null;
-    const slot = status === 'round' ? slots.find(item => item.round === `P${round}`
-        && (item.group === 'ALL' || (profile && yearInGroup(profileYear(profile.year), item.group)))) : null;
+    const slot = status === 'round' ? readerOpening(slots, profile ? profileYear(profile.year) : null, `P${round}`, now) : null;
     return {
         ...list, status, round: status === 'round' ? round : null,
         label: slot ? (slotLabel(slot)) : status === 'round' ? `P${round}` : '',

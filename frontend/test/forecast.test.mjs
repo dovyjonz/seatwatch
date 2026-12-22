@@ -30,11 +30,11 @@ for (const entry of vectors.verdicts) {
             const all = allRounds.includes(Number(round[1]));
             if (all && year && year !== 'Y4+') return [];
             const group = all ? 'ALL' : year;
-            const time = (all ? round : label) === entry.slot && entry.opensAt ? entry.opensAt : now + 60_000;
+            const time = (all ? round : label) === entry.slot && entry.opensAt ? entry.opensAt : now + 48 * 3_600_000;
             return [{ kind: 'slot', round, group, time }];
         });
         const lookup = createPriorityLookup(input.courses, priorityVectors.aliases);
-        const registration = registrationFor(lookup, input.courseCode, profile, slots, entry.override);
+        const registration = registrationFor(lookup, input.courseCode, profile, { slots, now }, entry.override);
         const { result, opensAt } = forecastSlot(registration, now);
         assert.deepEqual(result, slotResult(entry));
         const sections = entry.missingSection ? {} : { '1L': { p: entry.probabilities } };

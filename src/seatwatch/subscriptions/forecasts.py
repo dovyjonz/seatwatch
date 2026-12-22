@@ -28,12 +28,13 @@ from ..forecast.read import (
 from ..priorities.download import load_latest
 from ..priorities.parse import PriorityDocument
 from ..priorities.rules import (
+    RoundResult,
     combined_course_rules,
     course_aliases,
     course_round,
     resolve_course_code,
 )
-from ..registration import get_priority_milestones
+from ..registration import get_priority_milestones, reader_opening
 from ..website.config import semester_sort_key, semester_to_slug
 from .catalog import CatalogProvider, SubscriptionCatalog
 from .models import BotProfile, SubscriptionTarget
@@ -185,12 +186,13 @@ class SubscriptionForecasts:
         all_rounds = {
             int(item["priority"]) for item in milestones if item["label"] == "ALL"
         }
-        slot_times = {
+        slot_times: dict[str, datetime] = {
             f"P{item['priority']}"
             + (
                 f" {item['label']}" if item["label"] != "ALL" else ""
             ): datetime.fromisoformat(item["time"])
-            for item in milestones
+            for item in sorted(milestones, key=lambda item: item["time"])
+            if not item["label"].startswith("_")  # hidden: speeds up polling only
         }
         now = self.clock()
         timestamp_text = forecast_timestamp_text(forecast)
@@ -218,7 +220,22 @@ class SubscriptionForecasts:
                     all_rounds=all_rounds,
                 )
             slot = result["slot"] if result else None
-            opens_at = slot_times.get(slot) if slot else None
+            opens_at = None
+            is_open = False
+            if (
+                profile
+                and result
+                and result["round"]
+                and (
+                    opening := reader_opening(
+                        slot_times, profile.year, result["round"], now
+                    )
+                )
+            ):
+                slot, opens_at, is_open = opening
+                result = RoundResult(
+                    status=result["status"], round=int(slot[1]), slot=slot
+                )
             # No forecasts for sections without seats.
             candidates = [
                 section
@@ -263,7 +280,7 @@ class SubscriptionForecasts:
                 ),
             )
             live_state = "full now" if live_full else None
-            if live_state is None and opens_at is not None and opens_at <= now:
+            if live_state is None and is_open:
                 live_state = "open now"
             label = verdict(
                 result,

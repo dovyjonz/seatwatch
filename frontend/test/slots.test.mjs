@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-    fullByLabel, getSlotState, phoneMilestoneWindow,
+    fullByLabel, getSlotState, phoneMilestoneWindow, readerOpening, slotCloses,
     slotGainHeader, toInstant, yearInGroup,
 } from '../src/model/slots.mjs';
 
@@ -148,4 +148,22 @@ test('Drop and Close become current milestones without changing registration slo
         assert.equal(state.slots.length, 9);
         assert.equal(state.termState, 'live');
     }
+});
+
+test('a reader keeps their slot until an hour before the next round, then moves on', () => {
+    const { slots } = getSlotState(spring2027, { now: at('2026-12-22T12:00:00') });
+    const opening = (year, round, now) => {
+        const slot = readerOpening(slots, year, round, at(now));
+        return slot && `${slot.round} ${slot.group}`;
+    };
+    assert.equal(opening('Y3', 'P1', '2026-12-22T08:00:00'), 'P1 Y3');
+    assert.equal(opening('Y3', 'P1', '2026-12-23T07:59:00'), 'P1 Y3');
+    assert.equal(opening('Y3', 'P1', '2026-12-23T08:00:00'), 'P2 Y3');
+    assert.equal(opening('Y3', 'P2', '2026-12-22T12:00:00'), 'P2 Y3');
+    assert.equal(opening('Y3', 'P1', '2026-12-24T08:30:00'), 'P3 ALL');
+    assert.equal(opening('Y3', 'P1', '2027-01-10T08:30:00'), 'P3 ALL');
+    assert.equal(opening(null, 'P1', '2026-12-22T12:00:00'), null);
+    assert.equal(opening(null, 'P3', '2026-12-22T12:00:00'), 'P3 ALL');
+    assert.equal(slotCloses(slots, slots[0]), at('2026-12-23T08:00:00'));
+    assert.equal(slotCloses(slots, slots.at(-1)), null);
 });

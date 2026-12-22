@@ -1,5 +1,5 @@
 import { formatAstanaTime, formatCountdown, formatTime } from '../model/format.mjs';
-import { getSlotState, slotLabel, toInstant, yearInGroup } from '../model/slots.mjs';
+import { getSlotState, getSlots, readerOpening, slotCloses, slotLabel, toInstant } from '../model/slots.mjs';
 import { profileYear } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { chevron, textButton } from './controls';
@@ -180,9 +180,20 @@ function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnT
     } else {
         const active = milestones[browserMilestoneIndex];
         const next = milestones[browserMilestoneIndex + 1];
-        if (active) dateTime.textContent = `${slotLabel(active)} ${active.kind === 'slot' ? 'open now' : 'now'}`;
+        const closes = active.kind === 'slot' ? slotCloses(getSlots(summary), active) : null;
+        const closed = closes !== null && closes <= now;
+        dateTime.textContent = closed ? `${active.round} closed`
+            : `${slotLabel(active)} ${active.kind === 'slot' ? 'open now' : 'now'}`;
         line.append(dateTime);
-        if (next) line.append(node('span', `closes ${formatAstanaTime(next.time, toInstant(active.time))}`));
+        if (next) {
+            const at = formatAstanaTime(next.time, now);
+            // A slot stays open while its round goes on. Kept short: the line has to fit a phone.
+            line.append(node('span', next.kind === 'deadline'
+                ? `${next.label} ${monthDay.format(toInstant(next.time))} ${formatTime(toInstant(next.time))}`
+                : closed ? `${slotLabel(next)} opens ${at}`
+                    : next.round === active.round ? `${next.group} opens ${at}`
+                        : `closes ${formatAstanaTime(closes, now)}`));
+        }
     }
 }
 
@@ -190,9 +201,13 @@ function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnT
 export function highlightProfileSlots(strip: HTMLElement, summary: SlotSummary, profile: Profile | null, courseSlot?: string | null) {
     const ended = strip.dataset.termState === 'ended';
     const cells = [...strip.querySelectorAll<HTMLElement>('[data-milestone]')];
-    const yours = !profile || ended ? -1 : summary.milestones.findIndex(slot => slot.kind === 'slot' && (
-        courseSlot === undefined ? yearInGroup(profileYear(profile.year), slot.group) : courseSlot === slotLabel(slot)
-    ));
+    let own = courseSlot;
+    if (own === undefined && profile) {
+        const slot = readerOpening(getSlots(summary), profileYear(profile.year), 'P1', Date.now());
+        own = slot && slotLabel(slot);
+    }
+    const yours = !profile || ended ? -1
+        : summary.milestones.findIndex(slot => slot.kind === 'slot' && slotLabel(slot) === own);
     for (const cell of cells) {
         const active = Number(cell.dataset.milestone) === yours;
         cell.toggleAttribute('data-you', active);
