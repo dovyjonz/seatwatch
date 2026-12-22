@@ -10,7 +10,7 @@ import { startWatchPage } from '../components/miniapp';
 import { seatsCaption } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { element, pageSection } from '../components/sectionLayout';
-import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
+import { highlightProfileSlots, reloadWhenSlotsChange, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../model/manifestData.mjs';
 import {
     COURSE_PAGE_SIZE, courseChoices, courseHasNoSeats, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState,
@@ -165,6 +165,7 @@ function startCourses() {
 
             const strip = renderSlotStrip(summary, { isLatest, now: state.now, manifestStale: loaded.stale });
             slots.replaceChildren(strip);
+            reloadWhenSlotsChange(summary, isLatest);
             slots.classList.remove('slot-skeleton');
             slots.removeAttribute('aria-hidden');
             document.title = `Courses: ${summary.semester} SeatWatch`;
@@ -272,17 +273,17 @@ function startCourses() {
                 const section = pageSection('results', headline);
                 const emptyMessage = q ? `No courses match “${q}”.` : 'No courses match these filters.';
                 if (filtered.length) {
-                    const totals = { capacity: 0, enrolled: 0, sections: 0, fullSections: 0, seatsLeftDelta: 0 };
+                    const totals = { capacity: 0, enrolled: 0, left: 0, sections: 0, fullSections: 0, seatsLeftDelta: 0 };
                     let withSeats = 0;
                     for (const course of filtered) {
                         if (course.left > 0) withSeats++;
                         totals.seatsLeftDelta += course.seatsLeftDelta ?? 0;
+                        // Course seats count each student once; its sections can count them once per type.
+                        totals.capacity += course.capacity;
+                        totals.enrolled += course.enrolled;
+                        totals.left += course.left;
                         for (const [, , enrolled, capacity] of course.sections) {
                             totals.sections++;
-                            // Sections without seats count as sections only.
-                            if (!capacity) continue;
-                            totals.capacity += capacity;
-                            totals.enrolled += enrolled;
                             if (isFull(enrolled, capacity)) totals.fullSections++;
                         }
                     }

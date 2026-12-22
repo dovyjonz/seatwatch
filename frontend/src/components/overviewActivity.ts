@@ -174,7 +174,7 @@ export function sectionChanges(summary: Summary, state: SlotState, term: string)
 }
 
 export function departmentActivity(summary: Summary, state: SlotState, term: string) {
-    type Totals = { capacity: number; enrolled: number; fullSections: number; seatsLeftDelta?: number };
+    type Totals = { capacity: number; enrolled: number; left: number; fullSections: number; seatsLeftDelta?: number };
     const live = state.termState === 'live' && inSlot(state);
     const columns: [string, string?][] = [
         ['Department', 'dept-name'], ['', 'recap-bar'], ['% taken', 'num dept-rate'], ['Full', 'num dept-full'],
@@ -183,14 +183,15 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
     const table = gridTable('Department activity', columns, 'recap-table dept-table');
     table.tHead.rows[0].cells[1].append(element('span', 'Seats taken bar', 'sr-only'));
     const body = table.createTBody();
-    const departments = Object.entries(summary.departments as Record<string, Totals>);
-    const all: Totals = { ...summary.totals, seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta };
+    const departments = Object.entries(summary.departments as Record<string, Omit<Totals, 'left'>>)
+        .map(([code, totals]): [string, Totals] => [code, { ...totals, left: seatsLeft(summary, code) }]);
+    const all: Totals = { ...summary.totals, left: seatsLeft(summary), seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta };
     let sorted = 0;
     let ascending = true;
     const percent = (totals: Totals) => totals.capacity ? 100 * totals.enrolled / totals.capacity : 0;
     function value(code: string, totals: Totals, column: number) {
         return [code, null, percent(totals), totals.fullSections,
-            totals.capacity - totals.enrolled, totals.seatsLeftDelta][column];
+            totals.left, totals.seatsLeftDelta][column];
     }
     function render() {
         body.replaceChildren();
@@ -209,7 +210,7 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
             const share = `${Math.round(percent(totals))}%`;
             bar.style.setProperty('--share', `${Math.min(100, Math.round(percent(totals)))}%`);
             const row = tableRow(body, link, [bar, share, number(totals.fullSections),
-                number(totals.capacity - totals.enrolled), ...live ? [deltaText(totals.seatsLeftDelta)] : []]);
+                number(totals.left), ...live ? [deltaText(totals.seatsLeftDelta)] : []]);
             row.cells[1].className = 'recap-bar';
             row.cells[1].setAttribute('aria-hidden', 'true');
         }
@@ -241,14 +242,23 @@ export function departmentActivity(summary: Summary, state: SlotState, term: str
     return detail;
 }
 
+/** Seats left summed over courses, so an over-enrolled course doesn't hide seats in another. */
+export function seatsLeft(summary: Summary, department?: string) {
+    let left = 0;
+    for (const course of Object.values(summary.courses as Record<string, { department: string; left: number }>)) {
+        if (!department || course.department === department) left += course.left;
+    }
+    return left;
+}
+
 export function seatsCaption(
-    totals: { capacity: number; enrolled: number; fullSections: number; sections: number; seatsLeftDelta?: number },
+    totals: { capacity: number; enrolled: number; left: number; fullSections: number; sections: number; seatsLeftDelta?: number },
     state: SlotState,
 ) {
-    const { capacity, enrolled, fullSections, sections, seatsLeftDelta } = totals;
+    const { capacity, enrolled, left, fullSections, sections, seatsLeftDelta } = totals;
     const before = state.termState === 'before';
     const parts = [];
-    if (capacity) parts.push(`${number(capacity - enrolled)} of ${number(capacity)} seats left`
+    if (capacity) parts.push(`${number(left)} of ${number(capacity)} seats left`
         + (before && !enrolled ? '' : ` (${Math.round(100 * enrolled / capacity)}% taken)`));
     if (sections && (!before || fullSections)) parts.push(`${number(fullSections)} of ${number(sections)} ${sections === 1 ? 'section' : 'sections'} full`);
     const live = state.termState === 'live' && inSlot(state);

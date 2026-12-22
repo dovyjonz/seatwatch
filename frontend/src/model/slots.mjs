@@ -110,6 +110,27 @@ export function slotCloses(slots, slot) {
 }
 
 /**
+ * Who can register while `slot` is the latest to open. Slots stay open for their whole
+ * round, so it names every year let in so far, or just the round once all of them are.
+ */
+export function openSlotLabel(slots, slot) {
+    const round = slots.filter(item => item.round === slot.round);
+    if (slot === round.at(-1)) return `${slot.round} open now`;
+    return `${slot.round} open to ${slot.group.replace(/\+$/, '')}+`;
+}
+
+/** The next time a slot opens, a round closes, or the term ends. Null when nothing is left. */
+export function nextSlotChange(summary, now) {
+    const slots = getSlots(summary);
+    const times = [
+        ...summary.milestones.map(item => toInstant(item.time)),
+        ...slots.map(slot => slotCloses(slots, slot)),
+        summary.termEnd && toInstant(summary.termEnd),
+    ].filter(time => time > now);
+    return times.length ? Math.min(...times) : null;
+}
+
+/**
  * The slot open now for a year, otherwise its next one. Priorities are cumulative: a
  * student listed in one round may register in every later one. `year` is null when
  * unknown; then only a first round open to everyone has a slot.

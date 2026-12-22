@@ -99,7 +99,7 @@ The journal shows `Heavy job <started|finished|failed> name=… duration_s=…`.
 Job scopes outlive a scheduler restart; the new process starts no heavy work while a
 `seatwatch-heavy-*` scope is still active. `seatwatch deploy`, `seatwatch priorities
 refresh` and `seatwatch forecast live` bypass the queue when run by hand. Keep manual
-runs outside milestone windows and clear of other heavy jobs.
+runs clear of other heavy jobs.
 
 ### Channel updates
 
@@ -144,8 +144,9 @@ to also run `scripts/deploy_vm.sh restart`, which restarts that one unit only if
 is currently active, then waits `HEALTH_WAIT` seconds (default 30) and fails if the
 unit leaves `active` or restarts on its own. A stopped unit is never started; in
 particular the scheduler stays stopped between registration periods. The bot has no
-health endpoint, so its check is the stable `active` state. Deploy well outside a
-milestone window and only when explicitly authorized.
+health endpoint, so its check is the stable `active` state. Deploy only when explicitly
+authorized. Don't deploy changes to polling code, or restart the scheduler, close to a
+milestone. Everything else can go out at any time.
 
 Configuration comes from the environment: `VM_HOST`, `VM_PATH`, optional `VM_USER`
 and `VM_REMOTE`. Plain `ssh` is the default. `gcloud compute ssh` uses its own key
@@ -312,10 +313,10 @@ RUNTIME_USER=dmitry_s_ivanenko scripts/tune_vm.sh            # dry run
 RUNTIME_USER=dmitry_s_ivanenko scripts/tune_vm.sh --apply    # only when authorized
 ```
 
-Apply well outside a milestone window; installing zram and restarting journald are
-brief but real activity on a 1 GB VM. Also re-run `scripts/setup_vps.sh`, then install
-the regenerated units and restart them one at a time (each is a separate authorized
-action) so the new limits and environment take effect.
+Don't apply close to a milestone: installing zram and restarting journald are brief but
+real activity on a 1 GB VM, and the units restart, including the scheduler. Also re-run
+`scripts/setup_vps.sh`, then install the regenerated units and restart them one at a time
+(each is a separate authorized action) so the new limits and environment take effect.
 
 **Verify.** `scripts/runtime_doctor.sh --vm` (or `scripts/tune_vm.sh --status`) is
 read-only and needs no sudo. It reports swap devices and zram usage, the sysctls,

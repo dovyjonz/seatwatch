@@ -10,7 +10,7 @@ import { renderCourseVerdict } from '../components/courseVerdict';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { renderRegistrationGraph } from '../components/registrationGraph';
-import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
+import { highlightProfileSlots, reloadWhenSlotsChange, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderKitTag } from '../components/tags';
 import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadPrioritiesForTerm, loadSemesterManifest } from '../model/manifestData.mjs';
 import { graphMarkers } from '../model/eventText.mjs';
@@ -64,6 +64,7 @@ async function renderCourse() {
         const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale });
         strip.id = 'course-slot-strip';
         document.getElementById(strip.id).replaceWith(strip);
+        reloadWhenSlotsChange(summary, isLatest);
 
         const counts = document.getElementById('course-handbook-tags');
         const profileTerm = currentTerm()?.label ?? summary.semester;

@@ -389,7 +389,7 @@ for (const [state, time] of Object.entries(clocks)) {
                 : ['Seats taken by slot', 'Slots so far', 'Watching']);
         await expect(page.locator('#registration-graph .chart-legend .legend-series')).toContainText('Fall 2025');
         await expect(page.locator('.registration-strip')).toHaveAttribute('data-term-state', state);
-        await expect(page.locator('#registration-graph .section-caption')).toContainText('208 of');
+        await expect(page.locator('#registration-graph .section-caption')).toContainText('188 of');
         const stripCells = page.locator('.slot-desktop li');
         await expect(stripCells).toHaveCount(11);
         await expect(stripCells.nth(-2)).toContainText('Drop');
@@ -635,8 +635,8 @@ test('Overview graph supports pointer and keyboard scrubbing', async ({ page }) 
 
 test('the strip says when a slot really closes', async ({ page }) => {
     for (const [time, text] of [
-        ['2026-08-05T10:00:00+05:00', /P1 Y4\+ open now\s*Y3 opens 11:00/],
-        ['2026-08-12T20:00:00+05:00', /P1 Y1 open now\s*closes Thu 08:00/],
+        ['2026-08-05T10:00:00+05:00', /P1 open to Y4\+\s*Y3 opens 11:00/],
+        ['2026-08-12T20:00:00+05:00', /P1 open now\s*closes Thu 08:00/],
         ['2026-08-13T08:30:00+05:00', /P1 closed\s*P2 Y4\+ opens 09:00/],
         ['2026-08-15T09:00:00+05:00', /P3 open now\s*Drop 26 Aug 12:00/],
     ]) {
@@ -644,6 +644,20 @@ test('the strip says when a slot really closes', async ({ page }) => {
         await page.goto(overviewRoute);
         await expect(page.locator('.registration-strip .slot-text')).toHaveText(text);
     }
+});
+
+test('an open page moves to the next slot by itself, but not while a field is in use', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-08-05T10:59:00+05:00') });
+    await page.goto(`${overviewRoute}courses/`);
+    const text = page.locator('.registration-strip .slot-text');
+    await expect(text).toContainText('P1 open to Y4+');
+    const search = page.locator('#global-search');
+    await search.focus();
+    await page.clock.runFor(120_000);
+    await expect(text).toContainText('P1 open to Y4+');
+    await search.blur();
+    await page.clock.runFor(1000);
+    await expect(text).toContainText('P1 open to Y3+');
 });
 
 test('the phone strip advances through Drop and Close as current milestones', async ({ page }) => {

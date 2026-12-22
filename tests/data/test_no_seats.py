@@ -20,6 +20,7 @@ from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.reporting.channel_post import render_channel_post
 from seatwatch.reporting.report_formatter import ReportFormatter
 from seatwatch.website.aggregates import _Seats
+from seatwatch.website.data import _SectionRunState
 
 
 def _sheet(caps: list[object]) -> MagicMock:
@@ -92,7 +93,8 @@ def test_availability_ignores_zero_sections_unless_every_section_has_none():
     assert not is_full(0, 0)
     assert not is_full(3, 0)
     assert seat_fill(3, 0) == 0.0
-    assert _Seats.section(3, 0) == _Seats(sections=1)
+    no_seats = _SectionRunState(3, 0, "L", "MATH")
+    assert _Seats.course([no_seats]) == _Seats(sections=1)
 
 
 def _snapshot(capacity: int, *, enrollment: int = 0) -> EnrollmentSnapshot:

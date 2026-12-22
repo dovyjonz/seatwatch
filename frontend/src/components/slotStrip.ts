@@ -1,5 +1,5 @@
 import { formatAstanaTime, formatCountdown, formatTime } from '../model/format.mjs';
-import { getSlotState, getSlots, readerOpening, slotCloses, slotLabel, toInstant } from '../model/slots.mjs';
+import { getSlotState, getSlots, nextSlotChange, openSlotLabel, readerOpening, slotCloses, slotLabel, toInstant } from '../model/slots.mjs';
 import { profileYear } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { chevron, textButton } from './controls';
@@ -183,7 +183,7 @@ function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnT
         const closes = active.kind === 'slot' ? slotCloses(getSlots(summary), active) : null;
         const closed = closes !== null && closes <= now;
         dateTime.textContent = closed ? `${active.round} closed`
-            : `${slotLabel(active)} ${active.kind === 'slot' ? 'open now' : 'now'}`;
+            : active.kind === 'slot' ? openSlotLabel(getSlots(summary), active) : `${slotLabel(active)} now`;
         line.append(dateTime);
         if (next) {
             const at = formatAstanaTime(next.time, now);
@@ -195,6 +195,26 @@ function updateSlotLine(strip: HTMLElement, summary: SlotSummary, state: ReturnT
                         : `closes ${formatAstanaTime(closes, now)}`));
         }
     }
+}
+
+/**
+ * Reload when a slot opens or a round closes, so everything that depends on the reader's
+ * slot moves on together. Waits while the reader is filling in a field.
+ */
+export function reloadWhenSlotsChange(summary: SlotSummary, isLatest: boolean) {
+    const change = isLatest ? nextSlotChange(summary, Date.now()) : null;
+    if (change === null) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+        clearTimeout(timer);
+        const wait = change - Date.now();
+        // Browsers overflow delays above 24 days, and pause timers in sleeping tabs.
+        if (wait > 0) timer = setTimeout(check, Math.min(wait, 86_400_000));
+        else if (!document.activeElement?.matches('input, select, textarea')) location.reload();
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    document.addEventListener('focusout', () => setTimeout(check));
+    check();
 }
 
 /** A course supplies an exact slot label, or null when its reader has no slot. */
