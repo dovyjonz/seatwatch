@@ -97,7 +97,7 @@ thread is already editing, or for a risky experiment.
   one `.db` (`cp -c`) in `/tmp`, unless the owner asked to change the real one.
 - **Worktrees** (`~/.t3/worktrees/`): no `.jj`, so use plain `git` on the thread's branch.
   Read `data/`, `output/` and `.scratch/` from the main checkout; never copy
-  `data/registrar_archive/`. T3 runs `make worktree-clean` when the thread settles.
+  `data/registrar_archive/`. Run `make worktree-clean` when the work is merged.
 - Don't rewrite shared history or add co-author trailers.
 
 Cloud sessions have no `jj`; use plain `git` on a feature branch there.
