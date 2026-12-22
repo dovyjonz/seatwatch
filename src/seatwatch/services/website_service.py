@@ -37,6 +37,7 @@ from ..website.checksums import (
 from ..website.config import (
     OUTPUT_DIR,
     content_security_policy,
+    course_to_slug,
     get_configured_semesters,
     get_milestones,
     get_registrar_files,
@@ -67,7 +68,9 @@ from ..website.templates import (
     build_page_shell,
     build_redirect_index,
     build_semester_page,
+    build_updates_page,
 )
+from ..website.updates import read_updates
 
 DEPLOY_TIMEOUT_SECONDS = 900
 WORKER_CONFIG = Path(__file__).resolve().parents[3] / "workers/site/wrangler.jsonc"
@@ -279,6 +282,7 @@ class WebsiteService:
             manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
             semesters=semesters,
             preview_state=semester_preview,
+            latest_update=next(iter(read_updates(semester)), None),
         )
         output_path = (
             self.output_dir / "semesters" / semester_to_slug(semester) / "index.html"
@@ -302,6 +306,7 @@ class WebsiteService:
                 minify_assets=minify_assets,
             )
 
+        self._write_updates_page(semester, semesters)
         update_checksum(semester, checksum, self.checksums_file)
 
         file_size_kb = output_path.stat().st_size / 1024
@@ -326,6 +331,27 @@ class WebsiteService:
         )
         html = build_courses_page(
             semester,
+            semesters=semesters,
+            manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
+        )
+        self._write_page(path, html)
+
+    def _write_updates_page(self, semester: str, semesters: list[str]) -> None:
+        """Write the channel updates, once a term has any. Course pages come first."""
+        slug = semester_to_slug(semester)
+
+        def course_url(code: str) -> str | None:
+            route = f"courses/{slug}/{course_to_slug(code)}"
+            published = (self.output_dir / route / "index.html").is_file()
+            return f"/{route}/" if published else None
+
+        updates = read_updates(semester, course_url)
+        if not updates:
+            return
+        path = self.output_dir / "semesters" / slug / "updates" / "index.html"
+        html = build_updates_page(
+            semester,
+            updates,
             semesters=semesters,
             manifest_path=self.output_dir / "assets" / ".vite" / "manifest.json",
         )
@@ -1088,6 +1114,7 @@ class WebsiteService:
                 for semester in publishable_semesters:
                     if semester not in semesters_to_update:
                         self._write_courses_page(semester, publishable_semesters)
+                        self._write_updates_page(semester, publishable_semesters)
 
                 # Always regenerate index.html (redirect page)
                 index_html = build_redirect_index(publishable_semesters[0])

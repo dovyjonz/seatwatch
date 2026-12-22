@@ -1,0 +1,19 @@
+{% extends "base.html.jinja" %}
+
+{% block page_content %}
+    <div class="pagehead">
+        <h1>Updates</h1>
+        <p class="meta">Changes to priorities, forecasts, professors and dates, as posted in the Telegram channel.</p>
+    </div>
+    <div class="stack" id="updates">
+        {% for update in updates %}
+        <article class="section update">
+            <div class="shead">
+                <h2>{{ update.title }}</h2>
+                <time class="meta" datetime="{{ update.at.isoformat() }}">{{ update.label }}</time>
+            </div>
+            {{ update.body }}
+        </article>
+        {% endfor %}
+    </div>
+{% endblock %}

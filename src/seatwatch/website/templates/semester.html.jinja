@@ -8,6 +8,9 @@
 
 {% block page_content %}
     <h1 class="sr-only">{{ semester }} overview</h1>
+    {% if latest_update %}
+    <p class="latest-update"><span class="meta">Latest update, <time datetime="{{ latest_update.at.isoformat() }}">{{ latest_update.label }}</time></span> <a class="action hit" href="/semesters/{{ semester_slug }}/updates/">{{ latest_update.title }}</a></p>
+    {% endif %}
     <div id="overview-loading" role="status">
         <p class="meta">Loading registration data…</p>
         <div class="loading-line" aria-hidden="true"></div>

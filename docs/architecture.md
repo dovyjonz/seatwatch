@@ -288,6 +288,7 @@ The size tool labels these values KB and divides raw bytes by 1,024.
 | `/` | Redirect to the latest published semester | |
 | `/semesters/<semester>/` | Overview, including Watching | `pages/overview.ts` |
 | `/semesters/<semester>/courses/` | Courses | `pages/courses.ts` |
+| `/semesters/<semester>/updates/` | Channel updates, once a term has any | `pages/updates.ts` |
 | `/courses/<semester>/<course>/` | Course, including archived course routes | `pages/course.ts` |
 | `/404.html` | Static Assets 404 | `components/header.ts` |
 | `/preview/*` | Worker-rendered Open Graph PNGs | |

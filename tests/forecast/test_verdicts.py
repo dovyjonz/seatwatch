@@ -344,7 +344,15 @@ def forecast_inputs(tmp_path, monkeypatch):
     return forecast, priorities, code, database
 
 
-def test_cli_uses_current_priorities_and_sorts_by_risk(forecast_inputs, capsys):
+def test_cli_uses_current_priorities_and_sorts_by_risk(
+    forecast_inputs, capsys, monkeypatch
+):
+    class BeforeRegistration(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 21, 12, tzinfo=tz)
+
+    monkeypatch.setattr("seatwatch.forecast.show.datetime", BeforeRegistration)
     _, priorities, code, _ = forecast_inputs
     args = Namespace(
         forecast_command="show",

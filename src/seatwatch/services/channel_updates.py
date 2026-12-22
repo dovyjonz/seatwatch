@@ -314,6 +314,7 @@ class _Announcer:
     snapshot: EnrollmentSnapshot | None
     reporter: Callable[[], TelegramReporter]
     store: Callable[[], SubscriptionStore]
+    posted: bool = False
 
     def _name(self, topic: str, state: dict[str, Any]) -> str:
         digest = hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
@@ -360,6 +361,7 @@ class _Announcer:
                 if update.personal is not None:
                     await asyncio.to_thread(self._stage, update, update.personal)
                 await reporter.send_post(post)
+                self.posted = True
                 await asyncio.to_thread(self._log, update.topic, post)
         await asyncio.to_thread(_write, path, update.state)
         logger.info(
@@ -455,13 +457,14 @@ async def announce_updates(
     control: ControlStore | None = None,
     make_reporter: Callable[[], TelegramReporter] = TelegramReporter,
     latest_snapshot: Callable[[str], EnrollmentSnapshot | None] = _latest_snapshot,
-) -> None:
-    """Post every unannounced change of the terms in registration.
+) -> bool:
+    """Post every unannounced change of the terms in registration; whether any went out.
 
     ``now`` is registrar wall time. One failed topic doesn't stop the others.
     """
     if settings.notifications.dry_run:
-        return
+        return False
+    posted = False
     root = Path(settings.directories.data_storage)
     reporter = cache(make_reporter)
     emails_due = control is not None
@@ -519,3 +522,5 @@ async def announce_updates(
                 )
             except Exception:
                 logger.exception("Channel update failed topic=emails")
+        posted |= announcer.posted
+    return posted

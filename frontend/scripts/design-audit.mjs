@@ -49,7 +49,9 @@ export async function sitePages(directory) {
         const overviewDirectory = join(directory, 'semesters', semester);
         const overview = `/semesters/${term}/`;
         if ((await fileInfo(join(overviewDirectory, 'index.html')))?.isFile()) pages.push(['overview', overview]);
-        if ((await fileInfo(join(overviewDirectory, 'courses', 'index.html')))?.isFile()) pages.push(['courses', `${overview}courses/`]);
+        for (const screen of ['courses', 'updates']) {
+            if ((await fileInfo(join(overviewDirectory, screen, 'index.html')))?.isFile()) pages.push([screen, `${overview}${screen}/`]);
+        }
         const courseDirectory = join(directory, 'courses', semester);
         for (const course of await childDirectories(courseDirectory)) {
             if (!(await fileInfo(join(courseDirectory, course, 'index.html')))?.isFile()) continue;
@@ -762,7 +764,7 @@ export async function inspectFrame(browser, frame, { mode = 'site', selected = c
             await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
         }
         if (mode === 'site' && frame.screen !== '404') {
-            await page.waitForFunction(() => document.querySelector('.slot-strip:not(.skeleton), #slot-shell, [data-slot-strip], .load-error')
+            await page.waitForFunction(() => document.querySelector('.slot-strip:not(.skeleton), #slot-shell, [data-slot-strip], .load-error, .page--updates')
                 || !document.querySelector('[data-manifest-url]'), null, { timeout: 10000 });
         }
         await page.evaluate(() => document.fonts.ready);

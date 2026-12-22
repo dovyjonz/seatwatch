@@ -1,5 +1,6 @@
 """Create a deterministic generated-site fixture for browser smoke tests."""
 
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -386,6 +387,48 @@ def smoke_clocks() -> dict[str, str]:
     }
 
 
+def _seed_updates(data_dir: Path) -> None:
+    """Two posts as the channel got them: a table with a fold, and plain lines."""
+    link = "https://t.me/seatwatch_bot?start=watch_fall-2026"
+    head = '<tr><th>Section</th><th>Was</th><th align="right">Now</th></tr>'
+    rows = (
+        f'<tr><th colspan="3" align="left"><a href="{link}_math-161">MATH 161</a>'
+        " Calculus I</th></tr>"
+        '<tr><td>1L</td><td>Jane Doe</td><td align="right">Ann Smith</td></tr>'
+    )
+    table = f"<table compact>{head}{rows}</table>"
+    posts = [
+        (
+            "2026-08-05T04:10:00+00:00",
+            "priorities",
+            (
+                "<h4>Priority list changed: 1 course</h4>"
+                f'<p><b><a href="{link}_math-161">MATH 161</a></b><br>'
+                "P1 added: Y3 Computer Science<br>Prerequisites changed</p>"
+                '<footer>Found <tg-time unix="1785903000">5 Aug 09:10</tg-time></footer>'
+            ),
+        ),
+        (
+            "2026-08-05T06:15:00+00:00",
+            "professors",
+            (
+                f"<h4>Professor changes: 2 sections</h4>{table}"
+                "<details><summary>Professor changes in 1 more course</summary>"
+                f"{table}</details><footer>P1, Y3. Seats as of "
+                '<tg-time unix="1785910500">5 Aug 11:15</tg-time></footer>'
+            ),
+        ),
+    ]
+    log = data_dir / "announced" / "fall-2026" / "posts.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(
+        "".join(
+            json.dumps({"at": at, "topic": topic, "silent": False, "html": html}) + "\n"
+            for at, topic, html in posts
+        )
+    )
+
+
 def main(*, data_dir: Path = SMOKE_ROOT / "data") -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     for semester, timestamps in _SNAPSHOT_TIMESTAMPS.items():
@@ -403,6 +446,7 @@ def main(*, data_dir: Path = SMOKE_ROOT / "data") -> None:
                 snapshot=snapshot,
                 data_dir=data_dir,
             )
+    _seed_updates(data_dir)
 
 
 if __name__ == "__main__":
