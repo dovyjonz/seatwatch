@@ -66,6 +66,11 @@ def _watched(targets: Targets | None, code: str, section_id: str | None = None) 
     )
 
 
+def _unbroken(slot: str) -> str:
+    """A slot that stays on one line: phones break "P1 Y2" in a narrow column."""
+    return escape(slot).replace(" ", "\N{NO-BREAK SPACE}")
+
+
 def _courses(count: int, more: bool = False) -> str:
     return f"{count} {'more ' * more}course{'s' * (count != 1)}"
 
@@ -286,7 +291,7 @@ def render_forecast_post(
             if abs(now - was) >= MIN_CHANCE_CHANGE:
                 cells = (
                     section_cell(section_id, section.instructor),
-                    escape(slot),
+                    _unbroken(slot),
                     f"{was}%",
                     f"<b>{now}%</b>",
                 )
@@ -404,7 +409,7 @@ def render_dates_post(
     )
     rows = [
         (
-            escape(name),
+            _unbroken(name),
             tg_time(old[name]) if name in old else "Not set",
             f"<b>{tg_time(new[name])}</b>" if name in new else "Removed",
         )

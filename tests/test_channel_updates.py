@@ -284,7 +284,7 @@ async def test_the_first_live_forecast_is_compared_with_the_one_it_updates(chann
 
     assert "Forecast updated after P1 Y4+ opened" in html
     assert (
-        '<td>1L, Doe</td><td>P1 Y3</td><td align="right">30%</td>'
+        '<td>1L, Doe</td><td>P1\N{NO-BREAK SPACE}Y3</td><td align="right">30%</td>'
         '<td align="right"><b>80%</b></td>'
     ) in html
     assert "2L" not in html
@@ -312,7 +312,7 @@ async def test_a_moved_slot_is_posted_and_hidden_ones_are_not(channel):
     (html,) = await channel.run()
 
     assert "Spring 2027 registration dates changed" in html
-    assert "P1 Y3" in html
+    assert "P1\N{NO-BREAK SPACE}Y3" in html
     assert "22 Dec 14:00" in html
     assert "Cap" not in html
 
