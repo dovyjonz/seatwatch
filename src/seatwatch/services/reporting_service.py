@@ -200,8 +200,8 @@ class ReportingService:
             current_snapshot, previous_snapshot
         )
 
-        # Instructor-only changes belong to the website event history, not to
-        # Telegram enrollment reports.
+        # Instructor-only changes are posted by services/channel_updates.py, not in
+        # enrollment reports.
         changes_found = self.report_formatter.has_reportable_changes(comparison)
 
         if changes_found:

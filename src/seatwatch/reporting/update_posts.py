@@ -1,0 +1,380 @@
+"""Channel posts about priorities, forecasts, professors and registration dates.
+
+Pure rendering: each function compares the last announced state with the current one
+and returns a post, or None when a reader would see no difference. They follow the
+seat posts: a heading, course rows with a watch link, the rest folded, a footer.
+"""
+
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import datetime
+from html import escape
+from typing import Any
+
+from ..availability import is_full
+from ..data.instructor_normalization import clean_instructor_text, instructor_identity
+from ..forecast import SLOTS
+from ..forecast.read import slot_probability
+from ..models import EnrollmentSnapshot
+from ..priorities.rules import Rule
+from ..subscriptions.formatting import professor_name, section_cell, table, tg_time
+from ..utils import get_section_sort_key
+from .channel_post import (
+    OPEN_COURSE_LIMIT,
+    ChannelPost,
+    CourseLink,
+    cohort_prefix,
+    course_title,
+    fit,
+    seats_footer,
+)
+
+# A smaller move in the chance of being full is not worth a row.
+MIN_CHANCE_CHANGE = 10
+REQUISITES = (
+    ("prereq", "Prerequisites"),
+    ("coreq", "Corequisites"),
+    ("antireq", "Antirequisites"),
+)
+
+# {course: {section: {slot: chance of being full, 0 to 1}}}
+Chances = dict[str, dict[str, dict[str, float]]]
+# {course: {section: professor as the registrar writes it}}
+Professors = dict[str, dict[str, str]]
+
+
+def _courses(count: int, more: bool = False) -> str:
+    return f"{count} {'more ' * more}course{'s' * (count != 1)}"
+
+
+def _post[T](
+    heading: str,
+    items: Sequence[T],
+    body: Callable[[Sequence[T]], str],
+    *,
+    noun: str,
+    footer: str,
+    silent: bool = False,
+    intro: str = "",
+) -> ChannelPost:
+    """The first courses open, the rest folded, and as many as fit one message."""
+
+    def compose(kept: int) -> str:
+        html = f"<h4>{escape(heading)}</h4>{intro}"
+        if shown := items[: min(kept, OPEN_COURSE_LIMIT)]:
+            html += body(shown)
+        if folded := items[OPEN_COURSE_LIMIT:kept]:
+            html += (
+                f"<details><summary>{noun} in {_courses(len(folded), more=True)}"
+                f"</summary>{body(folded)}</details>"
+            )
+        if left_out := len(items) - kept:
+            html += f"<p>{noun} in {_courses(left_out, more=True)} left out.</p>"
+        return html + footer
+
+    kept = fit(compose, len(items))
+    return ChannelPost(compose(kept), silent, len(items) - kept)
+
+
+def _section_table(
+    headers: Sequence[str], courses: Sequence[list[tuple[str, ...]]], right_from: int
+) -> str:
+    rows = [row for course in courses for row in course]
+    return table(headers, rows, group_tag="th", right_from=right_from)
+
+
+# Priority list
+
+
+def _cohorts(rules: Iterable[tuple]) -> str:
+    """Rules as text, grouped by year: "Y3, Y4 SCAI, SSH; undeclared SSH"."""
+    by_year: dict[int, set[str]] = {}
+    for school, major, year, undeclared in rules:
+        name = f"undeclared {school}" if undeclared else major or school
+        by_year.setdefault(year or 0, set()).add(name or "all students")
+    years_by_names: dict[tuple[str, ...], list[str]] = {}
+    for year, names in sorted(by_year.items(), key=lambda item: item[0] or 9):
+        label = f"Y{year}{'+' * (year == 5)}" if year else ""
+        years_by_names.setdefault(tuple(sorted(names, key=str.casefold)), []).append(
+            label
+        )
+    return "; ".join(
+        f"{', '.join(filter(None, years))} {', '.join(names)}".strip()
+        if all(years)
+        else ", ".join(names)
+        for names, years in years_by_names.items()
+    )
+
+
+def _rounds(course: Mapping[str, Any] | None) -> list[set[tuple]]:
+    """Rules by round; the list's fourth tier shares round three."""
+    rounds: list[set[tuple]] = [set(), set(), set()]
+    tiers: list[list[Rule]] = course["tiers"] if course else []
+    for index, tier in enumerate(tiers):
+        rounds[min(index, 2)] |= {
+            (rule["school"], rule["major"], rule["year"], rule["undeclared"])
+            for rule in tier
+        }
+    return rounds
+
+
+def _priority_lines(
+    old: Mapping[str, Any] | None, new: Mapping[str, Any]
+) -> tuple[int, list[str]]:
+    """The size of a course's change and its lines of text."""
+    size, lines = 0, []
+    # Equal source text means only our parser changed, not the registrar's list.
+    if old is None or old["rawTiers"] != new["rawTiers"]:
+        for number, (before, after) in enumerate(
+            zip(_rounds(old), _rounds(new), strict=True), start=1
+        ):
+            added, removed = after - before, before - after
+            size += len(added) + len(removed)
+            if added:
+                lines.append(escape(f"P{number} added: {_cohorts(added)}"))
+            if removed:
+                lines.append(escape(f"P{number} removed: {_cohorts(removed)}"))
+        if new["permission"] != bool(old and old["permission"]):
+            size += 1
+            text = "Now needs" if new["permission"] else "No longer needs"
+            lines.append(f"{text} permission")
+    if old is not None:
+        for key, name in REQUISITES:
+            if old[key] != new[key]:
+                verb = (
+                    "added"
+                    if not old[key]
+                    else "removed"
+                    if not new[key]
+                    else "changed"
+                )
+                size += 1
+                lines.append(f"{name} {verb}")
+    return size, lines
+
+
+def render_priority_post(
+    old: Mapping[str, Any],
+    new: Mapping[str, Any],
+    *,
+    semester: str,
+    found_at: str | None,
+    course_link: CourseLink | None = None,
+) -> ChannelPost | None:
+    """Every course whose priorities or requisites changed, largest change first."""
+    changes: list[tuple[int, str, str]] = []
+
+    def add(size: int, code: str, title: str, lines: list[str], linked: bool) -> None:
+        # Lines, not a table: cohort lists are long and have to wrap on a phone.
+        url = course_link(code) if course_link and linked else None
+        name = f'<a href="{escape(url)}">{escape(code)}</a>' if url else escape(code)
+        head = f"<b>{f'{name} {escape(title)}'.strip()}</b>"
+        changes.append((size, code, f"<p>{'<br>'.join([head, *lines])}</p>"))
+
+    for code in old.keys() - new.keys():
+        add(1, code, old[code]["title"], ["Removed from the list"], False)
+    for code, course in new.items():
+        size, lines = _priority_lines(old.get(code), course)
+        if code not in old:
+            size, lines = size + 1, ["Added to the list", *lines]
+        if lines:
+            add(size, code, course["title"], lines, True)
+    if not changes:
+        return None
+    changes.sort(key=lambda change: (-change[0], change[1]))
+    where = changes[0][1] if len(changes) == 1 else _courses(len(changes))
+    footer = ""
+    if found_at:
+        cohort = cohort_prefix(semester, found_at)
+        footer = f"<footer>{cohort}Found {tg_time(found_at)}</footer>"
+    return _post(
+        f"Priority list changed for {where}",
+        changes,
+        lambda part: "".join(html for _, _, html in part),
+        noun="Priority changes",
+        footer=footer,
+    )
+
+
+# Forecast
+
+
+def forecast_chances(forecast: Mapping[str, Any]) -> Chances:
+    """The chance that each section is full at each slot, live values first."""
+    return {
+        code: {
+            section_id: {
+                slot: p
+                for slot in SLOTS
+                if (p := slot_probability(section, slot)) is not None
+            }
+            for section_id, section in course["sections"].items()
+        }
+        for code, course in forecast["courses"].items()
+    }
+
+
+def _percent(p: float) -> int:
+    return round(p * 100)
+
+
+def render_forecast_post(
+    old: Chances,
+    forecast: Mapping[str, Any],
+    *,
+    upcoming: list[str],
+    current: EnrollmentSnapshot,
+    course_link: CourseLink | None = None,
+) -> ChannelPost | None:
+    """Sections whose chance of being full moved most, at slots still to open.
+
+    Sections without free seats now are left out: seat posts already say so.
+    """
+    if not upcoming:
+        return None
+    changes: list[tuple[int, str, list[tuple[str, ...]]]] = []
+    for code, sections in forecast_chances(forecast).items():
+        course = current.courses.get(code)
+        if course is None:
+            continue
+        moves: list[tuple[int, tuple, tuple[str, ...]]] = []
+        for section_id, chances in sections.items():
+            before = old.get(code, {}).get(section_id)
+            section = course.sections.get(section_id)
+            if (
+                before is None
+                or section is None
+                or section.capacity <= 0
+                or is_full(section.enrollment, section.capacity)
+            ):
+                continue
+            # The slot with the largest move; the earliest of equals.
+            slot = max(
+                upcoming,
+                key=lambda s: abs(_percent(chances[s]) - _percent(before[s])),
+            )
+            was, now = _percent(before[slot]), _percent(chances[slot])
+            if abs(now - was) >= MIN_CHANCE_CHANGE:
+                cells = (
+                    section_cell(section_id, section.instructor),
+                    escape(slot),
+                    f"{was}%",
+                    f"<b>{now}%</b>",
+                )
+                key = get_section_sort_key(section_id, section.section_type)
+                moves.append((abs(now - was), key, cells))
+        if moves:
+            moves.sort(key=lambda move: (-move[0], move[1]))
+            rows = [(course_title(course, course_link),), *(m[2] for m in moves)]
+            changes.append((moves[0][0], code, rows))
+    changes.sort(key=lambda change: (-change[0], change[1]))
+
+    as_of = forecast.get("asOf")
+    footer = (
+        f"{cohort_prefix(current.semester, as_of['snapshotAt'])}"
+        f"Seats as of {tg_time(as_of['snapshotAt'])}"
+        if as_of
+        else f"Made {tg_time(forecast['builtAt'])}"
+    )
+    return _post(
+        f"Forecast updated after {as_of['slot']} opened"
+        if as_of
+        else "New registration forecast",
+        changes,
+        lambda part: _section_table(
+            ("Section", "Slot", "Was", "Now"), [rows for _, _, rows in part], 2
+        ),
+        noun="Forecast changes",
+        footer=f"<footer>{footer}</footer>",
+        silent=True,
+        intro="<p>Estimated chance that a section is full when a slot opens.</p>"
+        if changes
+        else "<p>No open section's chance of being full changed by "
+        f"{MIN_CHANCE_CHANGE} points or more.</p>",
+    )
+
+
+# Professors
+
+
+def section_professors(current: EnrollmentSnapshot) -> Professors:
+    return {
+        code: {
+            section_id: section.instructor or ""
+            for section_id, section in course.sections.items()
+        }
+        for code, course in current.courses.items()
+    }
+
+
+def _professors(was: str, now: str) -> tuple[str, str]:
+    """Surnames, or full names when the surnames are the same."""
+    short = professor_name(was), professor_name(now)
+    if short[0] == short[1]:
+        short = clean_instructor_text(was), clean_instructor_text(now)
+    before, after = (escape(name or "Not assigned") for name in short)
+    return before, f"<b>{after}</b>"
+
+
+def render_professors_post(
+    old: Professors,
+    current: EnrollmentSnapshot,
+    course_link: CourseLink | None = None,
+) -> ChannelPost | None:
+    """Sections whose professor changed. New sections are in the seat posts."""
+    changes: list[list[tuple[str, ...]]] = []
+    labels: list[str] = []
+    for code, course in sorted(current.courses.items()):
+        rows = []
+        for section in sorted(
+            course.sections.values(),
+            key=lambda s: get_section_sort_key(s.section_id, s.section_type),
+        ):
+            was = old.get(code, {}).get(section.section_id)
+            now = section.instructor or ""
+            if was is None or instructor_identity(was) == instructor_identity(now):
+                continue
+            rows.append((escape(section.section_id), *_professors(was, now)))
+            labels.append(f"{code} {section.section_id}")
+        if rows:
+            changes.append([(course_title(course, course_link),), *rows])
+    if not changes:
+        return None
+    return _post(
+        f"Professor changed in {labels[0]}"
+        if len(labels) == 1
+        else f"Professors changed in {len(labels)} sections",
+        changes,
+        lambda part: _section_table(("Section", "Was", "Now"), part, 3),
+        noun="Professor changes",
+        footer=seats_footer(current),
+    )
+
+
+# Registration dates
+
+
+def render_dates_post(
+    old: Mapping[str, str], new: Mapping[str, str], *, semester: str
+) -> ChannelPost | None:
+    """Slots and deadlines whose time changed. Values are aware ISO times."""
+    if old == new:
+        return None
+
+    def moment(times: Mapping[str, str], name: str) -> datetime:
+        return datetime.fromisoformat(times[name])
+
+    names = sorted(
+        (name for name in old.keys() | new.keys() if old.get(name) != new.get(name)),
+        key=lambda name: moment(new if name in new else old, name),
+    )
+    rows = [
+        (
+            escape(name),
+            tg_time(old[name]) if name in old else "Not set",
+            f"<b>{tg_time(new[name])}</b>" if name in new else "Removed",
+        )
+        for name in names
+    ]
+    heading = f"{escape(semester)} registration dates changed"
+    html = f"<h4>{heading}</h4>" + table(("Date", "Was", "Now"), rows)
+    return ChannelPost(html, silent=False)

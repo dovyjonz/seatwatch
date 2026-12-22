@@ -58,6 +58,18 @@ class ChannelPost:
     left_out: int = 0  # courses left out so the post fits one message
 
 
+def fit(compose: Callable[[int], str], count: int) -> int:
+    """The most items, up to ``count``, whose ``compose`` output fits one message."""
+    low, high = 0, count
+    while low < high:
+        middle = (low + high + 1) // 2
+        if too_big(compose(middle)):
+            high = middle - 1
+        else:
+            low = middle
+    return low
+
+
 def _sections(count: int) -> str:
     return f"{count} section{'s' * (count != 1)}"
 
@@ -146,7 +158,7 @@ def _changed_rows(change: CourseChangeDetail, course: Course) -> list[ChangeRow]
     return sorted(rows, key=lambda row: (row.rank, row.sort_key))
 
 
-def _title(course: Course, course_link: CourseLink | None) -> str:
+def course_title(course: Course, course_link: CourseLink | None) -> str:
     code = course.course_code
     url = course_link(code) if course_link else None
     linked = f'<a href="{escape(url)}">{escape(code)}</a>' if url else escape(code)
@@ -163,30 +175,35 @@ def _change_courses(
     for course in comparison.new_courses:
         cells = ("", f"New, {_sections(len(course.sections))}", "")
         row = _row(COURSE_ADDED, (), cells, course.course_code)
-        title = _title(course, course_link)
+        title = course_title(course, course_link)
         courses.append(CourseChanges(course.course_code, title, [row]))
     for course in comparison.removed_courses:
         # A removed course has nothing left to watch, so its code isn't a link.
         row = _row(COURSE_REMOVED, (), ("", "Removed", ""), course.course_code)
-        courses.append(CourseChanges(course.course_code, _title(course, None), [row]))
+        courses.append(
+            CourseChanges(course.course_code, course_title(course, None), [row])
+        )
     for change in comparison.changed_courses:
         course = current.courses.get(change.course_code)
         if course and (rows := _changed_rows(change, course)):
-            title = _title(course, course_link)
+            title = course_title(course, course_link)
             courses.append(CourseChanges(change.course_code, title, rows))
     courses.sort(key=lambda course: (course.rank, course.code))
     return courses
 
 
-def _footer(current: EnrollmentSnapshot) -> str:
-    priority = derive_priority_state(
-        get_priority_milestones(current.semester), at=current.timestamp
-    )
+def cohort_prefix(semester: str, at: str) -> str:
+    """The slot open at a moment, as footers start: "P1, Y4+. "."""
+    priority = derive_priority_state(get_priority_milestones(semester), at=at)
     gate = priority["current"] if priority else None
-    cohort = ""
-    if gate:
-        label = "all years" if gate["label"] == "ALL" else gate["label"]
-        cohort = escape(f"P{gate['priority']}, {label}. ")
+    if not gate:
+        return ""
+    label = "all years" if gate["label"] == "ALL" else gate["label"]
+    return escape(f"P{gate['priority']}, {label}. ")
+
+
+def seats_footer(current: EnrollmentSnapshot) -> str:
+    cohort = cohort_prefix(current.semester, current.timestamp)
     return f"<footer>{cohort}Seats as of {tg_time(current.timestamp)}</footer>"
 
 
@@ -232,7 +249,7 @@ def render_channel_post(
     if not courses:
         raise ValueError("A channel post needs at least one reportable change")
     heading = change_heading(courses)
-    footer = _footer(current)
+    footer = seats_footer(current)
     silent = not any(row.kind in SOUND for c in courses for row in c.rows)
     fold = sum(course.rank == REST_RANK for course in courses) > OPEN_COURSE_LIMIT
 
@@ -243,11 +260,5 @@ def render_channel_post(
         return _compose(heading, main, folded, len(courses) - kept, footer)
 
     # Courses are ordered by importance, so leave out from the end until it fits.
-    low, high = 0, len(courses)
-    while low < high:
-        middle = (low + high + 1) // 2
-        if too_big(compose(middle)):
-            high = middle - 1
-        else:
-            low = middle
-    return ChannelPost(compose(low), silent, len(courses) - low)
+    kept = fit(compose, len(courses))
+    return ChannelPost(compose(kept), silent, len(courses) - kept)

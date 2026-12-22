@@ -619,6 +619,7 @@ class TwoPhaseScheduler:
         self._report_job = _Coalesced(
             "Telegram report", lambda: self._run_report_cycle(force_poll=False)
         )
+        self._updates_job = _Coalesced("channel updates", self._announce_updates)
         self._site_job = HeavyJob(
             "site",
             self._build_and_upload_site,
@@ -918,6 +919,7 @@ class TwoPhaseScheduler:
         # One term can change even when another one fails.
         if self._priority_list_hashes() != before:
             logger.info("Priority lists changed; the site is out of date")
+            self._updates_job.trigger()
             self._heavy.request(self._site_job)
         return succeeded
 
@@ -979,6 +981,7 @@ class TwoPhaseScheduler:
         )
         if succeeded:
             self._live_completed[semester] = slot
+            self._updates_job.trigger()
             if not self._site_job.retrying:
                 self._site_job.not_before = 0.0  # publish without the build rest
             self._heavy.request(self._site_job)
@@ -1206,13 +1209,26 @@ class TwoPhaseScheduler:
             await send_heartbeat()
         return change_score
 
+    async def _announce_updates(self) -> None:
+        """Post priority, forecast, professor and date changes to the channel."""
+        if self.no_telegram:
+            return
+        from ..services.channel_updates import announce_updates
+
+        await announce_updates(get_settings(), _registrar_now())
+
     async def _scheduled_report_loop(self) -> None:
-        """Run stateful reports at :15 and :45 without forcing an extra poll."""
+        """Run stateful reports at :15 and :45 without forcing an extra poll.
+
+        Channel updates run too: this finds professor changes, retries a failed post
+        and notices a forecast or dates that were replaced by hand.
+        """
         while True:
             next_report_time = self._get_next_report_time()
             await asyncio.sleep(
                 max(0.0, (next_report_time - _registrar_now()).total_seconds())
             )
+            self._updates_job.trigger()
             try:
                 await self._run_report_cycle(force_poll=False)
             except asyncio.CancelledError:
@@ -1296,4 +1312,5 @@ class TwoPhaseScheduler:
                 except asyncio.CancelledError:
                     pass
             await self._report_job.cancel()
+            await self._updates_job.cancel()
             logger.info("Scheduler stopped")

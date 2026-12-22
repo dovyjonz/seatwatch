@@ -101,6 +101,23 @@ Job scopes outlive a scheduler restart; the new process starts no heavy work whi
 refresh` and `seatwatch forecast live` bypass the queue when run by hand. Keep manual
 runs outside milestone windows and clear of other heavy jobs.
 
+### Channel updates
+
+During registration (14 days before the first slot to the last deadline) the scheduler
+also posts to the channel when:
+
+- the priority list changes: every changed course, largest change first;
+- the forecast changes, after a live re-forecast or a new build: sections with free seats
+  whose chance of being full moved by 10 points or more. This post is silent;
+- a section's professor changes;
+- a slot or deadline in `settings.toml` moves, after a restart. Hidden `_` labels don't count.
+
+It checks after each priority refresh and live re-forecast, and at :15 and :45, which also
+retries a failed post. `data/announced/<semester-slug>/` holds the state last announced.
+Without a file the current state is recorded and nothing is posted, except a live forecast,
+which is compared with the forecast it updates. Delete a file to skip a waiting post.
+`--no-telegram` and dry runs post and record nothing.
+
 ### Deploy
 
 Sync and restart are separate steps. `make deploy-vm REV=<revision>` runs

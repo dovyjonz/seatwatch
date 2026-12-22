@@ -53,6 +53,9 @@ section of `docs/operations.md`.
   30,000 characters (`rich_size`); digests split between courses and keep a message
   index for half-sent deliveries. `render_personal_digest()` returns messages with
   their buttons; the dispatcher adds none.
+- Priority list, forecast, professor and date posts are built in `reporting/update_posts.py` and sent
+  by `services/channel_updates.py`, outside the report cycle. Keep long text in
+  paragraphs, which wrap, and only short cells in tables.
 - Course watches supersede overlapping section watches in one digest. Professor
   changes on watched sections appear only next to another change.
 - When `TELEGRAM_BOT_TEST_USER_ID` is set, show `/test` only to that operator and
