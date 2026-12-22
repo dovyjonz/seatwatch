@@ -104,7 +104,7 @@ def test_priority_transition_changes_course_hash_without_course_change():
     assert first["hash"] != second["hash"]
 
 
-def test_priority_state_is_cumulative_and_uses_deadline_as_next_item():
+def test_priority_state_adds_groups_within_a_round_and_uses_deadline_as_next_item():
     state = build_course_preview_state(
         semester="Fall 2026",
         course={
@@ -117,7 +117,7 @@ def test_priority_state_is_cumulative_and_uses_deadline_as_next_item():
         timestamps=[],
         milestones=[
             {"time": "2026-08-05T09:00:00+05:00", "priority": "1", "label": "Y4+"},
-            {"time": "2026-08-05T13:00:00+05:00", "priority": "2", "label": "Y3"},
+            {"time": "2026-08-05T13:00:00+05:00", "priority": "1", "label": "Y3"},
             {"time": "2026-08-06T09:00:00+05:00", "label": "Drop"},
         ],
         published_at="2026-08-05T14:00:00+05:00",

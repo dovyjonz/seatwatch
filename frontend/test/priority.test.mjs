@@ -22,19 +22,25 @@ test('registration uses the actual semester group and override opening time', ()
         rawTiers: ['', '4 year UG SCAI Undeclared', '', ''],
     } });
     const slots = [
-        { round: 'P1', group: 'Y4+', kind: 'slot', time: '09:00' },
-        { round: 'P2', group: 'Y3+', kind: 'slot', time: '11:00' },
-        { round: 'P3', group: 'ALL', kind: 'slot', time: '13:00' },
+        { round: 'P1', group: 'Y4+', kind: 'slot', time: '2026-05-12T09:00:00' },
+        { round: 'P2', group: 'Y3+', kind: 'slot', time: '2026-05-13T11:00:00' },
+        { round: 'P3', group: 'ALL', kind: 'slot', time: '2026-05-14T13:00:00' },
     ];
-    const result = registrationFor(lookup, 'MATH', profile, slots, null);
+    const now = Date.parse('2026-05-12T08:00:00+05:00');
+    const result = registrationFor(lookup, 'MATH', profile, { slots, now }, null);
     assert.equal(result.label, 'P2 Y3+');
-    assert.equal(result.slot.time, '11:00');
+    assert.equal(result.slot.time, '2026-05-13T11:00:00');
     assert.equal(result.matchedText, '4 year UG SCAI Undeclared');
-    const override = registrationFor(lookup, 'MATH', profile, slots, 'P1');
+    const override = registrationFor(lookup, 'MATH', profile, { slots, now }, 'P1');
     assert.equal(override.label, 'P1 Y4+');
-    assert.equal(override.slot.time, '09:00');
+    assert.equal(override.slot.time, '2026-05-12T09:00:00');
     assert.equal(override.overridden, true);
-    assert.equal(registrationFor(lookup, 'MATH', profile, slots, 'notListed').slot, null);
+    assert.equal(registrationFor(lookup, 'MATH', profile, { slots, now }, 'notListed').slot, null);
+    const later = registrationFor(lookup, 'MATH', profile, {
+        slots, now: Date.parse('2026-05-13T10:30:00+05:00'),
+    }, 'P1');
+    assert.equal(later.label, 'P2 Y3+', 'P1 has closed, so the next round counts');
+    assert.equal(later.round, 1, 'the round in the list stays');
 });
 
 test('profile and per-term overrides round-trip with reset and clear', () => {

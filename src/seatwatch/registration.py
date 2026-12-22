@@ -2,11 +2,59 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from collections.abc import Mapping
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 if TYPE_CHECKING:
     from .config import Settings
+
+
+ROUND_BREAK = timedelta(hours=1)  # a round closes about this long before the next
+
+
+class Opening(NamedTuple):
+    slot: str
+    opens_at: datetime
+    is_open: bool
+
+
+def year_slots(
+    slots: Mapping[str, datetime], year: int, first_round: int = 1
+) -> dict[str, datetime]:
+    """One year's opening in each round, from one round on.
+
+    ``slots`` maps names such as "P1 Y3" to times, in time order. A group is one year
+    ("Y3") or a year and above ("Y3+"); a name without a group is for everyone.
+    """
+    openings: dict[str, tuple[str, datetime]] = {}
+    for slot, opens in slots.items():
+        number, _, group = slot.partition(" ")
+        first = int(group.strip("Y+") or 1)
+        if group.endswith("+") or not group:
+            matches = year >= first
+        else:
+            matches = year == first
+        if matches and int(number[1:]) >= first_round:
+            openings.setdefault(number, (slot, opens))
+    return dict(openings.values())
+
+
+def reader_opening(
+    slots: Mapping[str, datetime], year: int, first_round: int, now: datetime
+) -> Opening | None:
+    """The slot open now for a reader, otherwise their next one.
+
+    Priorities are cumulative: a student listed in one round may register in every
+    later one. The last round stays open.
+    """
+    for slot, opens in year_slots(slots, year, first_round).items():
+        if opens > now:
+            return Opening(slot, opens, is_open=False)
+        later = [at for name, at in slots.items() if int(name[1]) > int(slot[1])]
+        if not later or now < min(later) - ROUND_BREAK:
+            return Opening(slot, opens, is_open=True)
+    return None
 
 
 def _expand_cohort(label: str) -> str:
@@ -56,7 +104,7 @@ def get_priority_milestones(
 def derive_priority_state(
     milestones: list[dict[str, str]], *, at: str | None
 ) -> dict[str, Any] | None:
-    """Derive the latest visible registration gate and cumulative eligibility."""
+    """Derive the latest visible registration gate and who may register in its round."""
     if not at:
         return None
     now = datetime.fromisoformat(at)
@@ -105,6 +153,12 @@ def derive_priority_state(
             else None
         ),
         "current": public_gate(current),
-        "eligible": list(dict.fromkeys(item["label"] for item in reached)),
+        "eligible": list(
+            dict.fromkeys(
+                item["label"]
+                for item in reached
+                if current and item["priority"] == current["priority"]
+            )
+        ),
         "next": public_gate(next_item),
     }

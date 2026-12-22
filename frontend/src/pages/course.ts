@@ -60,7 +60,7 @@ async function renderCourse() {
             ? createPriorityLookup(priorities.courses, priorities.aliases) : null;
         let profile = initialProfile;
         let override = readOverrides(term.value)[code] ?? null;
-        const registration = () => lookup ? registrationFor(lookup, code, profile, state.slots, override) : null;
+        const registration = () => lookup ? registrationFor(lookup, code, profile, state, override) : null;
         const strip = renderSlotStrip(summary, { ...clock, manifestStale: stale });
         strip.id = 'course-slot-strip';
         document.getElementById(strip.id).replaceWith(strip);

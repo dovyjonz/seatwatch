@@ -75,7 +75,7 @@ export function listRegistration(summary: Summary, state: SlotState, term: strin
     const overrides = lookup ? readOverrides(term) : {};
     return (course: ListCourse, profile: Profile | null, section?: string) => {
         if (!lookup) return;
-        course.registration = registrationFor(lookup, course.code, profile, state.slots,
+        course.registration = registrationFor(lookup, course.code, profile, state,
             Object.hasOwn(overrides, course.code) ? overrides[course.code] : null);
         const prediction = forecast?.courses[course.code];
         const selected = section && course.sections.find(([code]) => code === section);

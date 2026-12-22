@@ -747,11 +747,12 @@ async function inspectInteraction(page, frame, { mode, selected, findings }) {
     }
 }
 
-export async function inspectFrame(browser, frame, { mode = 'site', selected = checks, out } = {}) {
+export async function inspectFrame(browser, frame, { mode = 'site', selected = checks, out, now } = {}) {
     const context = await browser.newContext({ viewport: { width: frame.width, height: 900 }, colorScheme: frame.theme,
         hasTouch: frame.width === 390 });
     try {
         const page = await context.newPage();
+        if (now) await page.clock.setFixedTime(new Date(now));
         if (mode === 'site' && frame.frame === 'mini') await mockTelegram(page, frame.theme);
         const response = await page.goto(frame.url, { waitUntil: 'load' });
         if (response && !response.ok() && !(response.status() === 404 && frame.screen === '404')) {

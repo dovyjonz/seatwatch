@@ -8,7 +8,7 @@ export function forecastSlot(registration, now) {
     return {
         result: registration?.status ? {
             status: registration.status,
-            round: registration.round,
+            round: registration.slot ? Number(registration.label[1]) : registration.round,
             slot: registration.slot ? registration.label : null,
         } : null,
         opensAt,

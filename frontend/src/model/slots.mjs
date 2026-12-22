@@ -101,6 +101,33 @@ export function yearInGroup(year, group) {
 }
 
 /**
+ * When a slot stops taking registrations: about an hour before the next round begins.
+ * Null for the last round, which stays open.
+ */
+export function slotCloses(slots, slot) {
+    const later = slots.filter(item => item.round > slot.round).map(item => toInstant(item.time));
+    return later.length ? Math.min(...later) - HOUR : null;
+}
+
+/**
+ * The slot open now for a year, otherwise its next one. Priorities are cumulative: a
+ * student listed in one round may register in every later one. `year` is null when
+ * unknown; then only a first round open to everyone has a slot.
+ */
+export function readerOpening(slots, year, firstRound, now) {
+    const mine = slots.filter(slot => slot.group === 'ALL' || yearInGroup(year, slot.group));
+    const own = [];
+    for (const slot of mine) {
+        if (slot.round >= firstRound && own.at(-1)?.round !== slot.round) own.push(slot);
+    }
+    if (own[0]?.round !== firstRound) return null;
+    return own.find(slot => {
+        const closes = slotCloses(slots, slot);
+        return toInstant(slot.time) > now || closes === null || now < closes;
+    }) ?? null;
+}
+
+/**
  * The phone strip shows a window of four milestones around the current one.
  * Before registration it starts at the beginning. Afterward it shows the last four.
  */

@@ -8,7 +8,7 @@ last round stays open for good.
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,13 +23,13 @@ from ..priorities.rules import (
     course_round,
     resolve_course_code,
 )
+from ..registration import reader_opening, year_slots
 from ..website.config import semester_to_slug
 from .formatting import tg_time
 from .models import BotProfile
 
 logger = logging.getLogger(__name__)
 
-ROUND_BREAK = timedelta(hours=1)
 COURSES_SHOWN = 5
 
 SlotNote = Callable[[list[str]], str]
@@ -61,22 +61,7 @@ class ReaderSlots:
         )
 
     def of_year(self, first_round: int = 1) -> dict[str, datetime]:
-        """The reader's opening in each round, from one round on.
-
-        A group is one year ("Y3") or a year and above ("Y3+"); no group is everyone.
-        """
-        openings: dict[str, tuple[str, datetime]] = {}
-        for slot, opens in self.slots.items():
-            number, _, group = slot.partition(" ")
-            first = int(group.strip("Y+") or 1)
-            matches = (
-                self.profile.year >= first
-                if group.endswith("+") or not group
-                else self.profile.year == first
-            )
-            if matches and int(number[1:]) >= first_round:
-                openings.setdefault(number, (slot, opens))
-        return dict(openings.values())
+        return year_slots(self.slots, self.profile.year, first_round)
 
     def next_openings(self, code: str) -> list[str]:
         """The reader's next opening, or any of their year when the round is unknown."""
@@ -96,13 +81,13 @@ class ReaderSlots:
         if result["round"] is None:
             permission = result["status"] == "permission"
             return "permission only" if permission else "not open to you"
-        for slot, opens in self.of_year(result["round"]).items():
-            if opens > self.now:
-                return f"{slot}, {tg_time(opens)}"
-            later = [at for s, at in self.slots.items() if int(s[1]) > int(slot[1])]
-            if not later or self.now < min(later) - ROUND_BREAK:
-                return f"{slot}, open now"
-        return None
+        opening = reader_opening(
+            self.slots, self.profile.year, result["round"], self.now
+        )
+        if opening is None:
+            return None
+        when = "open now" if opening.is_open else tg_time(opening.opens_at)
+        return f"{opening.slot}, {when}"
 
     def note(self, codes: list[str]) -> str:
         """The reader's slot for the courses in a message, as a paragraph or ""."""
