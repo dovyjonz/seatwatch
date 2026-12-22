@@ -257,11 +257,15 @@ def render_forecast_post(
     current: EnrollmentSnapshot,
     course_link: CourseLink | None = None,
     targets: Targets | None = None,
+    reader_slots: Callable[[str], Collection[str]] | None = None,
+    hint: str = "",
 ) -> ChannelPost | None:
     """Sections whose chance of being full moved most, at slots still to open.
 
     Sections without free seats now are left out: seat posts already say so.
     With ``targets`` only watched sections count, and no change means no post.
+    ``reader_slots`` gives the slots a reader may use for a course; others don't count.
+    ``hint`` is a line for the reader above the footer.
     """
     if not upcoming:
         return None
@@ -269,6 +273,12 @@ def render_forecast_post(
     for code, sections in forecast_chances(forecast).items():
         course = current.courses.get(code)
         if course is None:
+            continue
+        slots = upcoming
+        if reader_slots is not None:
+            own = reader_slots(code)
+            slots = [slot for slot in upcoming if slot in own]
+        if not slots:
             continue
         moves: list[tuple[int, tuple, tuple[str, ...]]] = []
         for section_id, chances in sections.items():
@@ -284,7 +294,7 @@ def render_forecast_post(
                 continue
             # The slot with the largest move; the earliest of equals.
             slot = max(
-                upcoming,
+                slots,
                 key=lambda s: abs(_percent(chances[s]) - _percent(before[s])),
             )
             was, now = _percent(before[slot]), _percent(chances[slot])
@@ -321,7 +331,8 @@ def render_forecast_post(
             ("Section", "Slot", "Was", "Now"), [rows for _, _, rows in part], 2
         ),
         noun="Forecast changes",
-        footer=f"<footer>{footer}</footer>",
+        footer=(f"<p>{escape(hint)}</p>" if hint else "")
+        + f"<footer>{footer}</footer>",
         silent=True,
         intro="<p>Estimated chance that a section is full when a slot opens.</p>"
         if changes

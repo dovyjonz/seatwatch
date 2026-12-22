@@ -116,7 +116,9 @@ also posts to the channel when:
   class times or classrooms, gives key dates or is an `[IMPORTANT]` notice. Changes already in force are left to the other
   posts, and replies and untagged emails are never shown.
 
-Watchers get a private copy cut down to what they watch. Date changes and postponements go
+Watchers get a private copy cut down to what they watch. Forecast
+copies cover only the reader's own slot for each course, from their `/profile`. Date
+changes and postponements go
 to everyone who watches something that term. The scheduler queues the copies in the bot
 store and the bot sends them.
 

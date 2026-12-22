@@ -19,7 +19,7 @@ from seatwatch.reporting.update_posts import render_priority_post
 from seatwatch.services.channel_updates import announce_updates
 from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
 from seatwatch.subscriptions.formatting import BotLinks, too_big
-from seatwatch.subscriptions.models import PersonalCopy, SubscriptionTarget
+from seatwatch.subscriptions.models import BotProfile, PersonalCopy, SubscriptionTarget
 from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
@@ -549,3 +549,33 @@ async def test_class_times_and_rooms_are_posted_even_when_already_in_force(
 
     assert "CS 101" in html
     assert channel.private().keys() == {1}
+
+
+@pytest.mark.asyncio
+async def test_a_forecast_copy_covers_only_the_readers_own_slot(channel):
+    channel.forecast()
+    channel.priorities(
+        {"CS 101": _listed("3 year UG SCAI Computer Science", "2 year UG SSH")}
+    )
+    await channel.run()
+    profiles = {
+        1: BotProfile(3, "SCAI", "Computer Science"),  # P1 Y3, which moved
+        2: BotProfile(2, "SSH", "History"),  # P2 Y2
+        3: BotProfile(1, "SSH", "History"),  # not on the list
+        4: BotProfile(3),  # no program: any Y3 slot
+        5: BotProfile(2),
+        6: None,  # any slot
+    }
+    for user, profile in profiles.items():
+        channel.watch(user, "CS 101")
+        if profile:
+            channel.bot.set_profile(user, profile)
+
+    channel.live(s1L=0.8)
+    await channel.run()
+
+    private = channel.private()
+    assert private.keys() == {1, 4, 6}
+    assert "/profile" not in private[1]
+    assert "Set your program in /profile to get only your slot." in private[4]
+    assert "Set /profile to get only your slot." in private[6]

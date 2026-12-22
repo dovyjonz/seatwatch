@@ -37,6 +37,12 @@ from ..forecast.read import (
 )
 from ..models import EnrollmentSnapshot
 from ..priorities.download import in_registration_window, load_latest
+from ..priorities.rules import (
+    combined_course_rules,
+    course_aliases,
+    course_round,
+    resolve_course_code,
+)
 from ..reporting.channel_post import ChannelPost, CourseLink
 from ..reporting.telegram_reporter import TelegramReporter
 from ..reporting.update_posts import (
@@ -48,7 +54,7 @@ from ..reporting.update_posts import (
     render_professors_post,
     section_professors,
 )
-from ..subscriptions.models import PersonalCopy, SubscriptionTarget
+from ..subscriptions.models import BotProfile, PersonalCopy, SubscriptionTarget
 from ..subscriptions.store import SubscriptionStore
 from ..website.config import semester_to_slug
 
@@ -62,7 +68,7 @@ UNTRACKED_KINDS = frozenset(
 )
 
 Render = Callable[[CourseLink | None], ChannelPost | None]
-Personal = Callable[[list[SubscriptionTarget]], ChannelPost | None]
+Personal = Callable[[list[SubscriptionTarget], BotProfile | None], ChannelPost | None]
 
 
 @dataclass(frozen=True)
@@ -111,7 +117,7 @@ def _priority_update(
             found_at=document["fetchedAt"],
             course_link=link,
         ),
-        lambda targets: render_priority_post(
+        lambda targets, _profile: render_priority_post(
             old["courses"],
             document["courses"],
             semester=semester,
@@ -119,6 +125,48 @@ def _priority_update(
             targets=targets,
         ),
     )
+
+
+def _profile_hint(profile: BotProfile | None) -> str:
+    if profile is None:
+        return "Set /profile to get only your slot."
+    if not (profile.school and profile.major):
+        return "Set your program in /profile to get only your slot."
+    return ""
+
+
+def _reader_slots(
+    profile: BotProfile | None, rules: dict[str, Any], slots: list[str]
+) -> Callable[[str], list[str]] | None:
+    """A reader's own slots by course; None without a profile, when any may matter.
+
+    The priority list decides the slot. Without a program, or for a course that is
+    not on the list, it can be any slot of the reader's year.
+    """
+    if profile is None:
+        return None
+    group = "Y4+" if profile.year >= 4 else f"Y{profile.year}"
+    all_rounds = {int(slot[1]) for slot in slots if " " not in slot}
+    of_year = [slot for slot in slots if " " not in slot or slot.endswith(f" {group}")]
+    aliases = course_aliases(rules.keys())
+
+    def own(code: str) -> list[str]:
+        rule_code = resolve_course_code(code, aliases)
+        if not (profile.school and profile.major) or rule_code is None:
+            return of_year
+        result = course_round(
+            combined_course_rules(rules, rule_code),
+            {
+                "year": profile.year,
+                "school": profile.school,
+                "major": profile.major,
+                "undeclared": profile.undeclared,
+            },
+            all_rounds=all_rounds,
+        )
+        return [result["slot"]] if result["slot"] else []
+
+    return own
 
 
 def _forecast_update(
@@ -151,6 +199,8 @@ def _forecast_update(
     else:
         before = old["chances"]
     slots = configured_slots(semester, settings)
+    document = load_latest(priority_directory(root, slug))
+    rules = document["courses"] if document else {}
     upcoming = [slot for slot in SLOTS if slot in slots and slots[slot] > now]
 
     return Update(
@@ -159,8 +209,14 @@ def _forecast_update(
         lambda link: render_forecast_post(
             before, forecast, upcoming=upcoming, current=snapshot, course_link=link
         ),
-        lambda targets: render_forecast_post(
-            before, forecast, upcoming=upcoming, current=snapshot, targets=targets
+        lambda targets, profile: render_forecast_post(
+            before,
+            forecast,
+            upcoming=upcoming,
+            current=snapshot,
+            targets=targets,
+            reader_slots=_reader_slots(profile, rules, list(slots)),
+            hint=_profile_hint(profile),
         ),
     )
 
@@ -177,7 +233,9 @@ def _professors_update(
         "professors",
         state,
         lambda link: render_professors_post(old, snapshot, link),
-        lambda targets: render_professors_post(old, snapshot, targets=targets),
+        lambda targets, _profile: render_professors_post(
+            old, snapshot, targets=targets
+        ),
     )
 
 
@@ -208,19 +266,22 @@ def _dates_update(
         "dates",
         dates,
         lambda _link: render_dates_post(old, dates, semester=semester),
-        lambda _targets: render_dates_post(old, dates, semester=semester),
+        lambda _targets, _profile: render_dates_post(old, dates, semester=semester),
     )
 
 
 def _personal_copies(
-    personal: Personal, watchers: dict[int, list[SubscriptionTarget]]
+    personal: Personal,
+    watchers: dict[int, list[SubscriptionTarget]],
+    profile_of: Callable[[int], BotProfile | None],
 ) -> list[PersonalCopy]:
-    """Each concerned watcher's copy. Equal sets of watches are rendered once."""
-    render = cache(lambda targets: personal(list(targets)))
+    """Each concerned watcher's copy. Equal watches and profiles are rendered once."""
+    render = cache(lambda targets, profile: personal(list(targets), profile))
     copies = []
     for user, targets in watchers.items():
-        concerned = tuple(t for t in targets if render((t,)) is not None)
-        if concerned and (post := render(concerned)) is not None:
+        profile = profile_of(user)
+        concerned = tuple(t for t in targets if render((t,), profile) is not None)
+        if concerned and (post := render(concerned, profile)) is not None:
             copies.append(PersonalCopy(user, concerned, post.html, post.silent))
     return copies
 
@@ -251,7 +312,9 @@ class _Announcer:
     def _stage(self, update: Update, personal: Personal) -> None:
         store = self.store()
         try:
-            copies = _personal_copies(personal, store.watchers(self.semester))
+            copies = _personal_copies(
+                personal, store.watchers(self.semester), store.get_profile
+            )
         except Exception:
             logger.exception("Could not render private copies topic=%s", update.topic)
             copies = []  # the channel post still goes out
@@ -315,7 +378,7 @@ async def _announce_emails(
                 lambda link, e=email: render_email_post(
                     e, tz=timezone, current=snapshot, course_link=link
                 ),
-                lambda targets, e=email: render_email_post(
+                lambda targets, _profile, e=email: render_email_post(
                     e, tz=timezone, current=snapshot, targets=targets
                 ),
             )
