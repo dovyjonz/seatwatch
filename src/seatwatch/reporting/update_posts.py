@@ -5,18 +5,24 @@ and returns a post, or None when a reader would see no difference. They follow t
 seat posts: a heading, course rows with a watch link, the rest folded, a footer.
 """
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+import re
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from html import escape
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from ..availability import is_full
+from ..control.announcements import is_public
+from ..control.intake import LABELS, short_time
+from ..control.store import Announcement
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
 from ..forecast import SLOTS
 from ..forecast.read import slot_probability
 from ..models import EnrollmentSnapshot
 from ..priorities.rules import Rule
 from ..subscriptions.formatting import professor_name, section_cell, table, tg_time
+from ..subscriptions.models import SubscriptionTarget
 from ..utils import get_section_sort_key
 from .channel_post import (
     OPEN_COURSE_LIMIT,
@@ -40,6 +46,25 @@ REQUISITES = (
 Chances = dict[str, dict[str, dict[str, float]]]
 # {course: {section: professor as the registrar writes it}}
 Professors = dict[str, dict[str, str]]
+
+
+Targets = Collection[SubscriptionTarget]
+
+
+def _parts(code: str) -> set[str]:
+    """The codes of a cross-listed course, which the registrar's sources mix."""
+    return {part.strip() for part in code.split("/")}
+
+
+def _watched(targets: Targets | None, code: str, section_id: str | None = None) -> bool:
+    """Whether a reader watches a section, or anything in a course without one."""
+    return targets is None or any(
+        _parts(target.course_code) & _parts(code)
+        and (
+            target.is_course or section_id is None or target.section_code == section_id
+        )
+        for target in targets
+    )
 
 
 def _courses(count: int, more: bool = False) -> str:
@@ -159,9 +184,12 @@ def render_priority_post(
     semester: str,
     found_at: str | None,
     course_link: CourseLink | None = None,
+    targets: Targets | None = None,
 ) -> ChannelPost | None:
     """Every course whose priorities or requisites changed, largest change first."""
     changes: list[tuple[int, str, str]] = []
+    old = {code: course for code, course in old.items() if _watched(targets, code)}
+    new = {code: course for code, course in new.items() if _watched(targets, code)}
 
     def add(size: int, code: str, title: str, lines: list[str], linked: bool) -> None:
         # Lines, not a table: cohort lists are long and have to wrap on a phone.
@@ -224,10 +252,12 @@ def render_forecast_post(
     upcoming: list[str],
     current: EnrollmentSnapshot,
     course_link: CourseLink | None = None,
+    targets: Targets | None = None,
 ) -> ChannelPost | None:
     """Sections whose chance of being full moved most, at slots still to open.
 
     Sections without free seats now are left out: seat posts already say so.
+    With ``targets`` only watched sections count, and no change means no post.
     """
     if not upcoming:
         return None
@@ -241,7 +271,8 @@ def render_forecast_post(
             before = old.get(code, {}).get(section_id)
             section = course.sections.get(section_id)
             if (
-                before is None
+                not _watched(targets, code, section_id)
+                or before is None
                 or section is None
                 or section.capacity <= 0
                 or is_full(section.enrollment, section.capacity)
@@ -266,6 +297,8 @@ def render_forecast_post(
             moves.sort(key=lambda move: (-move[0], move[1]))
             rows = [(course_title(course, course_link),), *(m[2] for m in moves)]
             changes.append((moves[0][0], code, rows))
+    if targets is not None and not changes:
+        return None
     changes.sort(key=lambda change: (-change[0], change[1]))
 
     as_of = forecast.get("asOf")
@@ -319,6 +352,7 @@ def render_professors_post(
     old: Professors,
     current: EnrollmentSnapshot,
     course_link: CourseLink | None = None,
+    targets: Targets | None = None,
 ) -> ChannelPost | None:
     """Sections whose professor changed. New sections are in the seat posts."""
     changes: list[list[tuple[str, ...]]] = []
@@ -331,6 +365,8 @@ def render_professors_post(
         ):
             was = old.get(code, {}).get(section.section_id)
             now = section.instructor or ""
+            if not _watched(targets, code, section.section_id):
+                continue
             if was is None or instructor_identity(was) == instructor_identity(now):
                 continue
             rows.append((escape(section.section_id), *_professors(was, now)))
@@ -378,3 +414,80 @@ def render_dates_post(
     heading = f"{escape(semester)} registration dates changed"
     html = f"<h4>{heading}</h4>" + table(("Date", "Was", "Now"), rows)
     return ChannelPost(html, silent=False)
+
+
+# Registrar emails
+
+_GREETING = re.compile(r"^\s*dear students\s*[,.!]?\s*", re.IGNORECASE)
+
+
+def render_email_post(
+    email: Announcement,
+    *,
+    tz: ZoneInfo,
+    current: EnrollmentSnapshot | None,
+    course_link: CourseLink | None = None,
+    targets: Targets | None = None,
+) -> ChannelPost | None:
+    """A registrar email sent to all students: what changes, from when, and where.
+
+    With ``targets`` only emails about watched sections count, and a postponement,
+    which concerns everyone.
+    """
+    if not is_public(email.subject):
+        return None
+    sections = [
+        (f"{abbr} {number}", section, seats)
+        for abbr, number, section, seats in email.sections
+        if _watched(targets, f"{abbr} {number}", section)
+    ]
+    if targets is not None and not sections and email.kind != "postponed":
+        return None
+    listed = {
+        part: course
+        for code, course in (current.courses if current else {}).items()
+        for part in _parts(code)
+    }
+    courses: dict[str, list[tuple[str, ...]]] = {}
+    for code, section_id, seats in sections:
+        course = listed.get(code)
+        if code not in courses:
+            title = course_title(course, course_link) if course else escape(code)
+            courses[code] = [(title,)]
+        section = course.sections.get(section_id) if course else None
+        name = section_cell(section_id, section.instructor if section else None)
+        if email.kind == "capacity":
+            was = str(section.capacity) if section else ""
+            row = (name, was, f"<b>{seats}</b>" if seats is not None else "")
+        else:
+            row = (name,)
+        courses[code].append(row)
+
+    heading = LABELS[email.kind]
+    if email.effective_times:
+        times = [short_time(at.astimezone(tz)) for at in email.effective_times]
+        heading += f" from {'; '.join(times)}"
+    intro = ""
+    if not sections:
+        # Nothing readable in a table, so quote the email itself.
+        intro = f"<p><b>{escape(email.subject.strip())}</b></p>"
+        text, greeted = _GREETING.subn("", email.excerpt)
+        if greeted and text:
+            intro += f"<p>{escape(text)}</p>"
+
+    def body(part: Sequence[list[tuple[str, ...]]]) -> str:
+        if email.kind == "capacity":
+            return _section_table(("Section", "Seats now", "New"), part, 1)
+        return "".join(
+            f"<p><b>{title}</b><br>{'<br>'.join(row[0] for row in rows)}</p>"
+            for (title,), *rows in part
+        )
+
+    return _post(
+        heading,
+        list(courses.values()),
+        body,
+        noun="Changes",
+        footer=f"<footer>Registrar email, {tg_time(email.received_at)}</footer>",
+        intro=intro,
+    )

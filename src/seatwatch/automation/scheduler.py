@@ -591,6 +591,7 @@ class TwoPhaseScheduler:
         self.no_telegram = no_telegram
         self.control = control  # opened in start() when not given
         self._runtime_milestones: tuple[dt.datetime, ...] = ()
+        self._last_email: int | None = None  # newest registrar email seen
         self._taken: set[int] = set()  # operator requests already taken
         self._poll_now = False  # an operator asked for a poll
         self._poll_requests: list[int] = []  # waiting for the next download
@@ -687,6 +688,10 @@ class TwoPhaseScheduler:
                 logger.info("Runtime milestones changed count=%d", len(times))
                 self._runtime_milestones = times
                 self._poll_finished.set()  # the loop recomputes its wait
+            last_email = self.control.last_announcement_id()
+            if self._last_email is not None and last_email != self._last_email:
+                self._updates_job.trigger()
+            self._last_email = last_email
             self._flush_requests(self.control)
             self._take_requests(self.control)
             self.control.write_status(self._status())
@@ -1215,7 +1220,7 @@ class TwoPhaseScheduler:
             return
         from ..services.channel_updates import announce_updates
 
-        await announce_updates(get_settings(), _registrar_now())
+        await announce_updates(get_settings(), _registrar_now(), control=self.control)
 
     async def _scheduled_report_loop(self) -> None:
         """Run stateful reports at :15 and :45 without forcing an extra poll.

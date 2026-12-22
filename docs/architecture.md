@@ -28,11 +28,12 @@ frontend/               Vite multi-page website source
   snapshot, followed by a channel report when the changes are reportable.
 - **Reportable change**: course or section presence, enrollment, or capacity
   change. Instructor-only changes do not trigger reports or
-  digests; the channel gets them as a channel update.
+  digests; they are a channel update.
 - **Channel report**: the full Telegram report sent to the configured channel chat.
 - **Channel update**: a channel post about a changed priority list, forecast,
   professor or registration date. It compares the current state with `data/announced/`, the state
-  readers were last told about, and has no personal digest.
+  readers were last told about. Coming changes from registrar emails count too.
+  Watchers get a private copy cut down to their watches, outside the digests.
 - **Subscription target**: one course or section in one semester watched by one
   Telegram user.
 - **Notification batch**: the durable personal-notification work for the exact

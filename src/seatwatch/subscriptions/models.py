@@ -54,6 +54,18 @@ class NotificationBatch:
 
 
 @dataclass(frozen=True)
+class PersonalUpdate:
+    """One rendered channel update waiting to be sent to one watcher."""
+
+    update_id: int
+    telegram_user_id: int
+    private_chat_id: int
+    html: str
+    silent: bool
+    attempt_count: int
+
+
+@dataclass(frozen=True)
 class Delivery:
     delivery_id: int
     batch_id: int

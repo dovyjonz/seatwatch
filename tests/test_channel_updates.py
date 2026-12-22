@@ -2,21 +2,30 @@
 
 import datetime as dt
 import json
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
+from telegram.error import Forbidden, NetworkError
 
+from seatwatch.control.intake import intake
+from seatwatch.control.store import ControlStore
 from seatwatch.forecast import SLOTS
 from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.priorities.rules import normalize_rule, split_items
 from seatwatch.reporting.telegram_rich import SUPPORTED_TAGS, rich_size
 from seatwatch.reporting.update_posts import render_priority_post
 from seatwatch.services.channel_updates import announce_updates
-from seatwatch.subscriptions.formatting import too_big
+from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
+from seatwatch.subscriptions.formatting import BotLinks, too_big
+from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
 
 SEMESTER = "Spring 2027"
+TZ = ZoneInfo("Asia/Almaty")
+TAG = "[SCHEDULE ANNOUNCEMENT]"
 NOW = dt.datetime(2026, 12, 22, 9, 35)
 
 
@@ -101,6 +110,31 @@ class Channel:
         self.y3_opens = "2026-12-22T11:00:00"
         self.dry_run = False
         self.professor = "Doe, Jane"
+        self.control = ControlStore(tmp_path / "control.db")
+        self.bot = SubscriptionStore(tmp_path / "bot.db")
+
+    def watch(self, user: int, course: str, section: str = "") -> None:
+        self.bot.touch_user(telegram_user_id=user, private_chat_id=user)
+        self.bot.subscribe(user, SubscriptionTarget(SEMESTER, course, section))
+
+    def email(self, subject: str, body: str = "Dear Students, read this.") -> None:
+        intake(
+            self.control,
+            message_id=str(self.control.last_announcement_id() + 1),
+            subject=subject,
+            body=body,
+            received_at=NOW.replace(tzinfo=TZ),
+            now=NOW.replace(tzinfo=TZ),
+            tz=TZ,
+        )
+
+    def private(self) -> dict[int, str]:
+        """Queued private messages by user; takes them off the queue."""
+        found = {}
+        while update := self.bot.due_update():
+            found[update.telegram_user_id] = update.html
+            self.bot.finish_update(update.update_id)
+        return found
 
     def write(self, name: str, value: dict) -> None:
         path = self.root / name
@@ -171,7 +205,10 @@ class Channel:
         """Announce once; return the HTML of the posts sent."""
         self.reporter.send_post.reset_mock()
         settings = self.make_settings(
-            directories={"data_storage": str(self.root)},
+            directories={
+                "data_storage": str(self.root),
+                "telegram_bot_state": str(self.root / "bot.db"),
+            },
             notifications={"dry_run": self.dry_run},
             semesters={
                 SEMESTER: {
@@ -200,6 +237,7 @@ class Channel:
         await announce_updates(
             settings,
             NOW,
+            control=self.control,
             make_reporter=lambda: self.reporter,
             latest_snapshot=lambda _semester: snapshot,
         )
@@ -304,3 +342,113 @@ async def test_a_dry_run_posts_and_records_nothing(channel):
 
     assert await channel.run() == []
     assert not (channel.root / "announced").exists()
+
+
+CAP_BODY = "Dear Students,\nSoM UG CS 101 Introduction to Things 1L 40\n"
+
+
+@pytest.mark.asyncio
+async def test_an_email_about_a_coming_change_is_a_warning(channel):
+    await channel.run()
+    channel.watch(1, "CS 101", "1L")
+    channel.watch(2, "CS 101", "2L")
+    channel.email(
+        f"{TAG} CAPACITY RAISE - EFFECTIVE FROM 16.00, DECEMBER 22, 2026", CAP_BODY
+    )
+
+    (html,) = await channel.run()
+
+    assert "Capacity change from 16:00, Tue 22 Dec" in html
+    assert (
+        '<td>1L, Doe</td><td align="right">10</td><td align="right"><b>40</b></td>'
+        in html
+    )
+    assert channel.private().keys() == {1}
+    assert await channel.run() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "subject",
+    [
+        # In force already: the seat posts show it.
+        f"{TAG} CAPACITY RAISE - EFFECTIVE IMMEDIATELY",
+        f"{TAG} CAPACITY RAISE - EFFECTIVE FROM 9.00, DECEMBER 22, 2026",
+        # Possibly personal.
+        f"Re: {TAG} CAPACITY RAISE - EFFECTIVE FROM 16.00, DECEMBER 22, 2026",
+        "Your request to postpone the exam",
+    ],
+)
+async def test_other_emails_are_not_posted(channel, subject):
+    await channel.run()
+    channel.email(subject, CAP_BODY + "We may postpone it.")
+
+    assert await channel.run() == []
+
+
+@pytest.mark.asyncio
+async def test_a_postponement_reaches_every_watcher(channel):
+    await channel.run()
+    channel.watch(1, "OTHER 1")
+    channel.email(
+        f"{TAG} REGISTRATION POSTPONED FOR 1 HOUR",
+        "Dear Students, registration will begin at 14:00.",
+    )
+
+    (html,) = await channel.run()
+
+    assert "Registration postponed from 14:00, Tue 22 Dec" in html
+    assert "<p>registration will begin at 14:00.</p>" in html
+    assert channel.private().keys() == {1}
+
+
+@pytest.mark.asyncio
+async def test_watchers_get_only_what_they_watch(channel):
+    channel.forecast()
+    channel.priorities({"CS 101": _listed("SSH"), "A 1": _listed("SSH")})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.watch(2, "CS 101", "2L")
+    channel.watch(3, "B 1")
+
+    channel.priorities({"CS 101": _listed("SCAI"), "A 1": _listed("SCAI")})
+    await channel.run()
+    private = channel.private()
+    assert private.keys() == {1, 2}
+    assert "Priority list changed for CS 101<" in private[1]
+
+    channel.live(s1L=0.8)
+    await channel.run()
+    # 2L did not move, so its watcher hears nothing.
+    assert channel.private().keys() == {1}
+
+    channel.professor = "Smith, Ann"
+    await channel.run()
+    private = channel.private()
+    assert "Professors changed in 3 sections" in private[1]
+    assert "Professor changed in CS 101 2L" in private[2]
+
+
+@pytest.mark.asyncio
+async def test_a_private_update_is_retried_and_stops_when_the_bot_is_blocked(tmp_path):
+    clock = [dt.datetime(2026, 12, 22, tzinfo=dt.UTC)]
+    store = SubscriptionStore(tmp_path / "bot.db", clock=lambda: clock[0])
+    store.touch_user(telegram_user_id=1, private_chat_id=1)
+    store.queue_updates([(1, "<h4>News</h4>", True), (99, "nobody", False)])
+    bot = MagicMock(do_api_request=AsyncMock(side_effect=NetworkError("down")))
+    dispatcher = SubscriptionDispatcher(
+        store, None, bot, links=BotLinks(), sleep=AsyncMock()
+    )
+
+    assert await dispatcher.dispatch_update()
+    assert not await dispatcher.dispatch_update()  # waits before the retry
+
+    clock[0] += dt.timedelta(minutes=1)
+    bot.do_api_request.side_effect = Forbidden("blocked")
+    assert await dispatcher.dispatch_update()
+
+    clock[0] += dt.timedelta(days=1)
+    assert not await dispatcher.dispatch_update()
+    user = store.get_user(1)
+    assert user is not None
+    assert not user.active

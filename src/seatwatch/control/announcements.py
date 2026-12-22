@@ -136,6 +136,17 @@ def kind_of(subject: str, body: str = "") -> str:
     return "other"
 
 
+def is_public(subject: str) -> bool:
+    """Whether an email was written to all students, so it may be shown to anyone.
+
+    Only the registrar's own subject tags count. Replies and untagged emails may be
+    personal, whatever words they use.
+    """
+    return not _REPLY.match(subject) and bool(
+        _TAG.match(subject) or _KEY_DATES.search(subject) or _IMPORTANT.search(subject)
+    )
+
+
 def _clean(text: str) -> str:
     """Drop bold markers and parenthesised repeats of a time; join lines."""
     text = _PAREN_TIME.sub(" ", text.replace("*", " "))
