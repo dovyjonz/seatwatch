@@ -153,7 +153,8 @@ course is the first tier with a matching rule (tier n = round n; the PDF's 4th c
 counts as tier 3, because the registrar never runs a 4th round, owner 2026-12-09). **No matching rule in any
 tier means you can't register the course: `notListed`** (owner, 2026-12-09: "priorities
 are explicitly listed; if you are not in this list, you don't get to register a course";
-this replaces "else 3"). **Your slot** is `P{round} Y{year}` with year written `Y1`,
+this replaces "else 3"). A course whose four cells are all blank has no list to be missing
+from: everyone is in round 1 (seen in the 2026-12-22 P1 slots). **Your slot** is `P{round} Y{year}` with year written `Y1`,
 `Y2`, `Y3` or `Y4+` (5 and 6 → `Y4+`), and `P3` for round 3. A course with `permission`
 and no matching rule gives `permission`. A course missing from the PDF gives `unknown`
 (no slot; `personal.py`'s "round 1" is dropped). The redesign's

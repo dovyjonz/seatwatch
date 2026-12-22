@@ -39,9 +39,17 @@ function courseKey(code) {
     return code.split('/').map(part => part.trim()).join('/');
 }
 
+/** Whether the registrar left every priority cell empty, which leaves the course open to
+ * everyone from P1. Unparsed text is not blank: it can restrict the course. */
+export function hasBlankPriorities(course) {
+    return Boolean(course?.rawTiers?.length) && course.rawTiers.every(cell => !cell.trim());
+}
+
 /** Index of the first tier listing this profile, or -1. A year-4 rule covers year 5+ only
  * when no rule names year 5 for the same cohort (explicit Y5 wins). */
-function firstTier(tiers, matchesRule, profile) {
+function firstTier(course, matchesRule, profile) {
+    if (hasBlankPriorities(course)) return 0;
+    const { tiers } = course;
     const covers = profile.year < 5 || !tiers.flat().some(rule => rule.year === 5 && matchesRule(rule, profile));
     return tiers.findIndex(tier => tier.some(rule => matchesRule(rule, profile, covers)));
 }
@@ -58,7 +66,7 @@ export function createPriorityLookup(courses, aliases) {
         const tiers = course.rawTiers ?? [];
         if (!profile?.school || (!profile.major && !profile.undeclared)) return { status: null, tiers, tier: null };
 
-        const index = firstTier(course.tiers, matchesRule, profile);
+        const index = firstTier(course, matchesRule, profile);
         if (index >= 0) {
             return {
                 status: 'round', round: Math.min(index + 1, 3), tiers, tier: index + 1,
@@ -106,7 +114,7 @@ const SCHOOL_LABELS = { SOE: 'SoE', SOM: 'SoM' };
 export const schoolLabel = code => SCHOOL_LABELS[code] ?? code;
 
 const roundsByYear = (course, matchesRule) => who => PRIORITY_GRID_YEARS.map(year => {
-    const index = firstTier(course.tiers, matchesRule, { ...who, year });
+    const index = firstTier(course, matchesRule, { ...who, year });
     return index < 0 ? null : Math.min(index + 1, 3);
 });
 

@@ -51,6 +51,7 @@ frontend/               Vite multi-page website source
   determines a student's round, with the fourth tier sharing round three.
 - **Your round**. The first registration round whose priority rules match your
   school, major and year. The registrar's schedule determines your slot within it.
+  A course whose priority cells are all blank is open to everyone from round one.
   Priorities are cumulative: a student listed in one round may also register in every later
   one. Registration closes about an hour before the next round opens, and stays open after
   round three.

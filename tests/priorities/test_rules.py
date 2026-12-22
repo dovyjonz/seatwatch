@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 
 from seatwatch.priorities.parse import parse_rows
-from seatwatch.priorities.rules import course_round, matches_rule, normalize_rule
+from seatwatch.priorities.rules import (
+    Profile,
+    combined_course_rules,
+    course_round,
+    matches_rule,
+    normalize_rule,
+)
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "priorities"
 VECTORS = json.loads((FIXTURES / "round_cases.json").read_text(encoding="utf-8"))
@@ -194,3 +200,29 @@ def test_major_never_named_with_a_school_is_listed_under_its_handbook_school():
     )
     assert parsed.programs == {"SSH": ["Chemistry", "History", "Physics", "Undeclared"]}
     assert parsed.unknown_majors == ["Unrecognized Major"]
+
+
+def test_blank_priorities_survive_cross_list_merging():
+    blank = {"permission": False, "tiers": [[], [], [], []], "rawTiers": [""] * 4}
+    listed = {
+        "permission": False,
+        "tiers": [
+            [{"school": "SOE", "major": None, "year": None, "undeclared": False}],
+            [],
+            [],
+            [],
+        ],
+        "rawTiers": ["SoE", "", "", ""],
+    }
+    profile: Profile = {
+        "school": "SSH",
+        "major": "History",
+        "year": 3,
+        "undeclared": False,
+    }
+
+    def status(courses):
+        return course_round(combined_course_rules(courses, "A 1/B 1"), profile)
+
+    assert status({"A 1/B 1": blank})["slot"] == "P1 Y3"
+    assert status({"A 1/B 1": blank, "B 1": listed})["status"] == "notListed"
