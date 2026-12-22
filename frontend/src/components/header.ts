@@ -232,6 +232,12 @@ function initSearch(header: HTMLElement) {
     });
 }
 
+const contact = document.querySelector<HTMLDetailsElement>('.contact details');
+const contactLinks = contact?.querySelector('.contact-links');
+if (contact && contactLinks && document.documentElement.dataset.frame !== 'mini') {
+    contact.replaceWith(contactLinks);
+}
+
 const header = document.querySelector<HTMLElement>('.top');
 if (header) {
     const root = document.documentElement;
