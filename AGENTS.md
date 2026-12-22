@@ -72,15 +72,12 @@ reproduces a failure from `make test-later`. After changing `forecast/`, run
 ## Where work lives
 
 - `main` is the only long-lived branch. One thread, one branch, one pull request per
-  ticket or slice; no integration branches.
+  change; no integration branches.
 - Merge with a merge commit (specs quote hashes), then delete the branch.
 - Merging is not deploying: `main` may be ahead of production.
-- Plans live only in `docs/plans/`, listed in its `README.md`. The `Status` line in a
-  spec or ticket is the record of progress; update it in the pull request that does the
-  work. `PROGRESS.md` is scratch for one long run.
+- No plan-driven development: see "Specs". `PROGRESS.md` is scratch for one long run.
 - `PROGRESS.md` and the run files it names in `.scratch/` live in the main checkout; bootstrap
   links the former into worktrees. Archive it to `.scratch/` when a new run starts.
-- Merge new or changed plans on their own, before building from them.
 - Before ending a thread, run `make work-status` and tell the owner about anything
   uncommitted, unpushed or unmerged.
 
@@ -122,9 +119,16 @@ Load from `.agents/skills/` when relevant:
 
 ## Issues and docs
 
-Issues live in GitHub Issues (`gh` from this checkout).
-
-For large or ambiguous work, write a short spec in `docs/plans/<plan>/spec.md` first: goal,
-decisions, scope and checkable outcomes. Build it in one thread. Delete
-completed specs once shipped, and promote lasting architectural decisions into
+Issues live in GitHub Issues (`gh` from this checkout). Lasting architectural decisions go in
 `docs/architecture.md` (no separate ADRs).
+
+## Specs
+
+The owner has moved this repo away from plan-driven development (23 Dec 2026).
+
+- When the request is clear, build it without a spec.
+- For large or ambiguous work, ask the owner what the code can't answer, then write a one-page
+  `SPEC.md` in the root: the goal, decisions, what's out of scope, and outcomes a command or
+  screenshot can check. Say what, not how: no slices, tickets, file lists or evidence folders.
+- Build it in one thread, and delete `SPEC.md` when it ships.
+- `docs/plans/` holds older plans until they ship. Don't add to it or copy its format.
