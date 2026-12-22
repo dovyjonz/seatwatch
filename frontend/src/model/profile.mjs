@@ -1,4 +1,4 @@
-import { readStoredString, writeStoredJson } from '../safeStorage.mjs';
+import { readStoredString, writeStoredJson } from './safeStorage.mjs';
 
 const PROFILE_KEY = 'seatwatch.profile';
 const OVERRIDES_KEY = 'seatwatch.overrides';

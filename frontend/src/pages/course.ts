@@ -12,7 +12,7 @@ import { createProfileControl, loadRegistrationData } from '../components/profil
 import { renderRegistrationGraph } from '../components/registrationGraph';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderKitTag } from '../components/tags';
-import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadPrioritiesForTerm, loadSemesterManifest } from '../manifestData.mjs';
+import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadPrioritiesForTerm, loadSemesterManifest } from '../model/manifestData.mjs';
 import { graphMarkers } from '../model/eventText.mjs';
 import { courseTagLabels, handbookScope } from '../model/handbookTags.mjs';
 import { loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
@@ -21,7 +21,7 @@ import { readOverrides, saveOverride, type Profile } from '../model/profile.mjs'
 import { courseForecast, forecastSlot } from '../model/registrationForecast.mjs';
 import { limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
-import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
+import { getManifestUrl, semesterToSlug } from '../model/urlSlugs.mjs';
 
 async function renderCourse() {
     const { watchForTerm, loadProfile, profileApi } = startWatchPage(true);

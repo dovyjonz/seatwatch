@@ -7,11 +7,11 @@ import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../comp
 import { buildTrack, emptyTrack, renderRegistrationGraph } from '../components/registrationGraph';
 import type { renderSlotChart } from '../components/slotChart';
 import { renderWatching } from '../components/watching';
-import { loadSemesterManifest } from '../manifestData.mjs';
+import { loadSemesterManifest } from '../model/manifestData.mjs';
 import { heatmapColumns } from '../model/heatmap.mjs';
 import { profileYear } from '../model/priority.mjs';
 import { getSlotState, openSlotAt, readerOpening, slotLabel, toInstant } from '../model/slots.mjs';
-import { getManifestUrl, semesterToSlug } from '../urlSlugs.mjs';
+import { getManifestUrl, semesterToSlug } from '../model/urlSlugs.mjs';
 import type { Summary } from '../components/courseList';
 import '../ui/pages/overview.css';
 

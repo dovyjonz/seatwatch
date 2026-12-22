@@ -3,16 +3,32 @@
 import re
 from pathlib import Path
 
-PLANS = Path(__file__).parents[1] / "docs" / "plans"
+DOCS = Path(__file__).parents[1] / "docs"
+PLANS = DOCS / "plans"
 
 
-def test_every_plan_is_indexed_and_every_link_works() -> None:
-    links = re.findall(r"\]\(([^)#:]+)\)", (PLANS / "README.md").read_text("utf-8"))
+def _broken_links(page: Path) -> list[str]:
+    links = re.findall(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)", page.read_text("utf-8"))
+    return [
+        f"{page.relative_to(DOCS)}: {link}"
+        for link in links
+        if not link.startswith(("/", "~")) and not (page.parent / link).exists()
+    ]
+
+
+def test_every_plan_is_a_folder_listed_in_the_index() -> None:
+    index = (PLANS / "README.md").read_text("utf-8")
+    listed = set(re.findall(r"\]\(([^)/]+)/spec\.md\)", index))
     plans = {
         path.name
         for path in PLANS.iterdir()
         if path.name != "README.md" and not path.name.startswith(".")
     }
 
-    assert {link.split("/")[0] for link in links} == plans
-    assert [link for link in links if not (PLANS / link).exists()] == []
+    assert plans == listed, "Put each plan in docs/plans/<plan>/spec.md and list it"
+
+
+def test_links_between_docs_work() -> None:
+    pages = [page for page in DOCS.rglob("*.md") if "evidence" not in page.parts]
+
+    assert [link for page in pages for link in _broken_links(page)] == []

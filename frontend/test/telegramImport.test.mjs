@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildTelegramImportTexts, TELEGRAM_MESSAGE_LIMIT } from '../src/telegramImport.mjs';
+import { buildTelegramImportTexts, TELEGRAM_MESSAGE_LIMIT } from '../src/model/telegramImport.mjs';
 
 describe('Telegram watch imports', () => {
     it('lists whole courses and sections in a deterministic order', () => {

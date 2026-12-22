@@ -1,4 +1,4 @@
-import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
+import { buildSectionActivityTimeline } from './historicalComparison.mjs';
 import { recapMilestones, toInstant } from './slots.mjs';
 
 const seatsLeft = point => Math.max(0, point.c - point.e);

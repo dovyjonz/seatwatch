@@ -3,7 +3,7 @@ import { changeDay, changeRange, changeRangeCaption, sameChangeDay } from '../mo
 import { overviewRows } from '../model/eventText.mjs';
 import { formatDelta, formatNumber, formatTime } from '../model/format.mjs';
 import { recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
-import { courseToSlug } from '../urlSlugs.mjs';
+import { courseToSlug } from '../model/urlSlugs.mjs';
 import { textButton } from './controls';
 import { compareDepartments, deltaText, inSlot, type SlotState, type Summary } from './courseList';
 import { disclosure, element, gridTable, pageSection, tab, tableRow } from './sectionLayout';

@@ -7,16 +7,46 @@ This module provides reusable test fixtures including:
 - Mock configuration
 """
 
+from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+import time_machine
 
 from seatwatch.models import (
     Course,
     EnrollmentSnapshot,
     Section,
 )
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--days-ahead",
+        type=int,
+        default=0,
+        help="run with the clock this many days ahead, to find tests tied to today",
+    )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    if days := config.getoption("--days-ahead"):
+        # Before the test modules are imported, so times they compute agree.
+        clock = time_machine.travel(timedelta(days=days))
+        clock.start()
+        config.add_cleanup(clock.stop)
+
+
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    if config.getoption("--days-ahead"):
+        skip = pytest.mark.skip(reason="file times follow the real clock")
+        for item in items:
+            if "file_times" in item.keywords:
+                item.add_marker(skip)
+
 
 # =============================================================================
 # Model Factory Fixtures

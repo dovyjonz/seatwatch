@@ -1,10 +1,10 @@
-import { loadCourseIndex, loadForecast, loadSemesterManifest } from '../manifestData.mjs';
+import { loadCourseIndex, loadForecast, loadSemesterManifest } from '../model/manifestData.mjs';
 import { watchRow } from '../model/eventText.mjs';
 import { formatNumber } from '../model/format.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { toInstant } from '../model/slots.mjs';
-import { buildTelegramImportTexts } from '../telegramImport.mjs';
-import { semesterToSlug } from '../urlSlugs.mjs';
+import { buildTelegramImportTexts } from '../model/telegramImport.mjs';
+import { semesterToSlug } from '../model/urlSlugs.mjs';
 import { textButton } from './controls';
 import { dismissPanel } from './dismissPanel';
 import {

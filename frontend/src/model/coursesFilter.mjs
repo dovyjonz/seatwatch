@@ -14,7 +14,7 @@ const defaults = {
 const sorts = ['code', 'sections', 'trend', 'professors', 'left', 'slot', 'gain', 'status', 'watch'];
 const byCode = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-// Match the normalization in courseSearch.mjs. Its fuzzy search is for the legacy grid.
+// Match the normalization in courseSearch.mjs. Its fuzzy search is for the header.
 function normalize(text) {
     return String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '')
         .toLowerCase().replace(/\s+/g, ' ').trim();

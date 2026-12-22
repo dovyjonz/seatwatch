@@ -10,7 +10,7 @@ import {
     getInstructorAtSnapshot,
     normalizeHistoricalDomain,
     normalizeInstructorName,
-} from '../src/historicalComparison.mjs';
+} from '../src/model/historicalComparison.mjs';
 
 test('normalizes professor names conservatively', () => {
     assert.equal(normalizeInstructorName('  Jane  A.  Smith  '), 'jane a. smith');

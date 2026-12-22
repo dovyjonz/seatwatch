@@ -1,5 +1,5 @@
-import { initDataFromHash } from '../miniappApi.mjs';
-import { readStoredString, writeStoredJson, writeStoredString } from '../safeStorage.mjs';
+import { initDataFromHash } from './miniappApi.mjs';
+import { readStoredString, writeStoredJson, writeStoredString } from './safeStorage.mjs';
 
 const SESSION_KEY = 'seatwatch.miniapp';
 const NAVIGATION_KEY = 'seatwatch.miniapp.navigation';

@@ -12,7 +12,7 @@ import {
     loadPriorities,
     loadSemesterManifest,
     validateManifest,
-} from '../src/manifestData.mjs';
+} from '../src/model/manifestData.mjs';
 import { courseTagLabels, handbookScope } from '../src/model/handbookTags.mjs';
 
 const SEMESTER = 'Summer 2026';

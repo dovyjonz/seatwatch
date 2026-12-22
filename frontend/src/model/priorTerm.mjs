@@ -1,6 +1,6 @@
-import { buildSectionActivityTimeline, normalizeInstructorName } from '../historicalComparison.mjs';
-import { loadCourseIndex, loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
-import { semesterToSlug } from '../urlSlugs.mjs';
+import { buildSectionActivityTimeline, normalizeInstructorName } from './historicalComparison.mjs';
+import { loadCourseIndex, loadDepartmentPayload, loadSemesterManifest } from './manifestData.mjs';
+import { semesterToSlug } from './urlSlugs.mjs';
 import { getSlots, toInstant } from './slots.mjs';
 import { isFull } from './status.mjs';
 

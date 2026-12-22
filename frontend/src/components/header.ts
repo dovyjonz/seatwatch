@@ -1,11 +1,11 @@
 import '../ui/tokens.css';
 import '../ui/base.css';
 import '../ui/kit.css';
-import { searchCourses } from '../courseSearch.mjs';
+import { searchCourses } from '../model/courseSearch.mjs';
 import { compareSemesters } from '../model/format.mjs';
 import { markMiniAppNavigation } from '../model/miniappSession.mjs';
-import { readStoredString, writeStoredString } from '../safeStorage.mjs';
-import { courseToSlug, getManifestUrl } from '../urlSlugs.mjs';
+import { readStoredString, writeStoredString } from '../model/safeStorage.mjs';
+import { courseToSlug, getManifestUrl } from '../model/urlSlugs.mjs';
 import { dismissPanel } from './dismissPanel';
 import { applyTheme } from './theme';
 
@@ -46,7 +46,7 @@ async function initNotFoundProfile() {
     if (!manifestUrl) return;
     try {
         const [{ startWatchPage }, { loadSemesterManifest }, { loadRegistrationData, createProfileControl }] =
-            await Promise.all([import('./miniapp'), import('../manifestData.mjs'), import('./profileControl')]);
+            await Promise.all([import('./miniapp'), import('../model/manifestData.mjs'), import('./profileControl')]);
         const { loadProfile, profileApi } = startWatchPage(true);
         const [loaded, profile] = await Promise.all([loadSemesterManifest(manifestUrl), loadProfile()]);
         const { programs, entryYears } = await loadRegistrationData(loaded);
@@ -125,7 +125,7 @@ function initSearch(header: HTMLElement) {
     input.setAttribute('aria-controls', results.id);
     input.setAttribute('aria-expanded', 'false');
 
-    const data = () => import('../manifestData.mjs');
+    const data = () => import('../model/manifestData.mjs');
     const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toUpperCase();
     let lookup: Promise<{ code: string; title: string; instructors: string[] }[]> | undefined;
     let matches: ReturnType<typeof searchCourses> = [];

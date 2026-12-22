@@ -6,7 +6,7 @@ import {
     getManifestUrl,
     prioritizeHistoricalSemesters,
     semesterToSlug,
-} from '../src/urlSlugs.mjs';
+} from '../src/model/urlSlugs.mjs';
 
 test('semester slugs match generated share-page directories', () => {
     assert.equal(semesterToSlug('Summer 2026'), 'summer-2026');

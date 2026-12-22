@@ -1,4 +1,4 @@
-import { courseToSlug } from '../urlSlugs.mjs';
+import { courseToSlug } from '../model/urlSlugs.mjs';
 import { formatCapacityDeltas, formatDelta, formatNumber } from '../model/format.mjs';
 import { fillsByText, forecastTimestampText, reasons } from '../model/forecast.mjs';
 import { createPriorityLookup, registrationFor } from '../model/priority.mjs';
@@ -8,7 +8,7 @@ import { compareSections, limitingTypeLabel } from '../model/sectionTypes.mjs';
 import { getSlotState, slotLabel, toInstant } from '../model/slots.mjs';
 import { hasNoSeats, noSeatsDetail, seatStatus } from '../model/status.mjs';
 import { courseHasNoSeats } from '../model/coursesFilter.mjs';
-import type { loadSemesterManifest, loadCourseIndex, loadForecast } from '../manifestData.mjs';
+import type { loadSemesterManifest, loadCourseIndex, loadForecast } from '../model/manifestData.mjs';
 import type { createWatchStore } from '../model/watchStore.mjs';
 import { appendInstructors, sentences } from './courseMarkup';
 import { forecastExplanation } from './forecastExplanation';

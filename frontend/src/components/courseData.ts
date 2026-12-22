@@ -1,4 +1,4 @@
-import type { loadDepartmentPayload, loadSemesterManifest } from '../manifestData.mjs';
+import type { loadDepartmentPayload, loadSemesterManifest } from '../model/manifestData.mjs';
 import { type getSlotState, toInstant } from '../model/slots.mjs';
 
 export type Summary = Awaited<ReturnType<typeof loadSemesterManifest>>['summary'];

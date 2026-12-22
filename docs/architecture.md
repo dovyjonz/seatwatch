@@ -268,7 +268,7 @@ versions each deploy atomically, so rollback is `wrangler rollback`.
 
 ### Raw JSON sizes
 
-The lead will refresh this table with `make site-generate && make site-sizes`.
+Refresh this table with `make site-generate && make site-sizes`.
 The summary and largest department measurements below come from ticket 03,
 which superseded ticket 02. Course index measurements come from ticket 04.
 The size tool labels these values KB and divides raw bytes by 1,024.

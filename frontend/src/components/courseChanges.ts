@@ -4,7 +4,7 @@ import { allChangesEntry } from '../model/eventText.mjs';
 import { formatAstanaTime, formatDelta, formatNumber } from '../model/format.mjs';
 import { netCourseSeatMovements } from '../model/seatMovement.mjs';
 import { openSlotAt, recapMilestones, slotLabel, toInstant } from '../model/slots.mjs';
-import { readStoredString, writeStoredString } from '../safeStorage.mjs';
+import { readStoredString, writeStoredString } from '../model/safeStorage.mjs';
 import { tab } from './sectionLayout';
 import { type Change, type CourseTerm, type SlotState, courseEventContext } from './courseData';
 import { disclosure, element, section } from './courseMarkup';
