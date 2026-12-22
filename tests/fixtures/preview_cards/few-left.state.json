@@ -1,0 +1,543 @@
+{
+ "archived": false,
+ "availability": {
+  "available": 1,
+  "breakdown": "Lectures 1/2 open.",
+  "compact": "OPEN",
+  "kind": "seats",
+  "limitingTypes": [
+   "Lecture"
+  ],
+  "sentence": "1 seat open; 60/60 enrolled.",
+  "status": "open",
+  "types": [
+   {
+    "available": 1,
+    "capacity": 60,
+    "enrollment": 60,
+    "openSections": 1,
+    "sectionCount": 2,
+    "type": "Lecture"
+   }
+  ]
+ },
+ "code": "CHEM 102",
+ "course": {
+  "availability": {
+   "available": 1,
+   "breakdown": "Lectures 1/2 open.",
+   "compact": "OPEN",
+   "kind": "seats",
+   "limitingTypes": [
+    "Lecture"
+   ],
+   "sentence": "1 seat open; 60/60 enrolled.",
+   "status": "open",
+   "types": [
+    {
+     "available": 1,
+     "capacity": 60,
+     "enrollment": 60,
+     "openSections": 1,
+     "sectionCount": 2,
+     "type": "Lecture"
+    }
+   ]
+  },
+  "averageFill": 1.0,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.15,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.15,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 0.2,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 0.2,
+    "timestampIdx": 5
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 6
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 7
+   },
+   {
+    "fill": 0.6666666666666666,
+    "timestampIdx": 8
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 9
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 10
+   },
+   {
+    "fill": 0.5,
+    "timestampIdx": 11
+   },
+   {
+    "fill": 0.8833333333333333,
+    "timestampIdx": 12
+   },
+   {
+    "fill": 0.8833333333333333,
+    "timestampIdx": 13
+   },
+   {
+    "fill": 0.9,
+    "timestampIdx": 14
+   },
+   {
+    "fill": 0.9,
+    "timestampIdx": 15
+   },
+   {
+    "fill": 0.9166666666666667,
+    "timestampIdx": 16
+   },
+   {
+    "fill": 0.9333333333333333,
+    "timestampIdx": 17
+   },
+   {
+    "fill": 0.9333333333333333,
+    "timestampIdx": 20
+   },
+   {
+    "fill": 0.95,
+    "timestampIdx": 21
+   },
+   {
+    "fill": 0.95,
+    "timestampIdx": 22
+   },
+   {
+    "fill": 0.9666666666666667,
+    "timestampIdx": 23
+   },
+   {
+    "fill": 0.9666666666666667,
+    "timestampIdx": 24
+   },
+   {
+    "fill": 0.9833333333333334,
+    "timestampIdx": 25
+   },
+   {
+    "fill": 0.9833333333333334,
+    "timestampIdx": 26
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 27
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 28
+   }
+  ],
+  "code": "CHEM 102",
+  "department": "CHEM",
+  "events": [
+   {
+    "eventType": "capacity_changed",
+    "newValue": "30",
+    "oldValue": "20",
+    "sectionCode": "1L",
+    "timestampIdx": 8
+   },
+   {
+    "eventType": "section_added",
+    "sectionCode": "2L",
+    "timestampIdx": 11
+   }
+  ],
+  "isFilled": false,
+  "sectionHistory": {
+   "1L": [
+    {
+     "capacity": 20,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 20,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 20,
+     "enrollment": 3,
+     "fill": 0.15,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 20,
+     "enrollment": 3,
+     "fill": 0.15,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 20,
+     "enrollment": 4,
+     "fill": 0.2,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 20,
+     "enrollment": 4,
+     "fill": 0.2,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 20,
+     "enrollment": 20,
+     "fill": 1.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 20,
+     "enrollment": 20,
+     "fill": 1.0,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 30,
+     "enrollment": 20,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 9
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 30,
+     "enrollment": 24,
+     "fill": 0.8,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 30,
+     "enrollment": 24,
+     "fill": 0.8,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 30,
+     "enrollment": 25,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 30,
+     "enrollment": 25,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 30,
+     "enrollment": 26,
+     "fill": 0.8666666666666667,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 30,
+     "enrollment": 27,
+     "fill": 0.9,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 30,
+     "enrollment": 27,
+     "fill": 0.9,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 30,
+     "enrollment": 26,
+     "fill": 0.8666666666666667,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 30,
+     "enrollment": 26,
+     "fill": 0.8666666666666667,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 30,
+     "enrollment": 27,
+     "fill": 0.9,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 30,
+     "enrollment": 27,
+     "fill": 0.9,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 30,
+     "enrollment": 28,
+     "fill": 0.9333333333333333,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 30,
+     "enrollment": 28,
+     "fill": 0.9333333333333333,
+     "timestampIdx": 24
+    },
+    {
+     "capacity": 30,
+     "enrollment": 29,
+     "fill": 0.9666666666666667,
+     "timestampIdx": 25
+    },
+    {
+     "capacity": 30,
+     "enrollment": 29,
+     "fill": 0.9666666666666667,
+     "timestampIdx": 28
+    }
+   ],
+   "2L": [
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 30,
+     "enrollment": 29,
+     "fill": 0.9666666666666667,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 30,
+     "enrollment": 29,
+     "fill": 0.9666666666666667,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 26
+    },
+    {
+     "capacity": 30,
+     "enrollment": 31,
+     "fill": 1.0333333333333334,
+     "timestampIdx": 27
+    },
+    {
+     "capacity": 30,
+     "enrollment": 31,
+     "fill": 1.0333333333333334,
+     "timestampIdx": 28
+    }
+   ]
+  },
+  "sections": {
+   "1L": {
+    "currentCapacity": 30,
+    "currentEnrollment": 29,
+    "currentFill": 0.9666666666666667,
+    "instructor": "Aliya Toleuova",
+    "sectionId": 142,
+    "slotSeats": [
+     20,
+     20,
+     20,
+     17,
+     17,
+     17,
+     16,
+     0,
+     0
+    ],
+    "type": "L"
+   },
+   "2L": {
+    "currentCapacity": 30,
+    "currentEnrollment": 31,
+    "currentFill": 1.0333333333333334,
+    "instructor": "Aisulu Zhanbossinova",
+    "sectionId": 919,
+    "slotSeats": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "type": "L"
+   }
+  },
+  "title": "General Chemistry II"
+ },
+ "hash": "W26t6CPI",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P2 · Y2",
+  "full": "Priority 2 - Y2",
+  "current": {
+   "compact": "P2 · Y2",
+   "full": "Priority 2 - Y2",
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "Y4+",
+   "Y3",
+   "Y2"
+  ],
+  "next": {
+   "compact": "P2 · Y1",
+   "full": "Priority 2 - Y1",
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  }
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "chem-102",
+ "status": "current",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-05T13:55:04+05:00",
+  "2026-08-05T14:05:03+05:00",
+  "2026-08-13T10:55:06+05:00",
+  "2026-08-13T11:00:18+05:00",
+  "2026-08-13T13:00:11+05:00",
+  "2026-08-13T13:06:10+05:00",
+  "2026-08-18T09:23:13+05:00",
+  "2026-08-18T10:08:10+05:00",
+  "2026-08-18T10:38:15+05:00",
+  "2026-08-18T11:18:04+05:00",
+  "2026-08-18T11:48:08+05:00",
+  "2026-08-18T12:18:08+05:00",
+  "2026-08-18T12:26:12+05:00",
+  "2026-08-18T12:29:33+05:00",
+  "2026-08-18T12:38:32+05:00",
+  "2026-08-18T13:08:33+05:00",
+  "2026-08-18T13:38:39+05:00",
+  "2026-08-18T13:55:09+05:00",
+  "2026-08-18T13:59:42+05:00",
+  "2026-08-19T10:16:55+05:00",
+  "2026-08-19T10:46:56+05:00",
+  "2026-08-19T10:54:02+05:00",
+  "2026-08-19T10:56:35+05:00",
+  "2026-08-19T11:21:33+05:00",
+  "2026-08-19T11:51:35+05:00",
+  "2026-08-26T13:02:54+05:00",
+  "2026-08-26T13:32:56+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "General Chemistry II"
+}

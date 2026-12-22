@@ -1,0 +1,769 @@
+{
+ "archived": false,
+ "availability": {
+  "available": 0,
+  "types": [],
+  "sentence": "No current sections.",
+  "breakdown": "",
+  "status": "empty",
+  "compact": "NO SECTIONS"
+ },
+ "code": "ELCE 304L",
+ "course": {
+  "availability": {
+   "available": 32,
+   "breakdown": "Labs 2/2 open.",
+   "compact": "OPEN",
+   "kind": "seats",
+   "limitingTypes": [
+    "Lab"
+   ],
+   "sentence": "32 seats open; 43/75 enrolled.",
+   "status": "open",
+   "types": [
+    {
+     "available": 32,
+     "capacity": 75,
+     "enrollment": 43,
+     "openSections": 2,
+     "sectionCount": 2,
+     "type": "Lab"
+    }
+   ]
+  },
+  "averageFill": 0.5721906116642959,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.3865576102418208,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.4260312944523471,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 0.4391891891891892,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 0.4391891891891892,
+    "timestampIdx": 5
+   },
+   {
+    "fill": 0.46550497866287344,
+    "timestampIdx": 6
+   },
+   {
+    "fill": 0.4523470839260313,
+    "timestampIdx": 7
+   },
+   {
+    "fill": 0.4388335704125178,
+    "timestampIdx": 8
+   },
+   {
+    "fill": 0.4388335704125178,
+    "timestampIdx": 9
+   },
+   {
+    "fill": 0.42532005689900426,
+    "timestampIdx": 10
+   },
+   {
+    "fill": 0.41216216216216217,
+    "timestampIdx": 11
+   },
+   {
+    "fill": 0.41216216216216217,
+    "timestampIdx": 12
+   },
+   {
+    "fill": 0.4388335704125178,
+    "timestampIdx": 13
+   },
+   {
+    "fill": 0.4388335704125178,
+    "timestampIdx": 14
+   },
+   {
+    "fill": 0.45199146514935995,
+    "timestampIdx": 15
+   },
+   {
+    "fill": 0.45199146514935995,
+    "timestampIdx": 16
+   },
+   {
+    "fill": 0.4384779516358464,
+    "timestampIdx": 17
+   },
+   {
+    "fill": 0.4384779516358464,
+    "timestampIdx": 18
+   },
+   {
+    "fill": 0.45199146514935995,
+    "timestampIdx": 19
+   },
+   {
+    "fill": 0.45199146514935995,
+    "timestampIdx": 20
+   },
+   {
+    "fill": 0.465149359886202,
+    "timestampIdx": 21
+   },
+   {
+    "fill": 0.465149359886202,
+    "timestampIdx": 22
+   },
+   {
+    "fill": 0.45199146514935995,
+    "timestampIdx": 23
+   },
+   {
+    "fill": 0.45199146514935995,
+    "timestampIdx": 24
+   },
+   {
+    "fill": 0.47830725462304413,
+    "timestampIdx": 25
+   },
+   {
+    "fill": 0.47830725462304413,
+    "timestampIdx": 26
+   },
+   {
+    "fill": 0.465149359886202,
+    "timestampIdx": 27
+   },
+   {
+    "fill": 0.465149359886202,
+    "timestampIdx": 28
+   },
+   {
+    "fill": 0.47830725462304413,
+    "timestampIdx": 29
+   },
+   {
+    "fill": 0.47830725462304413,
+    "timestampIdx": 30
+   },
+   {
+    "fill": 0.4918207681365576,
+    "timestampIdx": 31
+   },
+   {
+    "fill": 0.4918207681365576,
+    "timestampIdx": 32
+   },
+   {
+    "fill": 0.5049786628733997,
+    "timestampIdx": 33
+   },
+   {
+    "fill": 0.5049786628733997,
+    "timestampIdx": 34
+   },
+   {
+    "fill": 0.5184921763869133,
+    "timestampIdx": 35
+   },
+   {
+    "fill": 0.5184921763869133,
+    "timestampIdx": 36
+   },
+   {
+    "fill": 0.5320056899004267,
+    "timestampIdx": 37
+   },
+   {
+    "fill": 0.5320056899004267,
+    "timestampIdx": 38
+   },
+   {
+    "fill": 0.5451635846372689,
+    "timestampIdx": 39
+   },
+   {
+    "fill": 0.5451635846372689,
+    "timestampIdx": 40
+   },
+   {
+    "fill": 0.5320056899004267,
+    "timestampIdx": 41
+   },
+   {
+    "fill": 0.5320056899004267,
+    "timestampIdx": 42
+   },
+   {
+    "fill": 0.5455192034139402,
+    "timestampIdx": 43
+   },
+   {
+    "fill": 0.5455192034139402,
+    "timestampIdx": 44
+   },
+   {
+    "fill": 0.5590327169274538,
+    "timestampIdx": 45
+   },
+   {
+    "fill": 0.5590327169274538,
+    "timestampIdx": 46
+   },
+   {
+    "fill": 0.5721906116642959,
+    "timestampIdx": 47
+   },
+   {
+    "fill": 0.5721906116642959,
+    "timestampIdx": 48
+   }
+  ],
+  "code": "ELCE 304L",
+  "department": "ELCE",
+  "events": [],
+  "isFilled": false,
+  "sectionHistory": {
+   "1Lb": [
+    {
+     "capacity": 38,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 38,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 38,
+     "enrollment": 15,
+     "fill": 0.39473684210526316,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 38,
+     "enrollment": 18,
+     "fill": 0.47368421052631576,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 38,
+     "enrollment": 19,
+     "fill": 0.5,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 38,
+     "enrollment": 19,
+     "fill": 0.5,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 38,
+     "enrollment": 21,
+     "fill": 0.5526315789473685,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 38,
+     "enrollment": 20,
+     "fill": 0.5263157894736842,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 38,
+     "enrollment": 20,
+     "fill": 0.5263157894736842,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 38,
+     "enrollment": 19,
+     "fill": 0.5,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 38,
+     "enrollment": 19,
+     "fill": 0.5,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 38,
+     "enrollment": 20,
+     "fill": 0.5263157894736842,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 38,
+     "enrollment": 20,
+     "fill": 0.5263157894736842,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 38,
+     "enrollment": 21,
+     "fill": 0.5526315789473685,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 38,
+     "enrollment": 21,
+     "fill": 0.5526315789473685,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 38,
+     "enrollment": 22,
+     "fill": 0.5789473684210527,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 38,
+     "enrollment": 22,
+     "fill": 0.5789473684210527,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 38,
+     "enrollment": 21,
+     "fill": 0.5526315789473685,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 38,
+     "enrollment": 21,
+     "fill": 0.5526315789473685,
+     "timestampIdx": 24
+    },
+    {
+     "capacity": 38,
+     "enrollment": 23,
+     "fill": 0.6052631578947368,
+     "timestampIdx": 25
+    },
+    {
+     "capacity": 38,
+     "enrollment": 23,
+     "fill": 0.6052631578947368,
+     "timestampIdx": 26
+    },
+    {
+     "capacity": 38,
+     "enrollment": 22,
+     "fill": 0.5789473684210527,
+     "timestampIdx": 27
+    },
+    {
+     "capacity": 38,
+     "enrollment": 22,
+     "fill": 0.5789473684210527,
+     "timestampIdx": 28
+    },
+    {
+     "capacity": 38,
+     "enrollment": 23,
+     "fill": 0.6052631578947368,
+     "timestampIdx": 29
+    },
+    {
+     "capacity": 38,
+     "enrollment": 23,
+     "fill": 0.6052631578947368,
+     "timestampIdx": 32
+    },
+    {
+     "capacity": 38,
+     "enrollment": 24,
+     "fill": 0.631578947368421,
+     "timestampIdx": 33
+    },
+    {
+     "capacity": 38,
+     "enrollment": 24,
+     "fill": 0.631578947368421,
+     "timestampIdx": 38
+    },
+    {
+     "capacity": 38,
+     "enrollment": 25,
+     "fill": 0.6578947368421053,
+     "timestampIdx": 39
+    },
+    {
+     "capacity": 38,
+     "enrollment": 25,
+     "fill": 0.6578947368421053,
+     "timestampIdx": 40
+    },
+    {
+     "capacity": 38,
+     "enrollment": 24,
+     "fill": 0.631578947368421,
+     "timestampIdx": 41
+    },
+    {
+     "capacity": 38,
+     "enrollment": 24,
+     "fill": 0.631578947368421,
+     "timestampIdx": 46
+    },
+    {
+     "capacity": 38,
+     "enrollment": 25,
+     "fill": 0.6578947368421053,
+     "timestampIdx": 47
+    },
+    {
+     "capacity": 38,
+     "enrollment": 25,
+     "fill": 0.6578947368421053,
+     "timestampIdx": 48
+    }
+   ],
+   "2Lb": [
+    {
+     "capacity": 37,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 37,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 37,
+     "enrollment": 14,
+     "fill": 0.3783783783783784,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 37,
+     "enrollment": 14,
+     "fill": 0.3783783783783784,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 37,
+     "enrollment": 13,
+     "fill": 0.35135135135135137,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 37,
+     "enrollment": 13,
+     "fill": 0.35135135135135137,
+     "timestampIdx": 9
+    },
+    {
+     "capacity": 37,
+     "enrollment": 12,
+     "fill": 0.32432432432432434,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 37,
+     "enrollment": 12,
+     "fill": 0.32432432432432434,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 37,
+     "enrollment": 13,
+     "fill": 0.35135135135135137,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 37,
+     "enrollment": 13,
+     "fill": 0.35135135135135137,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 37,
+     "enrollment": 12,
+     "fill": 0.32432432432432434,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 37,
+     "enrollment": 12,
+     "fill": 0.32432432432432434,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 37,
+     "enrollment": 13,
+     "fill": 0.35135135135135137,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 37,
+     "enrollment": 13,
+     "fill": 0.35135135135135137,
+     "timestampIdx": 30
+    },
+    {
+     "capacity": 37,
+     "enrollment": 14,
+     "fill": 0.3783783783783784,
+     "timestampIdx": 31
+    },
+    {
+     "capacity": 37,
+     "enrollment": 14,
+     "fill": 0.3783783783783784,
+     "timestampIdx": 34
+    },
+    {
+     "capacity": 37,
+     "enrollment": 15,
+     "fill": 0.40540540540540543,
+     "timestampIdx": 35
+    },
+    {
+     "capacity": 37,
+     "enrollment": 15,
+     "fill": 0.40540540540540543,
+     "timestampIdx": 36
+    },
+    {
+     "capacity": 37,
+     "enrollment": 16,
+     "fill": 0.43243243243243246,
+     "timestampIdx": 37
+    },
+    {
+     "capacity": 37,
+     "enrollment": 16,
+     "fill": 0.43243243243243246,
+     "timestampIdx": 42
+    },
+    {
+     "capacity": 37,
+     "enrollment": 17,
+     "fill": 0.4594594594594595,
+     "timestampIdx": 43
+    },
+    {
+     "capacity": 37,
+     "enrollment": 17,
+     "fill": 0.4594594594594595,
+     "timestampIdx": 44
+    },
+    {
+     "capacity": 37,
+     "enrollment": 18,
+     "fill": 0.4864864864864865,
+     "timestampIdx": 45
+    },
+    {
+     "capacity": 37,
+     "enrollment": 18,
+     "fill": 0.4864864864864865,
+     "timestampIdx": 48
+    }
+   ]
+  },
+  "sections": {
+   "1Lb": {
+    "currentCapacity": 38,
+    "currentEnrollment": 25,
+    "currentFill": 0.6578947368421053,
+    "instructor": "Azamat Mukhamediya",
+    "sectionId": 344,
+    "slotSeats": [
+     38,
+     38,
+     17,
+     17,
+     17,
+     15,
+     16,
+     15,
+     15
+    ],
+    "type": "B"
+   },
+   "2Lb": {
+    "currentCapacity": 37,
+    "currentEnrollment": 18,
+    "currentFill": 0.4864864864864865,
+    "instructor": "Azamat Mukhamediya",
+    "sectionId": 345,
+    "slotSeats": [
+     37,
+     37,
+     24,
+     24,
+     24,
+     24,
+     24,
+     23,
+     23
+    ],
+    "type": "B"
+   }
+  },
+  "title": "Computer Networks Laboratory"
+ },
+ "hash": "icTXClbF",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P2 · Y2",
+  "full": "Priority 2 - Y2",
+  "current": {
+   "compact": "P2 · Y2",
+   "full": "Priority 2 - Y2",
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "Y4+",
+   "Y3",
+   "Y2"
+  ],
+  "next": {
+   "compact": "P2 · Y1",
+   "full": "Priority 2 - Y1",
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  }
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "elce-304l",
+ "status": "current",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-05T10:55:11+05:00",
+  "2026-08-05T11:05:03+05:00",
+  "2026-08-05T11:10:05+05:00",
+  "2026-08-05T11:15:05+05:00",
+  "2026-08-05T11:17:21+05:00",
+  "2026-08-05T11:20:29+05:00",
+  "2026-08-05T11:23:28+05:00",
+  "2026-08-05T11:25:32+05:00",
+  "2026-08-05T11:27:46+05:00",
+  "2026-08-05T11:31:14+05:00",
+  "2026-08-05T11:34:14+05:00",
+  "2026-08-05T11:37:16+05:00",
+  "2026-08-05T11:42:15+05:00",
+  "2026-08-05T12:10:18+05:00",
+  "2026-08-05T12:13:42+05:00",
+  "2026-08-05T14:43:19+05:00",
+  "2026-08-05T14:46:20+05:00",
+  "2026-08-05T18:24:35+05:00",
+  "2026-08-05T18:39:36+05:00",
+  "2026-08-07T02:04:55+05:00",
+  "2026-08-07T02:40:00+05:00",
+  "2026-08-11T23:53:37+05:00",
+  "2026-08-12T00:20:18+05:00",
+  "2026-08-13T09:00:02+05:00",
+  "2026-08-13T09:05:09+05:00",
+  "2026-08-13T11:00:18+05:00",
+  "2026-08-13T11:05:12+05:00",
+  "2026-08-13T13:00:11+05:00",
+  "2026-08-13T13:06:10+05:00",
+  "2026-08-13T13:21:14+05:00",
+  "2026-08-13T13:27:08+05:00",
+  "2026-08-14T11:44:41+05:00",
+  "2026-08-14T12:14:45+05:00",
+  "2026-08-17T12:45:51+05:00",
+  "2026-08-17T13:15:53+05:00",
+  "2026-08-18T00:15:35+05:00",
+  "2026-08-18T00:35:34+05:00",
+  "2026-08-18T03:15:39+05:00",
+  "2026-08-18T03:45:39+05:00",
+  "2026-08-18T10:08:10+05:00",
+  "2026-08-18T10:38:15+05:00",
+  "2026-08-19T15:47:39+05:00",
+  "2026-08-19T16:17:44+05:00",
+  "2026-08-21T20:39:41+05:00",
+  "2026-08-21T21:09:44+05:00",
+  "2026-08-27T11:41:15+05:00",
+  "2026-08-27T12:11:16+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "Computer Networks Laboratory"
+}

@@ -33,8 +33,10 @@ contracts.
    `make test-browser` against generated fixtures. With local data, run
    `make site-generate && make site-sizes` and inspect `frontend/public`.
 2. For Worker changes, run `make worker-check`. `workers/site` serves
-   `frontend/public` as Static Assets and executes code only for `/preview/*`.
-   Preview chart calculations live in `workers/site/src/previewChart.ts`.
+   `frontend/public` as Static Assets only.
+   The bot serves `/preview/*` from private `data/previews/` states.
+   See `website/card.py` and `website/card_chart.py`. Bump the preview schema
+   whenever the design changes.
 3. Deploy only with explicit authorization. Use the publication path in
    `docs/operations.md`. Verify the deployed page references the expected hashed
    assets and that its exact preview URL returns a PNG.

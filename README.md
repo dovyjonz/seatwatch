@@ -67,7 +67,8 @@ make deploy-vm REV=<revision> UNIT=<unit>.service   # authorized VM deploy only
 ```text
 src/seatwatch/  automation, data, reporting, services, subscriptions, website
 frontend/              Vite pages and shared design system in src/ui/
-workers/site/          Worker: /preview/* images; serves frontend/public as Static Assets
+workers/site/          Static Assets configuration for frontend/public
+data/previews/         Private states and PNGs served by the bot at /preview/*
 scripts/               host setup and maintenance
 tests/                 Python tests
 settings.toml          non-secret configuration

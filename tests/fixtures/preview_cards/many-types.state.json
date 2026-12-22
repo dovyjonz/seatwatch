@@ -1,0 +1,832 @@
+{
+ "archived": true,
+ "availability": {
+  "available": 9,
+  "breakdown": "Labs 2/2 open, Lecture 1/1 open, Tutorial 1/1 open.",
+  "compact": "OPEN",
+  "kind": "registration-places",
+  "limitingTypes": [
+   "Lecture",
+   "Tutorial"
+  ],
+  "sentence": "9 registration places available. Limited by lecture and tutorial.",
+  "status": "open",
+  "types": [
+   {
+    "available": 14,
+    "capacity": 85,
+    "enrollment": 71,
+    "openSections": 2,
+    "sectionCount": 2,
+    "type": "Lab"
+   },
+   {
+    "available": 9,
+    "capacity": 80,
+    "enrollment": 71,
+    "openSections": 1,
+    "sectionCount": 1,
+    "type": "Lecture"
+   },
+   {
+    "available": 9,
+    "capacity": 80,
+    "enrollment": 71,
+    "openSections": 1,
+    "sectionCount": 1,
+    "type": "Tutorial"
+   }
+  ]
+ },
+ "code": "MAE 300",
+ "course": {
+  "availability": {
+   "available": 9,
+   "breakdown": "Labs 2/2 open, Lecture 1/1 open, Tutorial 1/1 open.",
+   "compact": "OPEN",
+   "kind": "registration-places",
+   "limitingTypes": [
+    "Lecture",
+    "Tutorial"
+   ],
+   "sentence": "9 registration places available. Limited by lecture and tutorial.",
+   "status": "open",
+   "types": [
+    {
+     "available": 14,
+     "capacity": 85,
+     "enrollment": 71,
+     "openSections": 2,
+     "sectionCount": 2,
+     "type": "Lab"
+    },
+    {
+     "available": 9,
+     "capacity": 80,
+     "enrollment": 71,
+     "openSections": 1,
+     "sectionCount": 1,
+     "type": "Lecture"
+    },
+    {
+     "available": 9,
+     "capacity": 80,
+     "enrollment": 71,
+     "openSections": 1,
+     "sectionCount": 1,
+     "type": "Tutorial"
+    }
+   ]
+  },
+  "averageFill": 0.7125,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.8125,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.8625000000000002,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 0.8625000000000002,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 5
+   },
+   {
+    "fill": 0.8874999999999998,
+    "timestampIdx": 6
+   },
+   {
+    "fill": 0.8874999999999998,
+    "timestampIdx": 7
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 8
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 9
+   },
+   {
+    "fill": 0.65625,
+    "timestampIdx": 10
+   },
+   {
+    "fill": 0.7125,
+    "timestampIdx": 11
+   },
+   {
+    "fill": 0.7125,
+    "timestampIdx": 12
+   },
+   {
+    "fill": 0.76875,
+    "timestampIdx": 13
+   },
+   {
+    "fill": 0.76875,
+    "timestampIdx": 14
+   },
+   {
+    "fill": 0.778125,
+    "timestampIdx": 15
+   },
+   {
+    "fill": 0.778125,
+    "timestampIdx": 16
+   },
+   {
+    "fill": 0.721875,
+    "timestampIdx": 17
+   },
+   {
+    "fill": 0.721875,
+    "timestampIdx": 18
+   },
+   {
+    "fill": 0.73125,
+    "timestampIdx": 19
+   },
+   {
+    "fill": 0.73125,
+    "timestampIdx": 20
+   },
+   {
+    "fill": 0.721875,
+    "timestampIdx": 21
+   },
+   {
+    "fill": 0.721875,
+    "timestampIdx": 22
+   },
+   {
+    "fill": 0.7125,
+    "timestampIdx": 23
+   },
+   {
+    "fill": 0.7125,
+    "timestampIdx": 24
+   }
+  ],
+  "code": "MAE 300",
+  "department": "MAE",
+  "events": [
+   {
+    "eventType": "section_added",
+    "sectionCode": "2Lb",
+    "timestampIdx": 10
+   }
+  ],
+  "isFilled": false,
+  "sectionHistory": {
+   "1L": [
+    {
+     "capacity": 80,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 80,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 80,
+     "enrollment": 65,
+     "fill": 0.8125,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 80,
+     "enrollment": 69,
+     "fill": 0.8625,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 80,
+     "enrollment": 69,
+     "fill": 0.8625,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 24
+    }
+   ],
+   "1Lb": [
+    {
+     "capacity": 80,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 80,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 80,
+     "enrollment": 65,
+     "fill": 0.8125,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 80,
+     "enrollment": 69,
+     "fill": 0.8625,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 80,
+     "enrollment": 69,
+     "fill": 0.8625,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 24
+    }
+   ],
+   "1T": [
+    {
+     "capacity": 80,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 80,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 80,
+     "enrollment": 65,
+     "fill": 0.8125,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 80,
+     "enrollment": 69,
+     "fill": 0.8625,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 80,
+     "enrollment": 69,
+     "fill": 0.8625,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 80,
+     "enrollment": 70,
+     "fill": 0.875,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 80,
+     "enrollment": 73,
+     "fill": 0.9125,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 80,
+     "enrollment": 72,
+     "fill": 0.9,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 80,
+     "enrollment": 71,
+     "fill": 0.8875,
+     "timestampIdx": 24
+    }
+   ],
+   "2Lb": [
+    {
+     "capacity": 5,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 5,
+     "enrollment": 1,
+     "fill": 0.2,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 5,
+     "enrollment": 1,
+     "fill": 0.2,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 5,
+     "enrollment": 2,
+     "fill": 0.4,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 5,
+     "enrollment": 2,
+     "fill": 0.4,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 5,
+     "enrollment": 1,
+     "fill": 0.2,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 5,
+     "enrollment": 1,
+     "fill": 0.2,
+     "timestampIdx": 24
+    }
+   ]
+  },
+  "sections": {
+   "1L": {
+    "currentCapacity": 80,
+    "currentEnrollment": 71,
+    "currentFill": 0.8875,
+    "instructor": "Sergey Spotar",
+    "sectionId": 514,
+    "slotSeats": [
+     80,
+     80,
+     11,
+     11,
+     9,
+     9,
+     9,
+     9,
+     9
+    ],
+    "type": "L"
+   },
+   "1Lb": {
+    "currentCapacity": 80,
+    "currentEnrollment": 70,
+    "currentFill": 0.875,
+    "instructor": "Sergey Spotar",
+    "sectionId": 515,
+    "slotSeats": [
+     80,
+     80,
+     11,
+     11,
+     9,
+     9,
+     9,
+     9,
+     9
+    ],
+    "type": "B"
+   },
+   "1T": {
+    "currentCapacity": 80,
+    "currentEnrollment": 71,
+    "currentFill": 0.8875,
+    "instructor": "Sergey Spotar",
+    "sectionId": 516,
+    "slotSeats": [
+     80,
+     80,
+     11,
+     11,
+     9,
+     9,
+     9,
+     9,
+     9
+    ],
+    "type": "T"
+   },
+   "2Lb": {
+    "currentCapacity": 5,
+    "currentEnrollment": 1,
+    "currentFill": 0.2,
+    "instructor": "Sergey Spotar",
+    "sectionId": 923,
+    "slotSeats": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "type": "B"
+   }
+  },
+  "title": "Fluid Mechanics I"
+ },
+ "hash": "w2_-RVft",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P3 · ALL",
+  "current": {
+   "compact": "P3 · ALL",
+   "full": "Priority 3 - All students",
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "ALL"
+  ],
+  "full": "Priority 3 - All students",
+  "next": null
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "mae-300",
+ "status": "archived",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-05T10:55:11+05:00",
+  "2026-08-05T11:05:03+05:00",
+  "2026-08-05T11:10:05+05:00",
+  "2026-08-12T16:59:30+05:00",
+  "2026-08-12T17:44:27+05:00",
+  "2026-08-12T18:14:32+05:00",
+  "2026-08-17T02:59:45+05:00",
+  "2026-08-17T03:29:47+05:00",
+  "2026-08-18T11:18:04+05:00",
+  "2026-08-18T11:48:08+05:00",
+  "2026-08-18T12:18:08+05:00",
+  "2026-08-20T17:32:17+05:00",
+  "2026-08-20T17:47:18+05:00",
+  "2026-08-22T21:12:20+05:00",
+  "2026-08-22T21:57:20+05:00",
+  "2026-08-24T03:40:45+05:00",
+  "2026-08-24T04:30:46+05:00",
+  "2026-08-24T11:05:44+05:00",
+  "2026-08-24T11:50:20+05:00",
+  "2026-08-24T21:06:48+05:00",
+  "2026-08-24T21:36:49+05:00",
+  "2026-08-26T02:57:47+05:00",
+  "2026-08-26T03:27:49+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "Fluid Mechanics I"
+}

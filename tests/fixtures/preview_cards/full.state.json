@@ -1,0 +1,529 @@
+{
+ "archived": false,
+ "availability": {
+  "available": 0,
+  "breakdown": "Seminars 0/2 open.",
+  "compact": "FULL",
+  "kind": "seats",
+  "limitingTypes": [
+   "Seminar"
+  ],
+  "sentence": "0 seats open; 72/70 enrolled.",
+  "status": "full",
+  "types": [
+   {
+    "available": 0,
+    "capacity": 70,
+    "enrollment": 72,
+    "openSections": 0,
+    "sectionCount": 2,
+    "type": "Seminar"
+   }
+  ]
+ },
+ "code": "KAZ 363",
+ "course": {
+  "availability": {
+   "available": 0,
+   "breakdown": "Seminars 0/2 open.",
+   "compact": "FULL",
+   "kind": "seats",
+   "limitingTypes": [
+    "Seminar"
+   ],
+   "sentence": "0 seats open; 72/70 enrolled.",
+   "status": "full",
+   "types": [
+    {
+     "available": 0,
+     "capacity": 70,
+     "enrollment": 72,
+     "openSections": 0,
+     "sectionCount": 2,
+     "type": "Seminar"
+    }
+   ]
+  },
+  "averageFill": 1.0285714285714285,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.1,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.06666666666666667,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 0.09999999999999999,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 0.1,
+    "timestampIdx": 7
+   },
+   {
+    "fill": 0.11666666666666667,
+    "timestampIdx": 8
+   },
+   {
+    "fill": 0.09999999999999999,
+    "timestampIdx": 9
+   },
+   {
+    "fill": 0.1,
+    "timestampIdx": 12
+   },
+   {
+    "fill": 0.11666666666666667,
+    "timestampIdx": 13
+   },
+   {
+    "fill": 0.11666666666666667,
+    "timestampIdx": 14
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 15
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 18
+   },
+   {
+    "fill": 1.0142857142857142,
+    "timestampIdx": 19
+   },
+   {
+    "fill": 1.0142857142857142,
+    "timestampIdx": 20
+   },
+   {
+    "fill": 1.0285714285714285,
+    "timestampIdx": 21
+   },
+   {
+    "fill": 1.0285714285714285,
+    "timestampIdx": 22
+   }
+  ],
+  "code": "KAZ 363",
+  "department": "KAZ",
+  "events": [
+   {
+    "eventType": "capacity_changed",
+    "newValue": "35",
+    "oldValue": "30",
+    "sectionCode": "1S",
+    "timestampIdx": 17
+   },
+   {
+    "eventType": "capacity_changed",
+    "newValue": "35",
+    "oldValue": "30",
+    "sectionCode": "2S",
+    "timestampIdx": 17
+   }
+  ],
+  "isFilled": true,
+  "sectionHistory": {
+   "1S": [
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 30,
+     "enrollment": 3,
+     "fill": 0.1,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 30,
+     "enrollment": 2,
+     "fill": 0.06666666666666667,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 30,
+     "enrollment": 1,
+     "fill": 0.03333333333333333,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 30,
+     "enrollment": 1,
+     "fill": 0.03333333333333333,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 30,
+     "enrollment": 1,
+     "fill": 0.03333333333333333,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 30,
+     "enrollment": 1,
+     "fill": 0.03333333333333333,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 35,
+     "enrollment": 35,
+     "fill": 1.0,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 35,
+     "enrollment": 35,
+     "fill": 1.0,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 35,
+     "enrollment": 36,
+     "fill": 1.0285714285714285,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 35,
+     "enrollment": 36,
+     "fill": 1.0285714285714285,
+     "timestampIdx": 22
+    }
+   ],
+   "2S": [
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 30,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 30,
+     "enrollment": 3,
+     "fill": 0.1,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 30,
+     "enrollment": 2,
+     "fill": 0.06666666666666667,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 30,
+     "enrollment": 5,
+     "fill": 0.16666666666666666,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 30,
+     "enrollment": 5,
+     "fill": 0.16666666666666666,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 30,
+     "enrollment": 6,
+     "fill": 0.2,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 30,
+     "enrollment": 6,
+     "fill": 0.2,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 30,
+     "enrollment": 5,
+     "fill": 0.16666666666666666,
+     "timestampIdx": 9
+    },
+    {
+     "capacity": 30,
+     "enrollment": 5,
+     "fill": 0.16666666666666666,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 30,
+     "enrollment": 6,
+     "fill": 0.2,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 30,
+     "enrollment": 6,
+     "fill": 0.2,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 30,
+     "enrollment": 7,
+     "fill": 0.23333333333333334,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 30,
+     "enrollment": 7,
+     "fill": 0.23333333333333334,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 30,
+     "enrollment": 30,
+     "fill": 1.0,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 35,
+     "enrollment": 35,
+     "fill": 1.0,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 35,
+     "enrollment": 35,
+     "fill": 1.0,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 35,
+     "enrollment": 36,
+     "fill": 1.0285714285714285,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 35,
+     "enrollment": 36,
+     "fill": 1.0285714285714285,
+     "timestampIdx": 22
+    }
+   ]
+  },
+  "sections": {
+   "1S": {
+    "currentCapacity": 35,
+    "currentEnrollment": 36,
+    "currentFill": 1.0285714285714285,
+    "instructor": "Gulnara Omarbekova",
+    "sectionId": 484,
+    "slotSeats": [
+     30,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "S"
+   },
+   "2S": {
+    "currentCapacity": 35,
+    "currentEnrollment": 36,
+    "currentFill": 1.0285714285714285,
+    "instructor": "Gulnara Omarbekova",
+    "sectionId": 485,
+    "slotSeats": [
+     30,
+     23,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "S"
+   }
+  },
+  "title": "Language and Globalization"
+ },
+ "hash": "ZC8EHDOu",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P2 · Y2",
+  "full": "Priority 2 - Y2",
+  "current": {
+   "compact": "P2 · Y2",
+   "full": "Priority 2 - Y2",
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "Y4+",
+   "Y3",
+   "Y2"
+  ],
+  "next": {
+   "compact": "P2 · Y1",
+   "full": "Priority 2 - Y1",
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  }
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "kaz-363",
+ "status": "current",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-05T04:27:52+05:00",
+  "2026-08-05T09:05:01+05:00",
+  "2026-08-05T09:10:02+05:00",
+  "2026-08-05T09:15:04+05:00",
+  "2026-08-05T09:15:15+05:00",
+  "2026-08-05T09:19:16+05:00",
+  "2026-08-05T09:26:01+05:00",
+  "2026-08-05T09:28:45+05:00",
+  "2026-08-05T09:30:47+05:00",
+  "2026-08-05T09:43:34+05:00",
+  "2026-08-05T09:45:21+05:00",
+  "2026-08-05T09:59:29+05:00",
+  "2026-08-05T10:01:30+05:00",
+  "2026-08-05T10:55:11+05:00",
+  "2026-08-05T11:05:03+05:00",
+  "2026-08-18T10:08:10+05:00",
+  "2026-08-18T10:38:15+05:00",
+  "2026-08-27T10:41:14+05:00",
+  "2026-08-27T11:11:15+05:00",
+  "2026-08-28T15:32:43+05:00",
+  "2026-08-28T16:07:43+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "Language and Globalization"
+}

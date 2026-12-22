@@ -1,6 +1,6 @@
 # Link preview images from the bot server: spec
 
-Status: ready-for-agent. Two slices; the deploy in slice 2 is ready-for-human.
+Status: in review. Both slices implemented locally. Production cutover and live checks pending.
 Source: owner, 15 Dec 2026: link previews fail for course links; chose "render on the server
 only when a link is shared" over a paid Cloudflare plan, rendering at publish time, or a
 simpler card.
@@ -113,16 +113,16 @@ New module `src/seatwatch/website/card.py` with one entry point,
 **Deploy** (each step needs the owner's go-ahead; done by Fri 18 Dec, or after the freeze ends
 on 23 Jan):
 
-1. Sync the code and install dependencies.
-2. Copy `frontend/public/data/previews/` to `data/previews/` as the `seatwatch` user. Without
-   this, removed courses lose their pages' last state.
+1. Pause scheduled publication. Move `frontend/public/data/previews/` to `data/previews/`
+   as the `seatwatch` user. Verify the states before proceeding, including removed courses.
+2. Sync the code and install dependencies.
 3. Restart the bot. The image address must work before any page points to it.
 4. `seatwatch deploy --force`, then `seatwatch deploy --upload-only`.
-5. Run criteria 8–10. Then send `https://seatwatch.fyi/` and one broken course link to
+5. Resume scheduled publication and run criteria 8–10. Then send `https://seatwatch.fyi/` and one broken course link to
    @WebpageBot.
 
 Rollback: `wrangler rollback` restores the old pages, states and Worker together. Then sync the
-previous revision before the next scheduled publish.
+previous revision and restore the public states before the next scheduled publish.
 
 ## 3. Decisions
 

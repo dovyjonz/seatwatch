@@ -19,6 +19,7 @@ ca_bundle = "data/registrar-chain.pem"
 dry_run = false
 
 [website]
+preview_base_url = "https://bot.seatwatch.fyi/preview"
 # Maximum time allowed for a website generation child process (seconds).
 generation_timeout_seconds = 3600
 # Memory cap for the website build and deploy children, which run in their own

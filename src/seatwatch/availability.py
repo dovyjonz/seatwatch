@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from typing import Any, TypedDict
 
-_LEGACY_TYPE_NAMES = {
+COMPACT_TYPE_NAMES = {
     "L": "Lecture",
     "S": "Seminar",
     "R": "Recitation",
@@ -19,7 +19,7 @@ _LEGACY_TYPE_NAMES = {
     "T": "Tutorial",
 }
 SECTION_TYPE_NAMES = {
-    **{code.upper(): name for code, name in _LEGACY_TYPE_NAMES.items()},
+    **{code.upper(): name for code, name in COMPACT_TYPE_NAMES.items()},
     "PLB": "Lab",
     "CHLB": "Chemistry lab",
     "CLB": "Computer lab",
@@ -117,7 +117,7 @@ def calculate_availability(sections: dict[str, dict[str, Any]]) -> dict[str, Any
         raw_label = re.sub(r"\s+", " ", raw_type.strip()) or "Other"
         section_type = normalize_section_type(raw_label)
         # Keep the existing registrar abbreviations in channel headings.
-        compact_types[section_type] = _LEGACY_TYPE_NAMES.get(raw_label, raw_label)
+        compact_types[section_type] = COMPACT_TYPE_NAMES.get(raw_label, raw_label)
         enrollment = int(section.get("currentEnrollment", section.get("ce", 0)) or 0)
         capacity = _capacity(section)
         remaining = max(capacity - enrollment, 0)

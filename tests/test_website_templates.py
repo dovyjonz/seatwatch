@@ -141,7 +141,12 @@ def test_course_shells_link_only_the_same_term_one_year_earlier(
         assert 'data-previous-manifest-url="/data/fall-2024/manifest.json"' not in html
 
 
-def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_path):
+def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        get_settings().website, "preview_base_url", "https://example.test/cards"
+    )
     html = build_semester_page(
         {"cr": {"ANT 140": {}}, "lrt": "2026-08-12T10:00:00+05:00"},
         [],
@@ -151,6 +156,10 @@ def test_semester_shell_uses_root_absolute_assets_and_versioned_metadata(tmp_pat
         preview_state={"hash": "obLD1OX2"},
     )
 
+    assert (
+        'property="og:image" content="https://example.test/cards/semester/fall-2026/obLD1OX2.png"'
+        in html
+    )
     assert 'href="/assets/overview-test.css"' in html
     assert 'href="/assets/shell-test.css"' in html
     assert html.index("/assets/shell-test.css") < html.index(
@@ -196,12 +205,12 @@ def test_course_shell_uses_its_own_entry_and_versioned_canonical(tmp_path):
     assert 'data-manifest-url="/data/fall-2026/manifest.json"' in html
     assert 'data-page-archived="false"' in html
     assert 'data-preview-hash="obLD1OX2"' in html
-    assert 'data-preview-state-url="/data/previews/course/obLD1OX2.json"' in html
+
     url = "https://seatwatch.fyi/courses/fall-2026/ant-140/?v=obLD1OX2"
     assert f'<link rel="canonical" href="{url}">' in html
     assert f'<meta property="og:url" content="{url}">' in html
     assert (
-        "https://seatwatch.fyi/preview/course/fall-2026/ant-140/obLD1OX2.png"
+        "https://bot.seatwatch.fyi/preview/course/fall-2026/ant-140/obLD1OX2.png"
     ) in html
     assert (
         'content="Introduction to Anthropology. 1 registration place available. '

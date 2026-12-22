@@ -19,6 +19,7 @@ telegram_bot_state = "data/bot.db"
 
 [website]
 base_url = "https://site.example"
+preview_base_url = "https://bot.example/preview"
 """
 
 

@@ -11,7 +11,7 @@ registrar XLS → automation/ → data/ (per-semester SQLite)
                                 │                     └─ subscriptions/ (bot DB, digests)
                                 └─ services/website → website/ → static site → wrangler deploy
 Telegram → Cloudflare Tunnel → bot (subscriptions/): webhook + Mini App API
-workers/site            Worker: Static Assets (the site) + /preview/* images
+workers/site            Static Assets configuration for the site
 frontend/               Vite multi-page website source
 ```
 
@@ -292,7 +292,7 @@ The size tool labels these values KB and divides raw bytes by 1,024.
 | `/semesters/<semester>/updates/` | Channel updates, once a term has any | `pages/updates.ts` |
 | `/courses/<semester>/<course>/` | Course, including archived course routes | `pages/course.ts` |
 | `/404.html` | Static Assets 404 | `components/header.ts` |
-| `/preview/*` | Worker-rendered Open Graph PNGs | |
+| `/preview/*` | Bot-hosted Open Graph PNGs on the Tunnel hostname | |
 
 Python renders the page shells from `src/seatwatch/website/templates/`. Design
 tokens, base styles, shared components, and page styles live in
@@ -307,8 +307,8 @@ tokens, base styles, shared components, and page styles live in
   pure event sourcing and full snapshots per change were rejected.
 - No dynamic web backend for the dashboard; static output served as Worker Static
   Assets is intentional: asset requests are free and never invoke the Worker, so
-  traffic cannot exhaust the free plan's daily Worker-invocation cap. Only
-  `/preview/*` runs code.
+  traffic cannot exhaust the free plan's daily Worker-invocation cap. The bot renders `/preview/*` on demand from private states in
+  `data/previews/`, serializes draws and caches immutable PNGs alongside the states.
 - The Telegram Mini App API is validated in the bot process, with no Worker in the
   path. The bot already owns the token (needed to verify `initData`) and the bot
   store, so a Worker would only proxy to it, cost an invocation per call, and need

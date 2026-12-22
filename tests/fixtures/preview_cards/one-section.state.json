@@ -1,0 +1,536 @@
+{
+ "archived": true,
+ "availability": {
+  "available": 3,
+  "breakdown": "CHLB 1/1 open.",
+  "compact": "OPEN",
+  "kind": "seats",
+  "limitingTypes": [
+   "CHLB"
+  ],
+  "sentence": "3 seats open; 21/24 enrolled.",
+  "status": "open",
+  "types": [
+   {
+    "available": 3,
+    "capacity": 24,
+    "enrollment": 21,
+    "openSections": 1,
+    "sectionCount": 1,
+    "type": "CHLB"
+   }
+  ]
+ },
+ "code": "CHEM 341L",
+ "course": {
+  "availability": {
+   "available": 3,
+   "breakdown": "CHLB 1/1 open.",
+   "compact": "OPEN",
+   "kind": "seats",
+   "limitingTypes": [
+    "CHLB"
+   ],
+   "sentence": "3 seats open; 21/24 enrolled.",
+   "status": "open",
+   "types": [
+    {
+     "available": 3,
+     "capacity": 24,
+     "enrollment": 21,
+     "openSections": 1,
+     "sectionCount": 1,
+     "type": "CHLB"
+    }
+   ]
+  },
+  "averageFill": 0.875,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.25,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.25,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 0.2916666666666667,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 0.4166666666666667,
+    "timestampIdx": 5
+   },
+   {
+    "fill": 0.5833333333333334,
+    "timestampIdx": 6
+   },
+   {
+    "fill": 0.625,
+    "timestampIdx": 7
+   },
+   {
+    "fill": 0.6666666666666666,
+    "timestampIdx": 8
+   },
+   {
+    "fill": 0.625,
+    "timestampIdx": 9
+   },
+   {
+    "fill": 0.625,
+    "timestampIdx": 10
+   },
+   {
+    "fill": 0.6666666666666666,
+    "timestampIdx": 11
+   },
+   {
+    "fill": 0.6666666666666666,
+    "timestampIdx": 12
+   },
+   {
+    "fill": 0.7083333333333334,
+    "timestampIdx": 13
+   },
+   {
+    "fill": 0.7083333333333334,
+    "timestampIdx": 14
+   },
+   {
+    "fill": 0.75,
+    "timestampIdx": 15
+   },
+   {
+    "fill": 0.75,
+    "timestampIdx": 16
+   },
+   {
+    "fill": 0.7916666666666666,
+    "timestampIdx": 17
+   },
+   {
+    "fill": 0.7916666666666666,
+    "timestampIdx": 18
+   },
+   {
+    "fill": 0.8333333333333334,
+    "timestampIdx": 19
+   },
+   {
+    "fill": 0.8333333333333334,
+    "timestampIdx": 20
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 21
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 22
+   },
+   {
+    "fill": 0.7916666666666666,
+    "timestampIdx": 23
+   },
+   {
+    "fill": 0.7916666666666666,
+    "timestampIdx": 24
+   },
+   {
+    "fill": 0.8333333333333334,
+    "timestampIdx": 25
+   },
+   {
+    "fill": 0.8333333333333334,
+    "timestampIdx": 26
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 27
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 28
+   },
+   {
+    "fill": 0.8333333333333334,
+    "timestampIdx": 29
+   },
+   {
+    "fill": 0.8333333333333334,
+    "timestampIdx": 31
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 32
+   },
+   {
+    "fill": 0.875,
+    "timestampIdx": 33
+   }
+  ],
+  "code": "CHEM 341L",
+  "department": "CHEM",
+  "events": [
+   {
+    "eventType": "section_removed",
+    "sectionCode": "2ChLb",
+    "timestampIdx": 30
+   }
+  ],
+  "isFilled": false,
+  "sectionHistory": {
+   "1ChLb": [
+    {
+     "capacity": 24,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 24,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 24,
+     "enrollment": 6,
+     "fill": 0.25,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 24,
+     "enrollment": 6,
+     "fill": 0.25,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 24,
+     "enrollment": 7,
+     "fill": 0.2916666666666667,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 24,
+     "enrollment": 10,
+     "fill": 0.4166666666666667,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 24,
+     "enrollment": 14,
+     "fill": 0.5833333333333334,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 24,
+     "enrollment": 15,
+     "fill": 0.625,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 24,
+     "enrollment": 16,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 24,
+     "enrollment": 15,
+     "fill": 0.625,
+     "timestampIdx": 9
+    },
+    {
+     "capacity": 24,
+     "enrollment": 15,
+     "fill": 0.625,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 24,
+     "enrollment": 16,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 24,
+     "enrollment": 16,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 24,
+     "enrollment": 17,
+     "fill": 0.7083333333333334,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 24,
+     "enrollment": 17,
+     "fill": 0.7083333333333334,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 24,
+     "enrollment": 18,
+     "fill": 0.75,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 24,
+     "enrollment": 18,
+     "fill": 0.75,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 24,
+     "enrollment": 19,
+     "fill": 0.7916666666666666,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 24,
+     "enrollment": 19,
+     "fill": 0.7916666666666666,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 24,
+     "enrollment": 20,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 24,
+     "enrollment": 20,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 24,
+     "enrollment": 21,
+     "fill": 0.875,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 24,
+     "enrollment": 21,
+     "fill": 0.875,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 24,
+     "enrollment": 19,
+     "fill": 0.7916666666666666,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 24,
+     "enrollment": 19,
+     "fill": 0.7916666666666666,
+     "timestampIdx": 24
+    },
+    {
+     "capacity": 24,
+     "enrollment": 20,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 25
+    },
+    {
+     "capacity": 24,
+     "enrollment": 20,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 26
+    },
+    {
+     "capacity": 24,
+     "enrollment": 21,
+     "fill": 0.875,
+     "timestampIdx": 27
+    },
+    {
+     "capacity": 24,
+     "enrollment": 21,
+     "fill": 0.875,
+     "timestampIdx": 28
+    },
+    {
+     "capacity": 24,
+     "enrollment": 20,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 29
+    },
+    {
+     "capacity": 24,
+     "enrollment": 20,
+     "fill": 0.8333333333333334,
+     "timestampIdx": 31
+    },
+    {
+     "capacity": 24,
+     "enrollment": 21,
+     "fill": 0.875,
+     "timestampIdx": 32
+    },
+    {
+     "capacity": 24,
+     "enrollment": 21,
+     "fill": 0.875,
+     "timestampIdx": 33
+    }
+   ]
+  },
+  "sections": {
+   "1ChLb": {
+    "currentCapacity": 24,
+    "currentEnrollment": 21,
+    "currentFill": 0.875,
+    "instructor": "Saule Issayeva",
+    "sectionId": 159,
+    "slotSeats": [
+     24,
+     24,
+     24,
+     5,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "type": "CHLB"
+   }
+  },
+  "title": "Biochemistry I Lab"
+ },
+ "hash": "ANmlTvHt",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P3 · ALL",
+  "current": {
+   "compact": "P3 · ALL",
+   "full": "Priority 3 - All students",
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "ALL"
+  ],
+  "full": "Priority 3 - All students",
+  "next": null
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "chem-341l",
+ "status": "archived",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-07T10:57:28+05:00",
+  "2026-08-07T11:02:29+05:00",
+  "2026-08-07T11:08:09+05:00",
+  "2026-08-07T11:11:06+05:00",
+  "2026-08-07T11:46:08+05:00",
+  "2026-08-07T12:16:09+05:00",
+  "2026-08-07T12:21:09+05:00",
+  "2026-08-07T13:06:09+05:00",
+  "2026-08-07T13:36:12+05:00",
+  "2026-08-07T13:41:12+05:00",
+  "2026-08-07T13:56:13+05:00",
+  "2026-08-07T16:56:17+05:00",
+  "2026-08-07T17:36:19+05:00",
+  "2026-08-07T19:26:24+05:00",
+  "2026-08-07T20:01:22+05:00",
+  "2026-08-09T15:51:54+05:00",
+  "2026-08-09T16:21:54+05:00",
+  "2026-08-12T19:37:39+05:00",
+  "2026-08-12T20:42:38+05:00",
+  "2026-08-17T16:16:02+05:00",
+  "2026-08-17T16:46:04+05:00",
+  "2026-08-18T12:38:32+05:00",
+  "2026-08-18T13:08:33+05:00",
+  "2026-08-18T21:04:16+05:00",
+  "2026-08-18T21:34:15+05:00",
+  "2026-08-20T11:55:15+05:00",
+  "2026-08-20T12:10:17+05:00",
+  "2026-08-23T20:31:08+05:00",
+  "2026-08-23T21:01:11+05:00",
+  "2026-08-24T16:43:55+05:00",
+  "2026-08-25T11:53:21+05:00",
+  "2026-08-25T12:29:26+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "Biochemistry I Lab"
+}

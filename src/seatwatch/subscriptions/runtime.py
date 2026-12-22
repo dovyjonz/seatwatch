@@ -46,6 +46,7 @@ from .interactions import SubscriptionInteractions
 from .miniapp import MiniAppApi
 from .models import BotDiagnostics
 from .operator import OperatorMenu
+from .previews import preview_route
 from .publication import ReportPublication
 from .reader_slots import semester_slot_note
 from .store import SubscriptionStore
@@ -150,7 +151,7 @@ def create_web_app(
     miniapp: MiniAppApi | None = None,
     site_origin: str = "",
 ) -> Starlette:
-    """Build the ASGI app: the Telegram webhook plus the optional Mini App routes.
+    """Build the ASGI app: the Telegram webhook, link images and optional Mini App routes.
 
     Follows python-telegram-bot's custom webhook pattern: verify the secret header,
     then hand the update to the application's own queue.
@@ -171,6 +172,9 @@ def create_web_app(
         return Response()
 
     routes = [Route(f"/{webhook.url_path}", telegram, methods=["POST"])]
+    routes.append(
+        preview_route(Path(get_settings().directories.data_storage) / "previews")
+    )
     middleware = []
     if miniapp is not None:
         routes.extend(miniapp.routes())

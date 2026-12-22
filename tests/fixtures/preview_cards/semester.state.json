@@ -1,0 +1,27 @@
+{
+ "archived": false,
+ "courseCount": 416,
+ "fullSectionCount": 0,
+ "hash": "pxgE0PoM",
+ "kind": "semester",
+ "openSeats": 40041,
+ "priority": {
+  "compact": null,
+  "current": null,
+  "eligible": [],
+  "full": null,
+  "next": {
+   "compact": "P1 · Y4+",
+   "full": "Priority 1 - Year 4+",
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-12-22T09:00:00+05:00"
+  }
+ },
+ "schemaVersion": 1,
+ "sectionCount": 857,
+ "semester": "Spring 2027",
+ "semesterSlug": "spring-2027",
+ "status": "current",
+ "updated": "2026-11-30T12:48:58+05:00"
+}

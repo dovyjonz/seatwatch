@@ -7,7 +7,7 @@ registrar XLS -> automation/ -> data/ (per-semester SQLite)
                                  |- services/reporting -> reporting/ -> Telegram channel
                                  |                     `- subscriptions/ (bot DB, digests)
                                  `- services/website -> website/ -> static site -> site Worker
-frontend/ (Vite + Chart.js)   workers/site/ (Worker: static assets + /preview/*)
+frontend/ (Vite + Chart.js)   workers/site/ (static assets only, bot serves /preview/*)
 ```
 
 ## Sources of truth
@@ -43,7 +43,7 @@ Reusable pytest fixtures go in `tests/conftest.py`. Prefer existing libraries.
 
 - Setup: `make bootstrap` (uv and npm installs).
 - One test: `uv run pytest tests/test_x.py -k name`;
-  `node --test frontend/test/x.test.mjs`; `npm --prefix workers/site test`.
+  `node --test frontend/test/x.test.mjs`; `make worker-check`.
 - `make check-fast`: Ruff, ty, pytest. `make check`: that plus frontend lint,
   typecheck, unit tests, build. Both run offline.
 - Network or browsers: `make test-browser` (Chromium), `make worker-check`

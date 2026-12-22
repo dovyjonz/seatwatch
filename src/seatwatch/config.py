@@ -83,6 +83,7 @@ class Website(_Section):
     # Public https URL of the bot's Telegram Mini App API (Cloudflare Tunnel
     # hostname plus /miniapp). Empty turns the Mini App off.
     miniapp_api_url: str = ""
+    preview_base_url: str
 
     @field_validator("build_memory_max")
     @classmethod
@@ -98,6 +99,20 @@ class Website(_Section):
         value = value.strip().rstrip("/")
         if not value:
             raise ValueError("website.base_url must be configured")
+        return value
+
+    @field_validator("preview_base_url")
+    @classmethod
+    def _preview_url(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        parts = urlsplit(value)
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.query
+            or parts.fragment
+        ):
+            raise ValueError("website.preview_base_url must be a public https URL")
         return value
 
     @field_validator("miniapp_api_url")

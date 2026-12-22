@@ -1,0 +1,1181 @@
+{
+ "archived": false,
+ "availability": {
+  "available": 64,
+  "breakdown": "Lectures 2/4 open.",
+  "compact": "OPEN",
+  "kind": "seats",
+  "limitingTypes": [
+   "Lecture"
+  ],
+  "sentence": "64 seats open; 225/288 enrolled.",
+  "status": "open",
+  "types": [
+   {
+    "available": 64,
+    "capacity": 288,
+    "enrollment": 225,
+    "openSections": 2,
+    "sectionCount": 4,
+    "type": "Lecture"
+   }
+  ]
+ },
+ "code": "CSCI 341",
+ "course": {
+  "availability": {
+   "available": 64,
+   "breakdown": "Lectures 2/4 open.",
+   "compact": "OPEN",
+   "kind": "seats",
+   "limitingTypes": [
+    "Lecture"
+   ],
+   "sentence": "64 seats open; 225/288 enrolled.",
+   "status": "open",
+   "types": [
+    {
+     "available": 64,
+     "capacity": 288,
+     "enrollment": 225,
+     "openSections": 2,
+     "sectionCount": 4,
+     "type": "Lecture"
+    }
+   ]
+  },
+  "averageFill": 0.78125,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.024305555555555552,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.024305555555555552,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 0.7326388888888888,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 0.7361111111111112,
+    "timestampIdx": 5
+   },
+   {
+    "fill": 0.7430555555555556,
+    "timestampIdx": 6
+   },
+   {
+    "fill": 0.7430555555555556,
+    "timestampIdx": 7
+   },
+   {
+    "fill": 0.7465277777777778,
+    "timestampIdx": 8
+   },
+   {
+    "fill": 0.7465277777777778,
+    "timestampIdx": 9
+   },
+   {
+    "fill": 0.75,
+    "timestampIdx": 10
+   },
+   {
+    "fill": 0.75,
+    "timestampIdx": 13
+   },
+   {
+    "fill": 0.7534722222222222,
+    "timestampIdx": 14
+   },
+   {
+    "fill": 0.7534722222222222,
+    "timestampIdx": 15
+   },
+   {
+    "fill": 0.7569444444444444,
+    "timestampIdx": 16
+   },
+   {
+    "fill": 0.7569444444444444,
+    "timestampIdx": 17
+   },
+   {
+    "fill": 0.7604166666666666,
+    "timestampIdx": 18
+   },
+   {
+    "fill": 0.7604166666666666,
+    "timestampIdx": 23
+   },
+   {
+    "fill": 0.7638888888888888,
+    "timestampIdx": 24
+   },
+   {
+    "fill": 0.7638888888888888,
+    "timestampIdx": 25
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 26
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 27
+   },
+   {
+    "fill": 0.763888888888889,
+    "timestampIdx": 28
+   },
+   {
+    "fill": 0.7638888888888888,
+    "timestampIdx": 30
+   },
+   {
+    "fill": 0.7604166666666666,
+    "timestampIdx": 31
+   },
+   {
+    "fill": 0.7604166666666666,
+    "timestampIdx": 32
+   },
+   {
+    "fill": 0.7638888888888888,
+    "timestampIdx": 33
+   },
+   {
+    "fill": 0.7604166666666666,
+    "timestampIdx": 34
+   },
+   {
+    "fill": 0.7604166666666666,
+    "timestampIdx": 35
+   },
+   {
+    "fill": 0.763888888888889,
+    "timestampIdx": 36
+   },
+   {
+    "fill": 0.7638888888888888,
+    "timestampIdx": 40
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 41
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 42
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 43
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 44
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 45
+   },
+   {
+    "fill": 0.7708333333333333,
+    "timestampIdx": 46
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 49
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 50
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 51
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 52
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 53
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 54
+   },
+   {
+    "fill": 0.7673611111111112,
+    "timestampIdx": 55
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 56
+   },
+   {
+    "fill": 0.7708333333333334,
+    "timestampIdx": 57
+   },
+   {
+    "fill": 0.7743055555555556,
+    "timestampIdx": 58
+   },
+   {
+    "fill": 0.7743055555555556,
+    "timestampIdx": 59
+   },
+   {
+    "fill": 0.7777777777777778,
+    "timestampIdx": 60
+   },
+   {
+    "fill": 0.7743055555555556,
+    "timestampIdx": 61
+   },
+   {
+    "fill": 0.7743055555555556,
+    "timestampIdx": 62
+   },
+   {
+    "fill": 0.7777777777777778,
+    "timestampIdx": 63
+   },
+   {
+    "fill": 0.7777777777777778,
+    "timestampIdx": 64
+   },
+   {
+    "fill": 0.78125,
+    "timestampIdx": 65
+   },
+   {
+    "fill": 0.78125,
+    "timestampIdx": 66
+   },
+   {
+    "fill": 0.7777777777777778,
+    "timestampIdx": 67
+   },
+   {
+    "fill": 0.78125,
+    "timestampIdx": 68
+   },
+   {
+    "fill": 0.78125,
+    "timestampIdx": 69
+   }
+  ],
+  "code": "CSCI 341",
+  "department": "CSCI",
+  "events": [],
+  "isFilled": false,
+  "sectionHistory": {
+   "1L": [
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 72,
+     "enrollment": 3,
+     "fill": 0.041666666666666664,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 72,
+     "enrollment": 3,
+     "fill": 0.041666666666666664,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 64
+    },
+    {
+     "capacity": 72,
+     "enrollment": 73,
+     "fill": 1.0138888888888888,
+     "timestampIdx": 65
+    },
+    {
+     "capacity": 72,
+     "enrollment": 73,
+     "fill": 1.0138888888888888,
+     "timestampIdx": 69
+    }
+   ],
+   "2L": [
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 72,
+     "enrollment": 2,
+     "fill": 0.027777777777777776,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 72,
+     "enrollment": 2,
+     "fill": 0.027777777777777776,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 27
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 28
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 29
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 33
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 34
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 37
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 38
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 49
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 50
+    },
+    {
+     "capacity": 72,
+     "enrollment": 71,
+     "fill": 0.9861111111111112,
+     "timestampIdx": 51
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 52
+    },
+    {
+     "capacity": 72,
+     "enrollment": 72,
+     "fill": 1.0,
+     "timestampIdx": 69
+    }
+   ],
+   "3L": [
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 72,
+     "enrollment": 41,
+     "fill": 0.5694444444444444,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 72,
+     "enrollment": 41,
+     "fill": 0.5694444444444444,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 72,
+     "enrollment": 43,
+     "fill": 0.5972222222222222,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 72,
+     "enrollment": 43,
+     "fill": 0.5972222222222222,
+     "timestampIdx": 9
+    },
+    {
+     "capacity": 72,
+     "enrollment": 44,
+     "fill": 0.6111111111111112,
+     "timestampIdx": 10
+    },
+    {
+     "capacity": 72,
+     "enrollment": 44,
+     "fill": 0.6111111111111112,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 72,
+     "enrollment": 43,
+     "fill": 0.5972222222222222,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 72,
+     "enrollment": 43,
+     "fill": 0.5972222222222222,
+     "timestampIdx": 13
+    },
+    {
+     "capacity": 72,
+     "enrollment": 44,
+     "fill": 0.6111111111111112,
+     "timestampIdx": 14
+    },
+    {
+     "capacity": 72,
+     "enrollment": 44,
+     "fill": 0.6111111111111112,
+     "timestampIdx": 15
+    },
+    {
+     "capacity": 72,
+     "enrollment": 45,
+     "fill": 0.625,
+     "timestampIdx": 16
+    },
+    {
+     "capacity": 72,
+     "enrollment": 45,
+     "fill": 0.625,
+     "timestampIdx": 17
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 18
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 19
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 20
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 21
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 22
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 23
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 24
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 30
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 31
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 32
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 33
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 34
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 35
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 36
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 37
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 38
+    },
+    {
+     "capacity": 72,
+     "enrollment": 45,
+     "fill": 0.625,
+     "timestampIdx": 39
+    },
+    {
+     "capacity": 72,
+     "enrollment": 45,
+     "fill": 0.625,
+     "timestampIdx": 40
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 41
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 42
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 43
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 44
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 45
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 47
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 48
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 53
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 54
+    },
+    {
+     "capacity": 72,
+     "enrollment": 46,
+     "fill": 0.6388888888888888,
+     "timestampIdx": 55
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 56
+    },
+    {
+     "capacity": 72,
+     "enrollment": 47,
+     "fill": 0.6527777777777778,
+     "timestampIdx": 57
+    },
+    {
+     "capacity": 72,
+     "enrollment": 48,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 58
+    },
+    {
+     "capacity": 72,
+     "enrollment": 48,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 59
+    },
+    {
+     "capacity": 72,
+     "enrollment": 49,
+     "fill": 0.6805555555555556,
+     "timestampIdx": 60
+    },
+    {
+     "capacity": 72,
+     "enrollment": 48,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 61
+    },
+    {
+     "capacity": 72,
+     "enrollment": 48,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 62
+    },
+    {
+     "capacity": 72,
+     "enrollment": 49,
+     "fill": 0.6805555555555556,
+     "timestampIdx": 63
+    },
+    {
+     "capacity": 72,
+     "enrollment": 49,
+     "fill": 0.6805555555555556,
+     "timestampIdx": 66
+    },
+    {
+     "capacity": 72,
+     "enrollment": 48,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 67
+    },
+    {
+     "capacity": 72,
+     "enrollment": 48,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 69
+    }
+   ],
+   "4L": [
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 72,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 72,
+     "enrollment": 2,
+     "fill": 0.027777777777777776,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 72,
+     "enrollment": 2,
+     "fill": 0.027777777777777776,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 72,
+     "enrollment": 26,
+     "fill": 0.3611111111111111,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 72,
+     "enrollment": 27,
+     "fill": 0.375,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 72,
+     "enrollment": 27,
+     "fill": 0.375,
+     "timestampIdx": 7
+    },
+    {
+     "capacity": 72,
+     "enrollment": 28,
+     "fill": 0.3888888888888889,
+     "timestampIdx": 8
+    },
+    {
+     "capacity": 72,
+     "enrollment": 28,
+     "fill": 0.3888888888888889,
+     "timestampIdx": 11
+    },
+    {
+     "capacity": 72,
+     "enrollment": 29,
+     "fill": 0.4027777777777778,
+     "timestampIdx": 12
+    },
+    {
+     "capacity": 72,
+     "enrollment": 29,
+     "fill": 0.4027777777777778,
+     "timestampIdx": 25
+    },
+    {
+     "capacity": 72,
+     "enrollment": 30,
+     "fill": 0.4166666666666667,
+     "timestampIdx": 26
+    },
+    {
+     "capacity": 72,
+     "enrollment": 30,
+     "fill": 0.4166666666666667,
+     "timestampIdx": 28
+    },
+    {
+     "capacity": 72,
+     "enrollment": 29,
+     "fill": 0.4027777777777778,
+     "timestampIdx": 29
+    },
+    {
+     "capacity": 72,
+     "enrollment": 29,
+     "fill": 0.4027777777777778,
+     "timestampIdx": 33
+    },
+    {
+     "capacity": 72,
+     "enrollment": 30,
+     "fill": 0.4166666666666667,
+     "timestampIdx": 34
+    },
+    {
+     "capacity": 72,
+     "enrollment": 30,
+     "fill": 0.4166666666666667,
+     "timestampIdx": 38
+    },
+    {
+     "capacity": 72,
+     "enrollment": 31,
+     "fill": 0.4305555555555556,
+     "timestampIdx": 39
+    },
+    {
+     "capacity": 72,
+     "enrollment": 31,
+     "fill": 0.4305555555555556,
+     "timestampIdx": 45
+    },
+    {
+     "capacity": 72,
+     "enrollment": 32,
+     "fill": 0.4444444444444444,
+     "timestampIdx": 46
+    },
+    {
+     "capacity": 72,
+     "enrollment": 32,
+     "fill": 0.4444444444444444,
+     "timestampIdx": 47
+    },
+    {
+     "capacity": 72,
+     "enrollment": 31,
+     "fill": 0.4305555555555556,
+     "timestampIdx": 48
+    },
+    {
+     "capacity": 72,
+     "enrollment": 31,
+     "fill": 0.4305555555555556,
+     "timestampIdx": 67
+    },
+    {
+     "capacity": 72,
+     "enrollment": 32,
+     "fill": 0.4444444444444444,
+     "timestampIdx": 68
+    },
+    {
+     "capacity": 72,
+     "enrollment": 32,
+     "fill": 0.4444444444444444,
+     "timestampIdx": 69
+    }
+   ]
+  },
+  "sections": {
+   "1L": {
+    "currentCapacity": 72,
+    "currentEnrollment": 73,
+    "currentFill": 1.0138888888888888,
+    "instructor": "Meiram Murzabulatov",
+    "sectionId": 254,
+    "slotSeats": [
+     72,
+     69,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "L"
+   },
+   "2L": {
+    "currentCapacity": 72,
+    "currentEnrollment": 72,
+    "currentFill": 1.0,
+    "instructor": "Adnan Yazici",
+    "sectionId": 255,
+    "slotSeats": [
+     72,
+     70,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "L"
+   },
+   "3L": {
+    "currentCapacity": 72,
+    "currentEnrollment": 48,
+    "currentFill": 0.6666666666666666,
+    "instructor": "Yesdaulet Izenov",
+    "sectionId": 256,
+    "slotSeats": [
+     72,
+     72,
+     29,
+     27,
+     26,
+     26,
+     25,
+     25,
+     26
+    ],
+    "type": "L"
+   },
+   "4L": {
+    "currentCapacity": 72,
+    "currentEnrollment": 32,
+    "currentFill": 0.4444444444444444,
+    "instructor": "Yesdaulet Izenov",
+    "sectionId": 257,
+    "slotSeats": [
+     72,
+     70,
+     45,
+     43,
+     43,
+     43,
+     43,
+     42,
+     42
+    ],
+    "type": "L"
+   }
+  },
+  "title": "Database Systems"
+ },
+ "hash": "HRfHaAKv",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P2 · Y2",
+  "full": "Priority 2 - Y2",
+  "current": {
+   "compact": "P2 · Y2",
+   "full": "Priority 2 - Y2",
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "Y4+",
+   "Y3",
+   "Y2"
+  ],
+  "next": {
+   "compact": "P2 · Y1",
+   "full": "Priority 2 - Y1",
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  }
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "csci-341",
+ "status": "current",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-05T04:27:52+05:00",
+  "2026-08-05T09:05:01+05:00",
+  "2026-08-05T10:55:11+05:00",
+  "2026-08-05T11:05:03+05:00",
+  "2026-08-05T11:10:05+05:00",
+  "2026-08-05T11:15:05+05:00",
+  "2026-08-06T16:27:31+05:00",
+  "2026-08-06T16:57:33+05:00",
+  "2026-08-08T03:39:05+05:00",
+  "2026-08-08T04:14:03+05:00",
+  "2026-08-10T14:34:57+05:00",
+  "2026-08-10T15:19:57+05:00",
+  "2026-08-10T19:01:00+05:00",
+  "2026-08-10T19:04:01+05:00",
+  "2026-08-11T18:52:08+05:00",
+  "2026-08-11T19:07:09+05:00",
+  "2026-08-12T11:59:13+05:00",
+  "2026-08-12T12:29:12+05:00",
+  "2026-08-13T04:07:57+05:00",
+  "2026-08-13T04:38:04+05:00",
+  "2026-08-13T07:53:01+05:00",
+  "2026-08-13T08:23:01+05:00",
+  "2026-08-13T11:05:12+05:00",
+  "2026-08-13T11:10:07+05:00",
+  "2026-08-13T14:16:20+05:00",
+  "2026-08-13T14:48:29+05:00",
+  "2026-08-13T20:27:46+05:00",
+  "2026-08-13T20:57:47+05:00",
+  "2026-08-13T21:03:14+05:00",
+  "2026-08-13T23:06:12+05:00",
+  "2026-08-13T23:21:12+05:00",
+  "2026-08-14T00:06:17+05:00",
+  "2026-08-14T00:21:19+05:00",
+  "2026-08-14T00:36:20+05:00",
+  "2026-08-14T01:06:24+05:00",
+  "2026-08-14T01:36:20+05:00",
+  "2026-08-14T08:42:44+05:00",
+  "2026-08-14T08:55:02+05:00",
+  "2026-08-14T09:05:03+05:00",
+  "2026-08-14T09:34:34+05:00",
+  "2026-08-14T09:49:38+05:00",
+  "2026-08-17T06:04:46+05:00",
+  "2026-08-17T07:09:46+05:00",
+  "2026-08-17T09:35:08+05:00",
+  "2026-08-17T09:55:05+05:00",
+  "2026-08-17T10:25:10+05:00",
+  "2026-08-17T14:45:59+05:00",
+  "2026-08-17T15:01:02+05:00",
+  "2026-08-17T18:24:22+05:00",
+  "2026-08-17T18:39:04+05:00",
+  "2026-08-17T23:45:29+05:00",
+  "2026-08-18T00:15:35+05:00",
+  "2026-08-18T14:29:42+05:00",
+  "2026-08-18T14:59:47+05:00",
+  "2026-08-18T17:39:48+05:00",
+  "2026-08-18T17:42:04+05:00",
+  "2026-08-18T19:14:14+05:00",
+  "2026-08-18T19:44:18+05:00",
+  "2026-08-20T12:45:19+05:00",
+  "2026-08-20T13:15:20+05:00",
+  "2026-08-20T13:27:07+05:00",
+  "2026-08-21T06:13:18+05:00",
+  "2026-08-21T07:54:39+05:00",
+  "2026-08-26T21:57:23+05:00",
+  "2026-08-26T22:47:23+05:00",
+  "2026-08-28T14:27:42+05:00",
+  "2026-08-28T14:57:43+05:00",
+  "2026-08-28T15:27:43+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "Database Systems"
+}

@@ -14,7 +14,6 @@ fi
 rm -rf \
     "$root/.venv" \
     "$root/frontend/node_modules" \
-    "$root/workers/site/node_modules" \
     "$root/output" \
     "$root/.pytest_cache" \
     "$root/.ruff_cache" \
