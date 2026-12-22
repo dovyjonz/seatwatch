@@ -53,11 +53,17 @@ async def test_dispatches_only_watched_section(
     enrollment_db = MagicMock()
     enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
     messenger = AsyncMock()
-    dispatcher = dispatcher_for(store, enrollment_db, messenger)
+    dispatcher = dispatcher_for(
+        store,
+        enrollment_db,
+        messenger,
+        slot_note=lambda _semester, _profile: lambda codes: f"<p>Slot {codes}</p>",
+    )
 
     assert await dispatcher.dispatch_one() is True
 
     method, params = sent(messenger)
+    assert "<p>Slot ['CS 101']</p><footer>" in params["rich_message"]["html"]
     text = params["rich_message"]["html"]
     reply_markup = params["reply_markup"]
     assert method == "sendRichMessage"

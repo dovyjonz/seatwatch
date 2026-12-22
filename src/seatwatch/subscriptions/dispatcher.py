@@ -21,6 +21,8 @@ from ..data.snapshot_comparator import SnapshotComparator
 from ..models import EnrollmentSnapshot
 from ..reporting.telegram_rich import send_rich
 from .formatting import BotLinks, my_watches_button, render_personal_digest
+from .models import BotProfile
+from .reader_slots import SlotNote
 from .store import SubscriptionStore
 
 logger = logging.getLogger(__name__)
@@ -41,6 +43,7 @@ class SubscriptionDispatcher:
         *,
         links: BotLinks,
         reader_for_semester: Callable[[str], EnrollmentReader] | None = None,
+        slot_note: Callable[[str, BotProfile | None], SlotNote | None] | None = None,
         lease_seconds: int = 120,
         retry_base_seconds: float = 5,
         retry_max_seconds: float = 900,
@@ -54,6 +57,7 @@ class SubscriptionDispatcher:
         self.messenger = messenger
         self.links = links
         self.reader_for_semester = reader_for_semester
+        self.slot_note = slot_note
         self.lease_seconds = lease_seconds
         self.retry_base_seconds = retry_base_seconds
         self.retry_max_seconds = retry_max_seconds
@@ -108,6 +112,12 @@ class SubscriptionDispatcher:
             )
             return True
 
+        note = None
+        if self.slot_note is not None:
+            profile = await asyncio.to_thread(
+                self.store.get_profile, delivery.telegram_user_id
+            )
+            note = await asyncio.to_thread(self.slot_note, batch.semester, profile)
         try:
             messages = await asyncio.to_thread(
                 render_personal_digest,
@@ -116,6 +126,7 @@ class SubscriptionDispatcher:
                 previous,
                 targets,
                 self.links,
+                note,
             )
         except ValueError:
             logger.warning("A personal delivery could not be rendered")

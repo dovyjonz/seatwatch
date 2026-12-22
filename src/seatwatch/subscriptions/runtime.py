@@ -7,6 +7,7 @@ import re
 import sqlite3
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
 from typing import Any, Protocol
@@ -46,6 +47,7 @@ from .miniapp import MiniAppApi
 from .models import BotDiagnostics
 from .operator import OperatorMenu
 from .publication import ReportPublication
+from .reader_slots import semester_slot_note
 from .store import SubscriptionStore
 
 logger = logging.getLogger(__name__)
@@ -538,6 +540,9 @@ class SubscriptionBotRuntime:
             self.application.bot,
             links=BotLinks(self.settings.website.base_url, self.app_url),
             reader_for_semester=DatabaseManager.create_read_only_for_semester,
+            slot_note=lambda semester, profile: semester_slot_note(
+                self.settings, semester, profile, datetime.now(UTC)
+            ),
             retry_base_seconds=bot_config.retry_base_seconds,
             retry_max_seconds=bot_config.retry_max_seconds,
             per_chat_interval=bot_config.per_chat_interval_seconds,

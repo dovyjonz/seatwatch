@@ -51,6 +51,9 @@ frontend/               Vite multi-page website source
   determines a student's round, with the fourth tier sharing round three.
 - **Your round**. The first registration round whose priority rules match your
   school, major and year. The registrar's schedule determines your slot within it.
+  Priorities are cumulative: a student listed in one round may also register in every later
+  one. Registration closes about an hour before the next round opens, and stays open after
+  round three.
 - **Forecast**. Offline-trained estimates of when each section will fill, stored
   in `data/forecasts/<semester-slug>.json` and published as an optional site blob.
 - **Verdict**. A forecast label using the section's estimated fill risk at your

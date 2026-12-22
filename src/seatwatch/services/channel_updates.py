@@ -14,9 +14,9 @@ import asyncio
 import hashlib
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -37,12 +37,6 @@ from ..forecast.read import (
 )
 from ..models import EnrollmentSnapshot
 from ..priorities.download import in_registration_window, load_latest
-from ..priorities.rules import (
-    combined_course_rules,
-    course_aliases,
-    course_round,
-    resolve_course_code,
-)
 from ..reporting.channel_post import ChannelPost, CourseLink
 from ..reporting.telegram_reporter import TelegramReporter
 from ..reporting.update_posts import (
@@ -55,6 +49,7 @@ from ..reporting.update_posts import (
     section_professors,
 )
 from ..subscriptions.models import BotProfile, PersonalCopy, SubscriptionTarget
+from ..subscriptions.reader_slots import ReaderSlots, SlotNote
 from ..subscriptions.store import SubscriptionStore
 from ..website.config import semester_to_slug
 
@@ -68,6 +63,7 @@ UNTRACKED_KINDS = frozenset(
 )
 
 Render = Callable[[CourseLink | None], ChannelPost | None]
+NoteFor = Callable[[BotProfile | None], SlotNote | None]
 Personal = Callable[[list[SubscriptionTarget], BotProfile | None], ChannelPost | None]
 
 
@@ -97,7 +93,11 @@ def _write(path: Path, state: dict[str, Any]) -> None:
 
 
 def _priority_update(
-    root: Path, semester: str, old: dict[str, Any] | None
+    root: Path,
+    semester: str,
+    old: dict[str, Any] | None,
+    settings: Settings,
+    now: datetime,
 ) -> Update | None:
     document = load_latest(priority_directory(root, semester_to_slug(semester)))
     if document is None:
@@ -107,6 +107,13 @@ def _priority_update(
         return None
     if old is None:
         return Update("priorities", state)
+    slots = configured_slots(semester, settings)
+
+    def slot_text(
+        profile: BotProfile,
+    ) -> Callable[[Mapping[str, Any], str], str | None]:
+        return lambda listed, code: ReaderSlots(profile, listed, slots, now).text(code)
+
     return Update(
         "priorities",
         state,
@@ -117,12 +124,15 @@ def _priority_update(
             found_at=document["fetchedAt"],
             course_link=link,
         ),
-        lambda targets, _profile: render_priority_post(
+        lambda targets, profile: render_priority_post(
             old["courses"],
             document["courses"],
             semester=semester,
             found_at=document["fetchedAt"],
             targets=targets,
+            reader_slot=slot_text(profile)
+            if profile and profile.school and profile.major
+            else None,
         ),
     )
 
@@ -133,40 +143,6 @@ def _profile_hint(profile: BotProfile | None) -> str:
     if not (profile.school and profile.major):
         return "Set your program in /profile to get only your slot."
     return ""
-
-
-def _reader_slots(
-    profile: BotProfile | None, rules: dict[str, Any], slots: list[str]
-) -> Callable[[str], list[str]] | None:
-    """A reader's own slots by course; None without a profile, when any may matter.
-
-    The priority list decides the slot. Without a program, or for a course that is
-    not on the list, it can be any slot of the reader's year.
-    """
-    if profile is None:
-        return None
-    group = "Y4+" if profile.year >= 4 else f"Y{profile.year}"
-    all_rounds = {int(slot[1]) for slot in slots if " " not in slot}
-    of_year = [slot for slot in slots if " " not in slot or slot.endswith(f" {group}")]
-    aliases = course_aliases(rules.keys())
-
-    def own(code: str) -> list[str]:
-        rule_code = resolve_course_code(code, aliases)
-        if not (profile.school and profile.major) or rule_code is None:
-            return of_year
-        result = course_round(
-            combined_course_rules(rules, rule_code),
-            {
-                "year": profile.year,
-                "school": profile.school,
-                "major": profile.major,
-                "undeclared": profile.undeclared,
-            },
-            all_rounds=all_rounds,
-        )
-        return [result["slot"]] if result["slot"] else []
-
-    return own
 
 
 def _forecast_update(
@@ -215,14 +191,16 @@ def _forecast_update(
             upcoming=upcoming,
             current=snapshot,
             targets=targets,
-            reader_slots=_reader_slots(profile, rules, list(slots)),
+            reader_slots=ReaderSlots(profile, rules, slots, now).next_openings
+            if profile
+            else None,
             hint=_profile_hint(profile),
         ),
     )
 
 
 def _professors_update(
-    old: dict[str, Any] | None, snapshot: EnrollmentSnapshot
+    old: dict[str, Any] | None, snapshot: EnrollmentSnapshot, note: NoteFor
 ) -> Update | None:
     state = section_professors(snapshot)
     if state == old:
@@ -233,14 +211,18 @@ def _professors_update(
         "professors",
         state,
         lambda link: render_professors_post(old, snapshot, link),
-        lambda targets, _profile: render_professors_post(
-            old, snapshot, targets=targets
+        lambda targets, profile: render_professors_post(
+            old, snapshot, targets=targets, slot_note=note(profile)
         ),
     )
 
 
 def _dates_update(
-    semester: str, config: Semester, old: dict[str, Any] | None, settings: Settings
+    semester: str,
+    config: Semester,
+    old: dict[str, Any] | None,
+    settings: Settings,
+    now: datetime,
 ) -> Update | None:
     timezone = get_timezone(settings)
 
@@ -266,7 +248,16 @@ def _dates_update(
         "dates",
         dates,
         lambda _link: render_dates_post(old, dates, semester=semester),
-        lambda _targets, _profile: render_dates_post(old, dates, semester=semester),
+        lambda _targets, profile: render_dates_post(
+            old,
+            dates,
+            semester=semester,
+            concerns=ReaderSlots(
+                profile, {}, configured_slots(semester, settings), now
+            ).concerns_date
+            if profile
+            else None,
+        ),
     )
 
 
@@ -295,6 +286,7 @@ class _Announcer:
     only repeats the release, on the next run.
     """
 
+    log: Path  # every post sent, one JSON object a line
     semester: str
     snapshot: EnrollmentSnapshot | None
     reporter: Callable[[], TelegramReporter]
@@ -320,6 +312,21 @@ class _Announcer:
             copies = []  # the channel post still goes out
         store.stage_updates(self._name(update.topic, update.state), copies)
 
+    def _log(self, topic: str, post: ChannelPost) -> None:
+        """Keep the post. It is out already, so a failure here must not repeat it."""
+        entry = {
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "topic": topic,
+            "silent": post.silent,
+            "html": post.html,
+        }
+        try:
+            self.log.parent.mkdir(parents=True, exist_ok=True)
+            with self.log.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError:
+            logger.exception("Could not log a channel post topic=%s", topic)
+
     async def announce(self, update: Update, path: Path) -> None:
         post = None
         if update.render is not None:
@@ -330,6 +337,7 @@ class _Announcer:
                 if update.personal is not None:
                     await asyncio.to_thread(self._stage, update, update.personal)
                 await reporter.send_post(post)
+                await asyncio.to_thread(self._log, update.topic, post)
         await asyncio.to_thread(_write, path, update.state)
         logger.info(
             "Recorded channel update topic=%s semester=%s posted=%s",
@@ -360,6 +368,7 @@ async def _announce_emails(
     now: datetime,
     timezone: ZoneInfo,
     announcer: _Announcer,
+    note: NoteFor,
 ) -> None:
     """Post new registrar emails to all students, oldest first. ``now`` is aware."""
     snapshot = announcer.snapshot
@@ -378,11 +387,32 @@ async def _announce_emails(
                 lambda link, e=email: render_email_post(
                     e, tz=timezone, current=snapshot, course_link=link
                 ),
-                lambda targets, _profile, e=email: render_email_post(
-                    e, tz=timezone, current=snapshot, targets=targets
+                lambda targets, profile, e=email: render_email_post(
+                    e,
+                    tz=timezone,
+                    current=snapshot,
+                    targets=targets,
+                    slot_note=note(profile),
                 ),
             )
         await announcer.announce(update, path)
+
+
+def _note_for(root: Path, semester: str, settings: Settings, now: datetime) -> NoteFor:
+    """Make each reader's slot note; the priority list is read once, when needed."""
+
+    @cache
+    def rules() -> dict[str, Any]:
+        document = load_latest(priority_directory(root, semester_to_slug(semester)))
+        return dict(document["courses"]) if document else {}
+
+    def note(profile: BotProfile | None) -> SlotNote | None:
+        if profile is None:
+            return None
+        slots = configured_slots(semester, settings)
+        return ReaderSlots(profile, rules(), slots, now).note
+
+    return note
 
 
 def _latest_snapshot(semester: str) -> EnrollmentSnapshot | None:
@@ -413,7 +443,9 @@ async def announce_updates(
             continue
         folder = root / "announced" / semester_to_slug(semester)
         snapshot = await asyncio.to_thread(latest_snapshot, semester)
+        note = _note_for(root, semester, settings, now)
         announcer = _Announcer(
+            folder / "posts.jsonl",
             semester,
             snapshot,
             reporter,
@@ -421,15 +453,19 @@ async def announce_updates(
         )
         finders: dict[str, Callable[[dict[str, Any] | None], Update | None]] = {
             "dates": lambda old, s=semester, c=config: _dates_update(
-                s, c, old, settings
+                s, c, old, settings, now
             ),
-            "priorities": lambda old, s=semester: _priority_update(root, s, old),
+            "priorities": lambda old, s=semester: _priority_update(
+                root, s, old, settings, now
+            ),
         }
         if snapshot is not None:
             finders["forecast"] = lambda old, s=semester, n=snapshot: _forecast_update(
                 root, s, old, settings, now, n
             )
-            finders["professors"] = lambda old, n=snapshot: _professors_update(old, n)
+            finders["professors"] = lambda old, n=snapshot, t=note: _professors_update(
+                old, n, t
+            )
         for topic, find in finders.items():
             path = folder / f"{topic}.json"
             try:
@@ -452,6 +488,7 @@ async def announce_updates(
                     now.replace(tzinfo=get_timezone(settings)),
                     get_timezone(settings),
                     announcer,
+                    note,
                 )
             except Exception:
                 logger.exception("Channel update failed topic=emails")

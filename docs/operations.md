@@ -116,16 +116,21 @@ also posts to the channel when:
   class times or classrooms, gives key dates or is an `[IMPORTANT]` notice. Changes already in force are left to the other
   posts, and replies and untagged emails are never shown.
 
-Watchers get a private copy cut down to what they watch. Forecast
-copies cover only the reader's own slot for each course, from their `/profile`. Date
-changes and postponements go
-to everyone who watches something that term. The scheduler queues the copies in the bot
-store and the bot sends them.
+Watchers get a private copy cut down to what they watch, fitted to their `/profile`:
+
+- Forecast copies cover only the reader's next opening for each course.
+- Priority list copies start with the reader's slot and are silent when it didn't change.
+- Professor, section email and seat change messages end with the reader's slot.
+- Date changes go to everyone who watches something that term, without the slots of
+  other years. Postponements go to all of them.
+
+The scheduler queues the copies in the bot store and the bot sends them.
 
 It checks after each priority refresh, live re-forecast and new email, and at :15 and :45,
-which also retries a failed post. `data/announced/<semester-slug>/` holds the state last announced.
-Without a file the current state is recorded and nothing is posted, except a live forecast,
-which is compared with the forecast it updates. Delete a file to skip a waiting post.
+which also retries a failed post. `data/announced/<semester-slug>/` holds the state last
+announced, and `posts.jsonl` there logs every update posted to the channel. Without a
+state file the current state is recorded and nothing is posted, except a live forecast,
+which is compared with the forecast it updates. Delete a state file to skip a waiting post.
 `--no-telegram` and dry runs post and record nothing.
 
 ### Deploy

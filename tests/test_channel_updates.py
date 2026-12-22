@@ -20,6 +20,7 @@ from seatwatch.services.channel_updates import announce_updates
 from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
 from seatwatch.subscriptions.formatting import BotLinks, too_big
 from seatwatch.subscriptions.models import BotProfile, PersonalCopy, SubscriptionTarget
+from seatwatch.subscriptions.reader_slots import ReaderSlots
 from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
@@ -579,3 +580,103 @@ async def test_a_forecast_copy_covers_only_the_readers_own_slot(channel):
     assert "/profile" not in private[1]
     assert "Set your program in /profile to get only your slot." in private[4]
     assert "Set /profile to get only your slot." in private[6]
+
+
+SLOTS_AT = {
+    "P1 Y4+": dt.datetime(2026, 12, 22, 9),
+    "P1 Y3": dt.datetime(2026, 12, 22, 11),
+    "P2 Y3": dt.datetime(2026, 12, 23, 11),
+    "P2 Y4+": dt.datetime(2026, 12, 23, 9),
+    "P3": dt.datetime(2026, 12, 24, 9),
+}
+Y3 = BotProfile(3, "SCAI", "Computer Science")
+
+
+@pytest.mark.parametrize(
+    ("day", "hour", "following", "text"),
+    [
+        (22, 10, "P1 Y3", "P1 Y3, <tg-time"),
+        (22, 12, "P2 Y3", "P1 Y3, open now"),
+        (23, 7, "P2 Y3", "P1 Y3, open now"),
+        (23, 8, "P2 Y3", "P2 Y3, <tg-time"),  # the hour before the next round
+        (23, 12, "P3", "P2 Y3, open now"),
+        (24, 9, None, "P3, open now"),
+        (30, 9, None, "P3, open now"),  # open for good
+    ],
+)
+def test_a_readers_slot_moves_on_with_the_rounds(day, hour, following, text):
+    now = dt.datetime(2026, 12, day, hour)
+    rules = {"CS 101": _listed("3 year UG SCAI Computer Science")}
+    slots = dict(sorted(SLOTS_AT.items(), key=lambda item: item[1]))
+
+    reader = ReaderSlots(Y3, rules, slots, now)
+    assert reader.next_openings("CS 101") == ([following] if following else [])
+    worded = reader.text("CS 101")
+    assert worded is not None
+    assert worded.startswith(text)
+
+
+@pytest.mark.asyncio
+async def test_a_priority_copy_starts_with_the_readers_slot(channel):
+    mine = "3 year UG SCAI Computer Science"
+    channel.priorities({"CS 101": _listed("", mine), "A 1": _listed(mine)})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.watch(2, "A 1")
+    channel.watch(3, "A 1")
+    for user in (1, 2):
+        channel.bot.set_profile(user, Y3)
+
+    channel.priorities({"CS 101": _listed(mine), "A 1": _listed(f"{mine}, SSH")})
+    await channel.run()
+
+    updates = {}
+    while update := channel.bot.due_update():
+        updates[update.telegram_user_id] = update
+        channel.bot.finish_update(update.update_id)
+    # The test term has no P2 slot, so the reader had no opening before.
+    assert "Your slot: P1 Y3, <tg-time" in updates[1].html
+    assert not updates[1].silent
+    assert "Your slot is still P1 Y3, <tg-time" in updates[2].html
+    assert updates[2].silent
+    assert "Your slot" not in updates[3].html
+
+
+def test_the_slot_note_groups_courses_by_slot():
+    mine = "3 year UG SCAI Computer Science"
+    rules = {"A 1": _listed(mine), "B 1": _listed("", mine), "C 1": _listed("SSH")}
+    slots = dict(sorted(SLOTS_AT.items(), key=lambda item: item[1]))
+    reader = ReaderSlots(Y3, rules, slots, dt.datetime(2026, 12, 22, 12))
+
+    assert reader.note(["A 1"]) == "<p>Your slot: P1 Y3, open now</p>"
+    note = reader.note(["A 1", "B 1", "C 1", "NEW 1"])
+    assert "Your slot for A 1: P1 Y3, open now<br>Your slot for B 1: P2 Y3, " in note
+    assert "Your slot for C 1: not open to you" in note
+    assert "NEW 1" not in note
+    assert reader.note(["NEW 1"]) == ""
+
+
+def test_dates_that_concern_a_reader():
+    slots = {"P1 Y4+": NOW, "P1 Y3": NOW, "P1 Y2": NOW, "P2 Y4+": NOW, "P2 Y2": NOW}
+    reader = ReaderSlots(Y3, {}, slots, NOW)
+
+    # P1 closes when P2 begins, so its first slot matters to everyone.
+    concerned = [name for name in (*slots, "Drop") if reader.concerns_date(name)]
+    assert concerned == ["P1 Y4+", "P1 Y3", "P2 Y4+", "Drop"]
+
+
+@pytest.mark.asyncio
+async def test_a_professor_copy_says_when_the_reader_can_register(channel):
+    channel.priorities({"CS 101": _listed("3 year UG SCAI Computer Science")})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.bot.set_profile(1, Y3)
+
+    channel.professor = "Smith, Ann"
+    (html,) = await channel.run()
+
+    assert "Your slot" not in html
+    assert "<p>Your slot: P1 Y3, <tg-time" in channel.private()[1]
+    log = channel.root / "announced" / "spring-2027" / "posts.jsonl"
+    (entry,) = map(json.loads, log.read_text().splitlines())
+    assert (entry["topic"], entry["html"]) == ("professors", html)
