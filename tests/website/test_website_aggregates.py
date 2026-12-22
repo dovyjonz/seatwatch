@@ -113,22 +113,22 @@ def test_summary_totals_and_slot_baselines(build_summary_fixture, archived):
     assert summary["openSlotIndex"] == 1
     assert summary["sectionTypeNames"] == SECTION_TYPE_NAMES
     assert summary["totals"] == {
-        "enrolled": 32,
-        "capacity": 38,
+        "enrolled": 25,
+        "capacity": 30,
         "sections": 4,
         "fullSections": 2,
         "courses": 2,
         "coursesWithSeats": 1,
     }
     assert [m["totalsAt"] for m in summary["milestones"]] == [
-        {"enrolled": 26, "capacity": 38},
-        {"enrolled": 29, "capacity": 38},
+        {"enrolled": 22, "capacity": 30},
+        {"enrolled": 24, "capacity": 30},
         *([None] * 9),
     ]
     assert [m["fullSectionsAt"] for m in summary["milestones"]] == [1, 2, *([None] * 9)]
     assert summary["slotRecap"] == [
-        {"slotIndex": 0, "taken": 3, "filled": 1, "seatsLeftDelta": -3},
-        {"slotIndex": 1, "taken": 3, "filled": 0, "seatsLeftDelta": -3},
+        {"slotIndex": 0, "taken": 2, "filled": 1, "seatsLeftDelta": -2},
+        {"slotIndex": 1, "taken": 1, "filled": 0, "seatsLeftDelta": -1},
     ]
     assert summary["dayWindow"] == {
         "start": "2026-12-22T08:00:00+05:00",
@@ -137,26 +137,29 @@ def test_summary_totals_and_slot_baselines(build_summary_fixture, archived):
     assert summary["semesterHistory"] == {
         "timestamps": [
             f"2026-12-22T{time}:00+05:00"
-            for time in ("07:55", "09:03", "09:20", "10:00", "10:20", "11:07", "11:15")
+            for time in ("07:55", "09:03", "10:00", "10:20", "11:15")
         ],
         "runs": [
-            [index, enrolled, 38]
-            for index, enrolled in enumerate([26, 28, 29, 27, 29, 31, 32])
+            [index, enrolled, 30] for index, enrolled in enumerate([22, 24, 22, 24, 25])
         ],
     }
 
     department = summary["departments"]["MATH"]
     assert {key: value for key, value in department.items() if key != "spark"} == {
-        "enrolled": 29,
-        "capacity": 28,
+        "enrolled": 22,
+        "capacity": 20,
         "sections": 3,
         "fullSections": 2,
-        "atDayStart": 24,
-        "atSlotStart": 27,
-        "seatsLeftDelta": -2,
+        "atDayStart": 20,
+        "atSlotStart": 22,
+        "seatsLeftDelta": 0,
     }
-    assert department["spark"] == [96, 104]
+    assert department["spark"] == [110, 110]
     assert summary["departments"]["PHIL"]["spark"] == [20, 30]
+
+    rows = summary["courses"].values()
+    for field in ("enrolled", "capacity"):
+        assert summary["totals"][field] == sum(row[field] for row in rows)
 
     math = summary["courses"]["MATH 101"]
     assert {
@@ -186,7 +189,7 @@ def test_summary_missing_slot_baseline(build_summary_fixture):
     assert first_slot["totalsAt"] is first_slot["fullSectionsAt"] is None
     assert summary["slotRecap"][0] == {
         "slotIndex": 0,
-        "taken": 1,
+        "taken": 0,
         "filled": 1,
         "seatsLeftDelta": None,
     }

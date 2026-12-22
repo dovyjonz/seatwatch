@@ -1,9 +1,9 @@
 import { currentTerm, showDataFailure, versionAddress } from '../components/header';
 import { startWatchPage } from '../components/miniapp';
-import { departmentActivity, seatsCaption, sectionChanges, slotRecap } from '../components/overviewActivity';
+import { departmentActivity, seatsCaption, seatsLeft, sectionChanges, slotRecap } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { element, pageSection } from '../components/sectionLayout';
-import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
+import { highlightProfileSlots, reloadWhenSlotsChange, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { buildTrack, emptyTrack, renderRegistrationGraph } from '../components/registrationGraph';
 import type { renderSlotChart } from '../components/slotChart';
 import { renderWatching } from '../components/watching';
@@ -59,6 +59,7 @@ async function initOverview() {
     }, profileApi, undefined, entryYears);
     highlightProfileSlots(strip, summary, profile);
     slots.replaceWith(strip);
+    reloadWhenSlotsChange(summary, options.isLatest);
 
     let graph = pageSection('registration-graph', 'Seats taken by slot',
         element('div', '', 'overview-graph-plot loading-line'));
@@ -100,7 +101,7 @@ async function initOverview() {
     const prior = previous ? buildTrack(heatmapColumns(previous.milestones), graphData(previous),
         toInstant(previous.asOf), milestones) : emptyTrack;
     const currentSlot = state.termState === 'live' ? openSlotAt(milestones, asOf) ?? undefined : undefined;
-    const caption = seatsCaption({ ...summary.totals, seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta }, state);
+    const caption = seatsCaption({ ...summary.totals, left: seatsLeft(summary), seatsLeftDelta: summary.slotRecap.at(-1)?.seatsLeftDelta }, state);
 
     function drawGraph() {
         const opening = profile && readerOpening(state.slots, profileYear(profile.year), 'P1', state.now);

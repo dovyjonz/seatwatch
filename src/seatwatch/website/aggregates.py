@@ -2,6 +2,7 @@
 
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import accumulate
@@ -33,16 +34,17 @@ class _Seats:
     left: int = 0
 
     @classmethod
-    def section(cls, enrolled: int, capacity: int) -> "_Seats":
-        if capacity <= 0:
-            # A section without seats counts as a section, not in seat totals.
-            return cls(sections=1)
+    def course(cls, states: Iterable[_SectionRunState]) -> "_Seats":
+        """Count each student once: a course has the seats of its limiting type."""
+        states = list(states)
+        availability = calculate_availability(_section_seats(states))
+        limiting = _limiting_totals(availability)
         return cls(
-            enrolled,
-            capacity,
-            1,
-            int(is_full(enrolled, capacity)),
-            max(0, capacity - enrolled),
+            limiting.get("enrollment", 0),
+            limiting.get("capacity", 0),
+            len(states),
+            sum(is_full(state.enrollment, state.capacity) for state in states),
+            availability["available"],
         )
 
     def __add__(self, other: "_Seats") -> "_Seats":
@@ -94,6 +96,57 @@ def _section_at(history: list[_SectionRun], snapshot: int) -> _SectionRunState |
     return None
 
 
+def _states_at(
+    runs: dict[str, list[_SectionRun]], snapshot: int
+) -> list[_SectionRunState]:
+    return [
+        state
+        for history in runs.values()
+        if (state := _section_at(history, snapshot)) is not None
+    ]
+
+
+def _section_seats(states: Iterable[_SectionRunState]) -> dict[str, dict[str, Any]]:
+    return {
+        str(index): {
+            "type": state.section_type,
+            "currentEnrollment": state.enrollment,
+            "currentCapacity": state.capacity,
+        }
+        for index, state in enumerate(states)
+    }
+
+
+def _limiting_totals(availability: dict[str, Any]) -> dict[str, Any]:
+    limiting_type = next(iter(availability["limitingTypes"]), None)
+    return next(
+        (item for item in availability["types"] if item["type"] == limiting_type), {}
+    )
+
+
+def _course_timeline(
+    histories: dict[str, list[_SectionRun]],
+) -> list[tuple[int, str, _Seats]]:
+    """Return the course's department and seats from each snapshot that changed them."""
+    changes: defaultdict[int, dict[str, _SectionRunState | None]] = defaultdict(dict)
+    for code, history in histories.items():
+        for run in history:
+            changes[run.first][code] = run.state
+            changes[run.last + 1].setdefault(code, None)
+    states: dict[str, _SectionRunState] = {}
+    timeline = []
+    department = ""
+    for index in sorted(changes):
+        for code, state in changes[index].items():
+            if state is None:
+                states.pop(code, None)
+            else:
+                states[code] = state
+                department = state.department
+        timeline.append((index, department, _Seats.course(states.values())))
+    return timeline
+
+
 def _course_totals(
     course: dict[str, Any],
     runs: dict[str, list[_SectionRun]],
@@ -101,21 +154,11 @@ def _course_totals(
     slot_ends: list[int],
 ) -> dict[str, Any]:
     availability = course["availability"]
-    limiting_type = next(iter(availability["limitingTypes"]), None)
-    limiting = next(
-        (item for item in availability["types"] if item["type"] == limiting_type), {}
-    )
+    limiting = _limiting_totals(availability)
+    limiting_type = limiting.get("type")
     full_by = -1
     for index, end in enumerate(slot_ends):
-        sections = {}
-        for code, run in runs.items():
-            state = _section_at(run, end)
-            if state is not None:
-                sections[code] = {
-                    "type": state.section_type,
-                    "currentEnrollment": state.enrollment,
-                    "currentCapacity": state.capacity,
-                }
+        sections = _section_seats(_states_at(runs, end))
         if sections and calculate_availability(sections)["status"] in FULL_STATUSES:
             full_by = index
             break
@@ -279,25 +322,25 @@ def build_summary_aggregates(
         lambda: defaultdict(_Seats)
     )
     for histories in section_runs.values():
+        previous_department, previous_seats = "", _Seats()
+        for index, department, seats in _course_timeline(histories):
+            if index >= len(dates):
+                break
+            time = dates[index]
+            department_deltas[previous_department][time] -= previous_seats
+            department_deltas[department][time] += seats
+            semester_deltas[time] += seats - previous_seats
+            previous_department, previous_seats = department, seats
         for history in histories.values():
             filled_slots = set()
             previous = None
             for run in history:
-                state = run.state
                 time = dates[run.first]
-                seats = _Seats.section(state.enrollment, state.capacity)
-                deltas = department_deltas[state.department]
-                deltas[time] += seats
-                semester_deltas[time] += seats
-                if run.last + 1 < len(dates):
-                    stop = dates[run.last + 1]
-                    deltas[stop] -= seats
-                    semester_deltas[stop] -= seats
                 if (
                     previous is not None
                     and previous.last + 1 == run.first
                     and previous.state.enrollment < previous.state.capacity
-                    and seats.full_sections
+                    and is_full(run.state.enrollment, run.state.capacity)
                 ):
                     index = bisect_left(recap_starts, time) - 1
                     if 0 <= index < len(recap_ends) and time <= recap_ends[index]:
@@ -308,12 +351,15 @@ def build_summary_aggregates(
 
     department_current: defaultdict[str, _Seats] = defaultdict(_Seats)
     for code, course in courses.items():
-        current = _Seats()
-        for section in course["sections"].values():
-            current += _Seats.section(
-                section["currentEnrollment"], section["currentCapacity"]
+        department_current[course["department"]] += _Seats.course(
+            _SectionRunState(
+                section["currentEnrollment"],
+                section["currentCapacity"],
+                section["type"],
+                course["department"],
             )
-        department_current[course["department"]] += current
+            for section in course["sections"].values()
+        )
         summary_courses[code].update(
             _course_totals(
                 course,

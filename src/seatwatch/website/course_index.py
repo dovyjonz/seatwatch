@@ -6,7 +6,12 @@ from itertools import pairwise
 from typing import Any
 
 from ..availability import calculate_availability
-from .aggregates import _recap_milestones, _section_at, _spark_times
+from .aggregates import (
+    _recap_milestones,
+    _section_seats,
+    _spark_times,
+    _states_at,
+)
 from .data import _parse_registrar_timestamp, _SectionRun
 
 _CHIP_LIMIT = 3
@@ -30,26 +35,8 @@ def _taken_percent(sections: dict[str, Any]) -> int:
     return 0
 
 
-def _historical_sections(
-    runs: dict[str, list[_SectionRun]], index: int
-) -> dict[str, Any]:
-    return {
-        code: {
-            "type": state.section_type,
-            "currentEnrollment": state.enrollment,
-            "currentCapacity": state.capacity,
-        }
-        for code, history in runs.items()
-        if (state := _section_at(history, index)) is not None
-    }
-
-
 def _seats_left_at(runs: dict[str, list[_SectionRun]], index: int) -> int:
-    return sum(
-        max(0, state.capacity - state.enrollment)
-        for history in runs.values()
-        if (state := _section_at(history, index)) is not None
-    )
+    return calculate_availability(_section_seats(_states_at(runs, index)))["available"]
 
 
 def build_course_index(
@@ -116,7 +103,9 @@ def build_course_index(
             runs = section_runs.get(code, {})
             spark = [
                 _taken_percent(
-                    sections if time == as_of else _historical_sections(runs, index)
+                    sections
+                    if time == as_of
+                    else _section_seats(_states_at(runs, index))
                 )
                 for time, index in zip(samples, indices, strict=True)
             ]

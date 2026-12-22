@@ -245,6 +245,8 @@ Optional references are `forecast`, `forecastLive`, `priorities`, and `tags`.
   `recentEvents`, `reopenSummary`, and the event timestamp table. Compact course
   rows carry identity, title, instructors, fill and section counts, availability,
   limiting-type enrollment, capacity and seats left, `atSlotStart`, and `fullBy`.
+  Semester and department seats, now and over time, are the sum of these course rows, so
+  a student who needs a lecture and a seminar counts once. Section counts cover every section.
 - **Department v2** contains `semester`, `department`, `timestamps`,
   `extraChangeTimestamps`, and `courses` with current section detail, compact
   stepped histories, and raw `events` for historical reconstruction and previews.

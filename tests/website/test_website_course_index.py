@@ -136,7 +136,7 @@ def test_live_course_index_shape_and_chip_limit(tmp_path):
         "2026-12-22T09:30:00+05:00",
     ]
     assert level == 500
-    assert seats_left_delta == -9
+    assert seats_left_delta == 0
 
     chips.append(chips[-1])
     with pytest.raises(ValueError, match="at most three events"):
@@ -153,7 +153,7 @@ def test_ended_and_archived_course_and_department_sparks_sample_slot_ends(
     assert index["courses"][_CODE][1] == [80, 100]
     assert index["courses"][_CODE][3] == []
     summary = json.loads((root / manifest["summary"]["url"]).read_bytes())
-    assert summary["departments"]["MATH"]["spark"] == [68, 72]
+    assert summary["departments"]["MATH"]["spark"] == [80, 100]
 
 
 @pytest.mark.parametrize("archived", [False, True])
@@ -176,27 +176,25 @@ def test_department_wire_distinguishes_a_late_section_from_full(tmp_path, archiv
 
 
 @pytest.mark.parametrize(
-    ("deadlines", "seats", "spark", "department_spark", "recap"),
+    ("deadlines", "seats", "spark", "recap"),
     [
-        (None, [1, 1], [80, 100], [68, 72], [(0, 9, 1, -9), (1, 1, 1, -1)]),
+        (None, [1, 1], [80, 100], [(0, 0, 1, 0), (1, 1, 1, -1)]),
         (
             "future",
             [1, 1, 1, None],
             [80, 80, 100],
-            [68, 68, 72],
-            [(0, 9, 1, -9), (1, 0, 1, 0), (2, 1, 1, -1)],
+            [(0, 0, 1, 0), (1, 0, 1, 0), (2, 1, 1, -1)],
         ),
         (
             "past",
             [1, 1, 1, 0],
             [80, 80, 100, 60],
-            [68, 68, 72, 64],
-            [(0, 9, 1, -9), (1, 0, 1, 0), (2, 1, 1, -1)],
+            [(0, 0, 1, 0), (1, 0, 1, 0), (2, 1, 1, -1)],
         ),
     ],
 )
 def test_deadline_heatmap_recap_and_sparkline_windows(
-    tmp_path, deadlines, seats, spark, department_spark, recap
+    tmp_path, deadlines, seats, spark, recap
 ):
     root, manifest, index = _publish_index(tmp_path, finish=True, deadlines=deadlines)
     department = json.loads(
@@ -205,7 +203,7 @@ def test_deadline_heatmap_recap_and_sparkline_windows(
     assert department["courses"][_CODE]["sections"]["1B"]["slotSeats"] == seats
     assert index["courses"][_CODE][1] == spark
     summary = json.loads((root / manifest["summary"]["url"]).read_bytes())
-    assert summary["departments"]["MATH"]["spark"] == department_spark
+    assert summary["departments"]["MATH"]["spark"] == spark
     assert summary["slotRecap"] == [
         {"slotIndex": slot, "taken": taken, "filled": filled, "seatsLeftDelta": left}
         for slot, taken, filled, left in recap

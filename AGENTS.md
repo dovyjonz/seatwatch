@@ -109,7 +109,8 @@ production access, and no `data/` databases; tests use temporary fixtures.
 
 Milestones, deadlines, and semesters live in `settings.toml`; the scheduler polls
 fastest around them and is stopped between periods. Read the next milestone there
-to tell if production is live; deploy only well outside a milestone window.
+to tell if production is live. Don't deploy polling code close to a milestone;
+everything else can go out at any time.
 
 ## Skills
 
