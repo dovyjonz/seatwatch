@@ -1,6 +1,6 @@
 """Rich Telegram messages for the private bot: course facts, watches, digests."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from html import escape
@@ -616,6 +616,7 @@ def render_personal_digest(
     previous: EnrollmentSnapshot,
     targets: list[SubscriptionTarget],
     links: BotLinks,
+    slot_note: Callable[[list[str]], str] | None = None,
 ) -> list[RichMessage]:
     """Render one reader's watched changes as rich messages with their buttons."""
     del previous  # Every change already carries its previous values.
@@ -627,6 +628,7 @@ def render_personal_digest(
         return []
     heading = change_heading(courses)
     footer = (
+        f"{slot_note([course.code for course in courses]) if slot_note else ''}"
         f"<footer>{escape(current.semester)}. Seats as of "
         f"{tg_time(current.timestamp)}</footer>"
     )

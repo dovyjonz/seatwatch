@@ -66,6 +66,11 @@ def _watched(targets: Targets | None, code: str, section_id: str | None = None) 
     )
 
 
+def _unbroken(slot: str) -> str:
+    """A slot that stays on one line: phones break "P1 Y2" in a narrow column."""
+    return escape(slot).replace(" ", "\N{NO-BREAK SPACE}")
+
+
 def _courses(count: int, more: bool = False) -> str:
     return f"{count} {'more ' * more}course{'s' * (count != 1)}"
 
@@ -184,13 +189,30 @@ def render_priority_post(
     found_at: str | None,
     course_link: CourseLink | None = None,
     targets: Targets | None = None,
+    reader_slot: Callable[[Mapping[str, Any], str], str | None] | None = None,
 ) -> ChannelPost | None:
-    """Every course whose priorities or requisites changed, largest change first."""
+    """Every course whose priorities or requisites changed, largest change first.
+
+    ``reader_slot`` words a reader's slot for a course in a list, as HTML, or None
+    when it is unknown. The copy then makes a sound only if a slot changed.
+    """
+    before, after = old, new
+    moved = reader_slot is None
     changes: list[tuple[int, str, str]] = []
     old = {code: course for code, course in old.items() if _watched(targets, code)}
     new = {code: course for code, course in new.items() if _watched(targets, code)}
 
     def add(size: int, code: str, title: str, lines: list[str], linked: bool) -> None:
+        nonlocal moved
+        if reader_slot is not None:
+            was, now = reader_slot(before, code), reader_slot(after, code)
+            if was is None or now is None or was != now:
+                moved = True
+            if now is not None and was == now:
+                lines = [f"Your slot is still {now}", *lines]
+            elif now is not None:
+                start = f"was {was}, now " if was is not None else ""
+                lines = [f"Your slot: {start}{now}", *lines]
         # Lines, not a table: cohort lists are long and have to wrap on a phone.
         url = course_link(code) if course_link and linked else None
         name = f'<a href="{escape(url)}">{escape(code)}</a>' if url else escape(code)
@@ -219,6 +241,7 @@ def render_priority_post(
         lambda part: "".join(html for _, _, html in part),
         noun="Priority changes",
         footer=footer,
+        silent=not moved,
     )
 
 
@@ -252,11 +275,15 @@ def render_forecast_post(
     current: EnrollmentSnapshot,
     course_link: CourseLink | None = None,
     targets: Targets | None = None,
+    reader_slots: Callable[[str], Collection[str]] | None = None,
+    hint: str = "",
 ) -> ChannelPost | None:
     """Sections whose chance of being full moved most, at slots still to open.
 
     Sections without free seats now are left out: seat posts already say so.
     With ``targets`` only watched sections count, and no change means no post.
+    ``reader_slots`` gives the slots a reader may use for a course; others don't count.
+    ``hint`` is a line for the reader above the footer.
     """
     if not upcoming:
         return None
@@ -264,6 +291,12 @@ def render_forecast_post(
     for code, sections in forecast_chances(forecast).items():
         course = current.courses.get(code)
         if course is None:
+            continue
+        slots = upcoming
+        if reader_slots is not None:
+            own = reader_slots(code)
+            slots = [slot for slot in upcoming if slot in own]
+        if not slots:
             continue
         moves: list[tuple[int, tuple, tuple[str, ...]]] = []
         for section_id, chances in sections.items():
@@ -279,14 +312,14 @@ def render_forecast_post(
                 continue
             # The slot with the largest move; the earliest of equals.
             slot = max(
-                upcoming,
+                slots,
                 key=lambda s: abs(_percent(chances[s]) - _percent(before[s])),
             )
             was, now = _percent(before[slot]), _percent(chances[slot])
             if abs(now - was) >= MIN_CHANCE_CHANGE:
                 cells = (
                     section_cell(section_id, section.instructor),
-                    escape(slot),
+                    _unbroken(slot),
                     f"{was}%",
                     f"<b>{now}%</b>",
                 )
@@ -316,7 +349,8 @@ def render_forecast_post(
             ("Section", "Slot", "Was", "Now"), [rows for _, _, rows in part], 2
         ),
         noun="Forecast changes",
-        footer=f"<footer>{footer}</footer>",
+        footer=(f"<p>{escape(hint)}</p>" if hint else "")
+        + f"<footer>{footer}</footer>",
         silent=True,
         intro="<p>Estimated chance that a section is full when a slot opens.</p>"
         if changes
@@ -352,10 +386,12 @@ def render_professors_post(
     current: EnrollmentSnapshot,
     course_link: CourseLink | None = None,
     targets: Targets | None = None,
+    slot_note: Callable[[list[str]], str] | None = None,
 ) -> ChannelPost | None:
     """Sections whose professor changed. New sections are in the seat posts."""
     changes: list[list[tuple[str, ...]]] = []
     labels: list[str] = []
+    codes: list[str] = []
     for code, course in sorted(current.courses.items()):
         rows = []
         for section in sorted(
@@ -372,6 +408,7 @@ def render_professors_post(
             labels.append(f"{code} {section.section_id}")
         if rows:
             changes.append([(course_title(course, course_link),), *rows])
+            codes.append(code)
     if not changes:
         return None
     return _post(
@@ -381,7 +418,7 @@ def render_professors_post(
         changes,
         lambda part: _section_table(("Section", "Was", "Now"), part, 3),
         noun="Professor changes",
-        footer=seats_footer(current),
+        footer=(slot_note(codes) if slot_note else "") + seats_footer(current),
     )
 
 
@@ -389,9 +426,16 @@ def render_professors_post(
 
 
 def render_dates_post(
-    old: Mapping[str, str], new: Mapping[str, str], *, semester: str
+    old: Mapping[str, str],
+    new: Mapping[str, str],
+    *,
+    semester: str,
+    concerns: Callable[[str], bool] | None = None,
 ) -> ChannelPost | None:
-    """Slots and deadlines whose time changed. Values are aware ISO times."""
+    """Slots and deadlines whose time changed. Values are aware ISO times.
+
+    ``concerns`` leaves out dates that don't affect the reader.
+    """
     if old == new:
         return None
 
@@ -399,12 +443,18 @@ def render_dates_post(
         return datetime.fromisoformat(times[name])
 
     names = sorted(
-        (name for name in old.keys() | new.keys() if old.get(name) != new.get(name)),
+        (
+            name
+            for name in old.keys() | new.keys()
+            if old.get(name) != new.get(name) and (concerns is None or concerns(name))
+        ),
         key=lambda name: moment(new if name in new else old, name),
     )
+    if not names:
+        return None
     rows = [
         (
-            escape(name),
+            _unbroken(name),
             tg_time(old[name]) if name in old else "Not set",
             f"<b>{tg_time(new[name])}</b>" if name in new else "Removed",
         )
@@ -425,6 +475,7 @@ def render_email_post(
     current: EnrollmentSnapshot | None,
     course_link: CourseLink | None = None,
     targets: Targets | None = None,
+    slot_note: Callable[[list[str]], str] | None = None,
 ) -> ChannelPost | None:
     """A registrar email sent to all students: what changes, from when, and where.
 
@@ -484,6 +535,9 @@ def render_email_post(
         text, greeted = GREETING.subn("", email.excerpt)
         if greeted and text:
             intro += f"<p>{escape(text)}</p>"
+    elif email.kind in ("schedule", "classroom"):
+        what = "times" if email.kind == "schedule" else "rooms"
+        intro = f"<p>The new {what} are in the registrar's email.</p>"
 
     def body(part: Sequence[list[tuple[str, ...]]]) -> str:
         if email.kind == "capacity":
@@ -498,6 +552,7 @@ def render_email_post(
         list(courses.values()),
         body,
         noun="Changes",
-        footer=f"<footer>Registrar email, {tg_time(email.received_at.astimezone(tz))}</footer>",
+        footer=(slot_note(list(courses)) if slot_note else "")
+        + f"<footer>Registrar email, {tg_time(email.received_at.astimezone(tz))}</footer>",
         intro=intro,
     )
