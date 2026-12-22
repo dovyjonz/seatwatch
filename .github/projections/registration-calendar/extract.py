@@ -54,12 +54,18 @@ def polling(path: str) -> dict:
             for minimum, seconds in c[name]
         }
 
-    before, after = c["HOT_WINDOW"]
+    before, _ = c["HOT_WINDOW"]
+    if "HOT_CAPS" not in c:
+        return {}  # the scheduler before the limits varied around a gate
     modes = {
         "Around every gate and deadline": {
             "From": f"{duration(-before)} before",
-            "Until": f"{duration(after)} after",
-            "At least": f"every {duration(c['HOT_CAP_SECONDS'])}",
+            **{
+                f"Until {duration(end * 60)} after" if end else "Until the gate": (
+                    f"at least every {duration(seconds)}"
+                )
+                for end, seconds in c["HOT_CAPS"]
+            },
         },
         "Quiet": {
             **tiers("QUIET_BASE_INTERVALS"),

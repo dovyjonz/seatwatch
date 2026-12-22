@@ -68,15 +68,24 @@ Memory controller delegation to `user@.service` is the default on modern systemd
 `memory` is missing, `MemoryMax` on the job scopes is silently not enforced.
 `scripts/tune_vm.sh` installs the drop-in that fixes it (see "VM tuning").
 
+### Polling and reports around milestones
+
+Whatever the activity, polls run at least every minute from 5 minutes before a milestone,
+every 30 seconds for its first 10 minutes, every minute until 30 minutes after, and every
+5 minutes until 2 hours after. A burst of changes polls every 10 seconds. One poll runs at
+a time, and none starts in the 35 seconds before a milestone, so the opening poll is
+never late. A significant change is reported to the channel, and queued for private
+digests, right after the poll that found it, with no minimum time between reports.
+
 ### Heavy work
 
 The scheduler runs one heavy job at a time. When several jobs are due, it runs the
 priority refresh first, then the live re-forecast, then the site build and upload.
-No job starts from
-20 minutes before to 10 minutes after a milestone in `settings.toml`. The priority
+Jobs also run around milestones: on the OVH VPS a build and upload takes about 30 seconds
+of wall time and 20 of CPU, at a lower priority than polling. The priority
 refresh and site build are due at startup. A failed job is retried after 10 minutes.
-After a build the next one waits three times as long as that build took, at least
-5 minutes. The build following a live re-forecast skips this rest.
+After a build the next one waits 2 minutes. Don't shorten this much: only the previous
+build's files stay published for pages that are still loading. The build following a live re-forecast skips this rest.
 
 The live re-forecast becomes due 30 minutes after a visible registration slot opens,
 for semesters with a frozen forecast and slots still to come. It waits for a successful
@@ -85,9 +94,7 @@ the next slot opens, any missed update expires. After a restart the scheduler re
 a successful poll and checks the live file's `asOf.slot` before running again. No
 separate timer runs the job.
 
-The journal shows `Heavy job <started|finished|failed> name=… duration_s=…`, one
-`Quiet window holds heavy work …` line per window that holds work back, and a warning
-when a job is still running at a milestone.
+The journal shows `Heavy job <started|finished|failed> name=… duration_s=…`.
 
 Job scopes outlive a scheduler restart; the new process starts no heavy work while a
 `seatwatch-heavy-*` scope is still active. `seatwatch deploy`, `seatwatch priorities
@@ -180,7 +187,7 @@ generation phase logs its duration and peak RSS, and each digest batch logs
 ### Priority lists
 
 The scheduler runs `seatwatch priorities refresh` when it starts and an hour after each
-success, outside the quiet windows (see "Heavy work"). The refresh stops when the
+success (see "Heavy work"). The refresh stops when the
 scheduler is stopped. It covers terms with a `priorities_url`, from 14 days before the
 first registration slot through the last deadline, and keeps refreshing data through the
 code freeze. A changed list makes the site due for a build. An explicit
@@ -398,8 +405,7 @@ identifiers, or full registrar payloads.
 
 After a successful poll, changed or unchanged, the scheduler pings
 `HEARTBEAT_URL` (a Healthchecks.io check). Failed reports retry after the next
-successful poll, even when the registrar file is unchanged. The report cooldown
-starts after a successful send. After 30 minutes of failed reports, the scheduler
+successful poll, even when the registrar file is unchanged. After 30 minutes of failed reports, the scheduler
 stops pinging and sends a ping as soon as a report succeeds. Configure the check's
 grace period and Telegram integration in Healthchecks.io to alert when pings stop.
 A failed ping is logged (never the URL) and does not affect polling. Set `SENTRY_DSN`
@@ -623,7 +629,7 @@ edit one message in place:
   (1 hour past to 120 days ahead) or a pasted registrar email.
 - Announcements: the 10 newest registrar emails and their milestone state.
 - Actions: Check now, Publish site, Refresh priorities. The scheduler takes requests
-  within 15 s (site and priorities still wait for a quiet window and run one at a time);
+  within 15 s (site and priorities run one at a time);
   an untaken request expires after 10 minutes. The bot sends each result.
 - Previews: the simulated watched change and `/test rich` samples; `/test rich <channel
   ID>` also posts them to a private channel.
