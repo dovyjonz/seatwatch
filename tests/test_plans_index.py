@@ -22,7 +22,9 @@ def test_every_plan_is_a_folder_listed_in_the_index() -> None:
     plans = {
         path.name
         for path in PLANS.iterdir()
-        if path.name != "README.md" and not path.name.startswith(".")
+        if path.name not in {"README.md", ".DS_Store"}
+        # Finder's .DS_Store keeps a removed plan's folder on disk.
+        and (path.is_file() or any(path.rglob("*.md")))
     }
 
     assert plans == listed, "Put each plan in docs/plans/<plan>/spec.md and list it"
