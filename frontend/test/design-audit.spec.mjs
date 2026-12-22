@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { framesFor, inspectFrame, sitePages } from '../scripts/design-audit.mjs';
 
+// The fixture terms have fixed dates, so the page state must not follow today's date.
+const now = '2026-12-21T12:00:00+05:00';
 const directory = resolve(process.env.SEATWATCH_SITE_DIR || 'public');
 
 test('generated pages follow the design rules', async ({ browser, baseURL }, testInfo) => {
@@ -14,7 +16,7 @@ test('generated pages follow the design rules', async ({ browser, baseURL }, tes
 
     const findings = [];
     for (const frame of framesFor(baseURL, 'site', pages)) {
-        const result = await inspectFrame(browser, frame);
+        const result = await inspectFrame(browser, frame, { now });
         findings.push(...result.findings);
     }
 
