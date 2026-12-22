@@ -21,6 +21,7 @@ from .config import (
     semester_to_slug,
 )
 from .nuspace import nuspace_course_url
+from .updates import SiteUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 COURSE_ENTRY = "src/pages/course.ts"
 COURSES_ENTRY = "src/pages/courses.ts"
 OVERVIEW_ENTRY = "src/pages/overview.ts"
+UPDATES_ENTRY = "src/pages/updates.ts"
 HEADER_ENTRY = "src/components/header.ts"
 # Output is frontend/public. Assets are in frontend/public/assets.
 # We need to find manifest relative to this file.
@@ -186,6 +188,7 @@ def build_semester_page(
     later_term: str | None = None,
     offered_terms: dict[str, frozenset[str]] | None = None,
     shell: PageShell | None = None,
+    latest_update: SiteUpdate | None = None,
 ) -> str:
     """
     Build HTML for a single semester page using Jinja2 templates.
@@ -337,6 +340,7 @@ def build_semester_page(
         archived=bool(
             course_state.get("archived") if course_state else state.get("archived")
         ),
+        latest_update=latest_update,
         **page_context,
     )
 
@@ -388,6 +392,38 @@ def build_courses_page(
             f"/data/{previous[0]}/manifest.json" if previous else None
         ),
         canonical_url=f"{BASE_URL}/semesters/{slug}/courses/",
+        js_file=js,
+        css_files=styles,
+        modulepreloads=modules,
+        font_preloads=fonts,
+        asset_base_url="/assets/",
+        web_analytics_token=WEB_ANALYTICS_TOKEN,
+        csp=content_security_policy(header=False),
+        miniapp_api_url=get_settings().website.miniapp_api_url,
+    )
+
+
+def build_updates_page(
+    semester: str,
+    updates: list[SiteUpdate],
+    *,
+    semesters: list[str],
+    manifest_path: Path | None = None,
+) -> str:
+    """Render the channel updates of a term as static HTML."""
+    slug = semester_to_slug(semester)
+    js, styles, modules, fonts = _get_asset_info(UPDATES_ENTRY, manifest_path)
+    return env.get_template("updates.html.jinja").render(
+        design_page="updates",
+        page_title=f"Updates: {semester} SeatWatch",
+        page_description=f"Changes to priorities, forecasts and dates for {semester}.",
+        semester=semester,
+        semester_slug=slug,
+        updates=updates,
+        published_semesters=[(semester_to_slug(label), label) for label in semesters],
+        term_menu=_term_menu(semesters, "updates", current=semester),
+        manifest_filename=f"/data/{slug}/manifest.json",
+        canonical_url=f"{BASE_URL}/semesters/{slug}/updates/",
         js_file=js,
         css_files=styles,
         modulepreloads=modules,

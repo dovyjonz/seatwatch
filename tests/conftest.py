@@ -271,7 +271,9 @@ def _no_channel_updates(monkeypatch):
 
     from seatwatch.services import channel_updates
 
-    monkeypatch.setattr(channel_updates, "announce_updates", AsyncMock())
+    monkeypatch.setattr(
+        channel_updates, "announce_updates", AsyncMock(return_value=False)
+    )
 
 
 @pytest.fixture

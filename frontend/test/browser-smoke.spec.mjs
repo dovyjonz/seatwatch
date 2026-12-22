@@ -2601,3 +2601,19 @@ test('Overview graph steps at every recorded count and the arrow keys read each 
     await graph.press('ArrowRight');
     await expect(readout).toHaveText(times.at(-1));
 });
+
+test('Overview leads to the channel updates, which link to course pages', async ({ page }) => {
+    for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(overviewRoute);
+        await expect(page.locator('.latest-update')).toHaveText('Latest update, 5 Aug 11:15 Professor changes: 2 sections');
+        await page.locator('.latest-update a').click();
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Professor changes: 2 sections', 'Priority list changed: 1 course']);
+        await page.getByText('Professor changes in 1 more course').click();
+        await expect(page.getByRole('table')).toHaveCount(2);
+        await expect(page.locator('#profile .profile-body')).not.toContainText('Loading profile');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        await page.getByRole('link', { name: 'MATH 161' }).first().click();
+        await expect(page).toHaveURL(/\/courses\/fall-2026\/math-161\//);
+    }
+});

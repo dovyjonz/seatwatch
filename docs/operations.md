@@ -128,7 +128,8 @@ The scheduler queues the copies in the bot store and the bot sends them.
 
 It checks after each priority refresh, live re-forecast and new email, and at :15 and :45,
 which also retries a failed post. `data/announced/<semester-slug>/` holds the state last
-announced, and `posts.jsonl` there logs every update posted to the channel. Without a
+announced, and `posts.jsonl` there logs every update posted to the channel; the site lists them at
+`/semesters/<semester-slug>/updates/`. Without a
 state file the current state is recorded and nothing is posted, except a live forecast,
 which is compared with the forecast it updates. Delete a state file to skip a waiting post.
 `--no-telegram` and dry runs post and record nothing.

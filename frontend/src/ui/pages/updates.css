@@ -1,0 +1,14 @@
+@layer page-layout {
+.page--updates {
+  display: grid; gap: var(--s8); align-content: start; justify-items: center;
+  padding: var(--s8) var(--gutters) var(--s12);
+}
+.page--updates > * { inline-size: 100%; max-inline-size: 720px; min-inline-size: 0; }
+.page--updates .pagehead { display: grid; gap: var(--s2); }
+.update > :where(p, table, details) + :where(p, table, details) { margin-block-start: var(--s2); }
+.update { overflow-wrap: break-word; }
+@container surface (width < 600px) {
+  .update { --target: 44px; }
+  .page--updates { --gutters: var(--s4); --t-page: 600 22px/28px "IBM Plex Sans", sans-serif; padding-block-start: var(--s4); }
+}
+}

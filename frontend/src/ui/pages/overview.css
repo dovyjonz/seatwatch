@@ -1,4 +1,5 @@
 @layer page-layout {
+.latest-update { display: grid; justify-items: start; margin-block-end: var(--s8); }
 .switcher { display: flex; flex-wrap: wrap; gap: var(--s8); }
 .switcher > * { flex-basis: max(0px, (720px - 100%) * 999); min-inline-size: 0; }
 .switcher > :first-child { flex-grow: 2; }

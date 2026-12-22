@@ -20,6 +20,7 @@ export default defineConfig({
         overview: resolve(import.meta.dirname, 'src/pages/overview.ts'),
         course: resolve(import.meta.dirname, 'src/pages/course.ts'),
         courses: resolve(import.meta.dirname, 'src/pages/courses.ts'),
+        updates: resolve(import.meta.dirname, 'src/pages/updates.ts'),
       }
     }
   },

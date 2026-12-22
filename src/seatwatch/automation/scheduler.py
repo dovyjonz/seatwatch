@@ -1220,7 +1220,10 @@ class TwoPhaseScheduler:
             return
         from ..services.channel_updates import announce_updates
 
-        await announce_updates(get_settings(), _registrar_now(), control=self.control)
+        if await announce_updates(
+            get_settings(), _registrar_now(), control=self.control
+        ):
+            self._heavy.request(self._site_job)  # the site lists the posts
 
     async def _scheduled_report_loop(self) -> None:
         """Run stateful reports at :15 and :45 without forcing an extra poll.

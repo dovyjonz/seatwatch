@@ -20,6 +20,7 @@ from .config import (
     get_milestones,
     semester_to_slug,
 )
+from .updates import updates_log
 
 CHECKSUMS_FILE = OUTPUT_DIR / ".checksums.json"
 
@@ -90,7 +91,8 @@ def compute_semester_hash(
         f"{static_manifest.PUBLICATION_REVISION}:"
         f"{_file_hash(forecast_path(data_root, slug))}:"
         f"{priorities_hash}:"
-        f"{_file_hash(live_forecast_path(data_root, slug))}"
+        f"{_file_hash(live_forecast_path(data_root, slug))}:"
+        f"{_file_hash(updates_log(data_root, slug))}"
     )
     if offered_terms:
         hash_input += json.dumps(

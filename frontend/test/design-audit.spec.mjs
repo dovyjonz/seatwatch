@@ -10,7 +10,7 @@ const directory = resolve(process.env.SEATWATCH_SITE_DIR || 'public');
 test('generated pages follow the design rules', async ({ browser, baseURL }, testInfo) => {
     test.setTimeout(180_000);
     const pages = await sitePages(directory);
-    for (const screen of ['overview', 'courses', 'course', '404', 'mini-app']) {
+    for (const screen of ['overview', 'courses', 'updates', 'course', '404', 'mini-app']) {
         expect(pages.some(([page]) => page === screen), `Missing ${screen} route`).toBe(true);
     }
 
