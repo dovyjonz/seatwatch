@@ -31,7 +31,7 @@ def test_site_sizes_reports_largest_department_and_over_budget_blob(tmp_path):
     manifest_path = manifests / "current.json"
     command = [
         sys.executable,
-        str(Path("scripts/site_sizes.py").resolve()),
+        str(Path("scripts/dev/site_sizes.py").resolve()),
         "--site",
         str(data.parent),
     ]

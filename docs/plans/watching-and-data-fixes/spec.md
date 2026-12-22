@@ -1,6 +1,6 @@
 # Watching, bot and data fixes: spec
 
-Status: implemented locally (Slices 0–9 on `t3/implement-bugfixing-spec`; unpushed, awaiting owner push/PR and post-freeze deploy). Slice 0 (writing rule) is done in the pull request that adds this spec.
+Status: live since 19 Dec 2026. Slices 0–9 merged in #163.
 Source: owner, 16 Dec 2026, twelve reported issues, then: use Telegram's newest features such as
 rich messages, and make the channel posts readable. 17 Dec: hide the section type when none limits the
 course.
@@ -79,7 +79,7 @@ no name.
 - Page descriptions: in `availability.py`, drop "Limited by …" when every type has the same number
   left. When several types are all full, the sentence is "No registration places left."
 - Link previews: the same rule in `seatsText()` in `workers/site/src/card.ts`, or in `card.py` if the
-  [preview images spec](../preview-images-spec.md) has landed. "30 places left." and "No places left."
+  [preview images spec](../preview-images/spec.md) has landed. "30 places left." and "No places left."
 - Keep `limitingType` and `limitingTypes` in the data as they are. Seat totals, the default graph tab
   and forecasts need them, and a null `limitingType` turns the forecast off.
 - Type names stay where they label a group: graph tabs, section groups and the preview's type table.

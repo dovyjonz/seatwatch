@@ -1,5 +1,5 @@
-import { loadHandbookTags, loadPriorities, loadPrioritiesForTerm, type loadSemesterManifest } from '../manifestData.mjs';
-import { errorMessage } from '../miniappApi.mjs';
+import { loadHandbookTags, loadPriorities, loadPrioritiesForTerm, type loadSemesterManifest } from '../model/manifestData.mjs';
+import { errorMessage } from '../model/miniappApi.mjs';
 import { derivedEntryYear, profileLabel, saveProfile, type Profile } from '../model/profile.mjs';
 import { selectControl, textButton } from './controls';
 import { currentTerm, publishedTerms } from './header';

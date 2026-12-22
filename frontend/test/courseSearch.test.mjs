@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchCourses } from '../src/courseSearch.mjs';
+import { searchCourses } from '../src/model/courseSearch.mjs';
 
 const courses = [
     { code: 'BIO 202', title: 'Computer Biology', instructors: ['José Smith'] },

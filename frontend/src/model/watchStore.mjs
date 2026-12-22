@@ -1,5 +1,5 @@
-import { errorMessage } from '../miniappApi.mjs';
-import { readStoredString, writeStoredJson } from '../safeStorage.mjs';
+import { errorMessage } from './miniappApi.mjs';
+import { readStoredString, writeStoredJson } from './safeStorage.mjs';
 
 const WATCH_KEY = 'courseBookmarks';
 
@@ -37,7 +37,7 @@ export function watchState(store, code) {
  * has/remove with just a course operate on all its targets; hasTarget and
  * add use an exact target. Pass an empty section to remove only the course watch.
  * @param {{ semester?: string, courses: Record<string, unknown> }} summary
- * @param {{storage?: Storage, request?: ReturnType<typeof import('../miniappApi.mjs').createMiniAppRequest>,
+ * @param {{storage?: Storage, request?: ReturnType<typeof import('./miniappApi.mjs').createMiniAppRequest>,
  *          reportError?: (message: string) => void}} [options]
  */
 export function createWatchStore(summary, options = {}) {

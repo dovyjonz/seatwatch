@@ -1,6 +1,6 @@
 # Operator menu: spec
 
-Status: built, uncommitted, in review (21 Dec 2026). Owner wants slices 1–3 live before Spring 2027 P1 (Tue 22 Dec
+Status: merged 21 Dec 2026 (#172). Owner wants slices 1–3 live before Spring 2027 P1 (Tue 22 Dec
 09:00 Asia/Almaty); slice 4 ships with them and switches on when its token exists.
 Source: owner thread 21 Dec 2026 (requests and answers below); registrar mailbox sample in
 [evidence/announcements.md](evidence/announcements.md).

@@ -9,7 +9,7 @@
     "scripts": {
         "dev": "vite",
         "test": "npm run test:unit",
-        "test:unit": "node --test test/*.test.mjs",
+        "test:unit": "node --test --test-reporter=dot test/*.test.mjs",
         "test:e2e": "playwright test",
         "lint": "eslint . && npm run lint:css-scale",
         "lint:css-scale": "node scripts/lint-css-scale.mjs",

@@ -6,7 +6,7 @@ import {
     readStoredStringArray,
     writeStoredJson,
     writeStoredString,
-} from '../src/safeStorage.mjs';
+} from '../src/model/safeStorage.mjs';
 
 function memoryStorage(initial = {}) {
     const data = new Map(Object.entries(initial));

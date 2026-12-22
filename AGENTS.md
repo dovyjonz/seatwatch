@@ -37,15 +37,24 @@ lasting decisions), `docs/operations.md` (production), `README.md` (setup).
 `reporting/` channel text and Telegram; `services/` workflow orchestration;
 `subscriptions/` private bot and delivery state; `website/` static read models and
 pages; `models.py` enrollment domain models.
-Reusable pytest fixtures go in `tests/conftest.py`. Prefer existing libraries.
+Prefer existing libraries.
+
+- `tests/<package>/` mirrors `src/seatwatch/<package>/`; tests for top-level modules sit in
+  `tests/`. Reusable fixtures go in `tests/conftest.py`.
+- `scripts/` holds what runs on the server: live systemd units call these by path, so don't
+  move or rename them without a deploy plan. Local and cloud tooling goes in `scripts/dev/`.
+- Browser logic without DOM code goes in `frontend/src/model/`.
 
 ## Commands
 
 - Setup: `make bootstrap` (uv and npm installs).
-- One test: `uv run pytest tests/test_x.py -k name`;
-  `node --test frontend/test/x.test.mjs`; `make worker-check`.
+- One test: `uv run pytest tests/website/test_x.py -k name`;
+  `node --test frontend/test/x.test.mjs`.
 - `make check-fast`: Ruff, ty, pytest. `make check`: that plus frontend lint,
-  typecheck, unit tests, build. Both run offline.
+  typecheck, unit tests, build, and the Python tests with the clock 400 days ahead.
+  Both run offline, in about half a minute.
+- Run the site: `make dev` builds it with synthetic data and prints its address on a free
+  port. `STATE=before`, `live` (default) or `ended` sets the browser clock around registration.
 - Network or browsers: `make test-browser` (Chromium), `make worker-check`
   (wrangler dry-run), `make site-generate`; `make deploy-vm` is production-only.
 - Without a default uv cache, set `UV_CACHE_DIR=/private/tmp/uv-cache`.
@@ -54,8 +63,10 @@ Reusable pytest fixtures go in `tests/conftest.py`. Prefer existing libraries.
 
 Run the closest focused test, then `make check-fast` (`make check` for cross-cutting
 or frontend changes). Browser tests only when UI behavior changed. No standalone
-verification reports (keep spec measurements/frames inside a spec's `evidence/`
-only when using `write-spec` / `implement-spec`).
+verification reports (measurements a spec needs go in its `evidence/`).
+Tests must pass on any date: pass a fixed time to code that reads the clock, because
+registration slots open and close on real dates. `uv run pytest --days-ahead=400 <test>`
+reproduces a failure from `make test-later`.
 
 ## Where work lives
 
@@ -66,7 +77,7 @@ only when using `write-spec` / `implement-spec`).
 - Merging is not deploying: `main` may be ahead of production.
 - Plans live only in `docs/plans/`, listed in its `README.md`. The `Status` line in a
   spec or ticket is the record of progress; update it in the pull request that does the
-  work. `PROGRESS.md` is scratch for one `implement-spec` run.
+  work. `PROGRESS.md` is scratch for one long run.
 - There is one `PROGRESS.md`, in the main checkout; `make bootstrap` links it into each
   worktree. Never make a separate copy. It names the run's branch and worktree: continue
   there, or fast-forward your branch to that one first. Keep run files it refers to in the
@@ -92,7 +103,7 @@ worktree's `data/` or `/tmp`, and run `make worktree-clean` (automatic on T3 set
 when done.
 
 Cloud sessions have no `jj`; use plain `git` on a feature branch there.
-`scripts/cloud_setup.sh` runs from `.claude/settings.json` at session start and
+`scripts/dev/cloud_setup.sh` runs from `.claude/settings.json` at session start and
 installs Python and npm dependencies. Cloud sessions have no `.env`, no
 production access, and no `data/` databases; tests use temporary fixtures.
 
@@ -112,12 +123,9 @@ Load from `.agents/skills/` when relevant:
 
 ## Issues and docs
 
-Issues live in GitHub Issues (`gh` from this checkout): `gh issue create --title
-"..." --body "..."`, `gh issue view <n> --comments`,
-`gh issue list --state open --json number,title,labels`,
-`gh issue comment <n> --body "..."`, `gh issue edit <n> --add-label "..."`,
-`gh issue close <n> --comment "..."`.
+Issues live in GitHub Issues (`gh` from this checkout).
 
-For non-trivial upcoming work, use the `write-spec` / `implement-spec` workflow. Delete
+For large or ambiguous work, write a short spec in `docs/plans/<plan>/spec.md` first: goal,
+decisions, scope and checkable outcomes. Build it in one thread. Delete
 completed specs once shipped, and promote lasting architectural decisions into
 `docs/architecture.md` (no separate ADRs).

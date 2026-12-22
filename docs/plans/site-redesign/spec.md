@@ -1,6 +1,6 @@
 # Site redesign: spec
 
-Status: built and live since 15 Dec 2026 ([record](../ovh-combined-cutover.md)), ahead of the
+Status: built and live since 15 Dec 2026 ([record](../ovh-migration/cutover.md)), ahead of the
 21 Dec date in §4 and Decision 1. Left: the full ledger check (AC 13).
 Source: owner-approved direction `mockup.html` (12 Dec 2026) and the handoff
 `~/Code/seatwatch/.scratch/round3/redesign/handoff.md`, both untracked in the main checkout.
@@ -9,8 +9,8 @@ Consolidation Spec", and `~/.t3/userdata/attachments/877fe9e7-*.png`.
 Checked: main `8722e186`. Redesign R22–R32 are merged except R25 (superseded here); R33
 (handbook tables for older years, data only) is open. Estimator E03, E05, E06, E09 and E10 are
 merged; E07 (production) is ready-for-human and E08 follows from 25 Dec.
-Builds on: [website redesign](../website-redesign-spec/spec.md) (features 01–33),
-[registration estimator](../registration-estimator-spec/spec.md) (verdicts, Decision 8 and 24).
+Builds on: [website redesign](../website-redesign/spec.md) (features 01–33),
+[registration estimator](../registration-estimator/spec.md) (verdicts, Decision 8 and 24).
 Supersedes: the design-consolidation spec and R25, both closed by the PR that adds this spec.
 
 ## 1. Goal and current state

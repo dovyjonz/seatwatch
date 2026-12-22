@@ -1,4 +1,4 @@
-import { buildSectionActivityTimeline } from '../historicalComparison.mjs';
+import { buildSectionActivityTimeline } from './historicalComparison.mjs';
 import { sectionTypeName } from './sectionTypes.mjs';
 import { toInstant } from './slots.mjs';
 import { buildRegistrationUnavailableIntervals } from './unavailable.mjs';

@@ -1,6 +1,6 @@
 import {
     buildSectionActivityTimeline, getInstructorAtSnapshot, normalizeInstructorName,
-} from '../historicalComparison.mjs';
+} from './historicalComparison.mjs';
 import { formatDelta, formatNumber } from './format.mjs';
 import { compareSections } from './sectionTypes.mjs';
 import { fullByLabel, getSlots, openSlotAt, slotLabel, toInstant } from './slots.mjs';

@@ -1,4 +1,4 @@
-import type { loadForecast } from '../manifestData.mjs';
+import type { loadForecast } from '../model/manifestData.mjs';
 import { reasons } from '../model/forecast.mjs';
 import { formatAstanaTime, formatNumber } from '../model/format.mjs';
 import { courseVerdictCopy } from '../model/courseVerdict.mjs';

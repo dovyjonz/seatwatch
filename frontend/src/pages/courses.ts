@@ -11,7 +11,7 @@ import { seatsCaption } from '../components/overviewActivity';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { element, pageSection } from '../components/sectionLayout';
 import { highlightProfileSlots, renderLoadError, renderSlotStrip } from '../components/slotStrip';
-import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../manifestData.mjs';
+import { loadCourseIndex, loadForecast, loadHandbookTags, loadSemesterManifest } from '../model/manifestData.mjs';
 import {
     COURSE_PAGE_SIZE, courseChoices, courseHasNoSeats, courseSortDirection, filterCourses, pageCourses, setCourseChoices, parseCoursesState, serializeCoursesState,
 } from '../model/coursesFilter.mjs';
@@ -21,7 +21,7 @@ import { filterHandbookCourses, handbookOptions, handbookScope, selectedHandbook
 import { comparePriorCourse, loadPriorTerm, priorYearTerm } from '../model/priorTerm.mjs';
 import { getSlotState } from '../model/slots.mjs';
 import { watchState } from '../model/watchStore.mjs';
-import { getManifestUrl } from '../urlSlugs.mjs';
+import { getManifestUrl } from '../model/urlSlugs.mjs';
 import '../ui/pages/courses.css';
 
 const number = formatNumber;

@@ -21,7 +21,7 @@ Commands: `make help` and `seatwatch --help`. Times use `Asia/Almaty`. Never pri
 | `seatwatch-litestream.service` | continuous replication of every SQLite database to R2 |
 
 `setup_vps.sh` still generates `seatwatch-network-watchdog.*`, a Google Cloud leftover that
-is not installed on the VPS; slice 3b of the [OVH migration](plans/ovh-vps-migration-spec.md)
+is not installed on the VPS; slice 3b of the [OVH migration](plans/ovh-migration/spec.md)
 deletes it. Cron is not an execution path. The scheduler is stopped between registration
 periods, so check live unit state before assuming anything is running.
 
@@ -412,7 +412,7 @@ period, and the existing Telegram integration. Put `HOST_WATCH_URL` in
 `/etc/host-watch.env` (0600, owned by `ubuntu`). The script sends a success ping
 or a failure ping with one summary line per failed check. Run
 `scripts/host_watch.sh --dry-run` as `ubuntu` to check the host without sending a
-ping. The exact cutover sequence is in the [OVH migration plan](plans/ovh-vps-migration-spec.md).
+ping. The exact cutover sequence is in the [OVH migration plan](plans/ovh-migration/spec.md).
 
 ## Doctor and logs
 
@@ -532,7 +532,7 @@ For the first cutover, pause scheduled publication and move
 `frontend/public/data/previews/` to `data/previews/` as the service user before
 syncing the code. Verify the files before restarting the bot. Check a PNG before
 forcing a full build and uploading it, then resume scheduled publication.
-See the [cutover steps](plans/preview-images-spec.md#2-slices).
+See the [cutover steps](plans/preview-images/spec.md#2-slices).
 Each production action requires separate approval.
 
 `seatwatch deploy --deploy` (and the scheduler, as `seatwatch deploy --upload-only` in a
@@ -802,12 +802,15 @@ use). It never writes to SQLite.
 ## Tooling and CI
 
 - `make check-fast`: Ruff format check, Ruff lint, ty, pytest.
-- `make check`: adds frontend lint, typecheck, Node unit tests, and the Vite build.
+- `make check`: adds frontend lint, typecheck, Node unit tests, the Vite build, and the Python
+  tests (except the scheduler's) with the clock 400 days ahead.
 - `make test-browser`: builds, seeds a deterministic fixture site (isolated, ignored
   SQLite databases; never overwrites an existing database), and runs Chromium smoke tests and the
   iPhone WebKit touch suite in `frontend/test/`. Reports are under
   `output/playwright/`.
-- `make worker-check`: site Worker tests, types, and `wrangler deploy --dry-run`.
+- `make dev`: serves that fixture site on a free port, with the browser clock before, during
+  or after registration (`STATE=before|live|ended`).
+- `make worker-check`: `wrangler deploy --dry-run` for the site.
 - `make site-generate`: builds the dashboard and generates the production site.
 - `make deploy-vm`: authorized VM sync of one revision, optionally restarting one active unit (see Deploy).
 
@@ -820,9 +823,6 @@ check.
 Dependabot runs monthly with grouped updates; the `uv` ecosystem keeps `uv.lock`
 current. Lockfile changes are verified by CI; syncing the VM is a separate
 production action. Pass Playwright options after npm's `--` (for example
-`npm --prefix frontend exec -- playwright install --with-deps chromium`). Wrangler is
-pinned to the same version in both JavaScript packages (the frontend copy deploys
-from the VM); the `sharp` and Worker
-`undici` overrides address advisories and can go once upstream Miniflare and the
-Worker test pool pin patched versions. The Worker test pool requires Vitest 4, so
-Dependabot ignores major Vitest updates.
+`npm --prefix frontend exec -- playwright install --with-deps chromium`). The `sharp`
+override in `frontend/package.json` addresses an advisory and can go once Miniflare pins a
+patched version.

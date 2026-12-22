@@ -35,7 +35,7 @@ Code at `3383e615`. Live site and registrar files read on 16 Dec between 19:00 a
 ## Channel
 
 - The 15 Dec cutover ran `poll`, then `baseline`, so the 38 changes up to 15 Dec 15:20:20
-  were deliberately not posted ([record](../../ovh-combined-cutover.md)).
+  were deliberately not posted ([record](../../ovh-migration/cutover.md)).
 - The registrar's file on 16 Dec 20:18 matched the live site: 419 courses, 853 sections,
   39,983 seats, no course, section or seat difference. Five professor names were
   written in a different order. `instructor_identity()` already treats those as equal.

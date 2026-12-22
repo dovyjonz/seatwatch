@@ -1,4 +1,4 @@
-import type { loadPriorities } from '../manifestData.mjs';
+import type { loadPriorities } from '../model/manifestData.mjs';
 import { createPriorityLookup, hasBlankPriorities, priorityChanges, priorityGrid, profileInTerm, schoolLabel } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { toInstant } from '../model/slots.mjs';

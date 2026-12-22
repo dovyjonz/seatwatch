@@ -9,7 +9,7 @@ import {
     normalizeApiUrl,
     telegramHexColor,
     watchControls,
-} from '../src/miniappApi.mjs';
+} from '../src/model/miniappApi.mjs';
 
 test('only Telegram launch parameters count as a Telegram launch', () => {
     const hash = '#tgWebAppData=user%3D1%26hash%3Dabc&tgWebAppVersion=8.0';

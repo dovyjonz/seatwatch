@@ -57,8 +57,9 @@ global `--debug` option before the command. `seatwatch --help` is the full refer
 ```bash
 make check-fast        # Python format, lint, types, and tests
 make check             # add frontend lint, typecheck, unit tests, and build
-make test-browser      # Chromium smoke tests
-make worker-check      # site Worker: types, tests, deploy dry-run
+make dev               # serve the site with synthetic data on a free port
+make test-browser      # Chromium and iPhone WebKit tests
+make worker-check      # dry-run the site deployment
 make deploy-vm REV=<revision> UNIT=<unit>.service   # authorized VM deploy only
 ```
 
@@ -69,8 +70,10 @@ src/seatwatch/  automation, data, reporting, services, subscriptions, website
 frontend/              Vite pages and shared design system in src/ui/
 workers/site/          Static Assets configuration for frontend/public
 data/previews/         Private states and PNGs served by the bot at /preview/*
-scripts/               host setup and maintenance
-tests/                 Python tests
+scripts/               server setup and maintenance; scripts/dev/ is local tooling
+analysis/              saved DuckDB queries for `seatwatch analyze`
+docs/                  architecture, operations, writing rules and plans
+tests/                 Python tests, in folders that mirror src/seatwatch/
 settings.toml          non-secret configuration
 ```
 

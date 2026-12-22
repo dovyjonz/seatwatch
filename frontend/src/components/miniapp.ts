@@ -1,4 +1,4 @@
-import { createMiniAppRequest, errorMessage, isTelegramLaunch, normalizeApiUrl } from '../miniappApi.mjs';
+import { createMiniAppRequest, errorMessage, isTelegramLaunch, normalizeApiUrl } from '../model/miniappApi.mjs';
 import {
     consumeMiniAppNavigation, markMiniAppNavigation, readMiniAppSession, saveMiniAppSession,
 } from '../model/miniappSession.mjs';

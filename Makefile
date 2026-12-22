@@ -13,7 +13,7 @@ RUNTIME_ENV = PATH="$(PATH)"
 UV = $(RUNTIME_ENV) uv
 NPM = $(RUNTIME_ENV) npm
 
-.PHONY: help bootstrap worktree-clean check-fast check test-browser design-audit site-generate site-sizes worker-check work-status deploy-vm clean
+.PHONY: help bootstrap worktree-clean check-fast check check-python test-scheduler test-python test-later check-frontend dev test-browser design-audit site-generate site-sizes worker-check work-status deploy-vm clean
 
 help:
 	@printf '%s\n' \
@@ -21,7 +21,8 @@ help:
 		'  bootstrap       Install the pinned Python and Node dependencies (APFS CoW in worktrees)' \
 		'  worktree-clean  Remove heavy regenerable artifacts inside a Git worktree (no-op in main)' \
 		'  check-fast      Run Ruff format check, Ruff lint, ty, and pytest' \
-		'  check           Run check-fast plus frontend lint, typecheck, unit tests, and build' \
+		'  check           Run check-fast plus tests at a later date and the frontend checks' \
+		'  dev             Serve the site with synthetic data on a free port (STATE=before|live|ended)' \
 		'  test-browser    Run Chromium and iPhone WebKit smoke tests against generated output' \
 		'  design-audit   Audit generated pages (SITE=<directory>)' \
 		'  site-generate   Build the dashboard and generate the site (frontend/public)' \
@@ -32,35 +33,56 @@ help:
 		'  clean           Remove reproducible website output artifacts'
 
 bootstrap:
-	@scripts/link_progress.sh
+	@scripts/dev/link_progress.sh
 	$(UV) sync --locked --link-mode=clone --group dev --group forecast
-	@$(RUNTIME_ENV) scripts/bootstrap_node.sh frontend
+	@$(RUNTIME_ENV) scripts/dev/bootstrap_node.sh frontend
 
 worktree-clean:
-	@scripts/clean_worktree.sh
+	@scripts/dev/clean_worktree.sh
 
+# The scheduler tests take over half the suite's time, so they run beside the rest.
 check-fast:
-	$(UV) run ruff format --check
-	$(UV) run ruff check
-	$(UV) run ty check
-	$(UV) run pytest
+	@$(MAKE) --no-print-directory -j3 check-python test-scheduler test-python
 
-check: check-fast
-	$(NPM) --prefix frontend run lint
-	$(NPM) --prefix frontend run typecheck
-	$(NPM) --prefix frontend run test:unit
-	$(NPM) --prefix frontend run build
+check:
+	@$(MAKE) --no-print-directory -j5 check-python test-scheduler test-python test-later check-frontend
+
+check-python:
+	@$(UV) run ruff format --check -q
+	@$(UV) run ruff check -q
+	@$(UV) run ty check --output-format concise
+
+test-scheduler:
+	@$(UV) run pytest tests/automation
+
+test-python:
+	@$(UV) run pytest --ignore=tests/automation
+
+# Slots open and close on real dates, so tests that pass only today break CI later.
+test-later:
+	@$(UV) run pytest -p no:cacheprovider --days-ahead=400 --ignore=tests/automation
+
+check-frontend:
+	@$(NPM) --prefix frontend run -s lint
+	@$(NPM) --prefix frontend run -s typecheck
+	@$(NPM) --prefix frontend run -s test:unit
+	@$(NPM) --prefix frontend run -s build -- --logLevel warn
+
+dev:
+	@$(NPM) --prefix frontend run -s build -- --logLevel warn
+	@$(UV) run python scripts/dev/generate_smoke_site.py
+	@$(UV) run python scripts/dev/serve_site.py "$(or $(STATE),live)"
 
 site-generate:
 	$(NPM) --prefix frontend run build
 	$(UV) run seatwatch deploy --force
 
 site-sizes:
-	$(UV) run python scripts/site_sizes.py
+	$(UV) run python scripts/dev/site_sizes.py
 
 test-browser:
 	$(NPM) --prefix frontend run build
-	$(UV) run python scripts/generate_smoke_site.py
+	$(UV) run python scripts/dev/generate_smoke_site.py
 	$(NPM) --prefix frontend exec -- playwright install chromium webkit
 	SEATWATCH_SITE_DIR=../output/generated-site-smoke/site \
 		PLAYWRIGHT_HTML_OUTPUT_DIR="$(CURDIR)/output/playwright/report" \
@@ -80,7 +102,7 @@ deploy-vm:
 	@if [ -n "$(UNIT)" ]; then ./scripts/deploy_vm.sh restart "$(UNIT)"; fi
 
 work-status:
-	@scripts/work_status.sh
+	@scripts/dev/work_status.sh
 
 clean:
 	rm -f frontend/public/*.html frontend/public/*.json frontend/public/_headers frontend/public/robots.txt frontend/public/.checksums.json
