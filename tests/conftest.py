@@ -343,6 +343,7 @@ def publish_subscription_forecast(tmp_path, monkeypatch):
         programs = {"SCAI": ["Computer Science", *(f"Program {i}" for i in range(8))]}
         rules: CourseRules = {
             "permission": False,
+            "rawTiers": ["Listed", "", "", ""],
             "tiers": [
                 [],
                 [

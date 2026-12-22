@@ -47,6 +47,16 @@ class Profile(TypedDict):
 class CourseRules(TypedDict):
     permission: bool
     tiers: list[list[Rule]]
+    rawTiers: list[str]
+
+
+def has_blank_priorities(course: CourseRules) -> bool:
+    """Whether the registrar left every priority cell empty.
+
+    Unparsed text is not blank: it can restrict the course in words we don't read.
+    """
+    cells = course.get("rawTiers")
+    return bool(cells) and not any(cell.strip() for cell in cells)
 
 
 def course_aliases(codes: Collection[str]) -> dict[str, str]:
@@ -74,25 +84,30 @@ def combined_course_rules[T: CourseRules](
 ) -> CourseRules:
     """Take the matched PDF row and merge any separately listed cross-list tiers."""
     if code is None:
-        return {"tiers": [[], [], [], []], "permission": False}
+        return {"tiers": [[], [], [], []], "rawTiers": [], "permission": False}
     course = courses[code]
     supplemental = [
-        courses[alias]["tiers"]
+        courses[alias]
         for part in code.split("/")
         if (alias := part.strip()) != code and alias in courses
     ]
     return {
         "tiers": [
-            tier + [rule for tiers in supplemental for rule in tiers[index]]
+            tier + [rule for other in supplemental for rule in other["tiers"][index]]
             for index, tier in enumerate(course["tiers"])
         ],
+        "rawTiers": course["rawTiers"]
+        + [cell for other in supplemental for cell in other["rawTiers"]],
         "permission": course["permission"],
     }
 
 
 def tiers_digest(rules: CourseRules) -> str:
     payload = json.dumps(
-        rules, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        {"permission": rules["permission"], "tiers": rules["tiers"]},
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
     )
     return hashlib.sha256(payload.encode()).hexdigest()[:12]
 
@@ -263,17 +278,24 @@ def first_matching_tier(
 def course_round(
     course: CourseRules | None, profile: Profile, *, all_rounds: Collection[int] = ()
 ) -> RoundResult:
-    """Return the earliest matching round and the configured style of slot."""
+    """Return the earliest matching round and the configured style of slot.
+
+    A course with blank priorities is open to everyone from round one.
+    """
     if course is None:
         return {"status": "unknown", "round": None, "slot": None}
 
     year = profile["year"]
-    index = first_matching_tier(
-        course["tiers"],
-        profile["school"],
-        profile["major"],
-        year,
-        undeclared=profile["undeclared"],
+    index = (
+        1
+        if has_blank_priorities(course)
+        else first_matching_tier(
+            course["tiers"],
+            profile["school"],
+            profile["major"],
+            year,
+            undeclared=profile["undeclared"],
+        )
     )
     if index is not None:
         round_number = min(index, 3)

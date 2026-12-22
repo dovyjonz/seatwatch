@@ -1,5 +1,5 @@
 import type { loadPriorities } from '../manifestData.mjs';
-import { createPriorityLookup, priorityChanges, priorityGrid, profileInTerm, schoolLabel } from '../model/priority.mjs';
+import { createPriorityLookup, hasBlankPriorities, priorityChanges, priorityGrid, profileInTerm, schoolLabel } from '../model/priority.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { toInstant } from '../model/slots.mjs';
 import { disclosure, element, sentences } from './courseMarkup';
@@ -18,11 +18,14 @@ const roundLabel = (round: number | null) => round === null ? '–' : `P${round}
 const studentsLike = (profile: Profile) =>
     `Year ${profile.year} ${profile.undeclared ? `undeclared ${schoolLabel(profile.school)}` : profile.major} students`;
 
-function ruleNote(result: Result | Registration, profile: Profile) {
+const BLANK_NOTE = 'The registrar’s list gives no priorities for this course, so it’s probably open to everyone from P1';
+
+function ruleNote(result: Result | Registration, profile: Profile, blank: boolean) {
     if ('overridden' in result && result.overridden) {
         return result.status === 'round' ? `You set P${result.round}`
             : result.status === 'permission' ? 'You set this course to permission only' : 'You set this course to not open';
     }
+    if (blank) return BLANK_NOTE;
     const students = studentsLike(profile);
     if (result.status === 'round') return `The registrar’s list puts ${students} in P${result.round}`;
     if (result.status === 'permission') return `The registrar’s list has no slot for ${students}. Ask the instructor for permission`;
@@ -85,9 +88,10 @@ export function renderCoursePriorityList(code: string, priorities: Priorities, p
     const lookup = createPriorityLookup(priorities.courses, priorities.aliases);
     const date = priorities.fetchedAt
         ? `List downloaded ${priorityDate.format(toInstant(priorities.fetchedAt))}` : 'Archived list, download date unknown';
-    const note = profile ? ruleNote(result ?? lookup(code, profile), profile)
+    const note = profile ? ruleNote(result ?? lookup(code, profile), profile, hasBlankPriorities(course))
         : course?.permission ? 'You might need instructor permission'
-            : !course ? 'This course isn’t on the registrar’s priority list' : '';
+            : !course ? 'This course isn’t on the registrar’s priority list'
+                : hasBlankPriorities(course) ? BLANK_NOTE : '';
     content.append(element('p', sentences(note, date), 'meta'));
     if (grid?.rows.length) {
         content.append(renderGrid(code, grid, profile));
@@ -110,7 +114,9 @@ export function renderCoursePriorityList(code: string, priorities: Priorities, p
         const oldProfile = profileInTerm(profile, { ...old, course: old.courses[code] });
         const oldResult = oldProfile && createPriorityLookup(old.courses, old.aliases)(code, oldProfile);
         const students = profile && studentsLike(profile);
-        const reader = !oldResult ? '' : oldResult.status === 'round' ? `In ${previousTerm}, ${students} had P${oldResult.round}`
+        const oldBlank = hasBlankPriorities(old.courses[code]);
+        const reader = !oldResult ? '' : oldBlank ? `The ${previousTerm} list gave no priorities for this course`
+            : oldResult.status === 'round' ? `In ${previousTerm}, ${students} had P${oldResult.round}`
             : oldResult.status === 'permission' ? `In ${previousTerm}, ${students} needed instructor permission`
                 : `In ${previousTerm}, ${students} had no slot`;
         const changedPermission = Boolean(course?.permission) !== Boolean(old.courses[code].permission);
@@ -136,7 +142,8 @@ export function renderCoursePriorityList(code: string, priorities: Priorities, p
                 if (oldGrid?.rows.length) body.append(renderGrid(code, oldGrid, profile));
                 if (permission) body.append(element('p', sentences(permission), 'meta'));
                 if (!body.childElementCount) body.append(element('p', old.courses[code].permission
-                    ? 'The list required instructor permission.' : 'The list has no slots for this course.', 'meta'));
+                    ? 'The list required instructor permission.' : oldBlank ? 'The list gave no priorities for this course.'
+                        : 'The list has no slots for this course.', 'meta'));
             }
             if (body.querySelector('table')) body.append(element('p', '– means no slot.', 'meta'));
         }

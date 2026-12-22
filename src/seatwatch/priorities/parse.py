@@ -30,7 +30,6 @@ class Course(CourseRules):
     prereq: str
     coreq: str
     antireq: str
-    rawTiers: list[str]
 
 
 class PriorityDocument(TypedDict):

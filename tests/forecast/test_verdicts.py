@@ -119,13 +119,21 @@ def test_shared_verdict(case):
             profile["year"] = case["profileYear"]
         override = case.get("override")
         if override in ("permission", "notListed"):
-            rules = {"permission": override == "permission", "tiers": [[], [], [], []]}
+            rules = {
+                "permission": override == "permission",
+                "tiers": [[], [], [], []],
+                "rawTiers": ["Other", "", "", ""],
+            }
         elif override:
             tiers: list[list[Rule]] = [[], [], [], []]
             tiers[int(override[1]) - 1] = [
                 {"school": None, "major": None, "year": None, "undeclared": False}
             ]
-            rules = {"permission": False, "tiers": tiers}
+            rules = {
+                "permission": False,
+                "tiers": tiers,
+                "rawTiers": ["Listed", "", "", ""],
+            }
         assert slot_result == course_round(
             rules, profile, all_rounds=case.get("allRounds", inputs["allRounds"])
         )
@@ -282,8 +290,16 @@ def forecast_inputs(tmp_path, monkeypatch):
         "undeclared": False,
     }
     courses: dict[str, CourseRules] = {
-        code: {"tiers": [[], [rule], [], []], "permission": False},
-        "ROBT 151": {"tiers": [[rule], [], [], []], "permission": False},
+        code: {
+            "tiers": [[], [rule], [], []],
+            "rawTiers": ["", "Listed", "", ""],
+            "permission": False,
+        },
+        "ROBT 151": {
+            "tiers": [[rule], [], [], []],
+            "rawTiers": ["Listed", "", "", ""],
+            "permission": False,
+        },
     }
     priorities = root / "priorities/spring-2027/latest.json"
     priorities.parent.mkdir(parents=True)
