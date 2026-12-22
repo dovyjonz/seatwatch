@@ -25,6 +25,8 @@ from seatwatch.forecast.model import predict_all
 if TYPE_CHECKING:
     from seatwatch.forecast.build import Inputs
 
+pytestmark = pytest.mark.research
+
 
 @pytest.fixture(scope="module")
 def real_inputs() -> Inputs:
