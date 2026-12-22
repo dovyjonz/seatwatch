@@ -50,20 +50,28 @@ class LiveFeatures(NamedTuple):
     siblings: int
 
 
-def configured_slots(semester: str, settings: Settings) -> dict[str, datetime]:
+def registration_slots(semester: str, settings: Settings) -> dict[str, datetime]:
+    """Every opening of a semester as a registrar wall time, in time order."""
     timezone = get_timezone(settings)
     slots = {}
     for item in get_priority_milestones(semester, settings=settings):
+        if item["label"].startswith("_"):
+            continue  # hidden: speeds up polling only
         slot = f"P{item['priority']}"
         if item["label"] != "ALL":
             slot += f" {item['label']}"
-        if slot in (OPENING, *SLOTS):
-            slots[slot] = (
-                datetime.fromisoformat(item["time"])
-                .astimezone(timezone)
-                .replace(tzinfo=None)
-            )
+        slots[slot] = (
+            datetime.fromisoformat(item["time"])
+            .astimezone(timezone)
+            .replace(tzinfo=None)
+        )
     return dict(sorted(slots.items(), key=lambda entry: entry[1]))
+
+
+def configured_slots(semester: str, settings: Settings) -> dict[str, datetime]:
+    """The openings the forecast covers."""
+    slots = registration_slots(semester, settings)
+    return {slot: at for slot, at in slots.items() if slot in (OPENING, *SLOTS)}
 
 
 def active_slot(

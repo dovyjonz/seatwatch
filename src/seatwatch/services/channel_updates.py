@@ -14,6 +14,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -26,7 +27,7 @@ from ..config import Semester, Settings, get_timezone
 from ..control.store import Announcement, ControlStore
 from ..data.database_manager import DatabaseManager
 from ..forecast import SLOTS
-from ..forecast.live import configured_slots
+from ..forecast.live import configured_slots, registration_slots
 from ..forecast.read import (
     apply_live_forecast,
     forecast_path,
@@ -107,7 +108,7 @@ def _priority_update(
         return None
     if old is None:
         return Update("priorities", state)
-    slots = configured_slots(semester, settings)
+    slots = registration_slots(semester, settings)
 
     def slot_text(
         profile: BotProfile,
@@ -191,7 +192,9 @@ def _forecast_update(
             upcoming=upcoming,
             current=snapshot,
             targets=targets,
-            reader_slots=ReaderSlots(profile, rules, slots, now).next_openings
+            reader_slots=ReaderSlots(
+                profile, rules, registration_slots(semester, settings), now
+            ).next_openings
             if profile
             else None,
             hint=_profile_hint(profile),
@@ -215,6 +218,20 @@ def _professors_update(
             old, snapshot, targets=targets, slot_note=note(profile)
         ),
     )
+
+
+def _is_slot(name: str) -> bool:
+    return re.match(r"P\d", name) is not None
+
+
+def _slot_times(dates: Mapping[str, str]) -> dict[str, datetime]:
+    """The slots among announced dates, in time order."""
+    slots = {
+        name: datetime.fromisoformat(when)
+        for name, when in dates.items()
+        if _is_slot(name)
+    }
+    return dict(sorted(slots.items(), key=lambda item: item[1]))
 
 
 def _dates_update(
@@ -244,6 +261,16 @@ def _dates_update(
         return None
     if old is None:
         return Update("dates", dates)
+
+    def concerns(profile: BotProfile, name: str) -> bool:
+        """Whether a date affects the reader, in the old schedule or the new one."""
+        if not _is_slot(name):
+            return True
+        return any(
+            ReaderSlots(profile, {}, _slot_times(times), now).concerns_date(name)
+            for times in (old, dates)
+        )
+
     return Update(
         "dates",
         dates,
@@ -252,11 +279,7 @@ def _dates_update(
             old,
             dates,
             semester=semester,
-            concerns=ReaderSlots(
-                profile, {}, configured_slots(semester, settings), now
-            ).concerns_date
-            if profile
-            else None,
+            concerns=(lambda name: concerns(profile, name)) if profile else None,
         ),
     )
 
@@ -403,13 +426,17 @@ def _note_for(root: Path, semester: str, settings: Settings, now: datetime) -> N
 
     @cache
     def rules() -> dict[str, Any]:
-        document = load_latest(priority_directory(root, semester_to_slug(semester)))
-        return dict(document["courses"]) if document else {}
+        try:
+            document = load_latest(priority_directory(root, semester_to_slug(semester)))
+            return dict(document["courses"]) if document else {}
+        except (OSError, ValueError, KeyError):  # the copies go out without a slot
+            logger.warning("Could not read priorities semester=%s", semester)
+            return {}
 
     def note(profile: BotProfile | None) -> SlotNote | None:
         if profile is None:
             return None
-        slots = configured_slots(semester, settings)
+        slots = registration_slots(semester, settings)
         return ReaderSlots(profile, rules(), slots, now).note
 
     return note

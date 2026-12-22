@@ -16,7 +16,7 @@ from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.priorities.rules import normalize_rule, split_items
 from seatwatch.reporting.telegram_rich import SUPPORTED_TAGS, rich_size
 from seatwatch.reporting.update_posts import render_priority_post
-from seatwatch.services.channel_updates import announce_updates
+from seatwatch.services.channel_updates import _dates_update, announce_updates
 from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
 from seatwatch.subscriptions.formatting import BotLinks, too_big
 from seatwatch.subscriptions.models import BotProfile, PersonalCopy, SubscriptionTarget
@@ -661,8 +661,55 @@ def test_dates_that_concern_a_reader():
     reader = ReaderSlots(Y3, {}, slots, NOW)
 
     # P1 closes when P2 begins, so its first slot matters to everyone.
-    concerned = [name for name in (*slots, "Drop") if reader.concerns_date(name)]
-    assert concerned == ["P1 Y4+", "P1 Y3", "P2 Y4+", "Drop"]
+    concerned = [name for name in slots if reader.concerns_date(name)]
+    assert concerned == ["P1 Y4+", "P1 Y3", "P2 Y4+"]
+
+
+def test_slots_shared_by_several_years():
+    at = {
+        "P1 Y3": dt.datetime(2026, 5, 12, 11),
+        "P2 Y3+": dt.datetime(2026, 5, 13, 10),
+        "P2 Y1+": dt.datetime(2026, 5, 13, 11),
+        "P3": dt.datetime(2026, 5, 14, 10),
+        "P4": dt.datetime(2026, 5, 15, 9),
+    }
+    rules = {"CS 101": _listed("3 year UG SCAI Computer Science")}
+
+    def text(day: int, hour: int, minute: int = 0) -> str | None:
+        now = dt.datetime(2026, 5, day, hour, minute)
+        return ReaderSlots(Y3, rules, at, now).text("CS 101")
+
+    assert text(12, 14) == "P1 Y3, open now"
+    assert (text(13, 9, 30) or "").startswith("P2 Y3+, ")
+    assert text(13, 10, 30) == "P2 Y3+, open now"  # not the later Y1+ opening
+    assert (text(15, 8, 30) or "").startswith("P4, ")
+    assert text(16, 9) == "P4, open now"
+    second_year = ReaderSlots(BotProfile(2, None, None), {}, at, NOW)
+    assert list(second_year.of_year()) == ["P2 Y1+", "P3", "P4"]
+
+
+def test_a_moved_round_start_concerns_every_year(make_settings):
+    """The old first slot of round 2 matters too: round 1 used to close before it."""
+
+    def update(old: dict | None, y4_opens: str):
+        priorities = {
+            "2": [
+                (f"2026-12-23T{y4_opens}:00", "Y4+"),
+                ("2026-12-23T11:00:00", "Y3"),
+                ("2026-12-23T13:00:00", "Y2"),
+            ]
+        }
+        settings = make_settings(semesters={SEMESTER: {"priorities": priorities}})
+        config = settings.semesters[SEMESTER]
+        found = _dates_update(SEMESTER, config, old, settings, NOW)
+        assert found is not None
+        return found
+
+    moved = update(update(None, "09:00").state, "12:00")
+    assert moved.personal is not None
+    post = moved.personal([], BotProfile(2, "SSH", "History"))
+    assert post is not None
+    assert "Y4+" in post.html
 
 
 @pytest.mark.asyncio
@@ -680,3 +727,20 @@ async def test_a_professor_copy_says_when_the_reader_can_register(channel):
     log = channel.root / "announced" / "spring-2027" / "posts.jsonl"
     (entry,) = map(json.loads, log.read_text().splitlines())
     assert (entry["topic"], entry["html"]) == ("professors", html)
+
+
+@pytest.mark.asyncio
+async def test_an_unreadable_priority_list_does_not_lose_professor_copies(channel):
+    channel.priorities({"CS 101": _listed("3 year UG SCAI Computer Science")})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.bot.set_profile(1, Y3)
+    for path in (channel.root / "priorities").rglob("latest.json"):
+        path.write_text("{")
+
+    channel.professor = "Smith, Ann"
+    await channel.run()
+
+    html = channel.private()[1]
+    assert "Smith" in html
+    assert "Your slot" not in html

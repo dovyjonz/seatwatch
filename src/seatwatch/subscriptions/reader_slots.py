@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import Settings, get_timezone
-from ..forecast.live import configured_slots
+from ..forecast.live import registration_slots
 from ..forecast.read import priority_directory
 from ..priorities.download import load_latest
 from ..priorities.rules import (
@@ -61,15 +61,22 @@ class ReaderSlots:
         )
 
     def of_year(self, first_round: int = 1) -> dict[str, datetime]:
-        """Every opening for the reader's year, from one round on."""
-        year = self.profile.year
-        group = "Y4+" if year >= 4 else f"Y{year}"
-        return {
-            slot: opens
-            for slot, opens in self.slots.items()
-            if (" " not in slot or slot.endswith(f" {group}"))
-            and int(slot[1]) >= first_round
-        }
+        """The reader's opening in each round, from one round on.
+
+        A group is one year ("Y3") or a year and above ("Y3+"); no group is everyone.
+        """
+        openings: dict[str, tuple[str, datetime]] = {}
+        for slot, opens in self.slots.items():
+            number, _, group = slot.partition(" ")
+            first = int(group.strip("Y+") or 1)
+            matches = (
+                self.profile.year >= first
+                if group.endswith("+") or not group
+                else self.profile.year == first
+            )
+            if matches and int(number[1:]) >= first_round:
+                openings.setdefault(number, (slot, opens))
+        return dict(openings.values())
 
     def next_openings(self, code: str) -> list[str]:
         """The reader's next opening, or any of their year when the round is unknown."""
@@ -116,14 +123,13 @@ class ReaderSlots:
         return f"<p>{'<br>'.join(lines)}</p>"
 
     def concerns_date(self, name: str) -> bool:
-        """Whether a slot or deadline affects the reader.
+        """Whether a slot affects the reader.
 
-        Their own openings and the deadlines do, and so does the start of a round,
-        because the round before it closes then.
+        Their own openings do, and so does the start of a round, because the round
+        before it closes then.
         """
-        if name not in self.slots or name in self.of_year():
-            return True
-        return name == next(s for s in self.slots if s[1] == name[1])
+        start = next((slot for slot in self.slots if slot[1] == name[1]), None)
+        return name == start or name in self.of_year()
 
 
 def semester_slot_note(
@@ -142,7 +148,7 @@ def semester_slot_note(
             document = load_latest(priority_directory(root, semester_to_slug(semester)))
             if document is None:
                 return ""
-            slots = configured_slots(semester, settings)
+            slots = registration_slots(semester, settings)
             local = now.astimezone(get_timezone(settings)).replace(tzinfo=None)
             return ReaderSlots(profile, document["courses"], slots, local).note(codes)
         except Exception:
