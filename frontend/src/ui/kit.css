@@ -102,6 +102,19 @@ details[open] > summary .chevron { transform: translateY(1px) rotate(225deg); }
   clip-path: none; overflow: visible; padding: var(--s2); background: var(--paper);
 }
 .top { position: relative; z-index: 3; border-block-end: 1px solid var(--rule); }
+main:has(:not([hidden]) > .loading-line, #course-loading:not([hidden])) + .contact { display: none; }
+.contact { border-block-start: 1px solid var(--rule); padding-block: var(--s1); }
+.contact-links {
+  display: grid; grid-template-columns: repeat(3, auto); justify-content: start;
+  align-items: center; justify-items: start; column-gap: var(--s4);
+  overflow-wrap: anywhere;
+}
+.contact-links span { color: var(--muted); }
+.contact a, .contact summary { display: inline-flex; align-items: center; min-block-size: var(--target); }
+@container surface (width < 600px) {
+  .contact { --target: 44px; }
+}
+.contact a { min-inline-size: 44px; }
 .chrome-bar { min-block-size: 48px; gap: var(--s3) var(--s6); }
 .brand { font-weight: 600; }
 .chrome-bar .tab, #profile > summary { min-inline-size: var(--target); min-block-size: var(--target); }

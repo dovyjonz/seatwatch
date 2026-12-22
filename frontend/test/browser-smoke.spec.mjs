@@ -240,6 +240,11 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await expect(page.getByRole('button', { name: 'Watching 2 sections of MATH 161. Watch the whole course', exact: true }))
         .toHaveText('Watching 2 sections');
     expect(await page.evaluate(() => window.Telegram.WebApp.BackButton.visible)).toBe(false);
+    const contact = page.getByRole('contentinfo');
+    await expect(contact.getByRole('link')).toHaveCount(0);
+    await contact.getByText('Telegram and contact').click();
+    await expect(contact.getByRole('link', { name: 'Telegram bot' })).toBeVisible();
+    await expect(contact.getByRole('link', { name: 'Telegram channel' })).toBeVisible();
     const watchSection = page.getByRole('button', { name: 'Watch MATH 161 3L', exact: true });
     await watchSection.click();
     const watchingSection = page.getByRole('button', { name: 'Watching MATH 161 3L', exact: true });
