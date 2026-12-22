@@ -484,6 +484,9 @@ def render_email_post(
         text, greeted = GREETING.subn("", email.excerpt)
         if greeted and text:
             intro += f"<p>{escape(text)}</p>"
+    elif email.kind in ("schedule", "classroom"):
+        what = "times" if email.kind == "schedule" else "rooms"
+        intro = f"<p>The new {what} are in the registrar's email.</p>"
 
     def body(part: Sequence[list[tuple[str, ...]]]) -> str:
         if email.kind == "capacity":

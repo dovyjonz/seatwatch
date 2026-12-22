@@ -534,3 +534,18 @@ async def test_a_stopped_watch_drops_its_waiting_copy(channel):
     channel.bot.clear_subscriptions(1)
 
     assert channel.bot.due_update() is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["SCHEDULE CHANGES", "CLASSROOM CHANGES"])
+async def test_class_times_and_rooms_are_posted_even_when_already_in_force(
+    channel, kind
+):
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.email(f"{TAG} {kind} - EFFECTIVE IMMEDIATELY", CAP_BODY)
+
+    (html,) = await channel.run()
+
+    assert "CS 101" in html
+    assert channel.private().keys() == {1}

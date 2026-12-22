@@ -112,8 +112,8 @@ also posts to the channel when:
 - a section's professor changes;
 - a slot or deadline in `settings.toml` moves, after a restart. Hidden `_` labels don't count.
 
-- a registrar email to all students warns of a coming change, postpones registration, gives
-  key dates or is an `[IMPORTANT]` notice. Changes already in force are left to the other
+- a registrar email to all students warns of a coming change, postpones registration, changes
+  class times or classrooms, gives key dates or is an `[IMPORTANT]` notice. Changes already in force are left to the other
   posts, and replies and untagged emails are never shown.
 
 Watchers get a private copy cut down to what they watch. Date changes and postponements go

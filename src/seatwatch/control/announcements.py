@@ -118,7 +118,8 @@ def parse(subject: str, body: str, received_at: dt.datetime, tz: ZoneInfo) -> Pa
         times = _times(text, received, 1)
     else:
         times = _effective_time(subject, text, received)
-    sections = _sections(body, kind) if kind in MILESTONE_KINDS else ()
+    listed = kind in MILESTONE_KINDS or kind == "classroom"
+    sections = _sections(body, kind) if listed else ()
     return Parsed(kind=kind, effective_times=times, sections=sections)
 
 

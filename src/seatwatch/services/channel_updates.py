@@ -56,8 +56,10 @@ logger = logging.getLogger(__name__)
 
 # Older emails come from a mailbox backfill.
 EMAIL_MAX_AGE = timedelta(days=1)
-# Nothing in the registrar's files shows these.
-UNTRACKED_KINDS = frozenset({"postponed", "notice", "key_dates"})
+# No other post shows these.
+UNTRACKED_KINDS = frozenset(
+    {"postponed", "notice", "key_dates", "classroom", "schedule"}
+)
 
 Render = Callable[[CourseLink | None], ChannelPost | None]
 Personal = Callable[[list[SubscriptionTarget]], ChannelPost | None]
