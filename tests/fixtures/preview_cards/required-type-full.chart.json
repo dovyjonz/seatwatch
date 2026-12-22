@@ -1,0 +1,96 @@
+{
+ "points": [
+  {
+   "snapshotIdx": 0,
+   "x": -2,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 1,
+   "x": 45.33333333333333,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 2,
+   "x": 47.833333333333336,
+   "taken": 1,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 3,
+   "x": 299.9490456714383,
+   "taken": 1,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 4,
+   "x": 300.69675925925924,
+   "taken": 100,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 6,
+   "x": 827.4116074837724,
+   "taken": 110.00000000000001,
+   "capacity": 110.00000000000001,
+   "capacityChanges": [
+    {
+     "sectionCode": "1L",
+     "previousCapacity": 100,
+     "capacity": 110
+    },
+    {
+     "sectionCode": "1S",
+     "previousCapacity": 25,
+     "capacity": 27
+    },
+    {
+     "sectionCode": "2S",
+     "previousCapacity": 25,
+     "capacity": 27
+    },
+    {
+     "sectionCode": "3S",
+     "previousCapacity": 25,
+     "capacity": 28
+    },
+    {
+     "sectionCode": "4S",
+     "previousCapacity": 25,
+     "capacity": 28
+    }
+   ]
+  },
+  {
+   "snapshotIdx": 7,
+   "x": 1002,
+   "taken": 110.00000000000001,
+   "capacity": 110.00000000000001,
+   "capacityChanges": []
+  }
+ ],
+ "intervals": [],
+ "slots": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+  900,
+  1000
+ ],
+ "xMin": -2,
+ "xMax": 1002,
+ "yMax": 120
+}

@@ -222,7 +222,7 @@ def build_semester_page(
         ]
         description = ". ".join(description_parts) + "."
         image_url = (
-            f"{BASE_URL}/preview/course/{sem_slug}/{course_slug}/"
+            f"{get_settings().website.preview_base_url}/course/{sem_slug}/{course_slug}/"
             f"{course_state['hash']}.png"
         )
         image_alt = f"{course_state['code']} enrollment preview for {semester}"
@@ -307,7 +307,7 @@ def build_semester_page(
         if state.get("hash") and not state.get("archived"):
             canonical_url += f"?v={state['hash']}"
         image_url = (
-            f"{BASE_URL}/preview/semester/{sem_slug}/{state['hash']}.png"
+            f"{get_settings().website.preview_base_url}/semester/{sem_slug}/{state['hash']}.png"
             if state.get("hash")
             else f"{BASE_URL}/previews/root.png"
         )
@@ -331,11 +331,6 @@ def build_semester_page(
         image_url=image_url,
         image_alt=image_alt,
         initial_course=course_state.get("code") if course_state else None,
-        preview_state_url=(
-            f"/data/previews/course/{course_state['hash']}.json"
-            if course_state
-            else None
-        ),
         preview_hash=(course_state.get("hash") if course_state else state.get("hash")),
         archived=bool(
             course_state.get("archived") if course_state else state.get("archived")

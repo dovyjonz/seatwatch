@@ -1,0 +1,61 @@
+{
+ "points": [
+  {
+   "snapshotIdx": 0,
+   "x": -2,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 1,
+   "x": -0.001975927085507534,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 2,
+   "x": 3.166666666666667,
+   "taken": 66.66666666666666,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 3,
+   "x": 202.81233062330622,
+   "taken": 66.66666666666666,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 4,
+   "x": 204.05860433604337,
+   "taken": 100,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 5,
+   "x": 802,
+   "taken": 100,
+   "capacity": 100,
+   "capacityChanges": []
+  }
+ ],
+ "intervals": [],
+ "slots": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800
+ ],
+ "xMin": -2,
+ "xMax": 802,
+ "yMax": 105
+}

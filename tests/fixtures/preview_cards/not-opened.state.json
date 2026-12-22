@@ -1,0 +1,233 @@
+{
+ "archived": false,
+ "availability": {
+  "available": 170,
+  "breakdown": "Lecture 1/1 open, Tutorials 3/3 open.",
+  "compact": "OPEN",
+  "kind": "registration-places",
+  "limitingTypes": [
+   "Lecture"
+  ],
+  "sentence": "170 registration places available. Limited by lecture.",
+  "status": "open",
+  "types": [
+   {
+    "available": 170,
+    "capacity": 170,
+    "enrollment": 0,
+    "openSections": 1,
+    "sectionCount": 1,
+    "type": "Lecture"
+   },
+   {
+    "available": 190,
+    "capacity": 190,
+    "enrollment": 0,
+    "openSections": 3,
+    "sectionCount": 3,
+    "type": "Tutorial"
+   }
+  ]
+ },
+ "code": "ECON 202",
+ "course": {
+  "availability": {
+   "available": 170,
+   "breakdown": "Lecture 1/1 open, Tutorials 3/3 open.",
+   "compact": "OPEN",
+   "kind": "registration-places",
+   "limitingTypes": [
+    "Lecture"
+   ],
+   "sentence": "170 registration places available. Limited by lecture.",
+   "status": "open",
+   "types": [
+    {
+     "available": 170,
+     "capacity": 170,
+     "enrollment": 0,
+     "openSections": 1,
+     "sectionCount": 1,
+     "type": "Lecture"
+    },
+    {
+     "available": 190,
+     "capacity": 190,
+     "enrollment": 0,
+     "openSections": 3,
+     "sectionCount": 3,
+     "type": "Tutorial"
+    }
+   ]
+  },
+  "averageFill": 0.0,
+  "averageHistory": [],
+  "code": "ECON 202",
+  "department": "ECON",
+  "events": [],
+  "isFilled": false,
+  "sectionHistory": {
+   "1L": [],
+   "1T": [],
+   "2T": [],
+   "3T": []
+  },
+  "sections": {
+   "1L": {
+    "currentCapacity": 170,
+    "currentEnrollment": 0,
+    "currentFill": 0.0,
+    "instructor": "Zhanna Kapsalyamova",
+    "sectionId": 277,
+    "slotSeats": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "type": "L"
+   },
+   "1T": {
+    "currentCapacity": 65,
+    "currentEnrollment": 0,
+    "currentFill": 0.0,
+    "instructor": "Zhanna Kapsalyamova",
+    "sectionId": 278,
+    "slotSeats": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "type": "T"
+   },
+   "2T": {
+    "currentCapacity": 65,
+    "currentEnrollment": 0,
+    "currentFill": 0.0,
+    "instructor": "Zhanna Kapsalyamova",
+    "sectionId": 279,
+    "slotSeats": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "type": "T"
+   },
+   "3T": {
+    "currentCapacity": 60,
+    "currentEnrollment": 0,
+    "currentFill": 0.0,
+    "instructor": "Zhanna Kapsalyamova",
+    "sectionId": 280,
+    "slotSeats": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "type": "T"
+   }
+  },
+  "title": "Intermediate Macroeconomics"
+ },
+ "hash": "UppK2Tjh",
+ "kind": "course",
+ "lastChanged": null,
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-12-22T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-12-22T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-12-22T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-12-22T15:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-12-23T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-12-23T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-12-23T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-12-23T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-12-24T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2027-01-20T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2027-01-22T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": null,
+  "current": null,
+  "eligible": [],
+  "full": null,
+  "next": {
+   "compact": "P1 · Y4+",
+   "full": "Priority 1 - Year 4+",
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-12-22T09:00:00+05:00"
+  }
+ },
+ "schemaVersion": 1,
+ "semester": "Spring 2027",
+ "semesterSlug": "spring-2027",
+ "slug": "econ-202",
+ "status": "current",
+ "timestamps": [],
+ "title": "Intermediate Macroeconomics"
+}

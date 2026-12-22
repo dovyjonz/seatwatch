@@ -26,7 +26,7 @@ help:
 		'  design-audit   Audit generated pages (SITE=<directory>)' \
 		'  site-generate   Build the dashboard and generate the site (frontend/public)' \
 		'  site-sizes      Report generated site data sizes and check budgets' \
-		'  worker-check    Run site Worker types, tests, TypeScript, and deploy dry-run' \
+		'  worker-check    Dry-run the static site deployment' \
 		'  work-status     Show uncommitted, unpushed and unmerged work in every worktree' \
 		'  deploy-vm       Sync REV to the VM; with UNIT, restart it if active (make deploy-vm REV=main UNIT=<unit>.service)' \
 		'  clean           Remove reproducible website output artifacts'
@@ -35,7 +35,6 @@ bootstrap:
 	@scripts/link_progress.sh
 	$(UV) sync --locked --link-mode=clone --group dev --group forecast
 	@$(RUNTIME_ENV) scripts/bootstrap_node.sh frontend
-	@$(RUNTIME_ENV) scripts/bootstrap_node.sh workers/site
 
 worktree-clean:
 	@scripts/clean_worktree.sh
@@ -72,7 +71,8 @@ design-audit:
 	@$(RUNTIME_ENV) node frontend/scripts/design-audit.mjs "$(SITE)" --out "$(or $(OUT),output/design-audit)"
 
 worker-check:
-	$(NPM) --prefix workers/site run check
+	mkdir -p frontend/public
+	$(NPM) --prefix frontend exec wrangler -- deploy --dry-run --config workers/site/wrangler.jsonc --strict
 
 deploy-vm:
 	@test -n "$(REV)" || { echo "usage: make deploy-vm REV=<revision> [UNIT=<unit>.service]  (without UNIT: sync only)"; exit 2; }

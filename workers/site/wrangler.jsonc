@@ -1,30 +1,17 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
+  "$schema": "../../frontend/node_modules/wrangler/config-schema.json",
   "name": "seatwatch",
-  "main": "src/index.ts",
   "compatibility_date": "2026-08-12",
-  "compatibility_flags": ["nodejs_compat"],
-  // Preview cards embed their fonts (src/fonts.ts).
-  "rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "seatwatch.fyi", "custom_domain": true }],
-  // The generated dashboard (frontend/public): HTML routes, /data JSON, hashed assets.
-  // Static Assets requests are free and unlimited and do not invoke the Worker;
-  // only the path below runs code. The Telegram Mini App API lives on the bot.
+  "routes": [
+    {
+      "pattern": "seatwatch.fyi",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "../../frontend/public",
-    "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/preview/*"]
-  },
-  "browser": {
-    "binding": "BROWSER",
-    "remote": true
-  },
-  "observability": {
-    "enabled": true,
-    "logs": { "head_sampling_rate": 1 },
-    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+    "not_found_handling": "404-page"
   }
 }

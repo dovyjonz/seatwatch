@@ -1,0 +1,540 @@
+{
+ "archived": true,
+ "availability": {
+  "available": 0,
+  "breakdown": "Lecture 0/1 open, Seminars 0/4 open.",
+  "compact": "LECTURE + SEMINAR FULL",
+  "kind": "registration-places",
+  "limitingTypes": [
+   "Lecture",
+   "Seminar"
+  ],
+  "sentence": "No registration places - all Lecture and Seminar sections are full.",
+  "status": "required-type-full",
+  "types": [
+   {
+    "available": 0,
+    "capacity": 110,
+    "enrollment": 110,
+    "openSections": 0,
+    "sectionCount": 1,
+    "type": "Lecture"
+   },
+   {
+    "available": 0,
+    "capacity": 110,
+    "enrollment": 110,
+    "openSections": 0,
+    "sectionCount": 4,
+    "type": "Seminar"
+   }
+  ]
+ },
+ "code": "WLL 110",
+ "course": {
+  "availability": {
+   "available": 0,
+   "breakdown": "Lecture 0/1 open, Seminars 0/4 open.",
+   "compact": "LECTURE + SEMINAR FULL",
+   "kind": "registration-places",
+   "limitingTypes": [
+    "Lecture",
+    "Seminar"
+   ],
+   "sentence": "No registration places - all Lecture and Seminar sections are full.",
+   "status": "required-type-full",
+   "types": [
+    {
+     "available": 0,
+     "capacity": 110,
+     "enrollment": 110,
+     "openSections": 0,
+     "sectionCount": 1,
+     "type": "Lecture"
+    },
+    {
+     "available": 0,
+     "capacity": 110,
+     "enrollment": 110,
+     "openSections": 0,
+     "sectionCount": 4,
+     "type": "Seminar"
+    }
+   ]
+  },
+  "averageFill": 1.0,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.01,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.01,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 7
+   }
+  ],
+  "code": "WLL 110",
+  "department": "WLL",
+  "events": [
+   {
+    "eventType": "capacity_changed",
+    "newValue": "110",
+    "oldValue": "100",
+    "sectionCode": "1L",
+    "timestampIdx": 6
+   },
+   {
+    "eventType": "capacity_changed",
+    "newValue": "27",
+    "oldValue": "25",
+    "sectionCode": "1S",
+    "timestampIdx": 6
+   },
+   {
+    "eventType": "capacity_changed",
+    "newValue": "27",
+    "oldValue": "25",
+    "sectionCode": "2S",
+    "timestampIdx": 6
+   },
+   {
+    "eventType": "capacity_changed",
+    "newValue": "28",
+    "oldValue": "25",
+    "sectionCode": "3S",
+    "timestampIdx": 6
+   },
+   {
+    "eventType": "capacity_changed",
+    "newValue": "28",
+    "oldValue": "25",
+    "sectionCode": "4S",
+    "timestampIdx": 6
+   }
+  ],
+  "isFilled": true,
+  "sectionHistory": {
+   "1L": [
+    {
+     "capacity": 100,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 100,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 100,
+     "enrollment": 1,
+     "fill": 0.01,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 100,
+     "enrollment": 1,
+     "fill": 0.01,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 100,
+     "enrollment": 100,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 100,
+     "enrollment": 100,
+     "fill": 1.0,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 110,
+     "enrollment": 110,
+     "fill": 1.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 110,
+     "enrollment": 110,
+     "fill": 1.0,
+     "timestampIdx": 7
+    }
+   ],
+   "1S": [
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 27,
+     "enrollment": 27,
+     "fill": 1.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 27,
+     "enrollment": 27,
+     "fill": 1.0,
+     "timestampIdx": 7
+    }
+   ],
+   "2S": [
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 27,
+     "enrollment": 27,
+     "fill": 1.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 27,
+     "enrollment": 27,
+     "fill": 1.0,
+     "timestampIdx": 7
+    }
+   ],
+   "3S": [
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 28,
+     "enrollment": 28,
+     "fill": 1.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 28,
+     "enrollment": 28,
+     "fill": 1.0,
+     "timestampIdx": 7
+    }
+   ],
+   "4S": [
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 25,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 25,
+     "enrollment": 1,
+     "fill": 0.04,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 25,
+     "enrollment": 1,
+     "fill": 0.04,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 25,
+     "enrollment": 25,
+     "fill": 1.0,
+     "timestampIdx": 5
+    },
+    {
+     "capacity": 28,
+     "enrollment": 28,
+     "fill": 1.0,
+     "timestampIdx": 6
+    },
+    {
+     "capacity": 28,
+     "enrollment": 28,
+     "fill": 1.0,
+     "timestampIdx": 7
+    }
+   ]
+  },
+  "sections": {
+   "1L": {
+    "currentCapacity": 110,
+    "currentEnrollment": 110,
+    "currentFill": 1.0,
+    "instructor": "Gabriel McGuire",
+    "sectionId": 868,
+    "slotSeats": [
+     100,
+     99,
+     99,
+     99,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "L"
+   },
+   "1S": {
+    "currentCapacity": 27,
+    "currentEnrollment": 27,
+    "currentFill": 1.0,
+    "instructor": "Gabriel McGuire",
+    "sectionId": 869,
+    "slotSeats": [
+     25,
+     25,
+     25,
+     25,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "S"
+   },
+   "2S": {
+    "currentCapacity": 27,
+    "currentEnrollment": 27,
+    "currentFill": 1.0,
+    "instructor": "Gabriel McGuire",
+    "sectionId": 870,
+    "slotSeats": [
+     25,
+     25,
+     25,
+     25,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "S"
+   },
+   "3S": {
+    "currentCapacity": 28,
+    "currentEnrollment": 28,
+    "currentFill": 1.0,
+    "instructor": "Gabriel McGuire",
+    "sectionId": 871,
+    "slotSeats": [
+     25,
+     25,
+     25,
+     25,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "S"
+   },
+   "4S": {
+    "currentCapacity": 28,
+    "currentEnrollment": 28,
+    "currentFill": 1.0,
+    "instructor": "Gabriel McGuire",
+    "sectionId": 872,
+    "slotSeats": [
+     25,
+     24,
+     24,
+     24,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "S"
+   }
+  },
+  "title": "Introduction to Literary Studies"
+ },
+ "hash": "ED-Lj7Cn",
+ "kind": "course",
+ "lastChanged": "2026-08-28T19:40:03+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2026-08-05T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2026-08-05T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2026-08-05T14:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2026-08-12T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2026-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2026-08-13T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2026-08-13T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2026-08-13T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Drop",
+   "time": "2026-08-26T12:00:00+05:00"
+  },
+  {
+   "label": "Close",
+   "time": "2026-08-28T17:30:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P3 · ALL",
+  "current": {
+   "compact": "P3 · ALL",
+   "full": "Priority 3 - All students",
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "ALL"
+  ],
+  "full": "Priority 3 - All students",
+  "next": null
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "slug": "wll-110",
+ "status": "archived",
+ "timestamps": [
+  "2026-08-04T11:59:49+05:00",
+  "2026-08-05T09:54:24+05:00",
+  "2026-08-05T09:57:24+05:00",
+  "2026-08-12T08:55:01+05:00",
+  "2026-08-12T09:10:02+05:00",
+  "2026-08-17T16:16:02+05:00",
+  "2026-08-17T16:46:04+05:00",
+  "2026-08-28T19:40:03+05:00"
+ ],
+ "title": "Introduction to Literary Studies"
+}

@@ -1,0 +1,299 @@
+{
+ "archived": true,
+ "availability": {
+  "available": 0,
+  "breakdown": "ClinPract 0/1 open, Lecture 0/1 open.",
+  "compact": "CLINPRACT + LECTURE FULL",
+  "kind": "registration-places",
+  "limitingTypes": [
+   "ClinPract",
+   "Lecture"
+  ],
+  "sentence": "No registration places - all ClinPract and Lecture sections are full.",
+  "status": "required-type-full",
+  "types": [
+   {
+    "available": 0,
+    "capacity": 3,
+    "enrollment": 3,
+    "openSections": 0,
+    "sectionCount": 1,
+    "type": "ClinPract"
+   },
+   {
+    "available": 0,
+    "capacity": 3,
+    "enrollment": 3,
+    "openSections": 0,
+    "sectionCount": 1,
+    "type": "Lecture"
+   }
+  ]
+ },
+ "code": "NUR 413C",
+ "course": {
+  "availability": {
+   "available": 0,
+   "breakdown": "ClinPract 0/1 open, Lecture 0/1 open.",
+   "compact": "CLINPRACT + LECTURE FULL",
+   "kind": "registration-places",
+   "limitingTypes": [
+    "ClinPract",
+    "Lecture"
+   ],
+   "sentence": "No registration places - all ClinPract and Lecture sections are full.",
+   "status": "required-type-full",
+   "types": [
+    {
+     "available": 0,
+     "capacity": 3,
+     "enrollment": 3,
+     "openSections": 0,
+     "sectionCount": 1,
+     "type": "ClinPract"
+    },
+    {
+     "available": 0,
+     "capacity": 3,
+     "enrollment": 3,
+     "openSections": 0,
+     "sectionCount": 1,
+     "type": "Lecture"
+    }
+   ]
+  },
+  "averageFill": 1.0,
+  "averageHistory": [
+   {
+    "fill": 0.0,
+    "timestampIdx": 0
+   },
+   {
+    "fill": 0.0,
+    "timestampIdx": 1
+   },
+   {
+    "fill": 0.6666666666666666,
+    "timestampIdx": 2
+   },
+   {
+    "fill": 0.6666666666666666,
+    "timestampIdx": 3
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 4
+   },
+   {
+    "fill": 1.0,
+    "timestampIdx": 5
+   }
+  ],
+  "code": "NUR 413C",
+  "department": "NUR",
+  "events": [],
+  "isFilled": true,
+  "sectionHistory": {
+   "1ClinPract": [
+    {
+     "capacity": 3,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 3,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 3,
+     "enrollment": 2,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 3,
+     "enrollment": 2,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 3,
+     "enrollment": 3,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 3,
+     "enrollment": 3,
+     "fill": 1.0,
+     "timestampIdx": 5
+    }
+   ],
+   "1L": [
+    {
+     "capacity": 3,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 0
+    },
+    {
+     "capacity": 3,
+     "enrollment": 0,
+     "fill": 0.0,
+     "timestampIdx": 1
+    },
+    {
+     "capacity": 3,
+     "enrollment": 2,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 2
+    },
+    {
+     "capacity": 3,
+     "enrollment": 2,
+     "fill": 0.6666666666666666,
+     "timestampIdx": 3
+    },
+    {
+     "capacity": 3,
+     "enrollment": 3,
+     "fill": 1.0,
+     "timestampIdx": 4
+    },
+    {
+     "capacity": 3,
+     "enrollment": 3,
+     "fill": 1.0,
+     "timestampIdx": 5
+    }
+   ]
+  },
+  "sections": {
+   "1ClinPract": {
+    "currentCapacity": 3,
+    "currentEnrollment": 3,
+    "currentFill": 1.0,
+    "instructor": "Nancy Stitt",
+    "sectionId": 593,
+    "slotSeats": [
+     3,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "ClinPract"
+   },
+   "1L": {
+    "currentCapacity": 3,
+    "currentEnrollment": 3,
+    "currentFill": 1.0,
+    "instructor": "Nancy Stitt",
+    "sectionId": 594,
+    "slotSeats": [
+     3,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "type": "L"
+   }
+  },
+  "title": "Medical Surgical Nursing 3 - Management of the Complex and Critically Ill Patient and Clinical"
+ },
+ "hash": "a5If4gJX",
+ "kind": "course",
+ "lastChanged": "2025-08-15T17:35:55+05:00",
+ "milestones": [
+  {
+   "label": "Y4+",
+   "priority": "1",
+   "time": "2025-08-06T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "1",
+   "time": "2025-08-06T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "1",
+   "time": "2025-08-06T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "1",
+   "time": "2025-08-13T09:00:00+05:00"
+  },
+  {
+   "label": "Y4+",
+   "priority": "2",
+   "time": "2025-08-14T09:00:00+05:00"
+  },
+  {
+   "label": "Y3",
+   "priority": "2",
+   "time": "2025-08-14T11:00:00+05:00"
+  },
+  {
+   "label": "Y2",
+   "priority": "2",
+   "time": "2025-08-14T13:00:00+05:00"
+  },
+  {
+   "label": "Y1",
+   "priority": "2",
+   "time": "2025-08-14T15:00:00+05:00"
+  },
+  {
+   "label": "ALL",
+   "priority": "3",
+   "time": "2025-08-15T09:00:00+05:00"
+  }
+ ],
+ "priority": {
+  "compact": "P3 · ALL",
+  "current": {
+   "compact": "P3 · ALL",
+   "full": "Priority 3 - All students",
+   "label": "ALL",
+   "priority": "3",
+   "time": "2025-08-15T09:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "ALL"
+  ],
+  "full": "Priority 3 - All students",
+  "next": null
+ },
+ "schemaVersion": 1,
+ "semester": "Fall 2025",
+ "semesterSlug": "fall-2025",
+ "slug": "nur-413c",
+ "status": "archived",
+ "timestamps": [
+  "2025-08-05T13:02:15+05:00",
+  "2025-08-06T08:58:49+05:00",
+  "2025-08-06T09:03:48+05:00",
+  "2025-08-06T17:36:44+05:00",
+  "2025-08-06T19:39:22+05:00",
+  "2025-08-15T17:35:55+05:00"
+ ],
+ "title": "Medical Surgical Nursing 3 - Management of the Complex and Critically Ill Patient and Clinical"
+}

@@ -1,0 +1,33 @@
+{
+ "archived": true,
+ "courseCount": 417,
+ "fullSectionCount": 509,
+ "hash": "ZUvg3tpd",
+ "kind": "semester",
+ "openSeats": 4088,
+ "priority": {
+  "compact": "P3 · ALL",
+  "current": {
+   "compact": "P3 · ALL",
+   "full": "Priority 3 - All students",
+   "label": "ALL",
+   "priority": "3",
+   "time": "2026-08-14T09:00:00+05:00"
+  },
+  "eligible": [
+   "Y4+",
+   "Y3",
+   "Y2",
+   "Y1",
+   "ALL"
+  ],
+  "full": "Priority 3 - All students",
+  "next": null
+ },
+ "schemaVersion": 1,
+ "sectionCount": 921,
+ "semester": "Fall 2026",
+ "semesterSlug": "fall-2026",
+ "status": "archived",
+ "updated": "2026-08-28T19:40:03+05:00"
+}

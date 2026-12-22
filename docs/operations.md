@@ -463,12 +463,10 @@ registrar years.
   opens a course in it. Every course route is its own generated page, because each
   carries its own Open Graph tags.
 - `/data/<semester>/manifest.json` is the revalidating pointer. Versioned manifests,
-  blobs, preview JSON and images, and hashed assets are immutable.
+  blobs, preview images and hashed assets are immutable.
 - `_headers` (security headers and the cache rules above) and `_redirects` are
   generated into `frontend/public` and applied by Static Assets.
-- Static Assets requests are free, unlimited, and never invoke the Worker. Only
-  `/preview/*` does (`assets.run_worker_first`), which keeps the site far under the
-  free plan's 100,000 daily Worker invocations. Keep the file count under
+- Static Assets requests are free and unlimited. Keep the file count under
   the free plan's 20,000 assets per version (about 1,300 now).
 - Cloudflare Web Analytics: set `website.web_analytics_token` in `settings.toml`
   (a 32-character hex site token); the cookieless beacon is added to generated pages
@@ -522,12 +520,20 @@ unpadded URL-safe Base64 characters. A course identity covers only the observati
 and events it references, so unrelated changes and no-op polls do not churn its URL;
 a semester identity includes the displayed observation time.
 
-`workers/site` validates state-addressed `/preview/*` paths, reads the exact preview
-JSON from its own Static Assets, verifies identity, renders with the Browser binding,
-and caches only successful PNGs. It never reads SQLite or contacts the registrar.
-Invalid state is a non-cacheable 404; read or render failure is a non-cacheable 5xx
-and never blocks publication or substitutes stale content. The Telegram Mini App API is
-not on this Worker; the bot serves it (see Telegram).
+The site uses Static Assets only. The bot serves public `GET` and `HEAD` requests at
+`website.preview_base_url` through the Tunnel, even when the Mini App is off.
+The bot checks the address against the private JSON in `data/previews/<kind>/`
+and draws each PNG once with resvg. Successful images are immutable for one year.
+Errors use `no-store`. Publication refreshes the modification time of referenced
+states and removes unused states and images after seven days. Raise
+`PREVIEW_SCHEMA_VERSION` whenever the card design changes.
+
+For the first cutover, pause scheduled publication and move
+`frontend/public/data/previews/` to `data/previews/` as the service user before
+syncing the code. Verify the files before restarting the bot. Check a PNG before
+forcing a full build and uploading it, then resume scheduled publication.
+See the [cutover steps](plans/preview-images-spec.md#2-slices).
+Each production action requires separate approval.
 
 `seatwatch deploy --deploy` (and the scheduler, as `seatwatch deploy --upload-only` in a
 capped child process) runs `wrangler deploy` for the Worker
@@ -535,9 +541,7 @@ and the site together; it needs `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` in `.env`. The token needs Account > Workers Scripts > Edit,
 Zone > Workers Routes > Edit on `seatwatch.fyi`, and Zone > Zone > Read. The
 `seatwatch` Worker already exists. On the VM only the frontend dependencies
-are installed (`npm ci --prefix frontend`). Deploy by hand, with authorization, whenever the
-Worker source or configuration changes or the preview token format, preview schema,
-or card model changes; otherwise Telegram shows only title and description.
+are installed (`npm ci --prefix frontend`). Regenerate and upload the site after changing the preview schema.
 
 Run `make worker-check` on a workstation or in CI, not on the VM. Then:
 
@@ -546,12 +550,11 @@ npm --prefix frontend exec wrangler -- deploy \
   --config workers/site/wrangler.jsonc --strict --message "<what changed>"
 npm --prefix frontend exec wrangler -- deployments list --name seatwatch --json
 curl --fail -sSL -o /dev/null -w 'status=%{http_code} type=%{content_type} size=%{size_download}\n' \
-  'https://seatwatch.fyi/preview/course/<semester>/<course>/<hash>.png'
+  'https://bot.seatwatch.fyi/preview/course/<semester>/<course>/<hash>.png'
 ```
 
 The probe must return 200, `image/png`, and a nonzero size using an exact `og:image`
-URL from a live course page; a 200 course page or preview JSON does not exercise the
-Worker. Re-send the course URL afterwards so Telegram refetches the image. Roll back
+URL from a live course page. Re-send the course URL afterwards so Telegram refetches the image. Roll back
 with `wrangler rollback`.
 
 The site's public origin is `https://seatwatch.fyi`, a custom-domain route in
@@ -787,9 +790,7 @@ use). It never writes to SQLite.
 
 | Service | Free limit | How the design stays within it |
 |---|---|---|
-| Cloudflare Workers | 100k Worker invocations/day | Only `/preview/*` invokes the Worker; static asset requests are free and unlimited. The Mini App API runs on the VM, not the Worker |
 | Workers Static Assets | 20,000 assets per version, 25 MiB per file | About 1,300 files now; keep the count well under the cap |
-| Cache API | Does nothing on `workers.dev` | `workers_dev` and preview URLs are off; on the custom domain `/preview/*` responses are cached with `caches.default` |
 | Cloudflare R2 | 10 GB-month, 1M Class A, 10M Class B per month | Litestream only; a 5-minute sync interval is about 8.6k PUTs/month per active database |
 | GCP Always Free | One e2-micro in us-west1, us-central1, or us-east1 | The VM is in us-east1-c |
 | GCP disk | 30 GB standard persistent disk (not balanced, the default for new VMs) | Boot disk must be standard PD |

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import subprocess
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -395,10 +396,7 @@ def test_generate_headers_contains_security_headers(tmp_path, monkeypatch):
     assert "connect-src 'self' https://cloudflareinsights.com" in content
     assert "X-Robots-Tag:" in content
     assert "/courses/*\n  Cache-Control: no-cache" in content
-    assert (
-        "/data/previews/*\n  Cache-Control: public, max-age=31536000, immutable"
-        in content
-    )
+    assert "/data/previews/" not in content
 
 
 def test_headers_root_block_has_no_cache_control():
@@ -870,22 +868,26 @@ def test_prunes_unreferenced_immutable_publication_files(tmp_path):
         tmp_path / "semesters" / "fall-2026" / "index.html",
     ]
     pages[0].parent.mkdir(parents=True)
-    pages[0].write_text(
-        f'data-preview-state-url="/data/previews/course/{course_hash}.json"'
-    )
+    pages[0].write_text(f'data-preview-hash="{course_hash}"')
     pages[1].parent.mkdir(parents=True)
-    pages[1].write_text(
-        f'<meta property="og:image" content="/preview/semester/fall-2026/{semester_hash}.png">'
-    )
+    pages[1].write_text(f'data-preview-hash="{semester_hash}"')
 
     for kind, hashes in {
         "course": [course_hash, "aaaaaaaa"],
         "semester": [semester_hash, "bbbbbbbb"],
     }.items():
-        root = tmp_path / "data" / "previews" / kind
+        root = service.preview_root / kind
         root.mkdir(parents=True)
         for digest in hashes:
-            (root / f"{digest}.json").write_text("{}")
+            state = root / f"{digest}.json"
+            state.write_text("{}")
+            state.with_suffix(".png").touch()
+            expired = time.time() - 7 * 86400 - 60
+            os.utime(state, (expired, expired))
+    recent = service.preview_root / "course/recent00.json"
+    recent.touch()
+    retained = time.time() - 7 * 86400 + 60
+    os.utime(recent, (retained, retained))
 
     semester_root = tmp_path / "data" / "fall-2026"
     manifests_root = semester_root / "manifests"
@@ -925,11 +927,12 @@ def test_prunes_unreferenced_immutable_publication_files(tmp_path):
 
     removed = service._prune_unreferenced_publication_files()
 
+    assert recent.exists()
+    assert not (service.preview_root / "course/aaaaaaaa.png").exists()
+    assert (service.preview_root / "course/11111111.json").stat().st_mtime > retained
     assert removed == {"assets": 1, "blobs": 1, "manifests": 1, "previews": 2}
-    assert (tmp_path / "data" / "previews" / "course" / f"{course_hash}.json").exists()
-    assert (
-        tmp_path / "data" / "previews" / "semester" / f"{semester_hash}.json"
-    ).exists()
+    assert (service.preview_root / "course" / f"{course_hash}.json").exists()
+    assert (service.preview_root / "semester" / f"{semester_hash}.json").exists()
     assert (manifests_root / "current.json").exists()
     assert (manifests_root / "previous.json").exists()
     assert (blobs_root / "current.json").exists()
@@ -984,3 +987,28 @@ class TestAssetRetention:
         assert (assets / "chart-a.js").exists()
         assert (assets / "chart-b.js").exists()
         assert (assets / ".vite" / "previous-manifest.json").exists()
+
+
+def test_replacing_preview_after_idle_period_keeps_old_image_for_upload(tmp_path):
+    service = WebsiteService(output_dir=tmp_path)
+    page = tmp_path / "courses/fall-2026/ant-140/index.html"
+    service._write_page(page, 'data-preview-hash="oldstate"')
+    state = service.preview_root / "course/oldstate.json"
+    state.parent.mkdir(parents=True)
+    state.write_text("{}")
+    state.with_suffix(".png").touch()
+    os.utime(state, (1, 1))
+    service._write_page(page, 'data-preview-hash="newstate"')
+    service._prune_unreferenced_publication_files()
+    assert state.exists()
+    assert state.with_suffix(".png").exists()
+
+
+def test_build_preserves_public_states_until_cutover(tmp_path):
+    service = WebsiteService(output_dir=tmp_path)
+    state = tmp_path / "data/previews/course/oldstate.json"
+    state.parent.mkdir(parents=True)
+    state.write_text("{}")
+    assert not service.generate(force=True)
+    assert state.read_text() == "{}"
+    assert any("data/previews" in error for error in service.validate_public_output())

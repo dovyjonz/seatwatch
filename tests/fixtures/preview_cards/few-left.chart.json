@@ -1,0 +1,216 @@
+{
+ "points": [
+  {
+   "snapshotIdx": 0,
+   "x": -2,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 1,
+   "x": 197.25925925925924,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 2,
+   "x": 200.05163599182004,
+   "taken": 15,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 3,
+   "x": 495.91666666666663,
+   "taken": 15,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 4,
+   "x": 500.25,
+   "taken": 20,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 5,
+   "x": 600.1527777777778,
+   "taken": 20,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 6,
+   "x": 605.1388888888889,
+   "taken": 100,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 7,
+   "x": 833.122661321115,
+   "taken": 100,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 8,
+   "x": 833.3801069110348,
+   "taken": 100,
+   "capacity": 150,
+   "capacityChanges": [
+    {
+     "sectionCode": "1L",
+     "previousCapacity": 20,
+     "capacity": 30
+    }
+   ]
+  },
+  {
+   "snapshotIdx": 9,
+   "x": 833.5524054982818,
+   "taken": 150,
+   "capacity": 150,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 10,
+   "x": 833.7804505536465,
+   "taken": 150,
+   "capacity": 150,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 11,
+   "x": 833.9526536846124,
+   "taken": 60,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 12,
+   "x": 834.1244749904544,
+   "taken": 106,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 13,
+   "x": 834.1706758304697,
+   "taken": 106,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 14,
+   "x": 834.1898625429553,
+   "taken": 108,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 15,
+   "x": 834.2413134784268,
+   "taken": 108,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 16,
+   "x": 834.4132302405499,
+   "taken": 110.00000000000001,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 17,
+   "x": 834.5856242840779,
+   "taken": 112.00000000000001,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 20,
+   "x": 841.6776441389843,
+   "taken": 112.00000000000001,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 21,
+   "x": 841.8495609011073,
+   "taken": 113.99999999999999,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 22,
+   "x": 841.8902252768232,
+   "taken": 113.99999999999999,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 23,
+   "x": 841.9048300878197,
+   "taken": 115.99999999999999,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 24,
+   "x": 842.0478235967927,
+   "taken": 115.99999999999999,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 25,
+   "x": 842.2198358151967,
+   "taken": 118,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 26,
+   "x": 901.9595015576324,
+   "taken": 118,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 27,
+   "x": 902.8951194184839,
+   "taken": 120,
+   "capacity": 120,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 28,
+   "x": 1002,
+   "taken": 120,
+   "capacity": 120,
+   "capacityChanges": []
+  }
+ ],
+ "intervals": [],
+ "slots": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+  900,
+  1000
+ ],
+ "xMin": -2,
+ "xMax": 1002,
+ "yMax": 155
+}

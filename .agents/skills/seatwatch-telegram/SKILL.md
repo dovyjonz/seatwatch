@@ -17,10 +17,12 @@ section of `docs/operations.md`.
 - Use only the latest stored snapshot for search/status. Never poll the registrar
   from the bot.
 - The bot runs in webhook mode behind a Cloudflare Tunnel, served by its own small
-  ASGI app (Starlette under uvicorn, `runtime.create_web_app`). Reject any request
+  ASGI app (Starlette under uvicorn, `runtime.create_web_app`). Reject any webhook request
   without the `TELEGRAM_WEBHOOK_SECRET` header and fail startup without the secret
   and an `https` `TELEGRAM_WEBHOOK_URL`. Never open an inbound VM port or bind the
   listener publicly.
+- Public `/preview/*` image routes in `subscriptions/previews.py` always run,
+  including when the Mini App is disabled. Validate identity even on cache hits.
 - The Mini App API (`subscriptions/miniapp.py`, `/miniapp/*`) lives in the bot, never
   in a Worker. Derive the user only from verified `initData` (HMAC with the bot token,
   24-hour `auth_date` limit); never accept a client-supplied user id. Writes reuse

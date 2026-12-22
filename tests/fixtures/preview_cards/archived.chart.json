@@ -1,0 +1,392 @@
+{
+ "points": [
+  {
+   "snapshotIdx": 0,
+   "x": -2,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 4,
+   "x": -0.4318948301173109,
+   "taken": 0,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 5,
+   "x": 4.180555555555555,
+   "taken": 74.4186046511628,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 6,
+   "x": 8.36111111111111,
+   "taken": 79.53488372093022,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 7,
+   "x": 12.555555555555555,
+   "taken": 80.46511627906978,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 8,
+   "x": 12.708333333333332,
+   "taken": 80.46511627906978,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 9,
+   "x": 16.055555555555557,
+   "taken": 81.3953488372093,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 10,
+   "x": 18.597222222222225,
+   "taken": 81.86046511627907,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 11,
+   "x": 27.361111111111114,
+   "taken": 81.86046511627907,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 12,
+   "x": 29.930555555555554,
+   "taken": 81.86046511627907,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 13,
+   "x": 32.43055555555556,
+   "taken": 82.32558139534883,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 14,
+   "x": 49.56944444444444,
+   "taken": 82.32558139534883,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 15,
+   "x": 51.24999999999999,
+   "taken": 82.7906976744186,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 16,
+   "x": 53.37499999999999,
+   "taken": 82.32558139534883,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 17,
+   "x": 56.666666666666664,
+   "taken": 82.7906976744186,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 18,
+   "x": 95.98611111111111,
+   "taken": 82.7906976744186,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 19,
+   "x": 102.80555555555556,
+   "taken": 83.25581395348837,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 20,
+   "x": 200.44291070211315,
+   "taken": 83.25581395348837,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 21,
+   "x": 200.4737559645535,
+   "taken": 83.72093023255815,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 22,
+   "x": 272.74965916837084,
+   "taken": 83.72093023255815,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 23,
+   "x": 273.0562372188139,
+   "taken": 84.18604651162791,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 24,
+   "x": 294.4132583503749,
+   "taken": 84.18604651162791,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 25,
+   "x": 294.68609406952964,
+   "taken": 84.65116279069768,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 26,
+   "x": 400.02777777777777,
+   "taken": 84.65116279069768,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 27,
+   "x": 404.2916666666667,
+   "taken": 84.65116279069768,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 28,
+   "x": 584.3472222222222,
+   "taken": 84.65116279069768,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 29,
+   "x": 595.8888888888889,
+   "taken": 84.65116279069768,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 30,
+   "x": 714.1111111111111,
+   "taken": 84.65116279069768,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 31,
+   "x": 716.895061728395,
+   "taken": 85.11627906976744,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 32,
+   "x": 720.1358024691358,
+   "taken": 85.11627906976744,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 33,
+   "x": 722.9197530864197,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 34,
+   "x": 798.4012345679013,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 35,
+   "x": 799.5401234567901,
+   "taken": 85.11627906976744,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 36,
+   "x": 800.0289232531501,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 37,
+   "x": 800.2842688048873,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 38,
+   "x": 800.3701794578084,
+   "taken": 85.11627906976744,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 39,
+   "x": 808.9968499427263,
+   "taken": 85.11627906976744,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 40,
+   "x": 809.1686712485681,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 41,
+   "x": 813.676212294769,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 42,
+   "x": 813.8482245131729,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 43,
+   "x": 822.6789805269186,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 44,
+   "x": 822.8509927453226,
+   "taken": 86.51162790697674,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 45,
+   "x": 833.122661321115,
+   "taken": 86.51162790697674,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 46,
+   "x": 833.3801069110348,
+   "taken": 86.51162790697674,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 47,
+   "x": 882.528732340588,
+   "taken": 86.51162790697674,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 48,
+   "x": 882.7291905307369,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 49,
+   "x": 891.9211531118748,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 50,
+   "x": 895.856720122184,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 51,
+   "x": 899.4160939289806,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 52,
+   "x": 899.5020045819015,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 53,
+   "x": 904.8489096573209,
+   "taken": 85.5813953488372,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 54,
+   "x": 905.3120456905503,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  },
+  {
+   "snapshotIdx": 55,
+   "x": 1002,
+   "taken": 86.04651162790698,
+   "capacity": 100,
+   "capacityChanges": []
+  }
+ ],
+ "intervals": [],
+ "slots": [
+  0,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+  900,
+  1000
+ ],
+ "xMin": -2,
+ "xMax": 1002,
+ "yMax": 105
+}

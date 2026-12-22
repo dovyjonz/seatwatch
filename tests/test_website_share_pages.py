@@ -14,10 +14,10 @@ def test_clean_route_slugs_are_stable():
 def test_missing_current_course_route_is_republished_as_removed(tmp_path):
     service = WebsiteService(output_dir=tmp_path)
     route = tmp_path / "courses" / "fall-2026" / "ant-140" / "index.html"
-    state_path = tmp_path / "data" / "previews" / "course" / "old.json"
+    state_path = service.preview_root / "course" / "oldstate.json"
     route.parent.mkdir(parents=True)
     state_path.parent.mkdir(parents=True)
-    route.write_text('data-preview-state-url="/data/previews/course/old.json"')
+    route.write_text('data-preview-hash="oldstate"')
     state_path.write_text(
         json.dumps(
             {
@@ -40,7 +40,7 @@ def test_missing_current_course_route_is_republished_as_removed(tmp_path):
     with patch(
         "seatwatch.services.website_service.build_semester_page",
         side_effect=lambda *args, course_state, **kwargs: (
-            f'data-preview-state-url="/data/previews/course/{course_state["hash"]}.json"'
+            f'data-preview-hash="{course_state["hash"]}"'
         ),
     ):
         count = service._publish_course_routes(

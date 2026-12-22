@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import os
 import re
 import resource
 import shutil
@@ -76,7 +77,7 @@ DEPLOY_TIMEOUT_SECONDS = 900
 WORKER_CONFIG = Path(__file__).resolve().parents[3] / "workers/site/wrangler.jsonc"
 
 _ASSET_REFERENCE = re.compile(r'(?:src|href)="(/assets/[^"]+\.(?:js|css))"')
-_PREVIEW_HASH_REFERENCE = re.compile(r"(?:/|&quot;)([A-Za-z0-9_-]{8})(?:\.json|\.png)")
+_PREVIEW_HASH_REFERENCE = re.compile(r'data-preview-hash="([A-Za-z0-9_-]{8})"')
 
 
 def peak_rss_mb() -> float:
@@ -131,6 +132,19 @@ class WebsiteService:
 
     def _write_page(self, path: Path, html: str) -> bool:
         """Write a generated page unless it is unchanged; return whether it changed."""
+        # The previous page can still be live during upload, even after months
+        # without a build. Start its grace period when its hash is replaced.
+        if path.is_file():
+            previous = self._scan_html(path).preview_hashes
+            for digest in previous.difference(_PREVIEW_HASH_REFERENCE.findall(html)):
+                kind = (
+                    "course"
+                    if path.is_relative_to(self.output_dir / "courses")
+                    else "semester"
+                )
+                state = self.preview_root / kind / f"{digest}.json"
+                if state.is_file():
+                    os.utime(state)
         self._html_scan_cache.pop(path, None)
         return write_if_changed(path, html)
 
@@ -168,6 +182,15 @@ class WebsiteService:
         if self.website_assets_dir != self._default_website_assets_dir:
             return self.website_assets_dir / "public"
         return OUTPUT_DIR
+
+    @property
+    def preview_root(self) -> Path:
+        if (
+            self._output_dir is not None
+            or self.website_assets_dir != self._default_website_assets_dir
+        ):
+            return self.output_dir.with_name(self.output_dir.name + "-previews")
+        return Path(get_settings().directories.data_storage) / "previews"
 
     @property
     def checksums_file(self) -> Path:
@@ -272,7 +295,7 @@ class WebsiteService:
             milestones=milestones,
             archived=archived,
         )
-        publish_preview_state(self.output_dir, semester_preview)
+        publish_preview_state(self.preview_root, semester_preview)
 
         html = build_semester_page(
             data,
@@ -361,13 +384,10 @@ class WebsiteService:
         """Read the exact preview state referenced by an existing course route."""
         if not page.is_file():
             return None
-        match = re.search(
-            r'data-preview-state-url="([^"]+)"',
-            page.read_text(encoding="utf-8"),
-        )
+        match = _PREVIEW_HASH_REFERENCE.search(page.read_text(encoding="utf-8"))
         if match is None:
             return None
-        state_path = self.output_dir / match.group(1).lstrip("/")
+        state_path = self.preview_root / "course" / f"{match.group(1)}.json"
         try:
             value = json.loads(state_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -471,7 +491,7 @@ class WebsiteService:
         # already on disk, which is verified rather than rewritten, and its page
         # renders to the same bytes, which are not rewritten either.
         for state in states.values():
-            publish_preview_state(self.output_dir, state)
+            publish_preview_state(self.preview_root, state)
             self._write_course_route(
                 state=state,
                 data=data,
@@ -743,9 +763,6 @@ class WebsiteService:
 /data/blobs/*
   Cache-Control: public, max-age=31536000, immutable
 
-/data/previews/*
-  Cache-Control: public, max-age=31536000, immutable
-
 /courses/*
   Cache-Control: no-cache
 """
@@ -762,12 +779,14 @@ class WebsiteService:
         for page in self.output_dir.rglob("*.html"):
             referenced_preview_hashes |= self._scan_html(page).preview_hashes
 
-        preview_root = self.output_dir / "data" / "previews"
-        if preview_root.is_dir():
-            for path in preview_root.rglob("*.json"):
-                if path.stem not in referenced_preview_hashes:
-                    path.unlink()
-                    removed["previews"] += 1
+        cutoff = time.time() - 7 * 86400
+        for path in self.preview_root.glob("*/*.json"):
+            if path.stem in referenced_preview_hashes:
+                path.touch(exist_ok=True)
+            elif path.stat().st_mtime < cutoff:
+                path.unlink()
+                path.with_suffix(".png").unlink(missing_ok=True)
+                removed["previews"] += 1
 
         retained_manifests: set[Path] = set()
         retained_blobs: set[Path] = set()
@@ -891,6 +910,9 @@ class WebsiteService:
         if not self.output_dir.is_dir():
             return [f"Output directory does not exist: {self.output_dir}"]
 
+        if (self.output_dir / "data/previews").exists():
+            errors.append("Move data/previews out of the public site before publishing")
+
         for item in self.output_dir.rglob("*"):
             if not item.is_file():
                 continue
@@ -1005,6 +1027,13 @@ class WebsiteService:
                 )
                 self.last_generation_skipped = True
                 return True
+
+            if (self.output_dir / "data/previews").exists():
+                logger.error(
+                    "Move public preview states to %s before generation",
+                    self.preview_root,
+                )
+                return False
 
             # Ensure output directory exists
             self.output_dir.mkdir(exist_ok=True, parents=True)
@@ -1167,7 +1196,7 @@ class WebsiteService:
 
     def deploy(self, *, dry_run: bool = False) -> bool:
         """
-        Deploy the generated site and the preview Worker with ``wrangler deploy``.
+        Deploy the generated static site with ``wrangler deploy``.
 
         The site is the Worker's Static Assets directory (``frontend/public``).
         Wrangler hashes every file and uploads only the ones Cloudflare does not
