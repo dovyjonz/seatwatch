@@ -261,6 +261,19 @@ def _isolated_control_store(tmp_path, monkeypatch):
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_channel_updates(monkeypatch):
+    """Schedulers under test never read ``data/`` or post updates.
+
+    Tests of the updates import ``announce_updates`` themselves.
+    """
+    from unittest.mock import AsyncMock
+
+    from seatwatch.services import channel_updates
+
+    monkeypatch.setattr(channel_updates, "announce_updates", AsyncMock())
+
+
 @pytest.fixture
 def make_settings():
     """Build ``Settings`` from the repository settings with targeted overrides.

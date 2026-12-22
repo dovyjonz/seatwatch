@@ -6,18 +6,21 @@ after the send, so a failed post is retried and a restart announces nothing twic
 A topic seen for the first time is recorded without a post, except a live forecast,
 which is compared with the forecast it updates.
 
-After a channel post, the bot store queues a copy for each user whose watches it
-concerns, cut down to those watches; the bot sends it.
+Each user whose watches a post concerns gets a copy cut down to those watches,
+through the bot store's queue.
 """
 
 import asyncio
+import hashlib
 import json
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import cache
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from ..config import Semester, Settings, get_timezone
 from ..control.store import Announcement, ControlStore
@@ -45,7 +48,7 @@ from ..reporting.update_posts import (
     render_professors_post,
     section_professors,
 )
-from ..subscriptions.models import SubscriptionTarget
+from ..subscriptions.models import PersonalCopy, SubscriptionTarget
 from ..subscriptions.store import SubscriptionStore
 from ..website.config import semester_to_slug
 
@@ -207,35 +210,70 @@ def _dates_update(
     )
 
 
-async def _publish(
-    update: Update,
-    semester: str,
-    reporter: TelegramReporter,
-    snapshot: EnrollmentSnapshot | None,
-    store: Callable[[], SubscriptionStore],
-) -> None:
-    """Send the channel post, then queue each concerned watcher's copy."""
-    if update.render is None:
-        return
-    link = await reporter.course_link(snapshot) if snapshot else None
-    post = await asyncio.to_thread(update.render, link)
-    if post is None:
-        return
-    await reporter.send_post(post)
-    if update.personal is not None:
-        await asyncio.to_thread(_queue_personal, update.personal, semester, store())
+def _personal_copies(
+    personal: Personal, watchers: dict[int, list[SubscriptionTarget]]
+) -> list[PersonalCopy]:
+    """Each concerned watcher's copy. Equal sets of watches are rendered once."""
+    render = cache(lambda targets: personal(list(targets)))
+    copies = []
+    for user, targets in watchers.items():
+        concerned = tuple(t for t in targets if render((t,)) is not None)
+        if concerned and (post := render(concerned)) is not None:
+            copies.append(PersonalCopy(user, concerned, post.html, post.silent))
+    return copies
 
 
-def _queue_personal(
-    personal: Personal, semester: str, bot_store: SubscriptionStore
-) -> None:
-    bot_store.queue_updates(
-        [
-            (user, copy.html, copy.silent)
-            for user, targets in bot_store.watchers(semester).items()
-            if (copy := personal(targets)) is not None
-        ]
-    )
+@dataclass
+class _Announcer:
+    """Send one term's updates and record them, in an order that survives a crash.
+
+    Copies are staged, the channel post is sent, the state is recorded, the copies
+    are released. A failure before the record repeats the whole update; one after it
+    only repeats the release, on the next run.
+    """
+
+    semester: str
+    snapshot: EnrollmentSnapshot | None
+    reporter: Callable[[], TelegramReporter]
+    store: Callable[[], SubscriptionStore]
+
+    def _name(self, topic: str, state: dict[str, Any]) -> str:
+        digest = hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+        return f"{topic}/{self.semester}/{digest}"
+
+    async def release(self, topic: str, state: dict[str, Any]) -> None:
+        await asyncio.to_thread(
+            lambda: self.store().release_updates(self._name(topic, state))
+        )
+
+    def _stage(self, update: Update, personal: Personal) -> None:
+        store = self.store()
+        try:
+            copies = _personal_copies(personal, store.watchers(self.semester))
+        except Exception:
+            logger.exception("Could not render private copies topic=%s", update.topic)
+            copies = []  # the channel post still goes out
+        store.stage_updates(self._name(update.topic, update.state), copies)
+
+    async def announce(self, update: Update, path: Path) -> None:
+        post = None
+        if update.render is not None:
+            reporter = self.reporter()
+            link = await reporter.course_link(self.snapshot) if self.snapshot else None
+            post = await asyncio.to_thread(update.render, link)
+            if post is not None:
+                if update.personal is not None:
+                    await asyncio.to_thread(self._stage, update, update.personal)
+                await reporter.send_post(post)
+        await asyncio.to_thread(_write, path, update.state)
+        logger.info(
+            "Recorded channel update topic=%s semester=%s posted=%s",
+            update.topic,
+            self.semester,
+            post is not None,
+        )
+        if post is not None:
+            await self.release(update.topic, update.state)
 
 
 def _is_news(email: Announcement, now: datetime) -> bool:
@@ -254,35 +292,32 @@ def _is_news(email: Announcement, now: datetime) -> bool:
 async def _announce_emails(
     control: ControlStore,
     path: Path,
-    semester: str,
     now: datetime,
-    settings: Settings,
-    publish: Callable[[Update], Awaitable[None]],
-    snapshot: EnrollmentSnapshot | None,
+    timezone: ZoneInfo,
+    announcer: _Announcer,
 ) -> None:
-    """Post new registrar emails to all students, oldest first, one at a time."""
-    timezone = get_timezone(settings)
+    """Post new registrar emails to all students, oldest first. ``now`` is aware."""
+    snapshot = announcer.snapshot
     told = await asyncio.to_thread(_read, path)
     if told is None:
         last = await asyncio.to_thread(control.last_announcement_id)
-        await asyncio.to_thread(_write, path, {"last_id": last})
+        await announcer.announce(Update("emails", {"last_id": last}), path)
         return
+    await announcer.release("emails", told)
     for email in await asyncio.to_thread(control.announcements_after, told["last_id"]):
-        state = {"last_id": email.id}
-        if _is_news(email, now.replace(tzinfo=timezone)):
-            await publish(
-                Update(
-                    "emails",
-                    state,
-                    lambda link, e=email: render_email_post(
-                        e, tz=timezone, current=snapshot, course_link=link
-                    ),
-                    lambda targets, e=email: render_email_post(
-                        e, tz=timezone, current=snapshot, targets=targets
-                    ),
-                )
+        update = Update("emails", {"last_id": email.id})
+        if _is_news(email, now):
+            update = Update(
+                "emails",
+                {"last_id": email.id},
+                lambda link, e=email: render_email_post(
+                    e, tz=timezone, current=snapshot, course_link=link
+                ),
+                lambda targets, e=email: render_email_post(
+                    e, tz=timezone, current=snapshot, targets=targets
+                ),
             )
-        await asyncio.to_thread(_write, path, state)
+        await announcer.announce(update, path)
 
 
 def _latest_snapshot(semester: str) -> EnrollmentSnapshot | None:
@@ -306,24 +341,19 @@ async def announce_updates(
     if settings.notifications.dry_run:
         return
     root = Path(settings.directories.data_storage)
-
-    def store() -> SubscriptionStore:
-        return SubscriptionStore(settings.directories.telegram_bot_state)
-
+    reporter = cache(make_reporter)
     emails_due = control is not None
-    reporter: TelegramReporter | None = None
     for semester, config in settings.semesters.items():
         if not in_registration_window(config, now):
             continue
         folder = root / "announced" / semester_to_slug(semester)
         snapshot = await asyncio.to_thread(latest_snapshot, semester)
-
-        async def publish(update: Update, s=semester, n=snapshot) -> None:
-            nonlocal reporter
-            if update.render is not None:
-                reporter = reporter or make_reporter()
-                await _publish(update, s, reporter, n, store)
-
+        announcer = _Announcer(
+            semester,
+            snapshot,
+            reporter,
+            lambda: SubscriptionStore(settings.directories.telegram_bot_state),
+        )
         finders: dict[str, Callable[[dict[str, Any] | None], Update | None]] = {
             "dates": lambda old, s=semester, c=config: _dates_update(
                 s, c, old, settings
@@ -338,14 +368,12 @@ async def announce_updates(
         for topic, find in finders.items():
             path = folder / f"{topic}.json"
             try:
-                update = await asyncio.to_thread(lambda p=path, f=find: f(_read(p)))
-                if update is None:
-                    continue
-                await publish(update)
-                await asyncio.to_thread(_write, path, update.state)
-                logger.info(
-                    "Recorded channel update topic=%s semester=%s", topic, semester
-                )
+                old = await asyncio.to_thread(_read, path)
+                if old is not None:
+                    await announcer.release(topic, old)
+                update = await asyncio.to_thread(find, old)
+                if update is not None:
+                    await announcer.announce(update, path)
             except Exception:
                 logger.exception(
                     "Channel update failed topic=%s semester=%s", topic, semester
@@ -356,11 +384,9 @@ async def announce_updates(
                 await _announce_emails(
                     control,
                     root / "announced" / "emails.json",
-                    semester,
-                    now,
-                    settings,
-                    publish,
-                    snapshot,
+                    now.replace(tzinfo=get_timezone(settings)),
+                    get_timezone(settings),
+                    announcer,
                 )
             except Exception:
                 logger.exception("Channel update failed topic=emails")

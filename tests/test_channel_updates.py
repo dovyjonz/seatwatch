@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import sqlite3
 from unittest.mock import AsyncMock, MagicMock
 from zoneinfo import ZoneInfo
 
@@ -18,7 +19,7 @@ from seatwatch.reporting.update_posts import render_priority_post
 from seatwatch.services.channel_updates import announce_updates
 from seatwatch.subscriptions.dispatcher import SubscriptionDispatcher
 from seatwatch.subscriptions.formatting import BotLinks, too_big
-from seatwatch.subscriptions.models import SubscriptionTarget
+from seatwatch.subscriptions.models import PersonalCopy, SubscriptionTarget
 from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
@@ -377,6 +378,8 @@ async def test_an_email_about_a_coming_change_is_a_warning(channel):
         # Possibly personal.
         f"Re: {TAG} CAPACITY RAISE - EFFECTIVE FROM 16.00, DECEMBER 22, 2026",
         "Your request to postpone the exam",
+        "Your registration dates exception",
+        f"[External] Re: {TAG} REGISTRATION POSTPONED",
     ],
 )
 async def test_other_emails_are_not_posted(channel, subject):
@@ -397,7 +400,7 @@ async def test_a_postponement_reaches_every_watcher(channel):
 
     (html,) = await channel.run()
 
-    assert "Registration postponed from 14:00, Tue 22 Dec" in html
+    assert "<h4>Registration postponed</h4>" in html
     assert "<p>registration will begin at 14:00.</p>" in html
     assert channel.private().keys() == {1}
 
@@ -434,7 +437,11 @@ async def test_a_private_update_is_retried_and_stops_when_the_bot_is_blocked(tmp
     clock = [dt.datetime(2026, 12, 22, tzinfo=dt.UTC)]
     store = SubscriptionStore(tmp_path / "bot.db", clock=lambda: clock[0])
     store.touch_user(telegram_user_id=1, private_chat_id=1)
-    store.queue_updates([(1, "<h4>News</h4>", True), (99, "nobody", False)])
+    watch = SubscriptionTarget(SEMESTER, "CS 101")
+    store.subscribe(1, watch)
+    store.stage_updates("a", [PersonalCopy(1, (watch,), "<h4>News</h4>", True)])
+    assert store.due_update() is None  # the channel post is not out yet
+    store.release_updates("a")
     bot = MagicMock(do_api_request=AsyncMock(side_effect=NetworkError("down")))
     dispatcher = SubscriptionDispatcher(
         store, None, bot, links=BotLinks(), sleep=AsyncMock()
@@ -452,3 +459,78 @@ async def test_a_private_update_is_retried_and_stops_when_the_bot_is_blocked(tmp
     user = store.get_user(1)
     assert user is not None
     assert not user.active
+
+
+@pytest.mark.asyncio
+async def test_a_tagged_email_to_one_student_is_not_posted(channel):
+    await channel.run()
+    channel.email("[IMPORTANT] Your appeal", "Dear Jane, we decided.")
+
+    assert await channel.run() == []
+
+
+@pytest.mark.asyncio
+async def test_a_seat_count_already_in_the_registrar_file_is_not_news(channel):
+    await channel.run()
+    channel.email(
+        f"{TAG} CAPACITY RAISE - EFFECTIVE FROM 16.00, DECEMBER 22, 2026",
+        CAP_BODY.replace("40", "10"),
+    )
+
+    assert await channel.run() == []
+
+
+@pytest.mark.asyncio
+async def test_a_failed_private_release_does_not_repeat_the_channel_post(
+    channel, monkeypatch
+):
+    channel.priorities({"CS 101": _listed("SSH")})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.priorities({"CS 101": _listed("SCAI")})
+
+    with monkeypatch.context() as patch:
+        real = SubscriptionStore.release_updates
+
+        def locked(self, announcement):
+            if self.watchers(SEMESTER) and channel.reporter.send_post.await_count:
+                raise sqlite3.OperationalError("database is locked")
+            real(self, announcement)
+
+        patch.setattr(SubscriptionStore, "release_updates", locked)
+        assert len(await channel.run()) == 1
+    assert channel.private() == {}
+
+    assert await channel.run() == []
+    assert channel.private().keys() == {1}
+
+
+@pytest.mark.asyncio
+async def test_a_failed_channel_post_leaves_one_private_copy(channel):
+    channel.priorities({"CS 101": _listed("SSH")})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.priorities({"CS 101": _listed("SCAI")})
+
+    channel.reporter.send_post.side_effect = RuntimeError("down")
+    await channel.run()
+    assert channel.private() == {}
+    channel.reporter.send_post.side_effect = None
+    await channel.run()
+
+    assert channel.bot.due_update() is not None
+    assert channel.private().keys() == {1}
+    assert channel.private() == {}
+
+
+@pytest.mark.asyncio
+async def test_a_stopped_watch_drops_its_waiting_copy(channel):
+    channel.priorities({"CS 101": _listed("SSH")})
+    await channel.run()
+    channel.watch(1, "CS 101")
+    channel.priorities({"CS 101": _listed("SCAI")})
+    await channel.run()
+
+    channel.bot.clear_subscriptions(1)
+
+    assert channel.bot.due_update() is None

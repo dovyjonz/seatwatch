@@ -1277,6 +1277,7 @@ class TwoPhaseScheduler:
 
         processor_task = asyncio.create_task(self._process_pending_polls_loop())
         scheduled_report_task = asyncio.create_task(self._scheduled_report_loop())
+        self._updates_job.trigger()  # record the starting state before any change
         heavy_task = asyncio.create_task(self._heavy.run())
         try:
             while True:

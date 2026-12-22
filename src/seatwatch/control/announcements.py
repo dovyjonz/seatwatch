@@ -28,6 +28,11 @@ Section = tuple[str, str, str, int | None]
 
 _TAG = re.compile(r"^\s*\[SCHEDULE ANNOUNCEMENT\]\s*", re.IGNORECASE)
 _REPLY = re.compile(r"^\s*(?:re|fwd?)\s*:", re.IGNORECASE)
+_BROADCAST_TAG = re.compile(
+    r"^\s*\[(?:SCHEDULE ANNOUNCEMENT|IMP|IMPORTANT)\]", re.IGNORECASE
+)
+_ANY_REPLY = re.compile(r"\b(?:re|fwd?)\s*:", re.IGNORECASE)
+GREETING = re.compile(r"^\s*dear (?:all )?students\b\s*[,.!:]?\s*", re.IGNORECASE)
 _IMPORTANT = re.compile(r"\[(?:IMP|IMPORTANT)\]", re.IGNORECASE)
 _TAGGED_KINDS = (
     ("CAPACITY", "capacity"),
@@ -136,14 +141,16 @@ def kind_of(subject: str, body: str = "") -> str:
     return "other"
 
 
-def is_public(subject: str) -> bool:
+def is_public(subject: str, body: str) -> bool:
     """Whether an email was written to all students, so it may be shown to anyone.
 
-    Only the registrar's own subject tags count. Replies and untagged emails may be
-    personal, whatever words they use.
+    It needs the registrar's own tag at the start of the subject and a greeting to
+    students in general. Anything else, and any reply, may be personal.
     """
-    return not _REPLY.match(subject) and bool(
-        _TAG.match(subject) or _KEY_DATES.search(subject) or _IMPORTANT.search(subject)
+    return bool(
+        _BROADCAST_TAG.match(subject)
+        and not _ANY_REPLY.search(subject)
+        and GREETING.match(body.replace("*", ""))
     )
 
 

@@ -678,4 +678,4 @@ def test_channel_updates_follow_a_changed_list_and_a_live_forecast(
 
     assert run.starts("live") == [30 * MINUTE]
     times = [call.args[1] - SLOT for call in announced.await_args_list]
-    assert [round(at.total_seconds() / MINUTE) for at in times] == [-10, 30]
+    assert [round(at.total_seconds() / MINUTE) for at in times] == [-10, -10, 30]

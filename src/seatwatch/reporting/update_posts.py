@@ -5,7 +5,6 @@ and returns a post, or None when a reader would see no difference. They follow t
 seat posts: a heading, course rows with a watch link, the rest folded, a footer.
 """
 
-import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from html import escape
@@ -13,7 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from ..availability import is_full
-from ..control.announcements import is_public
+from ..control.announcements import GREETING, is_public
 from ..control.intake import LABELS, short_time
 from ..control.store import Announcement
 from ..data.instructor_normalization import clean_instructor_text, instructor_identity
@@ -418,8 +417,6 @@ def render_dates_post(
 
 # Registrar emails
 
-_GREETING = re.compile(r"^\s*dear students\s*[,.!]?\s*", re.IGNORECASE)
-
 
 def render_email_post(
     email: Announcement,
@@ -434,7 +431,24 @@ def render_email_post(
     With ``targets`` only emails about watched sections count, and a postponement,
     which concerns everyone.
     """
-    if not is_public(email.subject):
+    if not is_public(email.subject, email.excerpt):
+        return None
+    listed = {
+        part: course
+        for code, course in (current.courses if current else {}).items()
+        for part in _parts(code)
+    }
+
+    def in_force(code: str, section_id: str, seats: int | None) -> bool:
+        """A new seat count the registrar's file already shows."""
+        course = listed.get(code)
+        section = course.sections.get(section_id) if course else None
+        return section is not None and seats == section.capacity
+
+    if email.sections and all(
+        in_force(f"{abbr} {number}", section, seats)
+        for abbr, number, section, seats in email.sections
+    ):
         return None
     sections = [
         (f"{abbr} {number}", section, seats)
@@ -443,11 +457,6 @@ def render_email_post(
     ]
     if targets is not None and not sections and email.kind != "postponed":
         return None
-    listed = {
-        part: course
-        for code, course in (current.courses if current else {}).items()
-        for part in _parts(code)
-    }
     courses: dict[str, list[tuple[str, ...]]] = {}
     for code, section_id, seats in sections:
         course = listed.get(code)
@@ -464,14 +473,15 @@ def render_email_post(
         courses[code].append(row)
 
     heading = LABELS[email.kind]
-    if email.effective_times:
+    # A postponement or notice can mean several things by its time, so quote it.
+    if email.effective_times and email.kind not in ("postponed", "notice"):
         times = [short_time(at.astimezone(tz)) for at in email.effective_times]
         heading += f" from {'; '.join(times)}"
     intro = ""
     if not sections:
         # Nothing readable in a table, so quote the email itself.
         intro = f"<p><b>{escape(email.subject.strip())}</b></p>"
-        text, greeted = _GREETING.subn("", email.excerpt)
+        text, greeted = GREETING.subn("", email.excerpt)
         if greeted and text:
             intro += f"<p>{escape(text)}</p>"
 
@@ -488,6 +498,6 @@ def render_email_post(
         list(courses.values()),
         body,
         noun="Changes",
-        footer=f"<footer>Registrar email, {tg_time(email.received_at)}</footer>",
+        footer=f"<footer>Registrar email, {tg_time(email.received_at.astimezone(tz))}</footer>",
         intro=intro,
     )
