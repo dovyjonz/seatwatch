@@ -66,41 +66,39 @@ or frontend changes). Browser tests only when UI behavior changed. No standalone
 verification reports (measurements a spec needs go in its `evidence/`).
 Tests must pass on any date: pass a fixed time to code that reads the clock, because
 registration slots open and close on real dates. `uv run pytest --days-ahead=400 <test>`
-reproduces a failure from `make test-later`.
+reproduces a failure from `make test-later`. After changing `forecast/`, run
+`uv run pytest tests/forecast --research` in the main checkout; it takes several minutes.
 
 ## Where work lives
 
 - `main` is the only long-lived branch. One thread, one branch, one pull request per
-  ticket or slice; no integration branches. New threads start from `origin/main`, so
-  they can't see unmerged work.
+  ticket or slice; no integration branches.
 - Merge with a merge commit (specs quote hashes), then delete the branch.
 - Merging is not deploying: `main` may be ahead of production.
 - Plans live only in `docs/plans/`, listed in its `README.md`. The `Status` line in a
   spec or ticket is the record of progress; update it in the pull request that does the
   work. `PROGRESS.md` is scratch for one long run.
-- There is one `PROGRESS.md`, in the main checkout; `make bootstrap` links it into each
-  worktree. Never make a separate copy. It names the run's branch and worktree: continue
-  there, or fast-forward your branch to that one first. Keep run files it refers to in the
-  main checkout's `.scratch/`, by absolute path. Archive it to `.scratch/` when a new run starts.
+- `PROGRESS.md` and the run files it names in `.scratch/` live in the main checkout; bootstrap
+  links the former into worktrees. Archive it to `.scratch/` when a new run starts.
 - Merge new or changed plans on their own, before building from them.
 - Before ending a thread, run `make work-status` and tell the owner about anything
   uncommitted, unpushed or unmerged.
 
 ## Version control
 
-This is a colocated Jujutsu/Git repository. Use `jj status`, bounded `jj log`, and
-`jj diff`; treat `@` as the working-copy commit and preserve unrelated changes.
-Inspect `jj op log` before recovery. Avoid Git worktree/history rewrites and do
-not add co-author trailers.
+Threads work in the main checkout, `~/Code/seatwatch`, by default. Use a worktree when another
+thread is already editing, or for a risky experiment.
 
-T3 Code threads run in Git worktrees under `~/.t3/worktrees/`, created from
-`origin/main` and set up by `make bootstrap`. They have no `.jj`, so use plain `git`
-on the thread's branch there. Untracked files stay in the main checkout,
-`~/Code/seatwatch`: `data/`, `output/`, `.env`, `.scratch/` and `PROGRESS.md`. Read
-them there; never copy `data/registrar_archive/` into a worktree. If a command must
-write to a single SQLite database, clone only that `.db` file (`cp -c`) into the
-worktree's `data/` or `/tmp`, and run `make worktree-clean` (automatic on T3 settle)
-when done.
+- **Main checkout** (colocated Jujutsu/Git): use `jj`, not git write commands. Start with
+  `jj git fetch` and `jj new main@origin`. If `@` holds changes you didn't make, tell the
+  owner and leave them alone. End with your work merged or described. Inspect `jj op log`
+  before recovery.
+- **The real `data/` and `.env` are here.** Give commands that write a database a copy of that
+  one `.db` (`cp -c`) in `/tmp`, unless the owner asked to change the real one.
+- **Worktrees** (`~/.t3/worktrees/`): no `.jj`, so use plain `git` on the thread's branch.
+  Read `data/`, `output/` and `.scratch/` from the main checkout; never copy
+  `data/registrar_archive/`. T3 runs `make worktree-clean` when the thread settles.
+- Don't rewrite shared history or add co-author trailers.
 
 Cloud sessions have no `jj`; use plain `git` on a feature branch there.
 `scripts/dev/cloud_setup.sh` runs from `.claude/settings.json` at session start and

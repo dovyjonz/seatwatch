@@ -67,6 +67,7 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: marks tests as integration tests",
     "unit: marks tests as unit tests",
+    "research: slow forecast tests on local research data, run with --research",
     "file_times: compares file modification times, which --days-ahead cannot move",
 ]
 

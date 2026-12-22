@@ -25,9 +25,9 @@ export default defineConfig({
     retries: 0,
     reporter: [
         ['line'],
-        ['html', { outputFolder: '../../output/playwright/report', open: 'never' }],
+        ['html', { outputFolder: '../output/playwright/report', open: 'never' }],
     ],
-    outputDir: '../../output/playwright/test-results',
+    outputDir: '../output/playwright/test-results',
     use: {
         baseURL: `http://127.0.0.1:${port}`,
         headless: true,

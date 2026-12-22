@@ -28,6 +28,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=0,
         help="run with the clock this many days ahead, to find tests tied to today",
     )
+    parser.addoption(
+        "--research",
+        action="store_true",
+        help="also run the slow forecast tests that need local research data",
+    )
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -41,11 +46,15 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
+    skips = {}
     if config.getoption("--days-ahead"):
-        skip = pytest.mark.skip(reason="file times follow the real clock")
-        for item in items:
-            if "file_times" in item.keywords:
-                item.add_marker(skip)
+        skips["file_times"] = "file times follow the real clock"
+    if not config.getoption("--research"):
+        skips["research"] = "needs --research and local research data"
+    for item in items:
+        for marker, reason in skips.items():
+            if marker in item.keywords:
+                item.add_marker(pytest.mark.skip(reason=reason))
 
 
 # =============================================================================

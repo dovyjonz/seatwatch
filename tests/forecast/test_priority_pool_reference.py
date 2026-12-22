@@ -13,6 +13,8 @@ from seatwatch.website.config import semester_to_slug
 if TYPE_CHECKING:
     from seatwatch.forecast.priorities import CourseRules
 
+pytestmark = pytest.mark.research
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/estimator"
 TERMS = ("Spring 2025", "Fall 2025", "Spring 2026", "Fall 2026", "Spring 2027")
