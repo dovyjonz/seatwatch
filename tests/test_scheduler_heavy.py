@@ -656,3 +656,26 @@ def test_a_job_requested_while_it_fails_retries_right_after(simulation):
     assert -3 * HOUR + 40 <= refresh[1] <= -3 * HOUR + 56
     [priorities] = _requests()
     assert priorities.outcome == "ok"
+
+
+def test_channel_updates_follow_a_changed_list_and_a_live_forecast(
+    simulation, monkeypatch
+):
+    announced = AsyncMock()
+    monkeypatch.setattr(
+        "seatwatch.services.channel_updates.announce_updates", announced
+    )
+    simulation.with_forecast()
+    latest = simulation.data / "priorities" / "spring-2027" / "latest.json"
+    latest.parent.mkdir(parents=True)
+
+    def child(name, began):
+        if name == "refresh" and began < 0:
+            latest.write_text("{}")
+        return 3.0, 0
+
+    run = simulation.run(start=-10 * MINUTE, stop=40 * MINUTE, child=child)
+
+    assert run.starts("live") == [30 * MINUTE]
+    times = [call.args[1] - SLOT for call in announced.await_args_list]
+    assert [round(at.total_seconds() / MINUTE) for at in times] == [-10, -10, 30]

@@ -54,6 +54,28 @@ class NotificationBatch:
 
 
 @dataclass(frozen=True)
+class PersonalCopy:
+    """A channel update cut down to one user's watches, before it is queued."""
+
+    telegram_user_id: int
+    watches: tuple[SubscriptionTarget, ...]
+    html: str
+    silent: bool
+
+
+@dataclass(frozen=True)
+class PersonalUpdate:
+    """One rendered channel update waiting to be sent to one watcher."""
+
+    update_id: int
+    telegram_user_id: int
+    private_chat_id: int
+    html: str
+    silent: bool
+    attempt_count: int
+
+
+@dataclass(frozen=True)
 class Delivery:
     delivery_id: int
     batch_id: int

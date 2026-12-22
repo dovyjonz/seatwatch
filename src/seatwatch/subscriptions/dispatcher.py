@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Protocol
 
-from telegram import Bot
+from telegram import Bot, InlineKeyboardMarkup
 from telegram.error import (
     BadRequest,
     Forbidden,
@@ -20,7 +20,7 @@ from telegram.error import (
 from ..data.snapshot_comparator import SnapshotComparator
 from ..models import EnrollmentSnapshot
 from ..reporting.telegram_rich import send_rich
-from .formatting import BotLinks, render_personal_digest
+from .formatting import BotLinks, my_watches_button, render_personal_digest
 from .store import SubscriptionStore
 
 logger = logging.getLogger(__name__)
@@ -194,6 +194,44 @@ class SubscriptionDispatcher:
             await asyncio.to_thread(
                 self.store.finish_delivery, delivery.delivery_id, status="sent"
             )
+        return True
+
+    async def dispatch_update(self) -> bool:
+        """Send at most one queued channel update; return whether one was due."""
+        update = await asyncio.to_thread(self.store.due_update)
+        if update is None:
+            return False
+        chat_id = update.private_chat_id
+        try:
+            await self._respect_limits(chat_id)
+            await send_rich(
+                self.messenger,
+                chat_id,
+                update.html,
+                InlineKeyboardMarkup([[my_watches_button()]]),
+                disable_notification=update.silent,
+            )
+        except Forbidden:
+            logger.warning("Telegram personal update is permanently unreachable")
+            await asyncio.to_thread(self.store.deactivate_user, update.telegram_user_id)
+        except BadRequest:
+            logger.warning("Telegram rejected a personal update")
+        except TelegramError as error:
+            logger.warning("Telegram personal update failed transiently")
+            delay = (
+                self._retry_after_seconds(error)
+                if isinstance(error, RetryAfter)
+                else min(
+                    self.retry_base_seconds * (2**update.attempt_count),
+                    self.retry_max_seconds,
+                )
+            )
+            await asyncio.to_thread(
+                self.store.retry_update, update.update_id, delay_seconds=delay
+            )
+            return True
+        self._last_send[chat_id] = self._last_global_send = self._monotonic()
+        await asyncio.to_thread(self.store.finish_update, update.update_id)
         return True
 
     def _note_batch_delivery(self, batch_id: int) -> None:

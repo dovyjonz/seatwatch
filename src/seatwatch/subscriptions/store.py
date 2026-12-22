@@ -1,12 +1,21 @@
 """SQLite persistence for bot users, subscriptions, and notification delivery."""
 
+import json
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from .models import BotProfile, BotUser, Delivery, NotificationBatch, SubscriptionTarget
+from .models import (
+    BotProfile,
+    BotUser,
+    Delivery,
+    NotificationBatch,
+    PersonalCopy,
+    PersonalUpdate,
+    SubscriptionTarget,
+)
 
 
 class SubscriptionStore:
@@ -128,6 +137,22 @@ class SubscriptionStore:
                     error_category TEXT,
                     updated_at TEXT NOT NULL,
                     UNIQUE (batch_id, telegram_user_id)
+                );
+
+                -- Channel updates cut down to one watcher; a finished row is deleted.
+                CREATE TABLE IF NOT EXISTS personal_update (
+                    update_id INTEGER PRIMARY KEY,
+                    telegram_user_id INTEGER NOT NULL
+                        REFERENCES bot_user(telegram_user_id) ON DELETE CASCADE,
+                    -- The announcement it belongs to; sent only once that is released.
+                    announcement TEXT NOT NULL,
+                    released INTEGER NOT NULL DEFAULT 0 CHECK (released IN (0, 1)),
+                    -- JSON [semester, course, section] of the watches it concerns.
+                    watches TEXT NOT NULL,
+                    html TEXT NOT NULL,
+                    silent INTEGER NOT NULL CHECK (silent IN (0, 1)),
+                    attempt_count INTEGER NOT NULL DEFAULT 0,
+                    next_attempt_at TEXT NOT NULL
                 );
 
                 CREATE INDEX IF NOT EXISTS delivery_due
@@ -466,6 +491,116 @@ class SubscriptionStore:
                 (row["batch_id"], semester),
             )
         return self._batch(row)
+
+    def watchers(self, semester: str) -> dict[int, list[SubscriptionTarget]]:
+        """Each active user's watches in one term, without covered section watches."""
+        with closing(self._connect()) as connection:
+            users = connection.execute(
+                """
+                SELECT DISTINCT u.telegram_user_id FROM bot_user u
+                JOIN subscription s ON s.telegram_user_id = u.telegram_user_id
+                WHERE u.active = 1 AND s.semester = ?
+                """,
+                (semester,),
+            ).fetchall()
+        return {
+            row["telegram_user_id"]: self.effective_subscriptions(
+                row["telegram_user_id"], semester
+            )
+            for row in users
+        }
+
+    def stage_updates(self, announcement: str, copies: list[PersonalCopy]) -> None:
+        """Store copies that wait for ``release_updates``; replaces earlier ones."""
+        now = self._now()
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM personal_update WHERE announcement = ? AND released = 0",
+                (announcement,),
+            )
+            connection.executemany(
+                """
+                INSERT INTO personal_update(
+                    telegram_user_id, announcement, watches, html, silent,
+                    next_attempt_at
+                )
+                SELECT telegram_user_id, ?, ?, ?, ?, ? FROM bot_user
+                WHERE telegram_user_id = ? AND active = 1
+                """,
+                [
+                    (
+                        announcement,
+                        json.dumps(
+                            [
+                                (t.semester, t.course_code, t.section_code)
+                                for t in copy.watches
+                            ]
+                        ),
+                        copy.html,
+                        int(copy.silent),
+                        now,
+                        copy.telegram_user_id,
+                    )
+                    for copy in copies
+                ],
+            )
+
+    def release_updates(self, announcement: str) -> None:
+        """Let the bot send an announcement's copies; its channel post is out."""
+        with self._transaction() as connection:
+            connection.execute(
+                "UPDATE personal_update SET released = 1 WHERE announcement = ?",
+                (announcement,),
+            )
+
+    def due_update(self) -> PersonalUpdate | None:
+        """The next copy to send. Drops those whose reader left or stopped watching."""
+        while True:
+            with closing(self._connect()) as connection:
+                row = connection.execute(
+                    """
+                    SELECT p.*, u.private_chat_id, u.active FROM personal_update p
+                    JOIN bot_user u USING (telegram_user_id)
+                    WHERE p.released = 1 AND p.next_attempt_at <= ?
+                    ORDER BY p.update_id LIMIT 1
+                    """,
+                    (self._now(),),
+                ).fetchone()
+            if row is None:
+                return None
+            concerned = {
+                SubscriptionTarget(*watch) for watch in json.loads(row["watches"])
+            }
+            if row["active"] and not concerned.isdisjoint(
+                self.list_subscriptions(row["telegram_user_id"])
+            ):
+                return PersonalUpdate(
+                    update_id=row["update_id"],
+                    telegram_user_id=row["telegram_user_id"],
+                    private_chat_id=row["private_chat_id"],
+                    html=row["html"],
+                    silent=bool(row["silent"]),
+                    attempt_count=row["attempt_count"],
+                )
+            self.finish_update(row["update_id"])
+
+    def retry_update(self, update_id: int, *, delay_seconds: float) -> None:
+        due = self._clock().astimezone(UTC) + timedelta(seconds=delay_seconds)
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                UPDATE personal_update
+                SET attempt_count = attempt_count + 1, next_attempt_at = ?
+                WHERE update_id = ?
+                """,
+                (due.isoformat(), update_id),
+            )
+
+    def finish_update(self, update_id: int) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM personal_update WHERE update_id = ?", (update_id,)
+            )
 
     def get_batch(self, batch_id: int) -> NotificationBatch | None:
         with closing(self._connect()) as connection:

@@ -461,22 +461,37 @@ class ControlStore:
                 "LIMIT ?",
                 (limit,),
             ).fetchall()
-        return [
-            Announcement(
-                id=row["id"],
-                message_id=row["message_id"],
-                received_at=dt.datetime.fromisoformat(row["received_at"]),
-                subject=row["subject"],
-                kind=row["kind"],
-                effective_times=tuple(
-                    dt.datetime.fromisoformat(time)
-                    for time in json.loads(row["effective_times"])
-                ),
-                sections=tuple(
-                    (abbr, number, section, cap)
-                    for abbr, number, section, cap in json.loads(row["sections"])
-                ),
-                excerpt=row["excerpt"],
-            )
-            for row in rows
-        ]
+        return [self._announcement(row) for row in rows]
+
+    def last_announcement_id(self) -> int:
+        with self._connect() as db:
+            row = db.execute("SELECT MAX(id) FROM announcements").fetchone()
+        return row[0] or 0
+
+    def announcements_after(self, announcement_id: int) -> list[Announcement]:
+        """Recorded after one announcement, oldest first."""
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT * FROM announcements WHERE id > ? ORDER BY id",
+                (announcement_id,),
+            ).fetchall()
+        return [self._announcement(row) for row in rows]
+
+    @staticmethod
+    def _announcement(row: sqlite3.Row) -> Announcement:
+        return Announcement(
+            id=row["id"],
+            message_id=row["message_id"],
+            received_at=dt.datetime.fromisoformat(row["received_at"]),
+            subject=row["subject"],
+            kind=row["kind"],
+            effective_times=tuple(
+                dt.datetime.fromisoformat(time)
+                for time in json.loads(row["effective_times"])
+            ),
+            sections=tuple(
+                (abbr, number, section, cap)
+                for abbr, number, section, cap in json.loads(row["sections"])
+            ),
+            excerpt=row["excerpt"],
+        )

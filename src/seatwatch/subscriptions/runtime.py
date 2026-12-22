@@ -560,7 +560,7 @@ class SubscriptionBotRuntime:
                     inactive_user_days=bot_config.inactive_user_days,
                 )
                 next_cleanup = loop.time() + cleanup_interval
-            if await dispatcher.dispatch_one():
+            if await dispatcher.dispatch_one() or await dispatcher.dispatch_update():
                 backoff.reset()
             else:
                 await asyncio.sleep(backoff.next_delay())
