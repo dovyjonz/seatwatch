@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 
 from telegram import Bot
 from telegram.error import BadRequest, Forbidden, RetryAfter, TelegramError
@@ -55,6 +56,19 @@ async def edit_live_list(
     except BadRequest as error:
         return not_modified(error)
     return True
+
+
+async def retire_live_list(
+    bot: Bot, chat_id: int, message_id: int, plain: RichMessage
+) -> None:
+    """Delete a list that a new one replaces, or stop it saying that it updates."""
+    try:
+        await bot.delete_message(chat_id, message_id)
+    except BadRequest:  # Telegram deletes only messages under 48 hours old.
+        with suppress(TelegramError):
+            await bot.unpin_chat_message(chat_id, message_id)
+        with suppress(TelegramError):
+            await edit_rich(bot, chat_id, message_id, plain.html, plain.markup)
 
 
 class LiveLists:
@@ -128,11 +142,11 @@ class LiveLists:
                 lambda: edit_live_list(self.bot, chat_id, message_id, message),
             ):
                 await asyncio.to_thread(
-                    self.store.record_live_list, user_id, None, None
+                    self.store.record_live_list, user_id, None, None, was=message_id
                 )
                 return
             await asyncio.to_thread(
-                self.store.record_live_list, user_id, live.message_id, shown
+                self.store.record_live_list, user_id, message_id, shown, was=message_id
             )
         if not targets:
             await self._unpin(chat_id, live.message_id)

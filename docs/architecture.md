@@ -190,7 +190,7 @@ coupled to it:
   turned it into something else is never edited.
 - Each user has at most one pinned My watches message, sent silently with `/watches` or
   after their first digest and edited after alerts are out, only when a row changes. One
-  the user deleted comes back only with `/watches`.
+  the user deleted comes back only with `/watches`. Asking for the list again replaces the pinned one.
 - A channel failure produces no digest. `--no-telegram` and debug runs create no
   batches. Unsubscribing before dispatch skips queued work.
 - Delivery is retryable and restart-safe at chunk boundaries. If Telegram accepts a

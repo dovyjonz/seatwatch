@@ -1134,10 +1134,26 @@ class SubscriptionStore:
             )
 
     def record_live_list(
-        self, telegram_user_id: int, message_id: int | None, shown: str | None
+        self,
+        telegram_user_id: int,
+        message_id: int | None,
+        shown: str | None,
+        *,
+        was: int | None = None,
     ) -> None:
-        """What the list shows now, or None for one the user removed."""
+        """What the list shows now, or None for one the user removed.
+
+        ``was`` skips the change if another list has replaced that one meanwhile.
+        """
         with self._transaction() as connection:
+            if (
+                was is not None
+                and not connection.execute(
+                    "SELECT 1 FROM live_list WHERE telegram_user_id = ? AND message_id = ?",
+                    (telegram_user_id, was),
+                ).fetchone()
+            ):
+                return
             connection.execute(
                 """
                 INSERT INTO live_list(telegram_user_id, message_id, shown)

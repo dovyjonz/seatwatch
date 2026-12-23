@@ -53,7 +53,7 @@ from .formatting import (
     target_callback,
     target_label,
 )
-from .live_list import edit_live_list, send_live_list
+from .live_list import retire_live_list, send_live_list
 from .models import BotProfile, SubscriptionTarget
 from .payloads import (
     decode_target,
@@ -247,21 +247,26 @@ class SubscriptionInteractions:
     async def _pin_watches(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE, user_id: int
     ) -> None:
-        """Send the list and pin it, or bring the pinned one up to date and show it."""
+        """Send the list and pin it, in place of the one pinned before."""
         targets = await asyncio.to_thread(self.store.list_subscriptions, user_id)
         chat = update.effective_chat
-        pinned = await asyncio.to_thread(self.store.live_list_id, user_id)
         if chat is None or not targets:
             await self._show_subscriptions(self._sender(update, context), user_id)
             return
         catalog = await self.forecasts.catalog(None)
-        message = render_watches(
-            targets, catalog.snapshot if catalog else None, self.links, live=True
-        )
-        if pinned is not None and not await edit_live_list(
-            context.bot, chat.id, pinned, message
-        ):
-            await asyncio.to_thread(self.store.record_live_list, user_id, None, None)
+        snapshot = catalog.snapshot if catalog else None
+        pinned = await asyncio.to_thread(self.store.live_list_id, user_id)
+        if pinned is not None:
+            await asyncio.to_thread(
+                self.store.record_live_list, user_id, None, None, was=pinned
+            )
+            await retire_live_list(
+                context.bot,
+                chat.id,
+                pinned,
+                render_watches(targets, snapshot, self.links),
+            )
+        message = render_watches(targets, snapshot, self.links, live=True)
         if not await send_live_list(self.store, context.bot, user_id, chat.id, message):
             await self._show_subscriptions(self._sender(update, context), user_id)
 

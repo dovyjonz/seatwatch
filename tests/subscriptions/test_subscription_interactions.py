@@ -641,17 +641,31 @@ async def test_watches_command_pins_one_list_whose_buttons_open_below(interactio
     await bot.watches(make_update(), context)
     context.bot.pin_chat_message.assert_awaited_once()
     assert store.live_list_id(41) == 700
-    await bot.watches(make_update(), context)
-    context.bot.pin_chat_message.assert_awaited_once()
 
-    # A list the student deleted is replaced.
-    context.bot.do_api_request.side_effect = [
-        BadRequest("Message to edit not found"),
-        SimpleNamespace(message_id=700),
-    ]
+    # Asked for again, the new message takes the old one's place.
+    context.bot.do_api_request.return_value = SimpleNamespace(message_id=701)
     await bot.watches(make_update(), context)
+    context.bot.delete_message.assert_awaited_once_with(91, 700)
+    assert store.live_list_id(41) == 701
     assert context.bot.pin_chat_message.await_count == 2
-    context.bot.do_api_request.side_effect = None
+    method, html, _ = rich(context)
+    assert method == "sendRichMessage"
+    assert "Updates here when your seats change" in html
+
+    # Too old to delete, a list is unpinned and stops saying that it updates.
+    context.bot.delete_message.side_effect = BadRequest("Message can't be deleted")
+    context.bot.do_api_request.return_value = SimpleNamespace(message_id=700)
+    await bot.watches(make_update(), context)
+    context.bot.unpin_chat_message.assert_awaited_once_with(91, 701)
+    method, html, _ = rich(context, -2)
+    assert method == "editMessageText"
+    assert "Updates here" not in html
+    assert store.live_list_id(41) == 700
+    context.bot.unpin_chat_message.reset_mock()
+
+    # A refresh of the replaced list changes nothing.
+    store.record_live_list(41, 701, "old", was=701)
+    assert store.live_list_id(41) == 700
 
     update = make_update(callback_data=f"d:{encode_target(target)}")
     update.callback_query.message.message_id = 700
