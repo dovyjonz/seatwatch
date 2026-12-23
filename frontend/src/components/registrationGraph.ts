@@ -79,31 +79,38 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
     const milestones = heatmapColumns(term.summary.milestones);
     const asOf = Math.min(toInstant(shown.summary.asOf), removalTime ?? Infinity);
     const source = (data: CourseTerm) => buildCourseSeries(data.detail, data.payload.timestamps, data.summary, data.course);
-    const { types, defaultType, byType, unavailable } = source(shown);
+    const { types, defaultType, byType, bySection, unavailable } = source(shown);
     const comparison = previous && !before ? source(previous) : undefined;
     const priorMilestones = previous ? heatmapColumns(previous.summary.milestones) : [];
     const labels = milestones.map(slotLabel);
+    const label = before ? previous?.summary.semester : term.summary.semester;
+    const captionFor = (track: Track, fullBy = '') => {
+        const last = track.points.findLast(point => point.taken !== null);
+        return last && `${label}, ${percent.format(last.taken / last.capacity)} taken${before
+            ? ' at close.' : `, ${formatNumber(Math.max(0, last.capacity - last.taken))} left.`}${fullBy}`;
+    };
+    const closed = before ? [] : milestones.map((slot, index) => {
+        const start = toInstant(slot.time);
+        const end = toInstant(milestones[index + 1]?.time) || asOf;
+        return start <= asOf && unavailable.some(([from, to]) => from < end && to > start);
+    });
     const views = [...types].sort((a, b) => compareSections('', '', a, b)).map(type => {
         const samples = before ? emptyTrack : buildTrack(milestones, byType.get(type), asOf);
         const priorType = before && previous ? byType.get(type) : comparison?.byType.get(type);
         const prior = priorType ? buildTrack(priorMilestones, priorType, toInstant(previous.summary.asOf), milestones) : emptyTrack;
-        return {
-            label: sectionGroupName(type), current: samples, prior,
-            unavailable: before ? [] : milestones.map((slot, index) => {
-                const start = toInstant(slot.time);
-                const end = toInstant(milestones[index + 1]?.time) || asOf;
-                return start <= asOf && unavailable.some(([from, to]) => from < end && to > start);
-            }),
-        };
+        // Section codes don't carry over between terms, so one section has no earlier line.
+        const sections = before ? [] : [...bySection].filter(([, section]) => section.type === type)
+            .sort(([a], [b]) => compareSections(a, b))
+            .map(([code, section]) => ({ label: code, current: buildTrack(milestones, section, asOf), prior: emptyTrack }))
+            .filter(({ current }) => current.points.some(point => point.taken !== null))
+            .map(section => ({ ...section, unavailable: closed, caption: captionFor(section.current) }));
+        return { label: sectionGroupName(type), current: samples, prior, unavailable: closed, sections };
     });
     const currentSlot = state.termState === 'live'
         ? milestones.indexOf(state.milestones[state.buildMilestoneIndex]) : -1;
     const defaultView = sectionGroupName(defaultType);
-    const active = views.find(view => view.label === defaultView) ?? views[0];
-    const observation = (before ? active?.prior : active?.current)?.points.findLast(point => point.taken !== null);
     const hasSeries = state.termState === 'live' && views.length > 0
         || views.some(view => view.current.points.length || view.prior.points.length);
-    const label = before ? previous?.summary.semester : term.summary.semester;
     // Sections without seats are neither full nor open, so they don't count here.
     const withSeats = Object.values(term.detail.s).filter(section => section.cc > 0);
     const allSectionsFull = state.termState === 'ended' && views.length > 0
@@ -113,13 +120,14 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
         return Boolean(point) && isFull(point.taken, point.capacity);
     })) : -1;
     const fullBy = milestones[fullByIndex];
-    const caption = observation ? `${label}, ${percent.format(observation.taken / observation.capacity)} taken${before
-        ? ' at close.' : `, ${formatNumber(Math.max(0, observation.capacity - observation.taken))} left.`}${fullBy ? ` Every section full by ${slotLabel(fullBy)}.` : ''}` : undefined;
+    const captioned = views.map(view => ({
+        ...view, caption: captionFor(before ? view.prior : view.current, fullBy && ` Every section full by ${slotLabel(fullBy)}.`),
+    }));
     const graph = renderSlotChart({
         slots: milestones.map(slot => ({
             label: slotLabel(slot), time: slot.time, round: slot.round,
         })),
-        views: hasSeries ? views : events?.length && !before ? [{ label: '', current: emptyTrack, prior: emptyTrack }] : [],
+        views: hasSeries ? captioned : events?.length && !before ? [{ label: '', current: emptyTrack, prior: emptyTrack }] : [],
         defaultView,
         currentTerm: term.summary.semester,
         priorTerm: previous?.summary.semester,
@@ -128,7 +136,6 @@ export function renderRegistrationGraph(options: Chart | CourseGraphOptions) {
         readerSlot: labels.includes(readerSlot) ? labels.indexOf(readerSlot) : undefined,
         ended: state.termState === 'ended',
         events: before ? [] : events,
-        caption,
     });
     graph.id = 'registration-graph';
     if (!hasSeries && before) {

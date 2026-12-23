@@ -775,6 +775,10 @@ class WebsiteService:
         """Remove immutable files that no current page or rollback pointer uses."""
         removed = {"assets": 0, "blobs": 0, "manifests": 0, "previews": 0}
 
+        # Finder leaves these in any folder it opens, and validation rejects them.
+        for path in self.output_dir.rglob(".DS_Store"):
+            path.unlink()
+
         referenced_preview_hashes: set[str] = set()
         for page in self.output_dir.rglob("*.html"):
             referenced_preview_hashes |= self._scan_html(page).preview_hashes

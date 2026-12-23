@@ -32,6 +32,11 @@ test('defaults to the summary limiting type and switches to the selected section
         taken: [[first, 2], [opens, 11], [five, 14], [ten, 8], [fifteen, 14]],
         capacity: [[first, 24], [opens, 39], [five, 42], [ten, 24], [fifteen, 42]],
     });
+    assert.deepEqual(chart.bySection.get('2L'), {
+        type: 'Lecture',
+        taken: [[opens, 3], [five, 6], [ten, null], [fifteen, 6]],
+        capacity: [[opens, 15], [five, 18], [ten, null], [fifteen, 18]],
+    });
 });
 
 test('registration unavailable bands follow any full required type and close at the latest observation', () => {

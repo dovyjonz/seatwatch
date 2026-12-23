@@ -32,6 +32,8 @@ type Options = {
     activeColumn?: number;
     readerColumn?: number;
     watch?: (section: string) => HTMLButtonElement | undefined;
+    /** Opens a section's graph from its code. */
+    openGraph?(section: string, group: string): void;
     removals?: readonly string[];
     onSelect?(index: number): void;
     sort?: Sort;
@@ -52,7 +54,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 
 /** Sections by slot's table or matrix, with the same leading columns in both views. */
 export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, compact, footerLabel, timingHeading, activeColumn = 0,
-    readerColumn, watch, removals, onSelect, sort = { key: 'section', ascending: true }, onSort,
+    readerColumn, watch, openGraph, removals, onSelect, sort = { key: 'section', ascending: true }, onSort,
     expandedGroups = new Set(), initialMessage = 'No section history recorded.', comparison }: Options) {
     const matrix = columns.length > 0;
     const showProfessor = !compact;
@@ -210,6 +212,11 @@ export function renderSlotHeatmap({ label, groups, columns, slotColumnCount, com
             if (data.removed) {
                 code.replaceChildren(element('s', '', data.section));
                 row.dataset.removed = '';
+            } else if (openGraph && data.capacity) {
+                const open = textButton(data.section, 'tbtn hit action');
+                open.title = 'View graph';
+                open.addEventListener('click', () => openGraph(data.section, group.label));
+                code.replaceChildren(open);
             }
 
             row.append(code);
