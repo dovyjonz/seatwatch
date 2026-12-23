@@ -154,6 +154,7 @@ class SubscriptionDispatcher:
                     delivery.private_chat_id,
                     message.html,
                     message.markup,
+                    disable_notification=message.silent,
                 )
                 self._last_send[delivery.private_chat_id] = self._monotonic()
                 self._last_global_send = self._last_send[delivery.private_chat_id]

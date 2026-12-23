@@ -40,7 +40,7 @@ frontend/               Vite multi-page website source
   snapshot pair used by a successful channel report.
 - **Deliverable batch**: a batch whose channel send and reporting-log entry both
   succeeded.
-- **Personal digest**: one user's reportable subset of a deliverable batch.
+- **Personal digest**: the changes in a deliverable batch that one user may act on.
 - **Developer diagnostics access**: optional private `/test` command shown only to
   the operator in `TELEGRAM_BOT_TEST_USER_ID`. It never restricts ordinary users.
 - **Enrollment store**: the per-semester SQLite database; the enrollment source of
@@ -177,8 +177,11 @@ coupled to it:
   including unsubscribe and re-subscribe, never receive that batch.
 - A pending batch is recovered only if it has its own channel-success marker and the
   exact current snapshot has a reportable reporting-log row.
-- Digests filter the existing snapshot comparison with the shared reportability
-  rules. A course watch supersedes overlapping section watches.
+- A digest is sent only when a watched section opens, opens again, becomes almost full
+  (three seats or fewer left and at least three quarters taken), fills or loses its seats,
+  or a course or section is added or removed. Other seat changes come along folded, never
+  alone. A digest that only says sections filled is silent. A course watch supersedes
+  overlapping section watches.
 - A channel failure produces no digest. `--no-telegram` and debug runs create no
   batches. Unsubscribing before dispatch skips queued work.
 - Delivery is retryable and restart-safe at chunk boundaries. If Telegram accepts a

@@ -50,6 +50,7 @@ async def test_dispatches_only_watched_section(
     store, batch = prepare_delivery(
         tmp_path, SubscriptionTarget("Spring 2024", "CS 101", "10L")
     )
+    current_snapshot.courses["CS 101"].sections["10L"].enrollment = 28
     enrollment_db = MagicMock()
     enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
     messenger = AsyncMock()
@@ -72,7 +73,9 @@ async def test_dispatches_only_watched_section(
     assert "10L" in text
     assert "11L" not in text
     assert "Spring 2024" in text
-    buttons = reply_markup.inline_keyboard[0]
+    assert params["disable_notification"] is False
+    [[register], buttons] = reply_markup.inline_keyboard
+    assert register.text == "Register"
     assert buttons[0].callback_data == "watches"
     assert buttons[1].text == "Open course"
     assert store.list_deliveries(batch.batch_id)[0].status == "sent"
@@ -160,7 +163,7 @@ async def test_oversized_course_digest_fails_only_its_delivery(tmp_path):
         f"{index:03}L": Section(f"{index:03}L", "L", 0, 30, 0) for index in range(600)
     }
     current_sections = {
-        code: Section(code, "L", 1, 30, 1 / 30) for code in previous_sections
+        code: Section(code, "L", 30, 30, 1) for code in previous_sections
     }
     previous = EnrollmentSnapshot(
         "2024-01-15 09:00:00",

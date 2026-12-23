@@ -878,11 +878,12 @@ class SubscriptionInteractions:
         if section is None:
             await edit("The watched course has no current sections to simulate.")
             return
-        section.enrollment = (
-            section.enrollment + 1
-            if not section.capacity or section.enrollment < section.capacity
-            else max(0, section.enrollment - 1)
-        )
+        if not section.capacity:
+            section.capacity = 1  # Seats open in a section without any.
+        elif section.enrollment < section.capacity:
+            section.enrollment = section.capacity
+        else:
+            section.enrollment = section.capacity - 1
         section.fill = section.enrollment / section.capacity if section.capacity else 0
         course.average_fill = sum(item.fill for item in course.sections.values()) / len(
             course.sections

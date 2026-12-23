@@ -16,7 +16,6 @@ from ..data.instructor_normalization import (
 )
 from ..forecast.read import fills_by_text
 from ..models import Course, EnrollmentComparison, EnrollmentSnapshot, Section
-from ..reporting.report_formatter import ReportFormatter
 from ..reporting.telegram_rich import rich_size
 from ..utils import get_section_sort_key
 from ..website.config import course_to_slug, semester_to_slug
@@ -29,16 +28,22 @@ ALMATY = ZoneInfo("Asia/Almaty")
 MAX_BLOCKS = 450
 MAX_CHARS = 30_000
 MAX_WATCH_ROWS = 400
-OPEN_COURSE_LIMIT = 5
 NOT_ASSIGNED = "Professor not assigned"
 MY_WATCHES = "watches"
 DETAIL, WATCH, STOP = "d", "w", "u"
+# The registration page answers signed-out visitors with "Access denied". The login page
+# sends them on to it, and skips the form for those already signed in.
+REGISTER_URL = (
+    "https://registrar.nu.edu.kz/user/login"
+    "?destination=my-registrar/course-registration"
+)
 
 
 @dataclass(frozen=True)
 class RichMessage:
     html: str
     markup: InlineKeyboardMarkup | None = None
+    silent: bool = False
 
 
 @dataclass(frozen=True)
@@ -391,32 +396,40 @@ def render_watch_forecast(
 OPENED, OPEN_AGAIN, FILLED = "opened", "open again", "filled"
 SECTION_ADDED, SECTION_REMOVED = "section added", "section removed"
 COURSE_ADDED, COURSE_REMOVED, SEATS = "course added", "course removed", "seats"
+ALMOST_FULL, SEATS_REMOVED = "almost full", "seats removed"
 KIND_ORDER = (
     OPENED,
     OPEN_AGAIN,
+    ALMOST_FULL,
     FILLED,
+    SEATS_REMOVED,
     SECTION_ADDED,
     SECTION_REMOVED,
     COURSE_ADDED,
     COURSE_REMOVED,
     SEATS,
 )
-# Row order: opened or open again, filled, seats added or cut, added or removed.
+# Kinds with a seat the reader can still take.
+SEAT_KINDS = frozenset({OPENED, OPEN_AGAIN, ALMOST_FULL})
+# Digest row order. Only these kinds are worth a message; other changes come along.
 KIND_RANK = {
     OPENED: 0,
     OPEN_AGAIN: 0,
-    FILLED: 1,
-    SEATS: 2,
-    SECTION_ADDED: 3,
-    SECTION_REMOVED: 3,
-    COURSE_ADDED: 3,
-    COURSE_REMOVED: 3,
+    ALMOST_FULL: 1,
+    FILLED: 2,
+    SEATS_REMOVED: 3,
+    SECTION_ADDED: 4,
+    SECTION_REMOVED: 4,
+    COURSE_ADDED: 4,
+    COURSE_REMOVED: 4,
 }
-REST_RANK = 4
+REST_RANK = 5
 PHRASES = {
     OPENED: ("section", "opened"),
     OPEN_AGAIN: ("section", "open again"),
+    ALMOST_FULL: ("section", "almost full"),
     FILLED: ("section", "filled"),
+    SEATS_REMOVED: ("section", "without seats"),
     SECTION_ADDED: ("section", "added"),
     SECTION_REMOVED: ("section", "removed"),
     COURSE_ADDED: ("course", "added"),
@@ -454,6 +467,14 @@ def _delta(value: int) -> str:
     return f"+{value}" if value > 0 else str(value)
 
 
+def almost_full(enrollment: int, capacity: int) -> bool:
+    """Three seats or fewer left, in a section at least three quarters full.
+
+    Of the sections that got here in five past terms, 59% filled within a day.
+    """
+    return 0 < capacity - enrollment <= 3 and enrollment >= 0.75 * capacity
+
+
 def _modified_row(code: str, change, section: Section) -> ChangeRow | None:
     prev_cap = change.previous_capacity or 0
     cap = section.capacity
@@ -468,7 +489,7 @@ def _modified_row(code: str, change, section: Section) -> ChangeRow | None:
     if prev_cap <= 0 < cap:
         kind, parts = OPENED, ["Opened"]
     elif cap <= 0 < prev_cap:
-        kind, parts = SEATS, ["Seats removed"]
+        kind, parts = SEATS_REMOVED, ["Seats removed"]
     else:
         if enrolled != prev_en:
             parts.append(_delta(enrolled - prev_en))
@@ -478,8 +499,8 @@ def _modified_row(code: str, change, section: Section) -> ChangeRow | None:
             kind = OPEN_AGAIN
         elif now_full and not was_full:
             kind = FILLED
-        elif cap != prev_cap:
-            kind = SEATS
+        elif almost_full(enrolled, cap) and not almost_full(prev_en, prev_cap):
+            kind = ALMOST_FULL
     if professor:
         name = professor_name(section.instructor)
         parts.append(f"now {name}" if name else NOT_ASSIGNED.lower())
@@ -580,6 +601,8 @@ def change_heading(courses: list[CourseChanges]) -> str:
         return {
             OPENED: f"Seats opened in {row.label}",
             OPEN_AGAIN: f"{row.label} is open again",
+            ALMOST_FULL: f"{row.label} is almost full",
+            SEATS_REMOVED: f"{row.label} has no seats now",
             FILLED: f"{row.label} is full",
             SECTION_ADDED: f"{row.label} was added",
             SECTION_REMOVED: f"{row.label} was removed",
@@ -643,13 +666,15 @@ def render_personal_digest(
     links: BotLinks,
     slot_note: Callable[[list[str]], str] | None = None,
 ) -> list[RichMessage]:
-    """Render one reader's watched changes as rich messages with their buttons."""
+    """Render one reader's watched changes as rich messages with their buttons.
+
+    Empty unless something happened that the reader may act on: seat counts that only
+    drift are not worth a message.
+    """
     del previous  # Every change already carries its previous values.
-    filtered = filter_comparison(comparison, targets)
-    if not ReportFormatter().has_reportable_changes(filtered):
-        return []
-    courses = _digest_courses(filtered, current)
-    if not courses:
+    courses = _digest_courses(filter_comparison(comparison, targets), current)
+    kinds = {row.kind for course in courses for row in course.rows if row.kind}
+    if not kinds:
         return []
     heading = change_heading(courses)
     footer = (
@@ -657,10 +682,7 @@ def render_personal_digest(
         f"<footer>{escape(current.semester)}. Seats as of "
         f"{tg_time(current.timestamp)}</footer>"
     )
-    main_count = len(courses)
-    if len(courses) > OPEN_COURSE_LIMIT:
-        important = sum(course.rank < REST_RANK for course in courses)
-        main_count = max(important, OPEN_COURSE_LIMIT)
+    main_count = sum(course.rank < REST_RANK for course in courses)
     placed = [(course, index >= main_count) for index, course in enumerate(courses)]
 
     parts: list[list[tuple[CourseChanges, bool]]] = [[]]
@@ -677,6 +699,9 @@ def render_personal_digest(
     buttons = [my_watches_button()]
     if len(courses) == 1:
         buttons.append(links.open_course(current.semester, courses[0].code))
+    keyboard = [buttons]
+    if kinds & SEAT_KINDS:
+        keyboard.insert(0, [InlineKeyboardButton("Register", url=REGISTER_URL)])
     messages = []
     for index, part in enumerate(parts):
         title = (
@@ -685,7 +710,8 @@ def render_personal_digest(
         messages.append(
             RichMessage(
                 _compose_part(title, part, footer),
-                InlineKeyboardMarkup([buttons]) if index == len(parts) - 1 else None,
+                InlineKeyboardMarkup(keyboard) if index == len(parts) - 1 else None,
+                silent=kinds == {FILLED},
             )
         )
     return messages

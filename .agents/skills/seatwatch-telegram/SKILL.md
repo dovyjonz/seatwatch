@@ -61,6 +61,8 @@ section of `docs/operations.md`.
   concerned watcher in the bot store's `personal_update` queue. Registrar emails are
   posted only as warnings of coming changes, never replies or untagged ones. Keep long text in
   paragraphs, which wrap, and only short cells in tables.
+- Send a digest only for the kinds in `KIND_RANK` (`formatting.py`). Seat counts that only
+  drift are not worth a message.
 - Course watches supersede overlapping section watches in one digest. Professor
   changes on watched sections appear only next to another change.
 - When `TELEGRAM_BOT_TEST_USER_ID` is set, show `/test` only to that operator and
