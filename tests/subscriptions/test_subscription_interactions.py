@@ -227,7 +227,10 @@ async def test_start_without_a_link_offers_find_courses_and_my_watches(interacti
     await bot.start(update, make_context())
 
     reply = update.effective_message.reply_text.await_args
-    assert reply.args[0] == "Get a message when seats change in courses you watch."
+    assert (
+        reply.args[0]
+        == "Get a message when seats open or run out in courses you watch."
+    )
     labels = [item.text for item in buttons(reply.kwargs["reply_markup"])]
     assert labels == ["Find courses", "My watches"]
 
@@ -641,6 +644,15 @@ async def test_watches_command_pins_one_list_whose_buttons_open_below(interactio
     assert store.live_list_id(41) == 700
     await bot.watches(make_update(), context)
     context.bot.pin_chat_message.assert_awaited_once()
+
+    # A list the student deleted is replaced.
+    context.bot.do_api_request.side_effect = [
+        BadRequest("Message to edit not found"),
+        SimpleNamespace(message_id=700),
+    ]
+    await bot.watches(make_update(), context)
+    assert context.bot.pin_chat_message.await_count == 2
+    context.bot.do_api_request.side_effect = None
 
     update = make_update(callback_data=f"d:{encode_target(target)}")
     update.callback_query.message.message_id = 700

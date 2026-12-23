@@ -223,7 +223,7 @@ export function telegramControls() {
     if (!connected && document.body.dataset.isLatest !== 'true') return null;
     const button = textButton(connected ? 'Disconnect Telegram' : 'Connect Telegram');
     const status = element('p', connected ? 'Connected to Telegram. The bot has the same watches.'
-        : 'Get a message when seats change, and keep the same watches in the bot.', 'meta telegram-status');
+        : 'Get a message when seats open or run out, and keep the same watches in the bot.', 'meta telegram-status');
     status.setAttribute('role', 'status');
     button.addEventListener('click', () => {
         if (connected) void disconnect(button, status);

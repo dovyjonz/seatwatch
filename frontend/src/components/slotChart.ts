@@ -55,7 +55,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 export function selectSeries(graph: HTMLElement, type: string, section = '') {
     [...graph.querySelectorAll<HTMLButtonElement>('.graph-types button')].find(button => button.textContent === type)?.click();
     const picker = graph.querySelector<HTMLSelectElement>('.graph-section select');
-    if (!picker || ![...picker.options].some(option => option.value === section)) return;
+    if (!picker || picker.closest<HTMLElement>('.graph-section').hidden || ![...picker.options].some(option => option.value === section)) return;
     picker.value = section;
     picker.dispatchEvent(new Event('change'));
 }
@@ -429,23 +429,32 @@ export function renderSlotChart({
         const rect = graphic.getBoundingClientRect();
         show(Math.max(0, Math.min(slots.length, (clientX - rect.left) * slots.length / rect.width)));
     }
-    graphic.addEventListener('pointerdown', event => { if (event.isPrimary) moveTo(event.clientX); });
-    graphic.addEventListener('pointermove', event => { if (event.isPrimary) moveTo(event.clientX); });
+    for (const type of ['pointerdown', 'pointermove'] as const) {
+        graphic.addEventListener(type, event => { if (event.isPrimary && event.pointerType !== 'touch') moveTo(event.clientX); });
+    }
     graphic.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') show(null); });
-    // A drag that starts sideways scrubs until the finger lifts, however it wanders. One that
-    // starts up or down scrolls the page, and the reading stays where it was.
+    // A tap reads the graph. A drag that starts sideways scrubs until the finger lifts, however it
+    // wanders. One that starts up or down scrolls the page, and the reading stays where it was.
     let start: Touch | null = null;
-    let scrubbing = false;
+    let gesture: 'tap' | 'scrub' | 'scroll' = 'tap';
     graphic.addEventListener('touchstart', event => {
         start = event.touches.length === 1 ? event.touches[0] : null;
-        scrubbing = false;
+        gesture = 'tap';
     }, { passive: true });
     graphic.addEventListener('touchmove', event => {
         if (!start || event.touches.length > 1) return;
         const [touch] = event.touches;
-        scrubbing ||= Math.abs(touch.clientX - start.clientX) > Math.abs(touch.clientY - start.clientY);
-        if (scrubbing && event.cancelable) event.preventDefault();
+        const [across, down] = [Math.abs(touch.clientX - start.clientX), Math.abs(touch.clientY - start.clientY)];
+        if (gesture === 'tap' && Math.max(across, down) > 3) gesture = across > down ? 'scrub' : 'scroll';
+        if (gesture !== 'scrub') return;
+        if (event.cancelable) event.preventDefault();
+        moveTo(touch.clientX);
     }, { passive: false });
+    graphic.addEventListener('touchend', event => {
+        // A quick scroll can end before any move is reported, so compare where the finger lifted.
+        const [end] = event.changedTouches;
+        if (start && gesture === 'tap' && Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) <= 10) moveTo(end.clientX);
+    });
     graphic.addEventListener('blur', () => show(null));
     graphic.addEventListener('keydown', event => {
         const last = stops.at(-1);

@@ -256,7 +256,7 @@ class SubscriptionDispatcher:
             return False
         user_id, told = delivery.telegram_user_id, set()
         alerts = await asyncio.to_thread(
-            self.store.recent_alerts, user_id, current.semester
+            self.store.recent_alerts, user_id, current.semester, delivery.delivery_id
         )
         for alert in alerts:
             sections = {(s.course_code, s.section_code) for s in alert.sections}
@@ -282,7 +282,10 @@ class SubscriptionDispatcher:
                     continue
             if not message.offers:  # Nothing left to take, so it is final.
                 await asyncio.to_thread(
-                    self.store.forget_alert, user_id, alert.message_id
+                    self.store.close_alert,
+                    user_id,
+                    alert.message_id,
+                    delivery.delivery_id,
                 )
             told |= filled & sections
         return only_filled and told == filled

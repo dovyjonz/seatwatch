@@ -268,7 +268,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .verdict .reasons { padding-inline-start: var(--s4); }
 .verdict .reasons li + li { margin-block-start: var(--s1); }
 /* Text controls take one line of layout; ::before supplies the target, so wrapped rows keep its pitch. */
-.verdict :is(.links, .verdict-options) { gap: calc(var(--target) - var(--line)) var(--s3); }
+.verdict :is(.links, .links > .cluster, .verdict-options) { gap: calc(var(--target) - var(--line)) var(--s3); }
 .verdict .links .tbtn { font: var(--t-body); white-space: nowrap; }
 .verdict .links .chevron { margin-inline-end: calc(var(--s1) / 2); }
 .verdict .links [aria-expanded=true] .chevron { transform: translateY(1px) rotate(225deg); }

@@ -1115,17 +1115,27 @@ test('a finger scrubs the graph smoothly, and scrolling keeps the reading', asyn
         positions.push(Number(await line.getAttribute('x1')));
         expect((await surface.boundingBox()).y).toBe(y);
     }
-    const moves = positions.slice(1).map((position, index) => position - positions[index]);
+    // The browser holds back the first few pixels until it knows the finger isn't tapping.
+    const steady = positions.slice(3);
+    const moves = steady.slice(1).map((position, index) => position - steady[index]);
     expect(Math.max(...moves) - Math.min(...moves)).toBeLessThan(0.1);
     expect(Math.min(...moves)).toBeGreaterThan(0);
     await touch('touchEnd');
 
+    const reading = await line.getAttribute('x1');
+    const told = await graph.locator('.chart-readout').textContent();
     await touch('touchStart', { x: x + 100, y: y + 100 });
     for (let step = 1; step <= 15; step++) await touch('touchMove', { x: x + 100, y: y + 100 - step * 10 });
     await expect.poll(async () => (await surface.boundingBox()).y).toBeLessThan(y);
     await touch('touchEnd');
     await expect(line).toHaveAttribute('visibility', 'visible');
-    await expect(graph.locator('.chart-readout')).toContainText(/P\d/);
+    await expect(line).toHaveAttribute('x1', reading);
+    await expect(graph.locator('.chart-readout')).toHaveText(told);
+
+    const moved = await surface.boundingBox();
+    await touch('touchStart', { x: x + 60, y: moved.y + 100 });
+    await touch('touchEnd');
+    await expect(line).not.toHaveAttribute('x1', reading);
     await context.close();
 });
 
@@ -1602,6 +1612,18 @@ test('Forecast uses the reader slot, overrides, and the limiting section type', 
     await expect(watched.getByText('Likely open', { exact: true }).filter({ visible: true })).toBeVisible();
     await watching.getByText('How the forecast works', { exact: true }).click();
     await expect(watching.getByText('Forecast from 1 Aug.', { exact: true })).toBeVisible();
+});
+
+test('The register controls that expand stay on one line on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 800 });
+    await routeFixturePriorities(page, { live: true });
+    await page.clock.setFixedTime(new Date('2026-08-05T10:00:00+05:00'));
+    await page.goto(courseRoute);
+    const panel = page.locator('#course-register');
+    await expect(panel.getByRole('button', { name: 'Set your year and major', exact: true })).toBeVisible();
+    const explanation = await panel.getByRole('button', { name: 'How it works', exact: true }).boundingBox({ timeout: 5000 });
+    const list = await panel.getByRole('button', { name: 'Priority list', exact: true }).boundingBox({ timeout: 5000 });
+    expect(list.y).toBe(explanation.y);
 });
 
 test('Live forecasts update the verdict and source on Course, Courses and Watching', async ({ page }) => {

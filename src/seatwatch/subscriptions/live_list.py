@@ -17,6 +17,7 @@ from .store import SubscriptionStore
 logger = logging.getLogger(__name__)
 
 RETRY_SECONDS = 60
+_sending = asyncio.Lock()
 
 
 def _without_time(message: RichMessage) -> str:
@@ -26,19 +27,34 @@ def _without_time(message: RichMessage) -> str:
 
 async def send_live_list(
     store: SubscriptionStore, bot: Bot, user_id: int, chat_id: int, message: RichMessage
-) -> None:
-    """Send a list silently, remember it and pin it."""
-    sent = await send_rich(
-        bot, chat_id, message.html, message.markup, disable_notification=True
-    )
-    await asyncio.to_thread(
-        store.record_live_list, user_id, sent.message_id, _without_time(message)
-    )
+) -> bool:
+    """Send a list silently, remember it and pin it; False if the user has one."""
+    async with _sending:  # /watches and the delivery loop may both want one.
+        if await asyncio.to_thread(store.live_list_id, user_id) is not None:
+            return False
+        sent = await send_rich(
+            bot, chat_id, message.html, message.markup, disable_notification=True
+        )
+        await asyncio.to_thread(
+            store.record_live_list, user_id, sent.message_id, _without_time(message)
+        )
     try:
         await bot.pin_chat_message(chat_id, sent.message_id, disable_notification=True)
     except TelegramError as error:
         # The list still works from its place in the chat.
         logger.warning("A list was not pinned: %s", type(error).__name__)
+    return True
+
+
+async def edit_live_list(
+    bot: Bot, chat_id: int, message_id: int, message: RichMessage
+) -> bool:
+    """Edit a list; False if the user deleted it."""
+    try:
+        await edit_rich(bot, chat_id, message_id, message.html, message.markup)
+    except BadRequest as error:
+        return not_modified(error)
+    return True
 
 
 class LiveLists:
@@ -66,6 +82,7 @@ class LiveLists:
         user_id = live.telegram_user_id
         try:
             await self._refresh(live)
+            await asyncio.to_thread(self.store.finish_live_list, live)
         except Forbidden:
             await asyncio.to_thread(self.store.deactivate_user, user_id)
         except TelegramError as error:
@@ -105,7 +122,11 @@ class LiveLists:
                 await asyncio.to_thread(self.store.end_live_list, user_id)
             return
         if shown != live.shown:
-            if not await self._edit(live.message_id, chat_id, message):
+            message_id = live.message_id
+            if not await self.dispatcher.paced(
+                chat_id,
+                lambda: edit_live_list(self.bot, chat_id, message_id, message),
+            ):
                 await asyncio.to_thread(
                     self.store.record_live_list, user_id, None, None
                 )
@@ -116,19 +137,6 @@ class LiveLists:
         if not targets:
             await self._unpin(chat_id, live.message_id)
             await asyncio.to_thread(self.store.end_live_list, user_id)
-
-    async def _edit(self, message_id: int, chat_id: int, message: RichMessage) -> bool:
-        """Edit the list; False if the user deleted it."""
-        try:
-            await self.dispatcher.paced(
-                chat_id,
-                lambda: edit_rich(
-                    self.bot, chat_id, message_id, message.html, message.markup
-                ),
-            )
-        except BadRequest as error:
-            return not_modified(error)
-        return True
 
     async def _unpin(self, chat_id: int, message_id: int) -> None:
         try:

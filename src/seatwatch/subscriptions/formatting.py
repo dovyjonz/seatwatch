@@ -454,6 +454,11 @@ class ChangeRow:
     cells: tuple[str, ...]
     label: str
     section: str = ""
+    new_seats: bool = False  # an added course or section with a seat left
+
+    @property
+    def offers_seat(self) -> bool:
+        return self.kind in SEAT_KINDS or self.new_seats
 
 
 @dataclass(frozen=True)
@@ -496,7 +501,8 @@ def _modified_row(code: str, change, section: Section) -> ChangeRow | None:
     kind = None
     parts = []
     if prev_cap <= 0 < cap:
-        kind, parts = OPENED, ["Opened"]
+        # Seats can open and go between two checks.
+        kind, parts = FILLED if now_full else OPENED, ["Opened"]
     elif cap <= 0 < prev_cap:
         kind, parts = SEATS_REMOVED, ["Seats removed"]
     else:
@@ -544,6 +550,7 @@ def _digest_courses(
             (),
             (f"{count} section{'s' * (count != 1)}", taken, "New course", left),
             course.course_code,
+            new_seats=left not in {"Full", NO_SEATS},
         )
         courses.append(CourseChanges(course.course_code, _title(course), [row]))
     for course in comparison.removed_courses:
@@ -574,6 +581,7 @@ def _digest_courses(
                         seats_left(section.enrollment, section.capacity),
                     ),
                     f"{change.course_code} {section.section_id}",
+                    new_seats=section.enrollment < section.capacity,
                 )
             )
         for section in change.removed_sections:
@@ -687,7 +695,7 @@ def render_personal_digest(
     if not kinds:
         return []
     heading = change_heading(courses)
-    offered = [c.code for c in courses if any(r.kind in SEAT_KINDS for r in c.rows)]
+    offered = [c.code for c in courses if any(r.offers_seat for r in c.rows)]
     footer = (
         f"{_registered_line(current.semester, offered)}"
         f"{slot_note([course.code for course in courses]) if slot_note else ''}"
@@ -723,7 +731,7 @@ def render_personal_digest(
             )
             for course in courses
             for row in course.rows
-            if row.kind
+            if row.kind in SEAT_KINDS
         )
     messages = []
     for index, part in enumerate(parts):

@@ -52,6 +52,7 @@ class LiveList:
     private_chat_id: int
     message_id: int | None
     shown: str | None  # the list as last sent, without its time
+    lease: str
 
 
 @dataclass(frozen=True)

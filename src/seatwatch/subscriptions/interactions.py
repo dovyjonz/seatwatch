@@ -52,7 +52,7 @@ from .formatting import (
     target_label,
     watching_markup,
 )
-from .live_list import send_live_list
+from .live_list import edit_live_list, send_live_list
 from .models import BotProfile, SubscriptionTarget
 from .payloads import (
     decode_target,
@@ -183,7 +183,7 @@ class SubscriptionInteractions:
         args = context.args or []
         if not args:
             await send(
-                "Get a message when seats change in courses you watch.",
+                "Get a message when seats open or run out in courses you watch.",
                 reply_markup=self._home_keyboard(),
             )
             return
@@ -244,14 +244,19 @@ class SubscriptionInteractions:
         targets = await asyncio.to_thread(self.store.list_subscriptions, user.id)
         chat = update.effective_chat
         pinned = await asyncio.to_thread(self.store.live_list_id, user.id)
-        if chat is None or not targets or pinned is not None:
+        if chat is None or not targets:
             await self._show_subscriptions(self._sender(update, context), user.id)
             return
         catalog = await self.forecasts.catalog(None)
         message = render_watches(
             targets, catalog.snapshot if catalog else None, self.links, live=True
         )
-        await send_live_list(self.store, context.bot, user.id, chat.id, message)
+        if pinned is not None and not await edit_live_list(
+            context.bot, chat.id, pinned, message
+        ):
+            await asyncio.to_thread(self.store.record_live_list, user.id, None, None)
+        if not await send_live_list(self.store, context.bot, user.id, chat.id, message):
+            await self._show_subscriptions(self._sender(update, context), user.id)
 
     async def profile(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not await self._prepare_private(update):

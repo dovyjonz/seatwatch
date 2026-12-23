@@ -29,10 +29,14 @@ class Chat:
     def __init__(self):
         self.messages, self.pinned, self.sounds = {}, [], 0
         self.fail = None
+        self.during = None  # runs once while a request is in flight
         self._ids = count(1)
 
     async def do_api_request(self, method, params, return_type=None):
         del return_type
+        if self.during:
+            during, self.during = self.during, None
+            await during()
         if self.fail:
             error, self.fail = self.fail, None
             raise error
@@ -232,3 +236,90 @@ async def test_a_list_the_student_deleted_stays_gone(tmp_path):
     await world.after(90, s1=30)
     assert not await world.lists.refresh_one()
     assert len(world.chat.pinned) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_retry_after_one_of_two_edits_sends_nothing_new(tmp_path):
+    world = World(tmp_path, {"1L": 30, "2L": 30})
+    await world.after(1, s1=28, s2=30)
+    await world.after(1, s1=28, s2=28)
+
+    async def fail_the_next():
+        world.chat.during = fail_now
+
+    async def fail_now():
+        world.chat.fail = NetworkError("down")
+
+    world.chat.during = fail_the_next
+    await world.after(5, s1=30, s2=30)
+    world.now += timedelta(minutes=1)
+    assert await world.dispatcher.dispatch_one()
+    assert list(world.chat.messages) == [1, 2]
+    assert all("full again" in html for html, _ in world.chat.messages.values())
+
+
+@pytest.mark.asyncio
+async def test_a_fill_never_edits_an_alert_that_did_not_offer_it(tmp_path):
+    world = World(tmp_path, {"1L": 30, "2L": 20})
+    await world.after(1, s1=28, s2=30)
+    await world.after(1, s1=28, s2=28)
+    del world.chat.messages[2]
+    await world.after(1, s1=28, s2=30)
+
+    assert "CSCI 151 2L is full" in world.chat.messages[3][0]
+
+
+@pytest.mark.asyncio
+async def test_deleting_data_while_a_message_is_sent_is_harmless(tmp_path):
+    world = World(tmp_path, {"1L": 30})
+
+    async def delete():
+        world.store.delete_user(41)
+
+    world.chat.during = delete
+    await world.after(1, s1=28)
+
+    world = World(tmp_path / "list", {"1L": 30})
+    await world.after(1, s1=28)
+    world.chat.during = delete
+    assert await world.lists.refresh_one()
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_list_stays_gone_when_watches_change_during_the_edit(tmp_path):
+    world = World(tmp_path, {"1L": 10})
+    await world.after(1, s1=30)
+    await world.lists.refresh_one()
+    del world.chat.messages[2]
+
+    async def watch_another():
+        world.store.subscribe(41, SubscriptionTarget(TERM, "MATH 161"))
+
+    world.chat.during = watch_another
+    await world.after(90, s1=20)
+    await world.lists.refresh_one()
+    assert not await world.lists.refresh_one()
+    assert world.chat.pinned == [2]
+
+
+@pytest.mark.asyncio
+async def test_a_first_list_interrupted_by_a_crash_is_sent_later(tmp_path):
+    world = World(tmp_path, {"1L": 10})
+    await world.after(1, s1=30)
+    assert world.store.claim_live_list()
+    assert not await world.lists.refresh_one()
+    world.now += timedelta(minutes=6)
+    assert await world.lists.refresh_one()
+    assert world.chat.pinned == [2]
+
+
+@pytest.mark.asyncio
+async def test_new_sections_offer_seats_and_ones_opened_full_do_not(tmp_path):
+    world = World(tmp_path, {"1L": 10})
+    await world.after(1, s1=10, s2=5)
+    assert "Register" in world.chat.labels(1)
+
+    world.snapshots[-1].courses["CSCI 151"].sections["2L"].capacity = 0
+    await world.after(1, s1=10, s2=30)
+    assert "Register" not in world.chat.labels(2)
+    assert world.chat.sounds == 1
