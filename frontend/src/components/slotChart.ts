@@ -337,7 +337,7 @@ export function renderSlotChart({
             key.append(sample, ` ${label}`);
             legendSeries.append(key);
         }
-        line(`prior-line${current ? ' replay' : ''}`, prior, priorTerm ?? 'Prior term', 'prior');
+        line('prior-line', prior, priorTerm ?? 'Prior term', 'prior');
         line('current-line', current, currentTerm);
         if (useSeats) line('capacity-line', stepPath(observations.points, observations.end, level(point => point.taken === null ? null : point.capacity)),
             'Capacity', 'capacity');

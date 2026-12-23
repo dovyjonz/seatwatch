@@ -410,9 +410,8 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .graph-types, .graph-section { margin-block-end: var(--s2); }
 .chart-selection { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .capacity-line { stroke: var(--muted); stroke-width: 1.25; }
-.prior-line { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 4 3; }
-.chart-plot .prior-line.replay { stroke-width: 4; }
-.current-line { stroke: var(--ink); stroke-width: 1.5; }
+.prior-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; }
+.current-line { stroke: var(--ink); stroke-width: 2.25; }
 .chart-point {
   position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap;
   background: var(--paper); padding-inline: calc(var(--s1) / 4); pointer-events: none;
@@ -433,7 +432,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-event { stroke: var(--muted); stroke-dasharray: 3 3; pointer-events: stroke; }
 .key-line.now { border-color: var(--hl-mark); }
 .key-line { block-size: 0; border-block-start: 2px solid var(--ink); }
-.key-line.prior { border-block-start: 2px dashed var(--muted); }
+.key-line.prior { border-block-start: 1px dashed var(--muted); }
 .key-line.capacity { border-block-start: 1px solid var(--muted); }
 .chart-legend > span { white-space: nowrap; }
 .chart-legend .unavailable-key { white-space: normal; }
