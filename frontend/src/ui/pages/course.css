@@ -23,7 +23,7 @@
   .course-loading .skeleton { min-block-size: 340px; margin-block-start: var(--s2); background: var(--bar-track); }
   .page--course .verdict-time { white-space: normal; }
   .page--course .verdict-detail > div > * + * { margin-block-start: var(--s2); }
-  .priority-comparison > * + *, .prior-priority-list > div > * + * { margin-block-start: var(--s1); }
+  .priority-comparison > * + * { margin-block-start: var(--s1); }
   .section-tabs { gap: var(--s1) var(--s4); }
   .page--course .section-caption .kit-tag { font-weight: 600; }
   .page--course .section-list :is(thead, tbody) .heat-code { white-space: nowrap; }
@@ -68,14 +68,10 @@
   @container surface (width < 600px) {
     .page--course .section-list .kit-tag { white-space: normal; }
   }
-  .page--course .priority-grid tbody th { font-weight: 400; overflow-wrap: anywhere; }
-  .page--course .priority-grid .yours th, .priority-grid .hl { font-weight: 600; }
-  .page--course .priority-comparison .priority-grid :is(th, td):not(:first-child) { inline-size: 72px; white-space: nowrap; }
+  /* The narrow columns keep to their text, so who registers starts right beside its year. */
+  .page--course .priority-grid :is(th, td) { inline-size: 1px; white-space: nowrap; padding-inline: var(--s2); }
+  .page--course .priority-grid :is(thead th, tbody th):first-child { padding-inline-start: 0; }
+  .page--course .priority-grid .hl { font-weight: 600; }
+  .page--course .priority-grid .who { inline-size: auto; white-space: normal; overflow-wrap: anywhere; }
   .page--course .priority-grid .you { margin-inline-start: var(--s2); }
-  .page--course .priority-grid :is(th, td):not(:first-child) {
-    inline-size: clamp(28px, 9cqi, 48px); padding-inline: var(--s1); text-align: center;
-  }
-  @container surface (width < 600px) {
-    .page--course .priority-grid :is(th, td):not(:first-child) { inline-size: auto; }
-  }
 }

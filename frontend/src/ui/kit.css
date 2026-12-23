@@ -382,7 +382,9 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 
 .chart { --axis: 48px; --plot-height: 160px; }
 @container surface (width < 600px) { .chart { --plot-height: 180px; } }
-.chart-readout { min-block-size: 18px; }
+.chart-readout { min-block-size: 1lh; }
+/* Room for the longest reading, so the plot stays under the finger while it scrubs. */
+@container surface (width < 600px) { .chart-readout { min-block-size: 3lh; } }
 .chart-readout span { white-space: nowrap; }
 .chart-readout strong { color: var(--ink); }
 .chart-frame { display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); }
@@ -402,7 +404,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-band { fill: var(--hl); fill-opacity: .35; stroke: var(--hl-mark); vector-effect: non-scaling-stroke; }
 .chart-unavailable { fill: var(--rule); stroke: var(--muted); vector-effect: non-scaling-stroke; }
 .key-unavailable { display: inline-block; vertical-align: middle; background: var(--rule); border: 1px solid var(--muted); block-size: .65em; inline-size: .85em; }
-.graph-types { margin-block-end: var(--s2); }
+.graph-types, .graph-section { margin-block-end: var(--s2); }
 .chart-selection { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .capacity-line { stroke: var(--muted); stroke-width: 1.25; }
 .prior-line { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 4 3; }

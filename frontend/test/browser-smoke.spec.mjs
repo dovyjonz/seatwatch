@@ -514,7 +514,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await expect(watching.locator('tbody .course-code')).toHaveText(['KAZ 100', 'MATH 161']);
     await watching.getByRole('button', { name: 'Stop watching MATH 161 (2 watches)' }).click();
     await expect(watching.getByRole('link', { name: /^MATH 161/ })).toHaveCount(0);
-    expect(removed).toEqual(['added', 'math/1L', 'math/1R']);
+    await expect.poll(() => removed).toEqual(['added', 'math/1L', 'math/1R']);
     expect(await page.evaluate(() => localStorage.getItem('courseBookmarks'))).toBeNull();
     await page.locator('#profile > summary').click();
     await page.getByRole('button', { name: 'Edit profile' }).click();
@@ -1095,6 +1095,58 @@ test('Course graph deadline labels and dates stay aligned at 390 px', async ({ p
     }
 });
 
+test('a finger scrubs the graph smoothly, and scrolling keeps the reading', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(courseRoute);
+    const graph = page.locator('#registration-graph');
+    const surface = graph.locator('.chart-plot svg');
+    const line = graph.locator('.chart-selection');
+    await surface.evaluate(node => node.scrollIntoView({ block: 'center' }));
+    const { x, y } = await surface.boundingBox();
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+
+    await touch('touchStart', { x: x + 20, y: y + 60 });
+    const positions = [];
+    for (let step = 1; step <= 30; step++) {
+        // The finger starts sideways, then wanders down the page.
+        await touch('touchMove', { x: x + 20 + step * 8, y: y + 60 + Math.max(0, step - 5) * 4 });
+        positions.push(Number(await line.getAttribute('x1')));
+        expect((await surface.boundingBox()).y).toBe(y);
+    }
+    const moves = positions.slice(1).map((position, index) => position - positions[index]);
+    expect(Math.max(...moves) - Math.min(...moves)).toBeLessThan(0.1);
+    expect(Math.min(...moves)).toBeGreaterThan(0);
+    await touch('touchEnd');
+
+    await touch('touchStart', { x: x + 100, y: y + 100 });
+    for (let step = 1; step <= 15; step++) await touch('touchMove', { x: x + 100, y: y + 100 - step * 10 });
+    await expect.poll(async () => (await surface.boundingBox()).y).toBeLessThan(y);
+    await touch('touchEnd');
+    await expect(line).toHaveAttribute('visibility', 'visible');
+    await expect(graph.locator('.chart-readout')).toContainText(/P\d/);
+    await context.close();
+});
+
+test('Course graph shows one section at a time', async ({ page }) => {
+    await page.goto(courseRoute);
+    const graph = page.locator('#registration-graph');
+    await graph.getByRole('button', { name: 'Lectures' }).click();
+    const section = graph.getByRole('combobox', { name: 'Section' });
+    const total = await graph.locator('.current-line').getAttribute('d');
+    await expect(graph.locator('.prior-line')).toHaveCount(1);
+    const code = await section.locator('option').nth(1).textContent();
+    await section.selectOption(code);
+    await expect(graph.locator('.current-line')).not.toHaveAttribute('d', total);
+    await expect(graph.locator('.prior-line')).toHaveCount(0);
+    await expect(graph.getByRole('button', { name: 'Lectures' })).toHaveAttribute('aria-pressed', 'true');
+    await graph.getByRole('button', { name: 'Recitations' }).click();
+    await graph.getByRole('button', { name: 'Lectures' }).click();
+    await expect(section).toHaveValue('');
+    await expect(graph.locator('.current-line')).toHaveAttribute('d', total);
+});
+
 test('Course graph defaults to the limiting type and scrubs with pointer and keyboard', async ({ page }) => {
     await page.goto(courseRoute);
     const graph = page.locator('#registration-graph');
@@ -1115,7 +1167,10 @@ test('Course graph defaults to the limiting type and scrubs with pointer and key
     await expect(readout).toHaveText(/P1 Y4\+ \d+ \w+ \d\d:\d\d\. \d+\/20 taken.*Fall 2025/);
     await expect(scrub).toHaveAttribute('visibility', 'visible');
     expect(await page.locator('#professors').boundingBox()).toEqual(before);
-    await page.mouse.move(x + width * 0.9, y + 30);
+    await expect(readout).not.toContainText('Scheduled');
+    await page.mouse.move(x + width * 0.95, y + 30);
+    await expect(readout).toContainText('Scheduled');
+    await page.mouse.move(x + width * 0.75, y + 30);
     await expect(readout).toContainText(/Taken (up|down) \d+ since the last check/);
     await graph.getByRole('heading').hover();
     await expect(readout).toBeEmpty();
@@ -1480,9 +1535,10 @@ test('Forecast uses the reader slot, overrides, and the limiting section type', 
     await expect(panel.getByText('Often full by P2 Y4+.', { exact: false })).toBeVisible();
     await panel.locator('.links').getByRole('button', { name: 'Priority list', exact: true }).click();
     const priorityList = panel.getByRole('table', { name: 'Priority list for MATH 161' });
-    await expect(priorityList.getByRole('columnheader')).toHaveText(['Group', 'Y5+', 'Y4', 'Y3', 'Y2', 'Y1']);
-    await expect(priorityList.locator('[data-you].hl')).toHaveText('P2');
-    await expect(panel.getByText('– means no slot.')).toBeVisible();
+    await expect(priorityList.getByRole('columnheader')).toHaveText(['Priority', 'Year', 'Who']);
+    await expect(priorityList.getByRole('row', { name: 'P2' })).toHaveText('P2Y3Computer ScienceYou');
+    await expect(priorityList.locator('[data-you].hl')).toHaveText('Y3');
+    await expect(panel.getByText('Students not listed have no slot.')).toBeVisible();
     await panel.getByRole('button', { name: 'Why', exact: true }).click();
     await expect(panel.getByRole('listitem').first()).toContainText(['In Fall 2025, at least half of the sections taught by Test Instructor were full by P2 Y4+.']);
     await expect(panel.getByText(/The forecast uses an older priority list/)).toBeVisible();
@@ -1601,7 +1657,7 @@ test('Spring ECON 101 opens Priority list directly and keeps it open after setti
     await profile.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Physics' });
     await profile.getByRole('button', { name: 'Save profile' }).click();
     await expect(priority).toHaveAttribute('aria-expanded', 'true');
-    await expect(grid.locator('[data-you]')).toHaveText('P1');
+    await expect(grid.getByRole('row', { name: 'P1' })).toHaveText('P1All yearsSSHYou');
 });
 
 test('Course keeps its published priority list after registration closes without a profile', async ({ page }) => {
@@ -1611,7 +1667,7 @@ test('Course keeps its published priority list after registration closes without
     const panel = page.locator('#course-register');
     await panel.getByText('Priority list', { exact: true }).click();
     const grid = panel.getByRole('table', { name: 'Priority list for MATH 161' });
-    await expect(grid.getByRole('rowheader', { name: 'Computer Science' })).toBeVisible();
+    await expect(grid.getByRole('row', { name: 'P2' })).toHaveText('P2Y3Computer Science');
     await expect(grid.locator('[data-you]')).toHaveCount(0);
     await expect(panel).toContainText('List downloaded 1 Aug 2026.');
 
@@ -1620,8 +1676,7 @@ test('Course keeps its published priority list after registration closes without
     })));
     await page.reload();
     await panel.getByText('Priority list', { exact: true }).click();
-    await expect(grid.locator('[data-you]')).toHaveText('–');
-    await expect(grid.locator('[data-you].hl')).toHaveCount(0);
+    await expect(grid.locator('[data-you]')).toHaveCount(0);
     await expect(panel.getByText('The registrar’s list has no slot for Year 2 Computer Science students.')).toBeVisible();
 });
 
@@ -2417,7 +2472,7 @@ test('long course titles, instructors and cohorts reflow without page overflow',
             }
             const layout = await page.locator('main').evaluate((main, phone) => {
                 const squeezed = [];
-                if (phone) for (const text of main.querySelectorAll('.course-name, .section-instructors-line, .priority-grid tbody th')) {
+                if (phone) for (const text of main.querySelectorAll('.course-name, .section-instructors-line, .priority-grid .who')) {
                     const bounds = text.getBoundingClientRect();
                     if (!bounds.width || bounds.width >= innerWidth / 2) continue;
                     const range = document.createRange();

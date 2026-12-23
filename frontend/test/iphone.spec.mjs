@@ -120,17 +120,14 @@ test('iPhone opens last year’s priorities on demand and keeps them open after 
     await priorities.tap();
     const lastYear = verdict.locator('.prior-priority-list');
     const comparison = lastYear.getByRole('table', { name: 'Priority changes for MATH 161' });
-    await expect(lastYear.locator('summary')).toHaveText('Fall 2025 priorities');
+    await expect(lastYear.locator('summary')).toHaveText('How demand changed since Fall 2025');
     await expect(lastYear).not.toHaveAttribute('open', '');
-    await expect(comparison).toHaveCount(0);
+    await expect(comparison).toBeHidden();
     await expect(verdict.getByRole('table', { name: 'Priority list for MATH 161' }).getByText('P2')).toBeVisible();
 
     await lastYear.locator('summary').tap();
-    await expect(comparison.getByRole('cell', { name: 'Changed from P1 to P2' })).toBeVisible();
-    // Grey text is unreadable on the yellow cell, so the old priority takes the cell's own colour.
-    const [cellColor, oldColor] = await comparison.locator('td.highlight').evaluate(cell =>
-        [cell, cell.querySelector('.meta')].map(node => getComputedStyle(node).color));
-    expect(oldColor).toBe(cellColor);
+    await expect(comparison.getByRole('rowheader', { name: 'Later' })).toBeVisible();
+    await expect(comparison.locator('td.highlight')).toHaveText('Y3');
     await verdict.getByRole('button', { name: 'Edit slot' }).tap();
     await verdict.getByRole('button', { name: 'P1', exact: true }).tap();
     await priorities.tap();

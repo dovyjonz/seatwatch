@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { courseRound, createPriorityLookup, priorityChanges, profileInTerm, registrationFor } from '../src/model/priority.mjs';
+import { courseRound, createPriorityLookup, priorityChanges, priorityGrid, priorityMoves, profileInTerm, registrationFor, registrationOrder } from '../src/model/priority.mjs';
 import { readOverrides, readProfile, saveOverride, saveProfile } from '../src/model/profile.mjs';
 
 const vectors = JSON.parse(readFileSync(new URL('../../tests/fixtures/priorities/round_cases.json', import.meta.url), 'utf8'));
@@ -79,8 +79,7 @@ test('an incomplete profile from the bot gives no round instead of not listed', 
     assert.equal(lookup('MATH', { year: 2, school: 'SCAI', major: 'Physics', undeclared: false }).status, 'notListed');
 });
 
-test('priority grid groups cohorts by their rounds in each year and marks the reader', async () => {
-    const { priorityGrid } = await import('../src/model/priority.mjs');
+test('priority grid groups cohorts by their rounds in each year and marks the reader', () => {
     const rule = (school, major, year, undeclared = false) => ({ school, major, year, undeclared });
     const course = {
         permission: false,
@@ -106,8 +105,7 @@ test('priority grid groups cohorts by their rounds in each year and marks the re
     assert.equal(priorityGrid({ tiers: [[], [], [], []], rawTiers: ['', '', '', ''] }, {}), null);
 });
 
-test('priority grid resolves legacy reader schools and a bare major’s school', async () => {
-    const { priorityGrid } = await import('../src/model/priority.mjs');
+test('priority grid resolves legacy reader schools and a bare major’s school', () => {
     const rule = (school, major, year = null) => ({ school, major, year, undeclared: false });
     const course = { tiers: [
         [rule(null, 'Chemistry'), rule('SCAI', 'Computer Science', 3), rule('SOE', 'Geology')],
@@ -124,8 +122,7 @@ test('priority grid resolves legacy reader schools and a bare major’s school',
     assert.ok(geology.rows[geology.yours].label.includes('Geology'));
 });
 
-test('priority grid gives Year 5 its own tier when the registrar lists it (explicit Y5 wins)', async () => {
-    const { priorityGrid } = await import('../src/model/priority.mjs');
+test('priority grid gives Year 5 its own tier when the registrar lists it (explicit Y5 wins)', () => {
     const cee = year => ({ school: 'SOE', major: 'Civil and Environmental Engineering', year, undeclared: false });
     const grid = priorityGrid({ tiers: [[cee(3)], [cee(4)], [cee(5)], []] }, {},
         { school: 'SOE', major: 'Civil and Environmental Engineering', year: 5 });
@@ -155,6 +152,45 @@ test('priority changes look each student up under the school they had that term'
     assert.ok(!changes.rows.some(item => /SEDS/.test(item.label)));
     assert.equal(changes.changed, true);
     assert.equal(priorityChanges(current, current).changed, false);
+});
+
+test('registration order lists each round’s students, oldest years first', () => {
+    const rule = (school, major, year) => ({ school, major, year, undeclared: false });
+    const programs = { SCAI: ['Computer Science'], SSH: ['Physics', 'Sociology'] };
+    const reader = { school: 'SCAI', major: 'Computer Science', year: 3, undeclared: false };
+    const order = tiers => {
+        const { rounds, complete } = registrationOrder(priorityGrid({ tiers }, {}, reader, programs), programs, reader);
+        return { complete, lines: rounds.flatMap(({ label, lines }) => lines.map(({ years, who, yours }) =>
+            [label, years, who, ...yours ? ['You'] : []])) };
+    };
+    const both = year => [rule('SCAI', null, year), rule('SSH', null, year)];
+    assert.deepEqual(order([both(4), [rule('SSH', null, 3), ...both(1)], [rule('SCAI', null, 3), ...both(2)], []]), {
+        complete: true, lines: [
+            ['P1', 'Y4+', 'Everyone'],
+            ['P2', 'Y3', 'SSH'], ['P2', 'Y1', 'Everyone'],
+            ['P3', 'Y3', 'SCAI', 'You'], ['P3', 'Y2', 'Everyone'],
+        ],
+    });
+    assert.deepEqual(order([[rule('SSH', 'Physics', null)], [rule('SSH', null, 3), rule('SSH', null, 2)], [], []]), {
+        complete: false, lines: [['P1', 'All years', 'Physics'], ['P2', 'Y2–Y3', 'Other SSH']],
+    });
+});
+
+test('priority moves say who registers earlier, later, for the first time or no longer', () => {
+    const rule = (school, major = null, year = null) => ({ school, major, year, undeclared: false });
+    const programs = { SCAI: ['Computer Science', 'Mathematics'], SOM: ['Nursing'],
+        SSH: ['Economics', 'History', 'Physics', 'Sociology'] };
+    const term = tiers => ({ programs, course: { tiers } });
+    const reader = { school: 'SCAI', major: 'Mathematics', year: 5, undeclared: false };
+    const changes = priorityChanges(
+        term([[rule('SSH', 'Economics'), rule('SSH', 'History'), rule('SSH', 'Physics')], [rule('SSH')], [rule('SCAI', null, 4)], []]),
+        term([[rule('SCAI')], [rule('SSH')], [rule('SOM')], []]), reader);
+    assert.deepEqual(priorityMoves(changes, reader).map(({ label, lines }) =>
+        [label, ...lines.map(({ years, who, yours }) => [years, who, yours])]), [
+        ['Earlier', ['All years', 'SSH (except Sociology)', false]],
+        ['Later', ['Y4+', 'SCAI', true]],
+        ['Removed', ['Y4+', 'Nursing', false], ['Y1–Y3', 'SCAI, Nursing', false]],
+    ]);
 });
 
 test('priority changes keep majors the current list names without a school', () => {

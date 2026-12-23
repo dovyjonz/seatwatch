@@ -214,6 +214,103 @@ export function profileInTerm(profile, { programs = {}, aliases, course }) {
     return schools.size === 1 ? { ...profile, school: [...schools][0] } : profile;
 }
 
+/** Name the groups of several change rows: a whole school once, and nearly a whole one by who is left out. */
+function groupNames(rows, members) {
+    const named = new Map();
+    for (const { groups } of rows) for (const [school, names] of groups) {
+        named.set(school, [...named.get(school) ?? [], ...names]);
+    }
+    const labels = [...members.keys()].filter(school => named.has(school)).map(school => {
+        const names = named.get(school);
+        const missing = members.get(school).filter(name => !names.includes(name));
+        if (!school || names.length < 2) return names.join(', ');
+        if (!missing.length) return schoolLabel(school);
+        return missing.length < names.length - 1
+            ? `${schoolLabel(school)} (except ${missing.join(', ')})` : names.join(', ');
+    });
+    const whole = [...members.keys()].every(school => named.get(school)?.length === members.get(school).length);
+    return whole && members.size > 1 ? 'Everyone' : labels.join(', ');
+}
+
+/** Name the cohorts of several grid rows: a school once when all its rows are there. */
+function cohortNames(rows, grid, programs) {
+    const isWhole = ({ major, undeclared }) => !major && !undeclared;
+    const cohorts = rows.flatMap(row => row.cohorts);
+    const all = grid.rows.flatMap(row => row.cohorts);
+    const complete = new Set(cohorts.filter(cohort => isWhole(cohort)
+        && all.every(other => other.school !== cohort.school || cohorts.includes(other))).map(({ school }) => school));
+    const schools = Object.keys(programs);
+    if (cohorts.length === all.length && (complete.has(null)
+        || schools.length > 1 && schools.every(school => complete.has(school)))) return 'Everyone';
+    const names = cohorts.filter(cohort => isWhole(cohort) || !complete.has(cohort.school)).map(cohort => {
+        const { school, major, undeclared } = cohort;
+        if (major) return major;
+        if (undeclared) return `Undeclared ${schoolLabel(school)}`;
+        if (school === null) return 'Everyone else';
+        return complete.has(school) ? schoolLabel(school) : `Other ${schoolLabel(school)}`;
+    });
+    // "Other SSH" reads best after the SSH majors it leaves out.
+    const rank = name => name === 'Everyone else' ? 2 : name.startsWith('Other ') ? 1 : 0;
+    return names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).join(', ');
+}
+
+/** Name neighbouring years, listed oldest first: Y4+, Y3, Y1–Y2. */
+function yearsLabel(years) {
+    const [first, last] = [years[0], years.at(-1)];
+    if (years.length === PRIORITY_GRID_YEARS.length) return 'All years';
+    if (first === 5) return `Y${last}+`;
+    return first === last ? `Y${first}` : `Y${last}–Y${first}`;
+}
+
+/** One line per run of neighbouring years, oldest first, in which the same rows match. */
+function yearLines({ rows, yours }, profile, matches, name) {
+    const lines = [];
+    let run = null;
+    for (const [column, year] of PRIORITY_GRID_YEARS.entries()) {
+        const found = rows.filter(row => matches(row, column));
+        const same = run && found.length === run.rows.length && found.every(row => run.rows.includes(row));
+        if (same) run.years.push(year);
+        else {
+            run = { rows: found, years: [year] };
+            if (found.length) lines.push(run);
+        }
+    }
+    const readerYear = profile && yours !== null ? Math.min(profile.year, 5) : null;
+    return lines.map(line => ({
+        years: yearsLabel(line.years), who: name(line.rows),
+        yours: line.years.includes(readerYear) && line.rows.includes(rows[yours]),
+    }));
+}
+
+/**
+ * Who registers first: each round, and in it the years and groups whose first round it is, in
+ * the order their slots open. `complete` is false when some students have no slot at all.
+ * @param {any} grid @param {any} profile
+ */
+export function registrationOrder(grid, programs = {}, profile = null) {
+    const name = rows => cohortNames(rows, grid, programs);
+    const rounds = [1, 2, 3].map(round => ({
+        label: `P${round}`, lines: yearLines(grid, profile, (row, column) => row.rounds[column] === round, name),
+    })).filter(({ lines }) => lines.length);
+    return { rounds, complete: name(grid.rows) === 'Everyone' && grid.rows.every(row => row.rounds.every(Boolean)) };
+}
+
+/**
+ * How demand moved between two terms: who registers earlier, later, for the first time or no longer.
+ * @param {any} changes @param {any} profile
+ */
+export function priorityMoves(changes, profile = null) {
+    /** @type {[string, (from: number | null, to: number | null) => boolean][]} */
+    const kinds = [
+        ['Earlier', (from, to) => Boolean(from && to && to < from)], ['Later', (from, to) => Boolean(from && to && to > from)],
+        ['Added', (from, to) => !from && Boolean(to)], ['Removed', (from, to) => Boolean(from) && !to],
+    ];
+    return kinds.map(([label, isKind]) => ({
+        label, lines: yearLines(changes, profile, (row, column) => isKind(row.oldRounds[column], row.rounds[column]),
+            rows => groupNames(rows, changes.members)),
+    })).filter(({ lines }) => lines.length);
+}
+
 /**
  * Both terms' rounds for every current major and undeclared group, each looked up under the
  * school it had in that term. Groups with the same rounds share a row, and a school whose
@@ -225,7 +322,8 @@ export function priorityChanges(current, previous, profile = null) {
     const now = roundsByYear(current.course, matchingRules(current.aliases));
     const then = roundsByYear(previous.course, matchingRules(previous.aliases));
     const rows = new Map();
-    const sizes = new Map();
+    /** @type {Map<string, string[]>} Every group in a school, to tell when all of them moved together. */
+    const members = new Map();
     const isReader = who => Boolean(profile?.school) && schoolName(who.school, who.major) === schoolName(profile.school, profile.major)
         && (who.undeclared ? profile.undeclared : Boolean(profile.major) && majorsMatch(who.major, profile.major));
     // The list can name a major without saying which school it is in, such as Chemistry.
@@ -242,20 +340,18 @@ export function priorityChanges(current, previous, profile = null) {
             const whoThen = profileInTerm(who, previous);
             if (!whoThen) continue;
             const oldRounds = then(whoThen);
-            sizes.set(school, (sizes.get(school) ?? 0) + 1);
+            const group = undeclared ? `Undeclared ${schoolLabel(school)}` : name;
+            members.set(school, [...members.get(school) ?? [], group]);
             if (![...rounds, ...oldRounds].some(Boolean)) continue;
             const key = `${rounds}|${oldRounds}`;
             const row = rows.get(key) ?? { rounds, oldRounds, groups: new Map(), yours: false };
-            row.groups.set(school, [...row.groups.get(school) ?? [], undeclared ? `Undeclared ${schoolLabel(school)}` : name]);
+            row.groups.set(school, [...row.groups.get(school) ?? [], group]);
             row.yours ||= isReader(who);
             rows.set(key, row);
         }
     }
     const isChanged = row => row.rounds.some((round, index) => round !== row.oldRounds[index]);
-    const result = [...rows.values()].map(({ groups, ...row }) => ({
-        ...row, label: [...groups].map(([school, names]) => school && names.length > 1 && names.length === sizes.get(school)
-            ? schoolLabel(school) : names.join(', ')).join(', '),
-    })).sort((a, b) => Number(isChanged(b)) - Number(isChanged(a)) || a.label.localeCompare(b.label));
+    const result = [...rows.values()].map(row => ({ ...row, label: groupNames([row], members) })).sort((a, b) => Number(isChanged(b)) - Number(isChanged(a)) || a.label.localeCompare(b.label));
     const yours = result.findIndex(row => row.yours);
-    return { years: PRIORITY_GRID_YEARS, rows: result, yours: yours < 0 ? null : yours, changed: result.some(isChanged) };
+    return { rows: result, members, yours: yours < 0 ? null : yours, changed: result.some(isChanged) };
 }

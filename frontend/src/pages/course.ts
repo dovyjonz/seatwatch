@@ -150,6 +150,7 @@ async function renderCourse() {
         let graph: HTMLElement;
         function redrawGraph(visible: Change[]) {
             const previousType = graph?.querySelector('.graph-types [aria-pressed=true]')?.textContent;
+            const previousSection = graph?.querySelector<HTMLSelectElement>('.graph-section select')?.value;
             const useSeats = graph?.querySelector('[role=tab][aria-selected=true]')?.textContent === 'Seats';
             const open = graph?.querySelector<HTMLDetailsElement>('.chart-data')?.open;
             const reader = registration()?.slot;
@@ -159,6 +160,11 @@ async function renderCourse() {
             });
             if (previousType) [...next.querySelectorAll<HTMLButtonElement>('.graph-types button')]
                 .find(button => button.textContent === previousType)?.click();
+            const picker = next.querySelector<HTMLSelectElement>('.graph-section select');
+            if (previousSection && picker) {
+                picker.value = previousSection;
+                picker.dispatchEvent(new Event('change'));
+            }
             if (useSeats) [...next.querySelectorAll<HTMLButtonElement>('[role=tab]')]
                 .find(button => button.textContent === 'Seats')?.click();
             if (open) next.querySelector<HTMLDetailsElement>('.chart-data').open = true;
