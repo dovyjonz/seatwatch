@@ -96,29 +96,15 @@ def my_watches_button() -> InlineKeyboardButton:
     return InlineKeyboardButton("My watches", callback_data=MY_WATCHES)
 
 
-def watching_markup(
-    target: SubscriptionTarget, links: BotLinks
-) -> InlineKeyboardMarkup:
-    """The buttons under "Watching CSCI 151."."""
-    return InlineKeyboardMarkup(
-        [
-            [
-                InlineKeyboardButton(
-                    "Stop watching", callback_data=target_callback(STOP, target)
-                ),
-                links.open_course(target.semester, target.course_code),
-            ],
-            [my_watches_button()],
-        ]
+def render_watch_list(
+    heading: str, targets: Iterable[SubscriptionTarget]
+) -> RichMessage:
+    """Several watches added at once, by name."""
+    items = "".join(f"<li>{escape(target_label(target))}</li>" for target in targets)
+    return RichMessage(
+        f"<h4>{escape(heading)}</h4><ul>{items}</ul>",
+        InlineKeyboardMarkup([[my_watches_button()]]),
     )
-
-
-def added_text(targets: list[SubscriptionTarget]) -> str:
-    """Name the watches that were just added."""
-    if len(targets) == 1:
-        return f"Watching {target_label(targets[0])}."
-    names = "\n".join(target_label(target) for target in targets)
-    return f"Added {len(targets)} watches:\n{names}"
 
 
 def styled_button(text: str, data: str, style: str) -> InlineKeyboardButton:
@@ -233,8 +219,14 @@ def render_course_facts(
     watching: bool,
     links: BotLinks,
     forecast: str = "",
+    notice: str = "",
 ) -> RichMessage:
-    """A course's seats by section, with Watch or Stop watching."""
+    """A course's seats by section, with Watch or Stop watching.
+
+    ``notice`` says what a button just did.
+    """
+    if watching and not notice:
+        notice = f"You watch {section_code or 'this course'}."
     sections = _sorted(course.sections.values())
     if section_code:
         sections = [s for s in sections if s.section_id == section_code]
@@ -248,9 +240,10 @@ def render_course_facts(
     ]
     html = (
         f"<h4>{_title(course)}</h4>"
+        + (f"<p>{escape(notice)}</p>" if notice else "")
         + table(("Section", "Taken", "Left"), rows)
-        + (f"<p>{forecast}</p>" if forecast else "")
-        + f"<footer>Seats as of {tg_time(timestamp, 'r')}</footer>"
+        + forecast
+        + f"<footer>{escape(semester)}. Seats as of {tg_time(timestamp, 'r')}</footer>"
     )
     target = SubscriptionTarget(semester, course.course_code, section_code)
     action = (
@@ -371,11 +364,11 @@ def too_big(html: str) -> bool:
 def render_watch_forecast(
     forecast: WatchForecast | None, *, has_profile: bool, has_program: bool
 ) -> str:
-    """A watch's slot forecast as rich-message lines, or the live state."""
+    """A watch's slot forecast as rich-message blocks, or the live state."""
     if forecast is None:
         return ""
     if forecast.live_state:
-        return escape(forecast.live_state)
+        return f"<p>{escape(forecast.live_state)}</p>"
     lines = []
     if not has_profile:
         lines.append("Set /profile to see your slot.")
@@ -395,9 +388,11 @@ def render_watch_forecast(
     ):
         lines.append(escape(f"{fill}."))
     lines.extend(escape(reason) for reason in forecast.reasons[:2])
-    if forecast.verdict:
-        lines.append(escape(forecast.timestamp_text))
-    return "<br>".join(lines)
+    if not forecast.verdict:
+        return "".join(f"<p>{line}</p>" for line in lines)
+    lines.append(escape(forecast.timestamp_text))
+    items = "".join(f"<li>{line}</li>" for line in lines)
+    return f"<h5>Forecast</h5><ul>{items}</ul>"
 
 
 # Digest change kinds, in the order the heading counts them.
@@ -858,9 +853,10 @@ def render_rewritten_alert(
     )
 
 
-def registered_question(target: SubscriptionTarget) -> tuple[str, InlineKeyboardMarkup]:
-    return (
-        f"Stop watching {target.course_code}? You won't get any more messages about it.",
+def registered_question(target: SubscriptionTarget) -> RichMessage:
+    return RichMessage(
+        f"<h4>Stop watching {escape(target.course_code)}?</h4>"
+        "<p>You won't get any more messages about it.</p>",
         InlineKeyboardMarkup(
             [
                 [

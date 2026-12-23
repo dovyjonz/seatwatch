@@ -358,6 +358,18 @@ class SubscriptionBotRuntime:
         )
         site = urlsplit(settings.website.base_url)
         self.site_origin = f"{site.scheme}://{site.netloc}"
+        interactions = SubscriptionInteractions(
+            self.store,
+            forecasts,
+            test_user_id=self.test_user_id,
+            app_url=self.app_url,
+            site_url=settings.website.base_url,
+            reporting_channel=(
+                settings.telegram_chat_id.get_secret_value()
+                if self.test_user_id is not None and settings.telegram_chat_id
+                else None
+            ),
+        )
         miniapp = (
             MiniAppApi(
                 self.store,
@@ -367,7 +379,7 @@ class SubscriptionBotRuntime:
                 confirm_watch=WatchConfirmations(
                     self.store,
                     self.application.bot,
-                    BotLinks(settings.website.base_url, self.app_url),
+                    interactions.course_message,
                 ).add,
             )
             if self.app_url
@@ -397,18 +409,6 @@ class SubscriptionBotRuntime:
             miniapp=miniapp,
             connect=connect,
             site_origin=self.site_origin,
-        )
-        interactions = SubscriptionInteractions(
-            self.store,
-            forecasts,
-            test_user_id=self.test_user_id,
-            app_url=self.app_url,
-            site_url=settings.website.base_url,
-            reporting_channel=(
-                settings.telegram_chat_id.get_secret_value()
-                if self.test_user_id is not None and settings.telegram_chat_id
-                else None
-            ),
         )
         self.operator = OperatorMenu(
             self.control,

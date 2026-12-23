@@ -5,6 +5,7 @@ import re
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from copy import deepcopy
+from html import escape
 from secrets import token_hex
 
 from telegram import (
@@ -40,17 +41,16 @@ from .formatting import (
     WATCH,
     BotLinks,
     RichMessage,
-    added_text,
     my_watches_button,
     registered_question,
     render_course_facts,
     render_personal_digest,
     render_watch_forecast,
+    render_watch_list,
     render_watches,
     styled_button,
     target_callback,
     target_label,
-    watching_markup,
 )
 from .live_list import edit_live_list, send_live_list
 from .models import BotProfile, SubscriptionTarget
@@ -609,19 +609,15 @@ class SubscriptionInteractions:
         try:
             if action == REGISTERED and payload:
                 # Asked below, so the alert keeps its seats and buttons.
-                text, markup = registered_question(self._decode(payload))
-                await self._sender(update, context)(text, reply_markup=markup)
+                question = registered_question(self._decode(payload))
+                await self._show(self._sender(update, context), question)
                 return None
             await asyncio.to_thread(self.store.forget_alert, user_id, message_id)
             if action in {REGISTERED_YES, REGISTERED_NO} and payload:
                 target = self._decode(payload)
                 if action == REGISTERED_YES:
                     return await self._stop_course(edit, user_id, target)
-                await edit(
-                    f"Still watching {target.course_code}.",
-                    reply_markup=InlineKeyboardMarkup([[my_watches_button()]]),
-                )
-                return None
+                return await self._keep_course(edit, user_id, target)
             if action in {DETAIL, WATCH, STOP} and payload:
                 target = self._decode(payload)
                 if action == DETAIL:
@@ -753,27 +749,20 @@ class SubscriptionInteractions:
             )
             return
         changed = await asyncio.to_thread(self.store.add_watch, user_id, target)
-        label = target_label(target)
-        stop_target = target
+        name = target.section_code or "this course"
+        notice = f"You already watch {name}."
         if changed:
-            text = added_text([target])
-        elif target.is_course:
-            text = f"You already watch {label}."
-        else:
+            notice = f"You now watch {name}."
+        elif not target.is_course:
             watched = await asyncio.to_thread(self.store.list_subscriptions, user_id)
             course = SubscriptionTarget(target.semester, target.course_code)
             if course in watched:
-                stop_target = course
-                text = (
+                notice = (
                     f"You already watch all of {target.course_code}, including "
                     f"{target.section_code}."
                 )
-            else:
-                text = f"You already watch {label}."
-        await send(
-            text,
-            reply_markup=watching_markup(stop_target, self.links),
-        )
+                target = course
+        await self._show_target(send, user_id, target, catalog, notice)
 
     async def _add_several(
         self,
@@ -802,18 +791,15 @@ class SubscriptionInteractions:
         for target in targets:
             added += await asyncio.to_thread(self.store.add_watch, user_id, target)
         if added == len(targets):
-            heading = f"Added {_plural(added, 'watch', 'watches')}:"
+            heading = f"Added {_plural(added, 'watch', 'watches')}"
         elif added:
             heading = (
                 f"Added {_plural(added, 'watch', 'watches')}. You already watched "
-                f"the other {len(targets) - added}:"
+                f"the other {len(targets) - added}."
             )
         else:
-            heading = "You already watch all of these:"
-        await send(
-            heading + "\n" + "\n".join(target_label(target) for target in targets),
-            reply_markup=InlineKeyboardMarkup([[my_watches_button()]]),
-        )
+            heading = "You already watch all of these"
+        await self._show(send, render_watch_list(heading, targets))
 
     async def _show_target(
         self,
@@ -821,7 +807,19 @@ class SubscriptionInteractions:
         user_id: int,
         target: SubscriptionTarget,
         catalog: SubscriptionCatalog | None = None,
+        notice: str = "",
     ) -> None:
+        await self._show(
+            show, await self.course_message(user_id, target, catalog, notice)
+        )
+
+    async def course_message(
+        self,
+        user_id: int,
+        target: SubscriptionTarget,
+        catalog: SubscriptionCatalog | None = None,
+        notice: str = "",
+    ) -> RichMessage:
         """Course facts for a course or section, with Watch or Stop watching."""
         catalog = catalog or await self.forecasts.catalog(None)
         watched = set(await asyncio.to_thread(self.store.list_subscriptions, user_id))
@@ -839,26 +837,24 @@ class SubscriptionInteractions:
                         )
                     ],
                 )
-            await show(
-                f"{target_label(target)} isn't in {semester}.",
-                reply_markup=InlineKeyboardMarkup(rows),
+            text = notice or f"{target_label(target)} isn't in {semester}."
+            return RichMessage(
+                f"<h4>{escape(target_label(target))}</h4><p>{escape(text)}</p>",
+                InlineKeyboardMarkup(rows),
             )
-            return
         forecast = ""
         if watching:
             lines = await self._watch_forecast_lines(user_id, [target], catalog)
             forecast = lines[target]
-        await self._show(
-            show,
-            render_course_facts(
-                catalog.snapshot.semester,
-                course,
-                catalog.snapshot.timestamp,
-                section_code=target.section_code,
-                watching=watching,
-                links=self.links,
-                forecast=forecast,
-            ),
+        return render_course_facts(
+            catalog.snapshot.semester,
+            course,
+            catalog.snapshot.timestamp,
+            section_code=target.section_code,
+            watching=watching,
+            links=self.links,
+            forecast=forecast,
+            notice=notice,
         )
 
     async def _watch_target(
@@ -878,7 +874,10 @@ class SubscriptionInteractions:
             if course in watched:
                 await self._show_target(edit, user_id, course, catalog)
                 return f"You already watch all of {target.course_code}"
-        await self._show_target(edit, user_id, target, catalog)
+        name = target.section_code or "this course"
+        await self._show_target(
+            edit, user_id, target, catalog, f"You now watch {name}."
+        )
         return f"Watching {target_label(target)}"
 
     async def _stop_target(
@@ -887,7 +886,7 @@ class SubscriptionInteractions:
         removed = await asyncio.to_thread(self.store.unsubscribe, user_id, target)
         if not removed:
             raise _Expired
-        return await self._show_stopped(edit, target)
+        return await self._show_stopped(edit, user_id, target)
 
     async def _stop_course(
         self, edit: Show, user_id: int, target: SubscriptionTarget
@@ -898,25 +897,32 @@ class SubscriptionInteractions:
         course = SubscriptionTarget(target.semester, target.course_code)
         # One button can bring back one watch: the section, or the whole course.
         again = removed[0] if len(removed) == 1 else course
-        return await self._show_stopped(edit, again)
+        return await self._show_stopped(edit, user_id, again)
 
-    @staticmethod
-    async def _show_stopped(edit: Show, target: SubscriptionTarget) -> str:
-        label = target_label(target)
-        await edit(
-            f"Stopped watching {label}.",
-            reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            "Watch again", callback_data=target_callback(WATCH, target)
-                        )
-                    ],
-                    [my_watches_button()],
-                ]
-            ),
-        )
-        return f"Stopped watching {label}"
+    async def _show_stopped(
+        self, edit: Show, user_id: int, target: SubscriptionTarget
+    ) -> str:
+        name = target.section_code or "this course"
+        notice = f"You stopped watching {name}."
+        await self._show_target(edit, user_id, target, notice=notice)
+        return f"Stopped watching {target_label(target)}"
+
+    async def _keep_course(
+        self, edit: Show, user_id: int, target: SubscriptionTarget
+    ) -> str | None:
+        """Show the watch the student kept: the course, or its one section."""
+        watched = [
+            watch
+            for watch in await asyncio.to_thread(self.store.list_subscriptions, user_id)
+            if (watch.semester, watch.course_code)
+            == (target.semester, target.course_code)
+        ]
+        if not watched:
+            raise _Expired
+        kept = watched[0] if len(watched) == 1 else target
+        names = " and ".join(w.section_code or "this course" for w in watched)
+        await self._show_target(edit, user_id, kept, notice=f"You still watch {names}.")
+        return None
 
     async def _simulate_change_preview(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE, user_id: int

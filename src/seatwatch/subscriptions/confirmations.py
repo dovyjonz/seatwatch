@@ -2,11 +2,13 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 
-from telegram import Bot, InlineKeyboardMarkup
+from telegram import Bot
 from telegram.error import Forbidden, TelegramError
 
-from .formatting import BotLinks, added_text, my_watches_button, watching_markup
+from ..reporting.telegram_rich import send_rich
+from .formatting import RichMessage, render_watch_list
 from .models import SubscriptionTarget
 from .store import SubscriptionStore
 
@@ -23,13 +25,13 @@ class WatchConfirmations:
         self,
         store: SubscriptionStore,
         bot: Bot,
-        links: BotLinks,
+        course_message: Callable[..., Awaitable[RichMessage]],
         *,
         quiet_seconds: float = QUIET_SECONDS,
     ) -> None:
         self.store = store
         self.bot = bot
-        self.links = links
+        self.course_message = course_message
         self.quiet_seconds = quiet_seconds
         self._waiting: dict[
             int, tuple[asyncio.TimerHandle, list[SubscriptionTarget]]
@@ -70,12 +72,11 @@ class WatchConfirmations:
         targets = [target for target in dict.fromkeys(added) if target in watched]
         if not targets:
             return
-        await self.bot.send_message(
-            user.private_chat_id,
-            added_text(targets),
-            reply_markup=(
-                watching_markup(targets[0], self.links)
-                if len(targets) == 1
-                else InlineKeyboardMarkup([[my_watches_button()]])
-            ),
-        )
+        if len(targets) == 1:
+            name = targets[0].section_code or "this course"
+            message = await self.course_message(
+                user_id, targets[0], notice=f"You now watch {name}."
+            )
+        else:
+            message = render_watch_list(f"Added {len(targets)} watches", targets)
+        await send_rich(self.bot, user.private_chat_id, message.html, message.markup)
