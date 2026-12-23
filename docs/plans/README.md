@@ -1,6 +1,9 @@
 # Active plans
 
-What is being built and where. Ticket status lives in each ticket file; update this page
+**Don't add plans here.** New work follows "Specs" in [AGENTS.md](../../AGENTS.md). This page
+only tracks the older plans until they ship.
+
+Ticket status lives in each ticket file; update this page
 when a spec starts, lands or is dropped. Finished specs are deleted (git keeps them).
 Each plan is a folder: `<plan>/spec.md`, with `issues/` for tickets and `evidence/` for what it measured.
 
