@@ -1014,3 +1014,13 @@ def test_build_preserves_public_states_until_cutover(tmp_path):
     assert not service.generate(force=True)
     assert state.read_text() == "{}"
     assert any("data/previews" in error for error in service.validate_public_output())
+
+
+def test_generation_clears_files_finder_leaves_in_the_output(tmp_path):
+    (tmp_path / "data").mkdir()
+    for folder in (tmp_path, tmp_path / "data"):
+        (folder / ".DS_Store").write_bytes(b"finder")
+
+    WebsiteService(output_dir=tmp_path)._prune_unreferenced_publication_files()
+
+    assert not list(tmp_path.rglob(".DS_Store"))
