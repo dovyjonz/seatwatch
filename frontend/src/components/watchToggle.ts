@@ -6,6 +6,7 @@ type WatchStore = {
     remove(code: string, section?: string): unknown;
     hasTarget(code: string, section?: string): boolean;
     readonly offline: boolean;
+    readonly error: string;
     details(code: string): { sections: string[] } | undefined;
     refresh(): unknown;
     subscribe(listener: () => void): () => void;
@@ -48,6 +49,11 @@ function showUndo(message: string, undo?: () => void) {
     line.hidden = false;
 }
 
+/** A star fills before it is saved, so say why when it empties again. */
+async function saveWatch(store: WatchStore, change: unknown) {
+    if (!await change && store.error && !store.offline) showUndo(store.error);
+}
+
 function hideUndo() {
     const line = document.getElementById('watch-undo');
     if (line) line.hidden = true;
@@ -55,12 +61,11 @@ function hideUndo() {
 
 /** Watch the whole course, replacing its section watches, and offer to put the sections back. */
 async function watchWholeCourse(store: WatchStore, code: string, sections: string[]) {
-    await store.add(code);
+    await saveWatch(store, store.add(code));
     if (watchState(store, code).state !== 'course') return;
     showUndo(`Watching ${code}. Replaced ${sectionCount(sections.length)}.`, async () => {
         hideUndo();
-        await store.remove(code, '');
-        for (const section of sections) await store.add(code, section);
+        await Promise.all([store.remove(code, ''), ...sections.map(section => store.add(code, section))]);
         const restored = watchState(store, code);
         if (restored.state === 'sections' && sections.every(section => restored.sections.includes(section))) {
             showUndo(`Watching ${sectionCount(sections.length)} of ${code}.`);
@@ -104,16 +109,15 @@ export function renderWatchToggle(store: WatchStore, code: string, signal?: Abor
     if (signal?.aborted) unsubscribe();
     else signal?.addEventListener('abort', unsubscribe, { once: true });
     button.addEventListener('click', () => {
+        hideUndo();
         if (section) {
-            if (store.hasTarget(code, section)) store.remove(code, section);
-            else store.add(code, section);
+            void saveWatch(store, store.hasTarget(code, section) ? store.remove(code, section) : store.add(code, section));
             return;
         }
         const { state, sections } = watchState(store, code);
-        hideUndo();
-        if (state === 'course') store.remove(code);
+        if (state === 'course') void saveWatch(store, store.remove(code));
         else if (state === 'sections') void watchWholeCourse(store, code, sections);
-        else store.add(code);
+        else void saveWatch(store, store.add(code));
     }, { signal });
     update();
     return button;

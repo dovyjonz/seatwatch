@@ -41,6 +41,7 @@ from ..control.store import ControlStore
 from ..data.database_manager import DatabaseManager
 from ..website.config import get_configured_semesters, semester_to_slug
 from .catalog import SubscriptionCatalog
+from .confirmations import WatchConfirmations
 from .dispatcher import SubscriptionDispatcher
 from .forecasts import SubscriptionForecasts
 from .formatting import BotLinks
@@ -357,7 +358,17 @@ class SubscriptionBotRuntime:
         site = urlsplit(settings.website.base_url)
         self.site_origin = f"{site.scheme}://{site.netloc}"
         miniapp = (
-            MiniAppApi(self.store, forecasts, token, self.site_origin)
+            MiniAppApi(
+                self.store,
+                forecasts,
+                token,
+                self.site_origin,
+                confirm_watch=WatchConfirmations(
+                    self.store,
+                    self.application.bot,
+                    BotLinks(settings.website.base_url, self.app_url),
+                ).add,
+            )
             if self.app_url
             else None
         )

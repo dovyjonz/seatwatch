@@ -160,6 +160,8 @@ async function routeBot(page, baseURL, bot) {
             bot.watches = bot.settled ?? bot.watches;
             return route.fulfill({ headers, json: { ...state(), missing: bot.missing ?? [], alerts: true, profile: bot.profile } });
         }
+        if (method === 'POST') await bot.answer;
+        if (method === 'POST' && bot.refuse) return route.fulfill({ status: 409, headers, json: {} });
         if (bot.ended) return route.fulfill({ status: 401, headers, json: {} });
         if (path === '/miniapp/profile') return route.fulfill({ headers, json: { profile: bot.profile } });
         if (method === 'POST') {
@@ -277,6 +279,25 @@ test('A connected browser shows its saved list and profile while the bot is down
     await expect(notice).toBeHidden();
     await expect(page.locator('#watching tbody .course-code')).toHaveText(['KAZ 100']);
     await expect(page.getByRole('button', { name: 'Stop watching KAZ 100' })).toBeEnabled();
+});
+
+test('A star fills before the bot answers, and empties with the reason if it is refused', async ({ page, baseURL }) => {
+    let answer;
+    const bot = { watches: [], answer: new Promise(resolve => { answer = resolve; }) };
+    await routeBot(page, baseURL, bot);
+    await startConnected(page, []);
+    await page.goto(`${overviewRoute}courses/`);
+    await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Stop watching MATH 161' })).toHaveText('★');
+    expect(bot.watches).toEqual([]);
+    answer();
+    await expect.poll(() => bot.watches.length).toBe(1);
+    await expect(page.getByRole('button', { name: 'Stop watching MATH 161' })).toHaveText('★');
+
+    bot.refuse = true;
+    await page.getByRole('button', { name: 'Watch KAZ 100', exact: true }).click();
+    await expect(page.locator('#watch-undo')).toHaveText('Couldn’t update your watches. Try again.');
+    await expect(page.getByRole('button', { name: 'Watch KAZ 100', exact: true })).toHaveText('☆');
 });
 
 test('A browser that blocks saved data never starts connecting', async ({ page, baseURL }) => {

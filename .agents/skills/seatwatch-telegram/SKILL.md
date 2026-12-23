@@ -45,6 +45,7 @@ section of `docs/operations.md`.
 - Browsers connected on the site use the same routes with a session cookie
   (`subscriptions/site_connect.py`). A cookie request must carry the site's `Origin`.
   Only the chat reactivates a user who blocked the bot; site and Mini App visits don't.
+  Watches added there are confirmed in the chat by `subscriptions/confirmations.py`.
 - Rich messages for anything with rows: course facts, My watches and digests, built
   in `formatting.py`, and channel posts, built in `reporting/channel_post.py` from the
   comparison (one message, no buttons, silent unless a section opened, opened again

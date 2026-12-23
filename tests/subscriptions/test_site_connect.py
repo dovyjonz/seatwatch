@@ -90,7 +90,14 @@ class Setup:
         self.telegram = FakeTelegram()
         self.now = time.time()
         self.reachable: bool | Exception | None = True
-        api = MiniAppApi(store, forecasts, "123456:test-bot-token", SITE)
+        self.confirmed: list[tuple[int, SubscriptionTarget]] = []
+        api = MiniAppApi(
+            store,
+            forecasts,
+            "123456:test-bot-token",
+            SITE,
+            confirm_watch=lambda *watch: self.confirmed.append(watch),
+        )
 
         async def can_message(_user_id: int) -> bool | None:
             if isinstance(self.reachable, Exception):
@@ -184,6 +191,10 @@ async def test_connected_browser_shares_the_bots_list(setup):
             "/miniapp/watches", json=watch(CS_SECTION), headers=FROM_SITE
         )
         assert added.json()["added"] is False  # the course watch covers it
+        assert setup.confirmed == []
+        setup.store.unsubscribe(USER_ID, CS)
+        await browser.post("/miniapp/watches", json=watch(CS), headers=FROM_SITE)
+        assert setup.confirmed == [(USER_ID, CS)]
         setup.store.unsubscribe(USER_ID, CS)
         listed = await browser.get("/miniapp/watches", headers=FROM_SITE)
         assert listed.json()["watches"] == []
