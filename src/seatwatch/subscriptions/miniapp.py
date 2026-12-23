@@ -112,6 +112,8 @@ class MiniAppApi:
     forecasts: SubscriptionForecasts
     bot_token: str
     site_origin: str
+    # Called for each watch added on the site, where the chat isn't in view.
+    confirm_watch: Callable[[int, SubscriptionTarget], None] | None = None
     touch_interval: float = TOUCH_INTERVAL_SECONDS
     clock: Callable[[], float] = time.monotonic
     _touched: dict[int, float] = field(default_factory=dict, init=False, repr=False)
@@ -313,6 +315,8 @@ class MiniAppApi:
                 "That course or section isn't in this term's timetable. Check the code and try again.",
             )
         added = await asyncio.to_thread(self.store.add_watch, user_id, target)
+        if added and self.confirm_watch and "authorization" not in request.headers:
+            self.confirm_watch(user_id, target)
         return await self.watches_response(user_id, added=added)
 
     @staticmethod

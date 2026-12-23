@@ -257,3 +257,24 @@ test('a connected browser reads its saved list and locks it while the bot is unr
     assert.equal(store.offline, false);
     assert.deepEqual(store.list(), ['PHIL 210']);
 });
+
+test('a change shows before the bot answers, and is undone if the bot refuses it', async () => {
+    let refuse = false;
+    const api = watchApi([target('1L', 'PHIL 210', '1L')], () => refuse);
+    const store = createWatchStore(current, { request: api.request });
+    await store.refresh();
+
+    const added = store.add('MATH 161');
+    assert.equal(store.has('MATH 161'), true);
+    const stopped = store.remove('MATH 161');
+    assert.equal(store.has('MATH 161'), false);
+    assert.deepEqual([await added, await stopped], [true, true]);
+    assert.deepEqual(store.list(), ['PHIL 210']);
+
+    refuse = true;
+    const refused = store.add('PHIL 210');
+    assert.deepEqual(watchState(store, 'PHIL 210'), { state: 'course', sections: [] });
+    assert.equal(await refused, false);
+    assert.deepEqual(watchState(store, 'PHIL 210'), { state: 'sections', sections: ['1L'] });
+    assert.equal(store.error, 'Couldn’t update your watches. Try again.');
+});

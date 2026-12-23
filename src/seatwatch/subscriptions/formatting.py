@@ -85,6 +85,31 @@ def my_watches_button() -> InlineKeyboardButton:
     return InlineKeyboardButton("My watches", callback_data=MY_WATCHES)
 
 
+def watching_markup(
+    target: SubscriptionTarget, links: BotLinks
+) -> InlineKeyboardMarkup:
+    """The buttons under "Watching CSCI 151."."""
+    return InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton(
+                    "Stop watching", callback_data=target_callback(STOP, target)
+                ),
+                links.open_course(target.semester, target.course_code),
+            ],
+            [my_watches_button()],
+        ]
+    )
+
+
+def added_text(targets: list[SubscriptionTarget]) -> str:
+    """Name the watches that were just added."""
+    if len(targets) == 1:
+        return f"Watching {target_label(targets[0])}."
+    names = "\n".join(target_label(target) for target in targets)
+    return f"Added {len(targets)} watches:\n{names}"
+
+
 def styled_button(text: str, data: str, style: str) -> InlineKeyboardButton:
     """A callback button in Telegram's primary (blue) or danger (red) style."""
     return InlineKeyboardButton(text, callback_data=data, api_kwargs={"style": style})

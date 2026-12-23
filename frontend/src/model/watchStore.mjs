@@ -146,15 +146,36 @@ function telegramStore(summary, { request, saved, reportError }, notify) {
     let loadedAt = 0;
     let offline = false;
     let error = '';
+    /** @type {SavedWatch[]} */
+    let confirmed = [];
+    // Changes the bot hasn't answered yet. They show at once, and disappear if it refuses.
+    const changes = [];
     let grouped = new Map();
     let pending = Promise.resolve(false);
+
+    function regroup() {
+        let watches = confirmed;
+        for (const { add, code, section } of changes) {
+            const others = watches.filter(watch => watch.course !== code);
+            const same = watches.filter(watch => watch.course === code);
+            const added = { id: '', semester: activeSemester, course: code, section };
+            if (!add) {
+                watches = [...others, ...same.filter(watch => section !== undefined && watch.section !== section)];
+            } else if (codes.has(code) && !same.some(watch => watch.section === '' || watch.section === section)) {
+                // Like the bot: a course watch replaces its section watches, and covers new ones.
+                watches = [...others, ...section ? same : [], added];
+            }
+        }
+        grouped = Map.groupBy(watches, watch => watch.course);
+    }
 
     function apply(result) {
         activeSemester = result.semester;
         loaded = true;
         loadedAt = result.loadedAt ?? Date.now();
-        grouped = Map.groupBy(result.watches.filter(watch =>
-            watch.semester === activeSemester && codes.has(watch.course)), watch => watch.course);
+        confirmed = result.watches.filter(watch =>
+            watch.semester === activeSemester && codes.has(watch.course));
+        regroup();
     }
 
     function canWatch(code, section = '') {
@@ -180,14 +201,28 @@ function telegramStore(summary, { request, saved, reportError }, notify) {
                 notify();
                 return false;
             }
-            if (changed || error) {
-                error = '';
-                if (changed) offline = false;
-                notify();
-            }
+            error = '';
+            if (changed) offline = false;
+            notify();
             return changed;
         });
         return pending;
+    }
+
+    /** Show a change now and send it in turn. `send` sees only what the bot has confirmed. */
+    function change(entry, send) {
+        if (offline) return Promise.resolve(false);
+        changes.push(entry);
+        regroup();
+        notify();
+        return enqueue(async () => {
+            try {
+                return !offline && canWatch(entry.code, entry.section) && await send();
+            } finally {
+                changes.splice(changes.indexOf(entry), 1);
+                regroup();
+            }
+        });
     }
 
     function refresh() {
@@ -220,18 +255,19 @@ function telegramStore(summary, { request, saved, reportError }, notify) {
                 forecasts: watches.filter(watch => watch.verdict || watch.slot || watch.fillsBy),
             };
         },
-        add: (code, section = '') => enqueue(async () => {
-            if (offline || !canWatch(code, section) || has(code, section)) return false;
+        add: (code, section = '') => change({ add: true, code, section }, async () => {
+            if (confirmed.some(watch => watch.course === code && watch.section === section)) return false;
             // The server drops this course's section watches when it adds the course watch.
             const target = { semester: summary.semester, course: code };
             if (section) target.section = section;
             apply(await request('POST', '/watches', target));
             return true;
         }),
-        remove: (code, section = undefined) => enqueue(async () => {
-            if (offline || !has(code, section)) return false;
-            const targets = grouped.get(code);
-            for (const { id } of targets.filter(target => section === undefined || target.section === section)) {
+        remove: (code, section = undefined) => change({ add: false, code, section }, async () => {
+            const targets = confirmed.filter(watch => watch.course === code
+                && (section === undefined || watch.section === section));
+            if (!targets.length) return false;
+            for (const { id } of targets) {
                 apply(await request('DELETE', `/watches/${encodeURIComponent(id)}`));
             }
             return true;

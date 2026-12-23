@@ -646,6 +646,9 @@ session cookie in place of `initData`. All of it runs in the bot, on the same ho
   the site and the bot share a domain; it is `HttpOnly` and `SameSite=Lax`. The store keeps
   only a hash. A session ends after 180 days without a visit.
 - The browser keeps the last loaded list and shows it, read-only, while the bot is down.
+- A star changes at once and goes back, with the reason, if the bot refuses it. The bot
+  then says in the chat what was added, in one message for stars selected within 3 seconds
+  of each other. Watches added in the Mini App get no message.
 - Only the chat turns alerts back on after a student blocks the bot (unblocking it or
   sending a message). Visiting the site or the Mini App does not.
 

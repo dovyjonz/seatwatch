@@ -36,6 +36,7 @@ from .formatting import (
     WATCH,
     BotLinks,
     RichMessage,
+    added_text,
     my_watches_button,
     render_course_facts,
     render_personal_digest,
@@ -44,6 +45,7 @@ from .formatting import (
     styled_button,
     target_callback,
     target_label,
+    watching_markup,
 )
 from .models import BotProfile, SubscriptionTarget
 from .payloads import (
@@ -704,7 +706,7 @@ class SubscriptionInteractions:
         label = target_label(target)
         stop_target = target
         if changed:
-            text = f"Watching {label}."
+            text = added_text([target])
         elif target.is_course:
             text = f"You already watch {label}."
         else:
@@ -720,18 +722,7 @@ class SubscriptionInteractions:
                 text = f"You already watch {label}."
         await send(
             text,
-            reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            "Stop watching",
-                            callback_data=target_callback(STOP, stop_target),
-                        ),
-                        self.links.open_course(target.semester, target.course_code),
-                    ],
-                    [my_watches_button()],
-                ]
-            ),
+            reply_markup=watching_markup(stop_target, self.links),
         )
 
     async def _add_several(
