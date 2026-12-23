@@ -79,54 +79,31 @@ test('an incomplete profile from the bot gives no round instead of not listed', 
     assert.equal(lookup('MATH', { year: 2, school: 'SCAI', major: 'Physics', undeclared: false }).status, 'notListed');
 });
 
-test('priority grid groups cohorts by their rounds in each year and marks the reader', () => {
-    const rule = (school, major, year, undeclared = false) => ({ school, major, year, undeclared });
-    const course = {
-        permission: false,
-        tiers: [
-            [rule('SSH', 'Anthropology', null), rule('SSH', null, null, true), rule('SSH', null, 5)],
-            [rule('SSH', null, 1), rule('SSH', null, 2), rule('GSB', 'Economics', 1), rule('GSB', null, 1)],
-            [rule('GSB', null, null), rule('SSH', null, null), rule('SCAI', null, null)],
-            [],
-        ],
-        rawTiers: ['…', '…', 'GSB, SCAI, SSH', ''],
-    };
-    const grid = priorityGrid(course, {}, { school: 'SSH', major: 'Sociology', year: 2 });
-    assert.deepEqual(grid.years, [5, 4, 3, 2, 1]);
-    assert.deepEqual(grid.rows.map(row => [row.label, row.rounds]), [
-        ['Anthropology, Undeclared SSH', [1, 1, 1, 1, 1]],
-        ['Other SSH', [1, 3, 3, 2, 2]],
-        // GSB Economics has the same rounds as GSB, so it is folded into the school row.
-        ['GSB', [3, 3, 3, 3, 2]],
-        ['SCAI', [3, 3, 3, 3, 3]],
-    ]);
-    assert.equal(grid.rows[grid.yours].label, 'Other SSH');
-    assert.equal(priorityGrid(course, {}, { school: 'SoM', major: 'Nursing', year: 1 }).yours, null);
-    assert.equal(priorityGrid({ tiers: [[], [], [], []], rawTiers: ['', '', '', ''] }, {}), null);
-});
-
-test('priority grid resolves legacy reader schools and a bare major’s school', () => {
+test('priority grid marks the reader under a former school name and by explicit Year 5 rules', () => {
     const rule = (school, major, year = null) => ({ school, major, year, undeclared: false });
+    const aliases = { schools: { SEDS: { 'Computer Science': 'SCAI' } } };
+    const programs = { SCAI: ['Computer Science'], SSH: ['Chemistry', 'Anthropology'] };
     const course = { tiers: [
-        [rule(null, 'Chemistry'), rule('SCAI', 'Computer Science', 3), rule('SOE', 'Geology')],
-        [rule('SSH', null)],
+        [rule(null, 'Chemistry'), rule('SCAI', 'Computer Science', 3)], [rule('SCAI', 'Computer Science', 4)],
+        [rule('SCAI', 'Computer Science', 5), rule('SSH', null)], [],
     ] };
-    const aliases = { schools: { SEDS: { 'Computer Science': 'SCAI' }, SMG: { Geology: 'SOE' } } };
-    const programs = { SSH: ['Chemistry', 'Anthropology'] };
-    const grid = priorityGrid(course, aliases, { school: 'SEDS', major: 'Computer Science', year: 2 }, programs);
-    assert.deepEqual(grid.rows[grid.yours].rounds, [null, null, 1, null, null]);
-    assert.ok(grid.rows.some(row => row.label === 'Other SSH'));
-    const chemistry = priorityGrid(course, aliases, { school: 'SSH', major: 'Chemistry', year: 3 }, programs);
-    assert.ok(chemistry.rows[chemistry.yours].label.includes('Chemistry'));
-    const geology = priorityGrid(course, aliases, { school: 'SMG', major: 'Geology', year: 3 }, programs);
-    assert.ok(geology.rows[geology.yours].label.includes('Geology'));
+    const yours = profile => {
+        const grid = priorityGrid({ course, aliases, programs }, profile);
+        return grid.yours === null ? null : grid.rows[grid.yours].rounds;
+    };
+    assert.deepEqual(yours({ school: 'SEDS', major: 'Computer Science', year: 2 }), [3, 2, 1, null, null]);
+    assert.deepEqual(yours({ school: 'SSH', major: 'Chemistry', year: 3 }), [1, 1, 1, 1, 1]);
+    assert.equal(yours({ school: 'SOM', major: 'Nursing', year: 1 }), null);
+    assert.equal(priorityGrid({ course: { tiers: [[], [], [], []] }, programs }), null);
 });
 
-test('priority grid gives Year 5 its own tier when the registrar lists it (explicit Y5 wins)', () => {
-    const cee = year => ({ school: 'SOE', major: 'Civil and Environmental Engineering', year, undeclared: false });
-    const grid = priorityGrid({ tiers: [[cee(3)], [cee(4)], [cee(5)], []] }, {},
-        { school: 'SOE', major: 'Civil and Environmental Engineering', year: 5 });
-    assert.deepEqual(grid.rows[grid.yours].rounds, [3, 2, 1, null, null]);
+test('majors go by their course code, and by name when none is theirs alone', () => {
+    const programs = { SOM: ['Medical Sciences', 'Nursing', 'Biological Sciences', 'Undeclared'], SSH: ['Physics', 'New Major'] };
+    const major = name => ({ school: null, major: name, year: null, undeclared: false });
+    const { rounds } = registrationOrder(priorityGrid({ programs, course: { tiers: [
+        [major('Medical Sciences'), major('Nursing')], [major('Physics')], [major('New Major')], [],
+    ] } }));
+    assert.deepEqual(rounds.map(({ lines: [line] }) => line.who), ['Medical Sciences, NUR', 'PHYS', 'New Major']);
 });
 
 test('priority changes look each student up under the school they had that term', () => {
@@ -143,13 +120,13 @@ test('priority changes look each student up under the school they had that term'
     const economist = { school: 'GSB', major: 'Economics', year: 2, undeclared: false };
     assert.equal(profileInTerm(economist, previous).school, 'SSH');
     const changes = priorityChanges(current, previous, economist);
-    const row = label => changes.rows.find(item => item.label === label);
+    const row = label => changes.rows.find(item => item.groups.values().some(names => names.includes(label)));
     // Economics moved from SSH to GSB: P3 as an SSH major then, not "no slot".
     assert.deepEqual([row('Economics').oldRounds[0], row('Economics').rounds[0]], [3, 1]);
     assert.deepEqual([row('Computer Science').oldRounds[0], row('Computer Science').rounds[0]], [1, 2]);
     assert.deepEqual([row('Physics').oldRounds[0], row('Physics').rounds[0]], [1, 1]);
     assert.equal(changes.rows[changes.yours], row('Economics'));
-    assert.ok(!changes.rows.some(item => /SEDS/.test(item.label)));
+    assert.ok(!changes.rows.some(item => item.groups.has('SEDS')));
     assert.equal(changes.changed, true);
     assert.equal(priorityChanges(current, current).changed, false);
 });
@@ -159,7 +136,7 @@ test('registration order lists each round’s students, oldest years first', () 
     const programs = { SCAI: ['Computer Science'], SSH: ['Physics', 'Sociology'] };
     const reader = { school: 'SCAI', major: 'Computer Science', year: 3, undeclared: false };
     const order = tiers => {
-        const { rounds, complete } = registrationOrder(priorityGrid({ tiers }, {}, reader, programs), programs, reader);
+        const { rounds, complete } = registrationOrder(priorityGrid({ course: { tiers }, programs }, reader), reader);
         return { complete, lines: rounds.flatMap(({ label, lines }) => lines.map(({ years, who, yours }) =>
             [label, years, who, ...yours ? ['You'] : []])) };
     };
@@ -168,11 +145,11 @@ test('registration order lists each round’s students, oldest years first', () 
         complete: true, lines: [
             ['P1', 'Y4+', 'Everyone'],
             ['P2', 'Y3', 'SSH'], ['P2', 'Y1', 'Everyone'],
-            ['P3', 'Y3', 'SCAI', 'You'], ['P3', 'Y2', 'Everyone'],
+            ['P3', 'Y3', 'CSCI', 'You'], ['P3', 'Y2', 'Everyone'],
         ],
     });
     assert.deepEqual(order([[rule('SSH', 'Physics', null)], [rule('SSH', null, 3), rule('SSH', null, 2)], [], []]), {
-        complete: false, lines: [['P1', 'All years', 'Physics'], ['P2', 'Y2–Y3', 'Other SSH']],
+        complete: false, lines: [['P1', 'All years', 'PHYS'], ['P2', 'Y2–Y3', 'SOC']],
     });
 });
 
@@ -187,9 +164,9 @@ test('priority moves say who registers earlier, later, for the first time or no 
         term([[rule('SCAI')], [rule('SSH')], [rule('SOM')], []]), reader);
     assert.deepEqual(priorityMoves(changes, reader).map(({ label, lines }) =>
         [label, ...lines.map(({ years, who, yours }) => [years, who, yours])]), [
-        ['Earlier', ['All years', 'SSH (except Sociology)', false]],
+        ['Earlier', ['All years', 'SSH (except SOC)', false]],
         ['Later', ['Y4+', 'SCAI', true]],
-        ['Removed', ['Y4+', 'Nursing', false], ['Y1–Y3', 'SCAI, Nursing', false]],
+        ['Removed', ['Y4+', 'NUR', false], ['Y1–Y3', 'SCAI, NUR', false]],
     ]);
 });
 
@@ -198,7 +175,7 @@ test('priority changes keep majors the current list names without a school', () 
     const previous = { programs: { SSH: ['Chemistry', 'Physics'] }, course: { tiers: [[], [rule('SSH', null)]] } };
     const current = { programs: { SSH: ['Physics'] },
         course: { tiers: [[rule(null, 'Chemistry'), rule(null, 'History')], [rule('SSH', null)]] } };
-    assert.deepEqual(priorityChanges(current, previous).rows.map(row => [row.label, row.oldRounds[0], row.rounds[0]]),
+    assert.deepEqual(priorityChanges(current, previous).rows.map(row => [[...row.groups.values()].flat().join(), row.oldRounds[0], row.rounds[0]]).sort(),
         [['Chemistry', 2, 1], ['History', null, 1], ['Physics', 2, 2]]);
 });
 
@@ -219,5 +196,5 @@ test('undeclared students are looked up under their school’s former name', () 
     const programs = { SOE: ['Undeclared'], SCAI: ['Computer Science', 'Undeclared'] };
     const changes = priorityChanges({ aliases, programs, course: { tiers: [[], [rule('SCAI'), rule('SOE')]] } },
         { ...term([[rule('SEDS')], [rule('SMG')]]), programs }, soe);
-    assert.deepEqual(changes.rows.map(row => [row.label, row.oldRounds[0], row.rounds[0]]), [['SCAI', 1, 2]]);
+    assert.deepEqual(changes.rows.map(row => [[...row.groups.values()].flat().join(), row.oldRounds[0], row.rounds[0]]), [['Computer Science,undeclared', 1, 2]]);
 });

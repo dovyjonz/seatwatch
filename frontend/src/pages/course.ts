@@ -10,6 +10,7 @@ import { renderCourseVerdict } from '../components/courseVerdict';
 import { renderPageWatchToggle, startWatchPage } from '../components/miniapp';
 import { createProfileControl, loadRegistrationData } from '../components/profileControl';
 import { renderRegistrationGraph } from '../components/registrationGraph';
+import { selectSeries } from '../components/slotChart';
 import { highlightProfileSlots, reloadWhenSlotsChange, renderLoadError, renderSlotStrip } from '../components/slotStrip';
 import { renderKitTag } from '../components/tags';
 import { loadDepartmentPayload, loadForecast, loadHandbookTags, loadPrioritiesForTerm, loadSemesterManifest } from '../model/manifestData.mjs';
@@ -131,6 +132,11 @@ async function renderCourse() {
         const sections = renderCourseSections({
             code, term: data, state, prior, priorName, forecast: forecastData,
             watch: (name, signal) => renderPageWatchToggle(store, code, signal, name),
+            openGraph(section, group) {
+                selectSeries(graph, group, section);
+                graph.scrollIntoView({ block: 'start' });
+                graph.querySelector<SVGElement>('.chart-plot svg').focus({ preventScroll: true });
+            },
         });
         const professors = renderCourseProfessors(data, prior, coursesUrl, priorName);
         const viewProfessors = professors && (() => {
@@ -158,13 +164,7 @@ async function renderCourse() {
                 term: data, state, previous: prior, priorName, readerSlot: reader ? slotLabel(reader) : undefined, removalTime,
                 events: graphMarkers(visible, context),
             });
-            if (previousType) [...next.querySelectorAll<HTMLButtonElement>('.graph-types button')]
-                .find(button => button.textContent === previousType)?.click();
-            const picker = next.querySelector<HTMLSelectElement>('.graph-section select');
-            if (previousSection && picker) {
-                picker.value = previousSection;
-                picker.dispatchEvent(new Event('change'));
-            }
+            selectSeries(next, previousType, previousSection);
             if (useSeats) [...next.querySelectorAll<HTMLButtonElement>('[role=tab]')]
                 .find(button => button.textContent === 'Seats')?.click();
             if (open) next.querySelector<HTMLDetailsElement>('.chart-data').open = true;

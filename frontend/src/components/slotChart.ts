@@ -51,6 +51,15 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
     return node;
 }
 
+/** Show one section, or a whole type when the section has no line of its own. */
+export function selectSeries(graph: HTMLElement, type: string, section = '') {
+    [...graph.querySelectorAll<HTMLButtonElement>('.graph-types button')].find(button => button.textContent === type)?.click();
+    const picker = graph.querySelector<HTMLSelectElement>('.graph-section select');
+    if (!picker || ![...picker.options].some(option => option.value === section)) return;
+    picker.value = section;
+    picker.dispatchEvent(new Event('change'));
+}
+
 /** The equal-width milestone chart shared by Overview and Course. */
 export function renderSlotChart({
     slots, views, defaultView, currentTerm, priorTerm, currentSlot, readerSlot, ended, annotatePrior, caption, cutoff, events = [],

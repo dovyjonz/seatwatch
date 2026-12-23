@@ -70,7 +70,7 @@ export function renderCoursePriorityList(code: string, priorities: Priorities, p
     previousDisclosure: { open: boolean }) {
     const content = element('div');
     const course = priorities.courses[code];
-    const grid = priorityGrid(course, priorities.aliases, profile, priorities.programs);
+    const grid = priorityGrid({ ...priorities, course }, profile);
     const lookup = createPriorityLookup(priorities.courses, priorities.aliases);
     const date = priorities.fetchedAt
         ? `List downloaded ${priorityDate.format(toInstant(priorities.fetchedAt))}` : 'Archived list, download date unknown';
@@ -80,7 +80,7 @@ export function renderCoursePriorityList(code: string, priorities: Priorities, p
                 : hasBlankPriorities(course) ? BLANK_NOTE : '';
     content.append(element('p', sentences(note, date), 'meta'));
     if (grid?.rows.length) {
-        const { rounds, complete } = registrationOrder(grid, priorities.programs, profile);
+        const { rounds, complete } = registrationOrder(grid, profile);
         content.append(renderGroups(`Priority list for ${code}`, ['Priority', 'Year', 'Who'], rounds));
         if (!complete) content.append(element('p', 'Students not listed have no slot.', 'meta'));
     }

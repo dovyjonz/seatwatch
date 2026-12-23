@@ -1129,6 +1129,17 @@ test('a finger scrubs the graph smoothly, and scrolling keeps the reading', asyn
     await context.close();
 });
 
+test('a section code in the table opens that section’s graph', async ({ page }) => {
+    await page.goto(courseRoute);
+    const code = page.getByRole('table', { name: 'Sections by slot' }).getByRole('button', { name: '1L', exact: true });
+    await code.click();
+    const graph = page.locator('#registration-graph');
+    await expect(graph.getByRole('button', { name: 'Lectures' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(graph.getByRole('combobox', { name: 'Section' })).toHaveValue('1L');
+    await expect(graph.locator('.chart-plot svg')).toBeInViewport();
+    await expect(graph.locator('.chart-plot svg')).toBeFocused();
+});
+
 test('Course graph shows one section at a time', async ({ page }) => {
     await page.goto(courseRoute);
     const graph = page.locator('#registration-graph');
@@ -1478,7 +1489,7 @@ test('Profile, course registration and overrides work across the Course and Cour
     await expect(panel.getByRole('heading', { name: 'Not open to you' })).toBeVisible();
     await panel.getByRole('button', { name: 'Priority list', exact: true }).click();
     await expect(panel).toContainText('no slot');
-    await expect(panel).toContainText('SSH');
+    await expect(panel).toContainText('PHYS');
 
     await page.goto(coursesRoute);
     await expect(math.locator('td.verdict-c')).toContainText('P2 Y3');
@@ -1536,7 +1547,7 @@ test('Forecast uses the reader slot, overrides, and the limiting section type', 
     await panel.locator('.links').getByRole('button', { name: 'Priority list', exact: true }).click();
     const priorityList = panel.getByRole('table', { name: 'Priority list for MATH 161' });
     await expect(priorityList.getByRole('columnheader')).toHaveText(['Priority', 'Year', 'Who']);
-    await expect(priorityList.getByRole('row', { name: 'P2' })).toHaveText('P2Y3Computer ScienceYou');
+    await expect(priorityList.getByRole('row', { name: 'P2' })).toHaveText('P2Y3CSCIYou');
     await expect(priorityList.locator('[data-you].hl')).toHaveText('Y3');
     await expect(panel.getByText('Students not listed have no slot.')).toBeVisible();
     await panel.getByRole('button', { name: 'Why', exact: true }).click();
@@ -1657,7 +1668,7 @@ test('Spring ECON 101 opens Priority list directly and keeps it open after setti
     await profile.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Physics' });
     await profile.getByRole('button', { name: 'Save profile' }).click();
     await expect(priority).toHaveAttribute('aria-expanded', 'true');
-    await expect(grid.getByRole('row', { name: 'P1' })).toHaveText('P1All yearsSSHYou');
+    await expect(grid.getByRole('row', { name: 'P1' })).toHaveText('P1All yearsPHYSYou');
 });
 
 test('Course keeps its published priority list after registration closes without a profile', async ({ page }) => {
@@ -1667,7 +1678,7 @@ test('Course keeps its published priority list after registration closes without
     const panel = page.locator('#course-register');
     await panel.getByText('Priority list', { exact: true }).click();
     const grid = panel.getByRole('table', { name: 'Priority list for MATH 161' });
-    await expect(grid.getByRole('row', { name: 'P2' })).toHaveText('P2Y3Computer Science');
+    await expect(grid.getByRole('row', { name: 'P2' })).toHaveText('P2Y3CSCI');
     await expect(grid.locator('[data-you]')).toHaveCount(0);
     await expect(panel).toContainText('List downloaded 1 Aug 2026.');
 

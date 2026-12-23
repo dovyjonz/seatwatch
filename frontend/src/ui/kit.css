@@ -294,6 +294,9 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .heat :is(th,td).heat-cell { text-align: center; padding-inline: 0; }
 .grid-table.heat tbody td.heat-cell { font: var(--t-meta); background: var(--cell-bg); color: var(--cell-ink); }
 .heat .heat-code { inline-size: var(--section-code-width); }
+/* The table scrolls, so it would clip a tap area or focus ring that reaches past its left edge. */
+.heat-code .action { min-inline-size: var(--target); }
+.heat-code .action:focus-visible { outline-offset: -2px; }
 .heat-swatch, .key-line { display: inline-block; inline-size: 24px; block-size: 8px; vertical-align: middle; }
 .heat-swatch { background: linear-gradient(90deg, var(--paper), var(--heat-top)); }
 .heat-scroll { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scroll-padding-inline-start: var(--section-code-width); }
