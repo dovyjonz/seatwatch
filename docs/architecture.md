@@ -66,6 +66,9 @@ frontend/               Vite multi-page website source
   course code in a channel post; the bot confirms before it adds the watch.
 - **Mini App**: the generated dashboard opened inside Telegram; it adds Watch and
   Unwatch buttons that call the bot's `/miniapp/*` API with signed `initData`.
+- **Connected browser**: a browser linked to a Telegram account with Telegram's login. It
+  uses the bot's watches and profile instead of its own, through the Mini App's routes and
+  a session cookie, and keeps the last loaded list to show while the bot is down.
 - **Generated dashboard**: static HTML and immutable data files in `frontend/public`,
   deployed as the Static Assets of the `workers/site` Worker.
 
@@ -141,6 +144,7 @@ It uses foreign keys, WAL, a busy timeout, idempotent unique keys, and short
 |---|---|
 | `bot_user` | Private chat identity, activity, retention timestamps |
 | `subscription` | Semester-scoped course and section watches |
+| `site_session` | Connected browsers: a hash of each session token and its last use |
 | `notification_batch` | Exact channel-reported snapshot pair and lifecycle |
 | `batch_recipient`, `batch_subscription` | Recipients and targets frozen at staging |
 | `delivery` | Retry, lease, chunk progress, terminal state |
@@ -316,7 +320,8 @@ tokens, base styles, shared components, and page styles live in
   store, so a Worker would only proxy to it, cost an invocation per call, and need
   a second credential path to the store. The bot serves `/miniapp/*` next to its
   webhook from one small ASGI app (python-telegram-bot's custom-webhook pattern),
-  behind the same Tunnel hostname; the user always comes from verified `initData`.
+  behind the same Tunnel hostname; the user always comes from verified `initData` or a
+  connected browser's session cookie.
 - Runtime milestones are the one exception to deriving scheduler behavior from
   `settings.toml`: the scheduler merges uncancelled ones from `data/control.db` into its
   `Schedule` (polling and report frequency only; never the site, slot

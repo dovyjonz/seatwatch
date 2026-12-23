@@ -31,17 +31,6 @@
   .activity-table .activity-seats { width: 4.75rem; }
 }
 .watch-caption { justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s2); flex-wrap: nowrap; }
-.watch-actions { gap: var(--s2); flex-shrink: 0; justify-content: flex-end; }
-.import-steps { display: grid; gap: var(--s2); }
-.import-steps textarea {
-  inline-size: 100%; resize: none; padding: var(--s2); font: inherit;
-  color: inherit; background: var(--paper); border: 1px solid var(--rule-strong);
-}
-@container surface (width < 420px) {
-  .watch-actions { max-inline-size: 67%; }
-}
-.watch-actions details { position: relative; }
-.watch-actions .profile-body { max-inline-size: 17rem; }
 .watch-list .section-bars { gap: 2px; }
 .watch-list .course-link { display: flex; min-inline-size: 0; }
 #overview-loading { min-block-size: 20rem; }
@@ -54,9 +43,7 @@
   display: block; align-content: center; white-space: nowrap;
 }
 .dept-detail tbody th a::before { inset-inline: 0; }
-.watch-actions :is(summary, button), .dept-detail > summary { min-block-size: var(--target); }
-.watch-actions p { min-inline-size: 0; }
-.watch-actions .import-steps { inset-inline: auto 0; }
+.dept-detail > summary { min-block-size: var(--target); }
 .change-filters { gap: 0 var(--s3); }
 .change-filters .tab { min-inline-size: var(--target); min-block-size: var(--target); }
 .dept-table { table-layout: fixed; }

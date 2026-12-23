@@ -5,6 +5,7 @@ type WatchStore = {
     add(code: string, section?: string): unknown;
     remove(code: string, section?: string): unknown;
     hasTarget(code: string, section?: string): boolean;
+    readonly offline: boolean;
     details(code: string): { sections: string[] } | undefined;
     refresh(): unknown;
     subscribe(listener: () => void): () => void;
@@ -94,7 +95,11 @@ export function renderWatchToggle(store: WatchStore, code: string, signal?: Abor
         else button.textContent = state === 'course' ? 'Watching' : 'Watch';
     }
 
-    const update = section ? updateSection : updateCourse;
+    const update = () => {
+        if (section) updateSection();
+        else updateCourse();
+        button.disabled = store.offline;
+    };
     const unsubscribe = store.subscribe(update);
     if (signal?.aborted) unsubscribe();
     else signal?.addEventListener('abort', unsubscribe, { once: true });

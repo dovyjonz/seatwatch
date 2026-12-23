@@ -10,10 +10,8 @@ from seatwatch.subscriptions.catalog import SubscriptionCatalog
 from seatwatch.subscriptions.models import SubscriptionTarget
 from seatwatch.subscriptions.payloads import (
     decode_target,
-    decode_watch_import,
     decode_watch_payload,
     encode_target,
-    encode_watch_import,
     encode_watch_payload,
     watch_deep_link,
 )
@@ -67,24 +65,6 @@ def test_target_validation_uses_latest_snapshot(current_snapshot):
     assert catalog.resolve(SubscriptionTarget("Spring 2024", "CS 101", "10L"))
     assert not catalog.resolve(SubscriptionTarget("Spring 2024", "CS 101", "missing"))
     assert not catalog.resolve(SubscriptionTarget("Fall 2026", "CS 101"))
-
-
-def test_website_watch_import_text_round_trip():
-    payload = encode_watch_import("Fall 2026", ["MATH 101", "CSCI 115"])
-
-    assert payload == "/import\nFall 2026\nCSCI 115\nMATH 101"
-    assert decode_watch_import(payload) == (
-        "Fall 2026",
-        ["CSCI 115", "MATH 101"],
-    )
-
-
-def test_website_watch_import_supports_large_pasted_selection():
-    courses = [f"COURSE {index}" for index in range(20)]
-
-    payload = encode_watch_import("Fall 2026", courses)
-
-    assert decode_watch_import(payload) == ("Fall 2026", sorted(courses))
 
 
 def test_watch_payload_round_trip_resolves_to_the_real_course(current_snapshot):
@@ -167,13 +147,3 @@ def test_deep_link_uses_bot_username():
     )
     with pytest.raises(ValueError, match="bot username"):
         watch_deep_link("bad name", target)
-
-
-def test_website_watch_import_keeps_section_lines():
-    payload = encode_watch_import("Fall 2026", ["MATH 162 / 1L", "CSCI 151"])
-
-    assert payload == "/import\nFall 2026\nCSCI 151\nMATH 162 / 1L"
-    assert decode_watch_import(payload) == (
-        "Fall 2026",
-        ["CSCI 151", "MATH 162 / 1L"],
-    )

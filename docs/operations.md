@@ -576,9 +576,8 @@ the semester databases.
 
 ### Commands and flows
 
-The public menu is `/start` (Add a watch, My watches), `/watch`, `/watches`, `/help`.
-Hidden `/import` accepts starred courses copied from the website. The bot works only
-in private chats. Browsing, searching, and picking sections happen in the Mini App
+The public menu is `/start` (Add a watch, My watches), `/watch`, `/watches`, `/profile`,
+`/help`. The bot works only in private chats. Browsing, searching, and picking sections happen in the Mini App
 (below); the bot keeps only the exact-code and confirmation flows.
 
 - `/watch CSCI 115` adds a whole-course watch; `/watch CSCI 115 / 1L` adds a section.
@@ -592,13 +591,10 @@ in private chats. Browsing, searching, and picking sections happen in the Mini A
   subscribe silently: the payload is resolved against the latest snapshot (stale,
   unknown, or ambiguous codes are rejected) and needs confirmation.
 - A new exact watch replies with the state-addressed website link and one large
-  top-aligned course preview. Saved confirmations, imports, and digests stay compact.
+  top-aligned course preview. Saved confirmations and digests stay compact.
   If no published link exists, the link and preview button are omitted and the watch
   still works.
-- The website's `Copy for bot` / `Copy N for bot` button copies a multi-line `/import`
-  command (semester plus starred codes), independent of any bot username. The bot
-  validates each course and shows a whole-course receipt before applying. Watches
-  belong to one semester and do not carry forward. Each digest links back to My
+- Watches belong to one semester and do not carry forward. Each digest links back to My
   watches.
 
 ### Mini App
@@ -632,6 +628,33 @@ Enable it with `website.miniapp_api_url = "https://bot.seatwatch.fyi/miniapp"` i
 only then restart the bot, because it points its menu button at the site at startup. Empty turns everything off. The named Tunnel hostname needs
 the custom domain's zone on Cloudflare, so the webhook and the Mini App go live
 after the domain exists.
+
+### Connect Telegram on the site
+
+A student can connect a browser to their Telegram account. The bot's list and profile are
+then the only ones: the site reads and writes them through the Mini App routes above, with a
+session cookie in place of `initData`. All of it runs in the bot, on the same hostname:
+
+- `GET /connect/start?return=<path>` sends the browser to
+  [Telegram's login](https://core.telegram.org/bots/telegram-login) (OpenID Connect, with
+  PKCE). `GET /connect/callback` checks the login and returns to the page. The login lives
+  in a signed cookie for 30 minutes, so it only works in the browser that started it.
+- `POST /connect` settles the two lists and creates the session, in one transaction. If the
+  lists differ it changes nothing and returns both, and the student chooses.
+- `DELETE /connect` ends one browser's session. "Delete my data" ends all of them.
+- Requests signed by the cookie must come from `website.base_url`. The cookie works because
+  the site and the bot share a domain; it is `HttpOnly` and `SameSite=Lax`. The store keeps
+  only a hash. A session ends after 180 days without a visit.
+- The browser keeps the last loaded list and shows it, read-only, while the bot is down.
+- Only the chat turns alerts back on after a student blocks the bot (unblocking it or
+  sending a message). Visiting the site or the Mini App does not.
+
+To turn it on: in @BotFather open the bot, then Login Widget. Add the Allowed URLs
+`https://seatwatch.fyi` and `https://bot.seatwatch.fyi/connect/callback`, and leave the
+signing algorithm at RS256 or ES256. Put the Client Secret in `.env` as
+`TELEGRAM_LOGIN_SECRET` (the client ID is the bot's ID, taken from its token). Restart the
+bot first, then run `seatwatch deploy --deploy --force` so the pages show the button.
+Without the secret the button and the `/connect` routes are off.
 
 ### Runtime
 

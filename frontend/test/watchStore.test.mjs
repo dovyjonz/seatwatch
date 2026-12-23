@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createWatchStore, watchState } from '../src/model/watchStore.mjs';
+import { browserWatches, createWatchStore, removeBrowserWatches, watchState } from '../src/model/watchStore.mjs';
 
 function memoryStorage(initial = {}) {
     const data = new Map(Object.entries(initial));
@@ -223,4 +223,37 @@ test('stored course and section watches together read as a course watch', () => 
         { semester: activeSemester, course: 'MATH 161', section: '1L' },
     ]) });
     assert.equal(watchState(createWatchStore(current, { storage }), 'MATH 161').state, 'course');
+});
+
+test('connecting sends every browser watch and removes only the ones that moved', () => {
+    const other = { semester: 'Spring 2026', course: 'PHIL 210', section: '' };
+    const storage = memoryStorage({
+        courseBookmarks: JSON.stringify(['WCS 200', other, { semester: activeSemester, course: 'MATH 161', section: '1L' }]),
+    });
+    assert.deepEqual(browserWatches({ storage }), [
+        { course: 'WCS 200', section: '' }, other, { semester: activeSemester, course: 'MATH 161', section: '1L' },
+    ]);
+    removeBrowserWatches(activeSemester, { storage });
+    assert.deepEqual(browserWatches({ storage }), [other]);
+});
+
+test('a connected browser reads its saved list and locks it while the bot is unreachable', async () => {
+    let down = true;
+    const api = watchApi([target('b', 'PHIL 210')], () => down);
+    const saved = { semester: activeSemester, watches: [target('a', 'MATH 161')], loadedAt: 1000 };
+    const store = createWatchStore(current, { request: api.request, saved });
+    assert.deepEqual(store.list(), ['MATH 161']);
+
+    assert.equal(await store.refresh(), false);
+    assert.equal(store.offline, true);
+    assert.equal(store.loadedAt, 1000);
+    assert.equal(await store.add('PHIL 210'), false);
+    assert.equal(await store.remove('MATH 161'), false);
+    assert.equal(store.offline, true);
+    assert.deepEqual(store.list(), ['MATH 161']);
+
+    down = false;
+    await store.refresh();
+    assert.equal(store.offline, false);
+    assert.deepEqual(store.list(), ['PHIL 210']);
 });

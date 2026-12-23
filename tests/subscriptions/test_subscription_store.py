@@ -43,7 +43,7 @@ def test_version_one_bot_store_keeps_rows_and_gains_profile_table(store):
 
     reopened = SubscriptionStore(store.path)
     with closing(sqlite3.connect(store.path)) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone() == (3,)
+        assert connection.execute("PRAGMA user_version").fetchone() == (4,)
     assert reopened.get_user(41) == store.get_user(41)
     assert reopened.list_subscriptions(41) == [target]
     assert reopened.get_profile(41) is None

@@ -29,6 +29,8 @@ from telegram import (
     Update,
     WebAppInfo,
 )
+from telegram.constants import ChatAction
+from telegram.error import BadRequest, Forbidden, TelegramError
 from telegram.ext import Application, BaseUpdateProcessor, ChatMemberHandler
 
 from ..cli.utils import find_active_semester
@@ -49,6 +51,7 @@ from .operator import OperatorMenu
 from .previews import preview_route
 from .publication import ReportPublication
 from .reader_slots import semester_slot_note
+from .site_connect import SiteConnect, TelegramLogin
 from .store import SubscriptionStore
 
 logger = logging.getLogger(__name__)
@@ -57,7 +60,6 @@ BOT_COMMANDS = [
     BotCommand("start", "Open SeatWatch"),
     BotCommand("watch", "Watch a course or section"),
     BotCommand("watches", "Manage your watches"),
-    BotCommand("import", "Add watches copied from the site"),
     BotCommand("profile", "Set your registration profile"),
     BotCommand("help", "Get help"),
 ]
@@ -149,6 +151,7 @@ def create_web_app(
     webhook: WebhookConfig,
     *,
     miniapp: MiniAppApi | None = None,
+    connect: SiteConnect | None = None,
     site_origin: str = "",
 ) -> Starlette:
     """Build the ASGI app: the Telegram webhook, link images and optional Mini App routes.
@@ -178,12 +181,15 @@ def create_web_app(
     middleware = []
     if miniapp is not None:
         routes.extend(miniapp.routes())
+        if connect is not None:
+            routes.extend(connect.routes())
         middleware.append(
             Middleware(
                 CORSMiddleware,
                 allow_origins=[site_origin],
                 allow_methods=["GET", "POST", "PUT", "DELETE"],
                 allow_headers=["Authorization", "Content-Type"],
+                allow_credentials=True,
                 max_age=600,
             )
         )
@@ -350,14 +356,34 @@ class SubscriptionBotRuntime:
         )
         site = urlsplit(settings.website.base_url)
         self.site_origin = f"{site.scheme}://{site.netloc}"
+        miniapp = (
+            MiniAppApi(self.store, forecasts, token, self.site_origin)
+            if self.app_url
+            else None
+        )
+        connect = None
+        if (
+            self.app_url
+            and miniapp
+            and settings.telegram_connect_url
+            and settings.telegram_login_secret
+        ):
+            connect = SiteConnect(
+                miniapp,
+                TelegramLogin(
+                    # Telegram uses the bot's id as the client id.
+                    client_id=token.partition(":")[0],
+                    client_secret=settings.telegram_login_secret.get_secret_value(),
+                    redirect_uri=f"{settings.telegram_connect_url}/callback",
+                ),
+                can_message=self._can_message,
+                home_path=urlsplit(self.app_url).path or "/",
+            )
         self.web_app = create_web_app(
             self.application,
             self.webhook,
-            miniapp=(
-                MiniAppApi(self.store, forecasts, token, self.site_origin)
-                if self.app_url
-                else None
-            ),
+            miniapp=miniapp,
+            connect=connect,
             site_origin=self.site_origin,
         )
         interactions = SubscriptionInteractions(
@@ -604,3 +630,15 @@ class SubscriptionBotRuntime:
             await asyncio.to_thread(
                 self.store.deactivate_user, update.effective_chat.id
             )
+        else:
+            await asyncio.to_thread(self.store.activate_user, update.effective_chat.id)
+
+    async def _can_message(self, user_id: int) -> bool | None:
+        """Whether Telegram lets the bot write to a user; None if it can't be told."""
+        try:
+            await self.application.bot.send_chat_action(user_id, ChatAction.TYPING)
+        except (Forbidden, BadRequest):
+            return False
+        except TelegramError:
+            return None
+        return True

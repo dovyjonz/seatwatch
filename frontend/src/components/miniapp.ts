@@ -5,6 +5,7 @@ import {
 import { createWatchStore } from '../model/watchStore.mjs';
 import { readProfile, saveProfile, type Profile } from '../model/profile.mjs';
 import { applyTheme } from './theme';
+import { connectedBrowser, showOffline } from './telegramConnect';
 import { renderWatchToggle } from './watchToggle';
 
 type WebApp = {
@@ -109,7 +110,9 @@ function startMiniApp(showBack: boolean) {
 }
 
 export function startWatchPage(showBack = false) {
-    const request = startMiniApp(showBack);
+    const miniApp = startMiniApp(showBack);
+    const connected = miniApp ? null : connectedBrowser();
+    const request = miniApp ?? connected?.request;
     let store: ReturnType<typeof createWatchStore>;
     window.addEventListener('pageshow', event => {
         if (event.persisted) void store?.refresh();
@@ -117,14 +120,17 @@ export function startWatchPage(showBack = false) {
     function watchForTerm(summary: Parameters<typeof createWatchStore>[0]) {
         store = createWatchStore(summary, {
             request,
+            saved: connected?.saved,
             reportError(message) {
                 document.getElementById('status').textContent = message;
             },
         });
+        if (connected) store.subscribe(() => showOffline(store));
         return store;
     }
     let saved: { profile: Profile | null };
     const profileApi = request && {
+        loadNow: Boolean(connected),
         async load(): Promise<Profile | null> {
             const previousSave = saved;
             const { profile } = await request('GET', '/profile');
@@ -141,7 +147,8 @@ export function startWatchPage(showBack = false) {
         },
     };
     async function loadProfile() {
-        if (!profileApi) return readProfile();
+        // A connected page never waits for the bot: it starts from the saved profile.
+        if (!profileApi || connected) return readProfile();
         try {
             return await profileApi.load();
         } catch (failure) {
@@ -155,7 +162,7 @@ export function startWatchPage(showBack = false) {
 
 export function renderPageWatchToggle(store: ReturnType<typeof createWatchStore>, code: string, signal?: AbortSignal, section?: string) {
     const toggle = renderWatchToggle(store, code, signal, section);
-    if (store.kind === 'miniapp') {
+    if (store.kind === 'telegram') {
         const update = () => { toggle.hidden = !store.canWatch(code); };
         const unsubscribe = store.subscribe(update);
         if (signal?.aborted) unsubscribe();

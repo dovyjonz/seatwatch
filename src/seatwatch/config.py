@@ -204,6 +204,10 @@ class Settings(BaseSettings):
     telegram_webhook_secret: SecretStr | None = Field(
         default=None, validation_alias="TELEGRAM_WEBHOOK_SECRET"
     )
+    # Client secret from BotFather, Login Widget. Unset hides Connect Telegram.
+    telegram_login_secret: SecretStr | None = Field(
+        default=None, validation_alias="TELEGRAM_LOGIN_SECRET"
+    )
     cloudflare_api_token: SecretStr | None = Field(
         default=None, validation_alias="CLOUDFLARE_API_TOKEN"
     )
@@ -220,6 +224,14 @@ class Settings(BaseSettings):
         default=None, validation_alias="GMAIL_REFRESH_TOKEN"
     )
 
+    @property
+    def telegram_connect_url(self) -> str:
+        """Where the site connects a browser to Telegram; empty when it is off."""
+        if not self.website.miniapp_api_url or self.telegram_login_secret is None:
+            return ""
+        parts = urlsplit(self.website.miniapp_api_url)
+        return f"{parts.scheme}://{parts.netloc}/connect"
+
     @field_validator("timezone")
     @classmethod
     def _known_timezone(cls, value: str) -> str:
@@ -232,6 +244,7 @@ class Settings(BaseSettings):
         "telegram_bot_test_user_id",
         "telegram_webhook_url",
         "telegram_webhook_secret",
+        "telegram_login_secret",
         "cloudflare_api_token",
         "cloudflare_account_id",
         "gmail_client_id",

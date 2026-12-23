@@ -145,17 +145,14 @@ test('iPhone opens last year’s priorities on demand and keeps them open after 
     await expect(comparison).toBeVisible();
 });
 
-test('iPhone closes header menus and Import on an outside tap', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('courseBookmarks', '["MATH 161"]'));
+test('iPhone closes header menus on an outside tap', async ({ page }) => {
     await page.goto(overview);
     const panel = name => page.locator('details').filter({ has: page.locator('summary', { hasText: name }) });
-    for (const name of ['Profile', 'Theme', 'Fall 2026', 'Import in Telegram']) {
+    for (const name of ['Profile', 'Theme', 'Fall 2026']) {
         const open = panel(name);
         await open.locator('summary').tap();
         await expect(open).toHaveAttribute('open', '');
-        if (name !== 'Import in Telegram') {
-            expect(await open.locator('.profile-body').evaluate(body => body.getAnimations().length)).toBe(0);
-        }
+        expect(await open.locator('.profile-body').evaluate(body => body.getAnimations().length)).toBe(0);
         await page.locator('h1, h2').first().tap({ force: true });
         await expect(open).not.toHaveAttribute('open', '');
         await expect(open.locator('.profile-body')).toBeHidden();

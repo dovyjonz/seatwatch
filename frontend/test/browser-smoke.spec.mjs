@@ -50,8 +50,7 @@ async function recordThemeBeforeDOMContentLoaded(page) {
     });
 }
 
-test('Watching lists browser watches, copies an import, and removes a row on phone', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('Watching lists browser watches and removes a row on phone', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${overviewRoute}courses/`);
     await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
@@ -70,14 +69,6 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     await expect(row.locator('.secs .section-bars i')).toHaveCount(3);
     await expect(row.locator('.seats')).toContainText(/Rec(?:itation)?:/);
     await sortEachColumn(page, table, 7);
-    await watching.getByText('Import in Telegram', { exact: true }).click();
-    const copy = watching.locator('.import-steps button');
-    await copy.focus();
-    await page.keyboard.press('Enter');
-    await expect(copy).toHaveText('Copied');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/import\nFall 2026\nKAZ 100\nMATH 161');
-
-    await watching.getByText('Import in Telegram', { exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(row).toHaveCSS('display', 'grid');
     await expect(row.locator('.hist .spark')).toBeHidden();
@@ -90,7 +81,7 @@ test('Watching lists browser watches, copies an import, and removes a row on pho
     await page.keyboard.press('Enter');
     await expect(row).toHaveCount(0);
     await expect(watching.getByRole('button', { name: 'Stop watching KAZ 100' })).toBeFocused();
-    await expect(watching.getByText('Import in Telegram', { exact: true })).toBeVisible();
+    await expect(watching.getByRole('button', { name: 'Connect Telegram' })).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(watching.getByText("Star a course on Courses to watch it here.")).toBeVisible();
     await expect(watching.getByRole('link', { name: 'Courses' })).toHaveAttribute('href', `${overviewRoute}courses/`);
@@ -136,20 +127,177 @@ test('Overview samples opened milestones for Watching and reports department act
     await expect(row.locator('.hist .graph-sparkline-tick')).toHaveCount(points);
 });
 
-test('Copy for bot falls back to click when invoker commands are unavailable', async ({ page }) => {
+const connectHeaders = baseURL => ({
+    'access-control-allow-origin': baseURL,
+    'access-control-allow-credentials': 'true',
+    'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'access-control-allow-headers': 'content-type',
+});
+
+/** A bot with one account. `bot.down` drops requests, `bot.hang` never answers them. */
+async function routeBot(page, baseURL, bot) {
+    const headers = connectHeaders(baseURL);
+    const state = () => ({ semester: 'Fall 2026', watches: bot.watches });
+    bot.requests = [];
+    await page.route('https://bot.smoke.test/**', async route => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        const method = request.method();
+        if (path.startsWith('/preview/')) return route.abort();
+        bot.requests.push(`${method} ${path}`);
+        if (bot.hang) return undefined;
+        if (bot.down) return route.abort();
+        if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        if (path === '/connect/start') {
+            const target = new URL(request.url()).searchParams.get('return');
+            return route.fulfill({ status: 303, headers: { location: `${baseURL}${target}#telegram=${bot.login ?? 'verified'}` } });
+        }
+        if (path === '/connect') {
+            if (method === 'DELETE') return route.fulfill({ status: 204, headers });
+            const body = request.postDataJSON();
+            bot.sent = body;
+            if (bot.choose && !body.choice) return route.fulfill({ headers, json: { choose: bot.choose } });
+            bot.watches = bot.settled ?? bot.watches;
+            return route.fulfill({ headers, json: { ...state(), missing: bot.missing ?? [], alerts: true, profile: bot.profile } });
+        }
+        if (bot.ended) return route.fulfill({ status: 401, headers, json: {} });
+        if (path === '/miniapp/profile') return route.fulfill({ headers, json: { profile: bot.profile } });
+        if (method === 'POST') {
+            const body = request.postDataJSON();
+            bot.watches = [...bot.watches, { section: '', ...body, id: `${body.course}/${body.section ?? ''}` }];
+        }
+        return route.fulfill({ headers, json: state() });
+    });
+}
+
+const botWatch = (course, section = '') => ({ id: `${course}/${section}`, semester: 'Fall 2026', course, section });
+const botProfile = { year: 2, school: 'SCAI', major: 'Computer Science', undeclared: false };
+
+async function startConnected(page, watches) {
+    await page.addInitScript(([saved, profile]) => {
+        if (localStorage.getItem('seatwatch.telegram') !== null) return;
+        localStorage.setItem('seatwatch.telegram', JSON.stringify({
+            id: 'browser', semester: 'Fall 2026', watches: saved, loadedAt: Date.parse('2026-08-12T04:30:00Z'),
+        }));
+        localStorage.setItem('seatwatch.profile', JSON.stringify(profile));
+    }, [watches, botProfile]);
+}
+
+test('Connecting Telegram asks once when the lists differ, then shares the list and profile', async ({ page, baseURL }) => {
+    const bot = {
+        watches: [botWatch('KAZ 100')], profile: botProfile, missing: ['OLD 1'],
+        choose: { browser: ['MATH 161'], telegram: ['KAZ 100'] },
+        settled: [botWatch('KAZ 100'), botWatch('MATH 161')],
+    };
+    await routeBot(page, baseURL, bot);
     await page.addInitScript(() => {
-        delete HTMLButtonElement.prototype.commandForElement;
-        localStorage.setItem('courseBookmarks', '["MATH 161"]');
-        window.clipboardWrites = [];
-        Object.defineProperty(navigator, 'clipboard', {
-            value: { async writeText(value) { window.clipboardWrites.push(value); } },
-        });
+        if (localStorage.getItem('courseBookmarks') === null) localStorage.setItem('courseBookmarks', '["MATH 161"]');
     });
     await page.goto(overviewRoute);
-    await page.getByText('Import in Telegram', { exact: true }).click();
-    await page.getByRole('button', { name: 'Copy', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible();
-    expect(await page.evaluate(() => window.clipboardWrites)).toEqual(['/import\nFall 2026\nMATH 161']);
+    const watching = page.locator('#watching');
+    await expect(watching.locator('tbody .course-code')).toHaveText(['MATH 161']);
+    expect(bot.requests).toEqual([]);
+
+    // Cancel first: nothing changes.
+    await watching.getByRole('button', { name: 'Connect Telegram' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose your watches' });
+    await expect(dialog.getByRole('radio', { name: 'Combine both' })).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#telegram-notice')).toHaveText('Telegram isn’t connected. Your watches didn’t change.');
+    await expect(watching.locator('tbody .course-code')).toHaveText(['MATH 161']);
+    expect(await page.evaluate(() => [localStorage.getItem('seatwatch.telegram'), location.hash])).toEqual([null, '']);
+    await expect.poll(() => bot.requests).toContain('DELETE /connect');
+
+    await watching.getByRole('button', { name: 'Connect Telegram' }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await dialog.getByRole('button', { name: 'Connect' }).click();
+    await expect(page.locator('#telegram-notice')).toHaveText('Telegram is connected. Skipped, not in Fall 2026: OLD 1.');
+    expect(bot.sent).toEqual({ watches: [{ course: 'MATH 161', section: '' }], profile: null, choice: 'both' });
+    await expect(watching.locator('tbody .course-code')).toHaveText(['KAZ 100', 'MATH 161']);
+    await expect(watching.getByRole('button', { name: 'Disconnect Telegram' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('courseBookmarks')))).toEqual([]);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('seatwatch.profile')))).toEqual(botProfile);
+
+    // A watch stopped in the bot is gone after a reload, and one added here reaches the bot.
+    bot.watches = [botWatch('KAZ 100')];
+    await page.reload();
+    await expect(watching.locator('tbody .course-code')).toHaveText(['KAZ 100']);
+    await page.goto(`${overviewRoute}courses/`);
+    await page.getByRole('button', { name: 'Watch MATH 161', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Stop watching MATH 161' })).toBeVisible();
+    expect(bot.watches.map(watch => watch.course)).toEqual(['KAZ 100', 'MATH 161']);
+
+    await page.goto(overviewRoute);
+    await watching.getByRole('button', { name: 'Disconnect Telegram' }).click();
+    await expect(page.locator('#telegram-notice')).toHaveText('Telegram is disconnected. Your watches are still in the bot.');
+    await expect(watching.getByText('Star a course on Courses to watch it here.')).toBeVisible();
+    expect(await page.evaluate(() => [localStorage.getItem('seatwatch.telegram'), localStorage.getItem('seatwatch.profile')]))
+        .toEqual(['null', 'null']);
+});
+
+for (const [login, message] of [
+    ['cancelled', 'Telegram isn’t connected. Your watches didn’t change.'], ['failed', 'Couldn’t connect Telegram. Try again.'],
+]) {
+    test(`A ${login} Telegram login changes nothing`, async ({ page, baseURL }) => {
+        const bot = { watches: [], login };
+        await routeBot(page, baseURL, bot);
+        await page.goto(overviewRoute);
+        await page.getByRole('button', { name: 'Connect Telegram' }).click();
+        await expect(page.locator('#telegram-notice')).toHaveText(message);
+        expect(bot.requests).toEqual(['GET /connect/start']);
+        expect(await page.evaluate(() => localStorage.getItem('seatwatch.telegram'))).toBeNull();
+    });
+}
+
+test('A connected browser shows its saved list and profile while the bot is down or hanging', async ({ page, baseURL }) => {
+    const bot = { watches: [botWatch('KAZ 100')], profile: botProfile, hang: true };
+    await routeBot(page, baseURL, bot);
+    await startConnected(page, [botWatch('MATH 161')]);
+    for (const route of [overviewRoute, `${overviewRoute}courses/`, courseRoute]) {
+        await page.goto(route);
+        // Well under the 10 second request limit.
+        await expect(page.locator('#profile').getByText('Loading profile…')).toHaveCount(0, { timeout: 4000 });
+        await expect(page.getByRole('button', { name: /^(Stop watching|Watching) MATH 161$/ })).toBeVisible({ timeout: 4000 });
+    }
+
+    Object.assign(bot, { hang: false, down: true });
+    await page.goto(overviewRoute);
+    const notice = page.locator('#telegram-notice');
+    await expect(notice).toContainText('Couldn’t load your watches from Telegram. Showing the list from Wed 12 Aug 09:30.');
+    await expect(page.getByRole('button', { name: 'Stop watching MATH 161' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Disconnect Telegram' }).click();
+    await expect(page.getByText('Couldn’t disconnect Telegram. Try again.')).toBeVisible();
+    await page.locator('#profile > summary').click();
+    await expect(page.locator('#profile .profile-body')).toContainText('Computer Science');
+    await page.keyboard.press('Escape');
+
+    bot.down = false;
+    await notice.getByRole('button', { name: 'Try again' }).click();
+    await expect(notice).toBeHidden();
+    await expect(page.locator('#watching tbody .course-code')).toHaveText(['KAZ 100']);
+    await expect(page.getByRole('button', { name: 'Stop watching KAZ 100' })).toBeEnabled();
+});
+
+test('A browser that blocks saved data never starts connecting', async ({ page, baseURL }) => {
+    const bot = { watches: [] };
+    await routeBot(page, baseURL, bot);
+    await page.addInitScript(() => {
+        Storage.prototype.setItem = () => { throw new DOMException('blocked', 'QuotaExceededError'); };
+    });
+    await page.goto(overviewRoute);
+    await page.getByRole('button', { name: 'Connect Telegram' }).click();
+    await expect(page.locator('.telegram-status')).toContainText('This browser blocks saved data');
+    expect(bot.requests).toEqual([]);
+});
+
+test('A session ended in the bot clears its watches and profile from the browser', async ({ page, baseURL }) => {
+    await routeBot(page, baseURL, { watches: [], ended: true });
+    await startConnected(page, [botWatch('MATH 161')]);
+    await page.goto(overviewRoute);
+    await expect(page.locator('#telegram-notice')).toHaveText('Your Telegram connection ended. Connect again to see your watches.');
+    await expect(page.getByRole('button', { name: 'Connect Telegram' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('seatwatch.profile'))).toBe('null');
 });
 
 test('Telegram Watch and BackButton work across pages with a synced profile and verdicts', async ({ page, baseURL }) => {
@@ -257,7 +405,7 @@ test('Telegram Watch and BackButton work across pages with a synced profile and 
     await expect(watching.locator('.watch-caption')).toContainText('1 course, 2 sections watched.');
     await expectAlignedTitleRows(page);
     await expect(watching.getByText('1L, 1R', { exact: true })).toBeVisible();
-    await expect(watching.getByRole('button', { name: /Copy.*for bot/ })).toHaveCount(0);
+    await expect(watching.getByRole('button', { name: /Connect|Disconnect/ })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const strip = page.locator('.registration-strip');
     const storedProfile = () => page.evaluate(() => JSON.parse(localStorage.getItem('seatwatch.profile')));
@@ -2448,13 +2596,12 @@ test('Courses counts each department’s courses and links to the registrar’s 
     await expect(page.locator('.registrar-files')).toContainText('Check the registrar’s files');
 });
 
-test('Profile, Theme and Import close on outside click, Escape and focus leaving, and only one stays open', async ({ page }) => {
+test('Profile, Theme and the term menu close on outside click, Escape and focus leaving, and only one stays open', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.addInitScript(() => localStorage.setItem('courseBookmarks', '["MATH 161"]'));
     await page.goto(overviewRoute);
-    const panels = ['Profile', 'Theme', 'Import in Telegram'].map(name => page.locator('details').filter({ has: page.locator('summary', { hasText: name }) }));
-    const [profile, theme, importPanel] = panels;
-    await expect(importPanel).toBeVisible();
+    const panels = ['Profile', 'Theme', 'Fall 2026'].map(name => page.locator('details').filter({ has: page.locator('summary', { hasText: name }) }));
+    const [profile, theme, terms] = panels;
+    await expect(terms).toBeVisible();
     for (const panel of panels) {
         await panel.locator('summary').click();
         await expect(panel).toHaveAttribute('open', '');
@@ -2471,45 +2618,13 @@ test('Profile, Theme and Import close on outside click, Escape and focus leaving
         }
         await expect(panel).not.toHaveAttribute('open', '');
     }
-    await importPanel.locator('summary').click();
+    await terms.locator('summary').click();
     await theme.locator('summary').click();
-    await expect(importPanel).not.toHaveAttribute('open', '');
+    await expect(terms).not.toHaveAttribute('open', '');
     await profile.locator('summary').click();
     await expect(theme).not.toHaveAttribute('open', '');
-    await importPanel.locator('summary').click();
+    await terms.locator('summary').click();
     await expect(profile).not.toHaveAttribute('open', '');
-});
-
-test('Import copies section watches, offers a field when copying fails, and splits long lists', async ({ page }) => {
-    await page.addInitScript(() => {
-        localStorage.setItem('courseBookmarks', JSON.stringify([
-            { semester: 'Fall 2026', course: 'MATH 161', section: '1L' },
-            { semester: 'Fall 2026', course: 'MATH 161', section: '2L' },
-        ]));
-        window.clipboardWrites = [];
-        Object.defineProperty(navigator, 'clipboard', {
-            value: { async writeText(value) {
-                if (window.clipboardFails) throw new Error('denied');
-                window.clipboardWrites.push(value);
-            } },
-        });
-    });
-    await page.goto(overviewRoute);
-    await page.getByText('Import in Telegram', { exact: true }).click();
-    await expect(page.getByText('1. Copy your watches. 2. Open the bot and paste.')).toBeVisible();
-    const copy = page.locator('.import-steps button');
-    await expect(copy).toHaveText('Copy');
-    await copy.click();
-    await expect(copy).toHaveText('Copied');
-    expect(await page.evaluate(() => window.clipboardWrites)).toEqual(['/import\nFall 2026\nMATH 161 / 1L\nMATH 161 / 2L']);
-    await expect(copy).toHaveText('Copy', { timeout: 4000 });
-
-    await page.evaluate(() => { window.clipboardFails = true; });
-    await copy.click();
-    const field = page.getByRole('textbox', { name: 'Watches to copy' });
-    await expect(field).toBeVisible();
-    await expect(field).toHaveJSProperty('readOnly', true);
-    await expect(field).toHaveValue('/import\nFall 2026\nMATH 161 / 1L\nMATH 161 / 2L');
 });
 
 for (const [name, found, previous, now, heading, label] of [

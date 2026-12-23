@@ -3,17 +3,15 @@ import { watchRow } from '../model/eventText.mjs';
 import { formatNumber } from '../model/format.mjs';
 import type { Profile } from '../model/profile.mjs';
 import { toInstant } from '../model/slots.mjs';
-import { buildTelegramImportTexts } from '../model/telegramImport.mjs';
 import { semesterToSlug } from '../model/urlSlugs.mjs';
-import { textButton } from './controls';
-import { dismissPanel } from './dismissPanel';
 import {
     courseListData, listForecastSource, listLegend, listRegistration, renderCourseList,
     type Column, type Forecast, type ListCourse, type SlotState, type Summary, type WatchStore,
 } from './courseList';
 import type { loadRegistrationData } from './profileControl';
-import { disclosure, element, pageSection } from './sectionLayout';
+import { element, pageSection } from './sectionLayout';
 import { renderLoadError } from './slotStrip';
+import { telegramControls } from './telegramConnect';
 
 export function renderWatching(
     loaded: Awaited<ReturnType<typeof loadSemesterManifest>>, state: SlotState, store: WatchStore,
@@ -25,6 +23,11 @@ export function renderWatching(
     const section = pageSection('watching', 'Watching', content);
     const heading = section.querySelector('h2');
     heading.tabIndex = -1;
+    const telegram = telegramControls();
+    if (telegram) {
+        heading.after(telegram.button);
+        content.before(telegram.status);
+    }
 
     let courses: ListCourse[];
     let forecast: Forecast;
@@ -34,47 +37,6 @@ export function renderWatching(
     let sort: Column = 'code';
     let direction = 'ascending';
     let rowListeners: AbortController;
-
-    function importControls(watches: { course: string, sections: string[] }[]) {
-        const texts = buildTelegramImportTexts(summary.semester, watches);
-        const body = element('div', '', 'profile-body import-steps');
-        body.append(element('p', '1. Copy your watches. 2. Open the bot and paste.'));
-        texts.forEach((text, index) => {
-            const label = texts.length > 1 ? `Copy part ${index + 1} of ${texts.length}` : 'Copy';
-            const copy = textButton(label);
-            const failure = element('p', 'Copy failed. Select the text and copy it.', 'meta');
-            failure.hidden = true;
-            failure.setAttribute('role', 'status');
-            const fallback = document.createElement('textarea');
-            fallback.readOnly = true;
-            fallback.value = text;
-            fallback.rows = Math.min(text.split('\n').length, 6);
-            fallback.hidden = true;
-            fallback.setAttribute('aria-label', texts.length > 1 ? `Part ${index + 1} of ${texts.length}` : 'Watches to copy');
-            let reset: ReturnType<typeof setTimeout>;
-            copy.addEventListener('click', async () => {
-                clearTimeout(reset);
-                try {
-                    await navigator.clipboard.writeText(text);
-                    failure.hidden = fallback.hidden = true;
-                    copy.textContent = 'Copied';
-                    reset = setTimeout(() => { copy.textContent = label; }, 2000);
-                } catch {
-                    copy.textContent = label;
-                    failure.hidden = fallback.hidden = false;
-                    fallback.focus();
-                    fallback.select();
-                }
-            });
-            body.append(copy, failure, fallback);
-        });
-        const details = disclosure('Import in Telegram', '', body);
-        details.open = Boolean(content.querySelector('.watch-actions details[open]'));
-        dismissPanel(details, rowListeners.signal);
-        const wrapper = element('div', '', 'cluster watch-actions');
-        wrapper.append(details);
-        return wrapper;
-    }
 
     function loadIndex() {
         pending = true;
@@ -102,12 +64,12 @@ export function renderWatching(
         const nodes: Node[] = [];
         const codes = new Set(store.list());
         const registrationVisible = Boolean(priorities && state.termState !== 'ended');
-        if (store.error) nodes.push(element('p', store.error));
+        if (store.error && !store.offline) nodes.push(element('p', store.error));
         rowListeners?.abort();
         rowListeners = new AbortController();
         if (!store.loaded) {
             if (!store.error) nodes.push(element('p', 'Loading Telegram watches…'));
-        } else if (store.kind === 'miniapp' && store.activeSemester !== summary.semester) {
+        } else if (store.kind === 'telegram' && store.activeSemester !== summary.semester) {
             if (store.activeSemester) {
                 const link = element('a', store.activeSemester, 'hit action');
                 link.href = `/semesters/${semesterToSlug(store.activeSemester)}/`;
@@ -131,17 +93,12 @@ export function renderWatching(
             const withRegistration = listRegistration(summary, state, term, priorities, forecast);
             for (const course of entries) {
                 const details = store.details(course.code);
-                withRegistration(course, profile, store.kind === 'miniapp' && !store.hasTarget(course.code) && details?.sections.length === 1
+                withRegistration(course, profile, store.kind === 'telegram' && !store.hasTarget(course.code) && details?.sections.length === 1
                     ? details.sections[0] : undefined);
             }
             const sections = entries.reduce((total, course) => total + (store.details(course.code)?.sections.length ?? 0), 0);
             const caption = element('div', '', 'cluster section-caption watch-caption');
             caption.append(element('p', `${formatNumber(entries.length)} ${entries.length === 1 ? 'course' : 'courses'}, ${formatNumber(sections)} ${sections === 1 ? 'section' : 'sections'} watched.`, 'meta'));
-            const imports = entries.map(course => ({
-                course: course.code,
-                sections: store.hasTarget(course.code) ? [] : store.details(course.code)?.sections ?? [],
-            })).filter(watch => watch.sections.length || store.hasTarget(watch.course));
-            if (store.kind === 'web' && imports.length) caption.append(importControls(imports));
 
             const values = (course: ListCourse) => ({
                 code: course.code, watching: store.details(course.code)?.sections.join(', ') || 'All',
@@ -186,7 +143,7 @@ export function renderWatching(
         const replacement = focusedSort ? content.querySelector<HTMLElement>(`[data-course-sort="${CSS.escape(focusedSort)}"]`)
             : next ? next.querySelector<HTMLElement>(focused.matches('summary') ? '.mini-watch-why summary'
                 : focused.matches('button') ? 'button' : 'a')
-                : content.querySelector<HTMLElement>(focused.matches('.watch-actions summary') ? '.watch-actions summary' : '.watch-actions button');
+                : null;
         (replacement ?? heading).focus({ preventScroll: true });
     }
 

@@ -26,6 +26,8 @@ contracts.
   Telegram's SDK on launch or session resume and uses the page's `miniapp-api`
   meta tag. Keep CSP and `_headers` sourced from
   `website.config.content_security_policy`.
+- Connecting a browser to Telegram lives in `components/telegramConnect.ts`. Never wait for
+  the bot before rendering, and send it nothing from a browser that isn't connected.
 
 ## Verification and publication
 

@@ -4,6 +4,7 @@ import json
 from shutil import copytree, rmtree
 from unittest.mock import patch
 
+from pydantic import SecretStr
 from seed_smoke_data import (
     SMOKE_ROOT,
     SMOKE_SEMESTER,
@@ -34,6 +35,7 @@ def main() -> None:
     settings.semesters = SMOKE_SEMESTERS
     # Exercise the Telegram Mini App wiring; the browser test stubs the bot API.
     settings.website.miniapp_api_url = "https://bot.smoke.test/miniapp"
+    settings.telegram_login_secret = SecretStr("smoke")
     seed_smoke_data(data_dir=data_dir)
 
     site = WebsiteService(output_dir=fixture_root / "site")
