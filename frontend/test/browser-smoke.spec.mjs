@@ -1660,7 +1660,7 @@ test('Live forecasts update the verdict and source on Course, Courses and Watchi
         .filter({ has: page.getByRole('rowheader', { name: /^1R(?:\b|$)/ }) });
     await expect(panel.getByRole('heading', { name: 'Likely open' })).toBeVisible();
     await panel.getByRole('button', { name: 'Why', exact: true }).click();
-    await expect(panel.getByRole('listitem').first()).toHaveText('1R is now 47% full. 0 of 1 sections are full.');
+    await expect(panel.getByRole('listitem').first()).toHaveText('At the last forecast update, 1R was 47% full and 0 of 1 sections were full.');
     await panel.getByRole('button', { name: 'How it works' }).click();
     await expect(panel.getByText('Updated 5 Aug 09:30', { exact: false })).toBeVisible();
     await expect(section.getByText('Likely open', { exact: true })).toBeVisible();

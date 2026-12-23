@@ -29,7 +29,7 @@ MAX_BLOCKS = 450
 MAX_CHARS = 30_000
 MAX_WATCH_ROWS = 400
 MAX_REGISTERED_COURSES = 3
-LIVE_NOTE = "Updates here when your seats change. No changes since"
+LIVE_NOTE = "Updates here when your seats change. Last updated"
 NOT_ASSIGNED = "Professor not assigned"
 MY_WATCHES = "watches"
 PIN_WATCHES = "pin"
@@ -318,8 +318,7 @@ def render_watches(
     footer = (
         f"<footer>{escape(snapshot.semester)}. "
         f"{LIVE_NOTE if live else 'Seats as of'} "
-        # A list that hasn't changed is current, so an age would make it look stale.
-        f"{tg_time(snapshot.timestamp, None if live else 'r')}</footer>"
+        f"{tg_time(snapshot.timestamp, 'r')}</footer>"
         if snapshot
         else ""
     )

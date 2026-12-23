@@ -228,7 +228,7 @@ function historyReason(history) {
 
 function liveReason(live, section, slot) {
     if (!live || (slot !== null && !Object.hasOwn(live.p, slot))) return null;
-    return `${section} is now ${Math.round(live.fill * 100)}% full. ${live.sibFull} of ${live.siblings} sections are full.`;
+    return `At the last forecast update, ${section} was ${Math.round(live.fill * 100)}% full and ${live.sibFull} of ${live.siblings} sections were full.`;
 }
 
 export function reasons(slotResult, course, section, limit = 3, { semester, capacity = null }) {

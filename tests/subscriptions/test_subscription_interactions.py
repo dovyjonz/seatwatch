@@ -211,7 +211,7 @@ async def test_watch_screen_uses_live_forecast_and_falls_back(
     path = publish_live_subscription_forecast()
     live = await watch_screen()
     assert "Likely open" in live
-    assert "10L is now 63% full." in live
+    assert "At the last forecast update, 10L was 63% full" in live
     assert "Updated 16 Jan 16:30" in live
 
     path.write_text("{")
