@@ -4,22 +4,28 @@ import json
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing, contextmanager
+from dataclasses import astuple
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
 from .models import (
+    AlertSection,
     BotProfile,
     BotUser,
     Delivery,
+    LiveList,
     NotificationBatch,
     PersonalCopy,
     PersonalUpdate,
+    SentAlert,
     SubscriptionTarget,
 )
 
 SITE_SESSION_MAX_AGE = timedelta(days=180)
 SITE_SESSION_TOUCH_INTERVAL = timedelta(days=1)
+ALERT_REWRITE_AGE = timedelta(hours=1)
+LIVE_LIST_LEASE = timedelta(minutes=5)
 ListChoice = Literal["both", "telegram", "browser"]
 
 
@@ -168,6 +174,43 @@ class SubscriptionStore:
                     created_at TEXT NOT NULL,
                     last_used_at TEXT NOT NULL
                 );
+
+                -- Recent alerts, rewritten in place once their sections fill.
+                CREATE TABLE IF NOT EXISTS sent_alert (
+                    telegram_user_id INTEGER NOT NULL
+                        REFERENCES bot_user(telegram_user_id) ON DELETE CASCADE,
+                    message_id INTEGER NOT NULL,
+                    semester TEXT NOT NULL,
+                    -- JSON [course, section, seen_at, reopened] of each section offered.
+                    sections TEXT NOT NULL,
+                    sent_at TEXT NOT NULL,
+                    -- The delivery that said the last of them filled.
+                    closed_by INTEGER,
+                    PRIMARY KEY (telegram_user_id, message_id)
+                );
+
+                -- The pinned My watches message. Without a message_id and due_at the
+                -- user removed it, and only /watches brings it back.
+                CREATE TABLE IF NOT EXISTS live_list (
+                    telegram_user_id INTEGER PRIMARY KEY
+                        REFERENCES bot_user(telegram_user_id) ON DELETE CASCADE,
+                    message_id INTEGER,
+                    shown TEXT,
+                    due_at TEXT
+                );
+
+                CREATE TRIGGER IF NOT EXISTS live_list_watch_added
+                    AFTER INSERT ON subscription
+                BEGIN
+                    UPDATE live_list SET due_at = '' WHERE message_id IS NOT NULL
+                        AND telegram_user_id = NEW.telegram_user_id;
+                END;
+                CREATE TRIGGER IF NOT EXISTS live_list_watch_removed
+                    AFTER DELETE ON subscription
+                BEGIN
+                    UPDATE live_list SET due_at = '' WHERE message_id IS NOT NULL
+                        AND telegram_user_id = OLD.telegram_user_id;
+                END;
 
                 CREATE INDEX IF NOT EXISTS delivery_due
                     ON delivery(status, next_attempt_at);
@@ -509,6 +552,21 @@ class SubscriptionStore:
                 ),
             )
             return cursor.rowcount == 1
+
+    def unsubscribe_course(
+        self, telegram_user_id: int, target: SubscriptionTarget
+    ) -> list[SubscriptionTarget]:
+        """Stop watching a course and its sections; return the watches removed."""
+        with self._transaction() as connection:
+            rows = connection.execute(
+                """
+                DELETE FROM subscription
+                WHERE telegram_user_id = ? AND semester = ? AND course_code = ?
+                RETURNING semester, course_code, section_code
+                """,
+                (telegram_user_id, target.semester, target.course_code),
+            ).fetchall()
+        return [self._target(row) for row in rows]
 
     def clear_subscriptions(self, telegram_user_id: int) -> int:
         with self._transaction() as connection:
@@ -912,6 +970,16 @@ class SubscriptionStore:
                 """,
                 (status, category, self._now(), delivery_id),
             )
+            # Seats moved somewhere in this batch, so check the user's pinned list.
+            connection.execute(
+                """
+                UPDATE live_list SET due_at = '' WHERE message_id IS NOT NULL
+                    AND telegram_user_id = (
+                        SELECT telegram_user_id FROM delivery WHERE delivery_id = ?
+                    )
+                """,
+                (delivery_id,),
+            )
             batch_row = connection.execute(
                 "SELECT batch_id FROM delivery WHERE delivery_id = ?",
                 (delivery_id,),
@@ -935,6 +1003,182 @@ class SubscriptionStore:
                         (self._now(), batch_row["batch_id"]),
                     )
 
+    def record_alert(
+        self,
+        telegram_user_id: int,
+        semester: str,
+        message_id: int,
+        sections: tuple[AlertSection, ...],
+    ) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                INSERT OR REPLACE INTO sent_alert(
+                    telegram_user_id, message_id, semester, sections, sent_at
+                )
+                SELECT telegram_user_id, ?, ?, ?, ? FROM bot_user
+                WHERE telegram_user_id = ?
+                """,
+                (
+                    message_id,
+                    semester,
+                    json.dumps([astuple(section) for section in sections]),
+                    self._now(),
+                    telegram_user_id,  # who may have deleted their data meanwhile
+                ),
+            )
+
+    def recent_alerts(
+        self, telegram_user_id: int, semester: str, delivery_id: int | None = None
+    ) -> list[SentAlert]:
+        """Alerts new enough to rewrite; older ones are buried in the chat.
+
+        Includes those ``delivery_id`` closed, so a retry sees the same alerts.
+        """
+        cutoff = (self._clock().astimezone(UTC) - ALERT_REWRITE_AGE).isoformat()
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                """
+                SELECT message_id, sections FROM sent_alert
+                WHERE telegram_user_id = ? AND semester = ? AND sent_at >= ?
+                  AND (closed_by IS NULL OR closed_by = ?)
+                ORDER BY message_id
+                """,
+                (telegram_user_id, semester, cutoff, delivery_id),
+            ).fetchall()
+        return [
+            SentAlert(
+                row["message_id"],
+                tuple(AlertSection(*item) for item in json.loads(row["sections"])),
+            )
+            for row in rows
+        ]
+
+    def close_alert(
+        self, telegram_user_id: int, message_id: int, delivery_id: int
+    ) -> None:
+        """Every seat an alert offered is gone, so later fills don't change it."""
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                UPDATE sent_alert SET closed_by = ?
+                WHERE telegram_user_id = ? AND message_id = ?
+                """,
+                (delivery_id, telegram_user_id, message_id),
+            )
+
+    def forget_alert(self, telegram_user_id: int, message_id: int) -> None:
+        """Stop rewriting an alert: it is gone, or shows something else now."""
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM sent_alert WHERE telegram_user_id = ? AND message_id = ?",
+                (telegram_user_id, message_id),
+            )
+
+    def want_live_list(self, telegram_user_id: int) -> None:
+        """Ask for a pinned list, unless there is one or the user removed it."""
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO live_list(telegram_user_id, due_at)
+                SELECT telegram_user_id, '' FROM bot_user WHERE telegram_user_id = ?
+                """,
+                (telegram_user_id,),
+            )
+
+    def live_list_id(self, telegram_user_id: int) -> int | None:
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                "SELECT message_id FROM live_list WHERE telegram_user_id = ?",
+                (telegram_user_id,),
+            ).fetchone()
+        return row["message_id"] if row else None
+
+    def claim_live_list(self) -> LiveList | None:
+        """Lease the next list to check, until ``finish_live_list``."""
+        now = self._clock().astimezone(UTC)
+        lease = (now + LIVE_LIST_LEASE).isoformat()
+        with self._transaction() as connection:
+            row = connection.execute(
+                """
+                SELECT l.*, u.private_chat_id FROM live_list l
+                JOIN bot_user u USING (telegram_user_id)
+                WHERE l.due_at <= ? AND u.active = 1
+                ORDER BY l.due_at LIMIT 1
+                """,
+                (now.isoformat(),),
+            ).fetchone()
+            if row is None:
+                return None
+            connection.execute(
+                "UPDATE live_list SET due_at = ? WHERE telegram_user_id = ?",
+                (lease, row["telegram_user_id"]),
+            )
+        return LiveList(
+            row["telegram_user_id"],
+            row["private_chat_id"],
+            row["message_id"],
+            row["shown"],
+            lease,
+        )
+
+    def finish_live_list(self, live: LiveList) -> None:
+        """The list is up to date, unless something changed since it was claimed."""
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                UPDATE live_list SET due_at = NULL
+                WHERE telegram_user_id = ? AND due_at = ?
+                """,
+                (live.telegram_user_id, live.lease),
+            )
+
+    def record_live_list(
+        self,
+        telegram_user_id: int,
+        message_id: int | None,
+        shown: str | None,
+        *,
+        was: int | None = None,
+    ) -> None:
+        """What the list shows now, or None for one the user removed.
+
+        ``was`` skips the change if another list has replaced that one meanwhile.
+        """
+        with self._transaction() as connection:
+            if (
+                was is not None
+                and not connection.execute(
+                    "SELECT 1 FROM live_list WHERE telegram_user_id = ? AND message_id = ?",
+                    (telegram_user_id, was),
+                ).fetchone()
+            ):
+                return
+            connection.execute(
+                """
+                INSERT INTO live_list(telegram_user_id, message_id, shown)
+                SELECT telegram_user_id, ?, ? FROM bot_user WHERE telegram_user_id = ?
+                ON CONFLICT(telegram_user_id) DO UPDATE SET
+                    message_id = excluded.message_id, shown = excluded.shown,
+                    due_at = IIF(excluded.message_id IS NULL, NULL, due_at)
+                """,
+                (message_id, shown, telegram_user_id),
+            )
+
+    def retry_live_list(self, telegram_user_id: int, *, delay_seconds: float) -> None:
+        due = self._clock().astimezone(UTC) + timedelta(seconds=delay_seconds)
+        with self._transaction() as connection:
+            connection.execute(
+                "UPDATE live_list SET due_at = ? WHERE telegram_user_id = ?",
+                (due.isoformat(), telegram_user_id),
+            )
+
+    def end_live_list(self, telegram_user_id: int) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM live_list WHERE telegram_user_id = ?", (telegram_user_id,)
+            )
+
     def cleanup(
         self, *, completed_batch_days: int, inactive_user_days: int
     ) -> tuple[int, int]:
@@ -946,6 +1190,10 @@ class SubscriptionStore:
             connection.execute(
                 "DELETE FROM site_session WHERE last_used_at < ?",
                 ((now - SITE_SESSION_MAX_AGE).isoformat(),),
+            )
+            connection.execute(
+                "DELETE FROM sent_alert WHERE sent_at < ?",
+                ((now - ALERT_REWRITE_AGE).isoformat(),),
             )
             batches = connection.execute(
                 """

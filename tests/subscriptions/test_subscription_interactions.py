@@ -10,7 +10,11 @@ from telegram.error import BadRequest
 from seatwatch.models import Course, Section
 from seatwatch.subscriptions.catalog import SubscriptionCatalog
 from seatwatch.subscriptions.interactions import SubscriptionInteractions
-from seatwatch.subscriptions.models import BotProfile, SubscriptionTarget
+from seatwatch.subscriptions.models import (
+    AlertSection,
+    BotProfile,
+    SubscriptionTarget,
+)
 from seatwatch.subscriptions.payloads import (
     encode_target,
     encode_watch_payload,
@@ -92,8 +96,8 @@ def make_update(*, text="", callback_data=None, private=True, user_id=41, chat_i
 
 
 def make_context(*args):
-    bot = Mock()
-    bot.do_api_request = AsyncMock()
+    bot = AsyncMock()
+    bot.do_api_request.return_value = SimpleNamespace(message_id=700)
     return SimpleNamespace(args=list(args), user_data={}, bot=bot)
 
 
@@ -161,10 +165,10 @@ async def test_profile_picker_and_watch_verdicts(
     _, detail = await press(bot, f"d:{encode_target(section)}")
     _, html, _ = rich(detail)
     assert "Your slot: P2 Y3, <tg-time unix=" in html
-    assert "23 Jan 11:00</tg-time>. Likely full.<br>" in html
+    assert "23 Jan 11:00</tg-time>. Likely full.</li>" in html
     assert (
         "In Spring 2023, at least half of the sections taught by Rybakova were "
-        "full by P1 Y2.<br>10L has 40 seats. Similar sections averaged "
+        "full by P1 Y2.</li><li>10L has 40 seats. Similar sections averaged "
         "50 last Spring."
     ) in html
     assert html.count("Forecast from 16 Jan") == 1
@@ -177,6 +181,9 @@ async def test_profile_picker_and_watch_verdicts(
     assert store.get_profile(41) is None
     _, detail = await press(bot, f"d:{encode_target(section)}")
     assert "Set /profile to see your slot." in rich(detail)[1]
+    # Telegram links the command only if it may look for one.
+    params = detail.bot.do_api_request.await_args.args[1]
+    assert params["rich_message"]["skip_entity_detection"] is False
 
 
 @pytest.mark.asyncio
@@ -204,7 +211,7 @@ async def test_watch_screen_uses_live_forecast_and_falls_back(
     path = publish_live_subscription_forecast()
     live = await watch_screen()
     assert "Likely open" in live
-    assert "10L is now 63% full." in live
+    assert "At the last forecast update, 10L was 63% full" in live
     assert "Updated 16 Jan 16:30" in live
 
     path.write_text("{")
@@ -223,7 +230,10 @@ async def test_start_without_a_link_offers_find_courses_and_my_watches(interacti
     await bot.start(update, make_context())
 
     reply = update.effective_message.reply_text.await_args
-    assert reply.args[0] == "Get a message when seats change in courses you watch."
+    assert (
+        reply.args[0]
+        == "Get a message when seats open or run out in courses you watch."
+    )
     labels = [item.text for item in buttons(reply.kwargs["reply_markup"])]
     assert labels == ["Find courses", "My watches"]
 
@@ -243,29 +253,27 @@ async def test_typed_codes_add_a_watch_or_say_what_was_not_found(interaction):
     ]
 
     valid = make_update(text="CS 101")
-    await bot.watch_text(valid, make_context())
+    context = make_context()
+    await bot.watch_text(valid, context)
     assert store.list_subscriptions(41) == [SubscriptionTarget("Spring 2024", "CS 101")]
-    reply = valid.effective_message.reply_text.await_args
-    assert reply.args[0] == "Watching CS 101."
-    open_course = button(reply.kwargs["reply_markup"], "Open course")
+    _, html, markup = rich(context)
+    assert "<p>You now watch this course.</p><table" in html
+    open_course = button(markup, "Open course")
     assert open_course.url == f"{SITE}/courses/spring-2024/cs-101/"
 
     section = make_update()
-    await bot.watch(section, make_context("CS", "101", "/", "10L"))
-    assert (
-        section.effective_message.reply_text.await_args.args[0]
-        == "You already watch all of CS 101, including 10L."
-    )
+    context = make_context("CS", "101", "/", "10L")
+    await bot.watch(section, context)
+    assert "You already watch all of CS 101, including 10L." in rich(context)[1]
 
     store.clear_subscriptions(41)
     section = make_update()
-    await bot.watch(section, make_context("CS", "101", "/", "10L"))
+    context = make_context("CS", "101", "/", "10L")
+    await bot.watch(section, context)
     assert store.list_subscriptions(41) == [
         SubscriptionTarget("Spring 2024", "CS 101", "10L")
     ]
-    assert section.effective_message.reply_text.await_args.args[0] == (
-        "Watching CS 101 / 10L."
-    )
+    assert "<p>You now watch 10L.</p>" in rich(context)[1]
 
 
 @pytest.mark.asyncio
@@ -317,13 +325,14 @@ async def test_stop_watching_takes_one_tap_and_offers_watch_again(interaction):
     store.touch_user(telegram_user_id=41, private_chat_id=91)
     store.subscribe(41, target)
 
-    update, _ = await press(bot, f"u:{encode_target(target)}")
+    update, context = await press(bot, f"u:{encode_target(target)}")
 
     assert store.list_subscriptions(41) == []
     update.callback_query.answer.assert_awaited_once_with("Stopped watching CS 101")
-    edit = update.callback_query.edit_message_text.await_args
-    assert edit.args[0] == "Stopped watching CS 101."
-    again = button(edit.kwargs["reply_markup"], "Watch again")
+    method, html, markup = rich(context)
+    assert method == "editMessageText"
+    assert "<p>You stopped watching this course.</p><table" in html
+    again = button(markup, "Watch")
     assert again.callback_data == f"w:{encode_target(target)}"
 
 
@@ -430,14 +439,15 @@ async def test_exact_watch_list_adds_every_code_or_none(multi_interaction):
     bot, store = multi_interaction
     update = make_update(text="CS 101, MATH 202 / 1L")
 
-    await bot.watch_text(update, make_context())
+    context = make_context()
+    await bot.watch_text(update, context)
 
     assert store.list_subscriptions(41) == [
         SubscriptionTarget("Spring 2024", "CS 101"),
         SubscriptionTarget("Spring 2024", "MATH 202", "1L"),
     ]
-    assert update.effective_message.reply_text.await_args.args[0] == (
-        "Added 2 watches:\nCS 101\nMATH 202 / 1L"
+    assert rich(context)[1] == (
+        "<h4>Added 2 watches</h4><ul><li>CS 101</li><li>MATH 202 / 1L</li></ul>"
     )
 
     typo = make_update(text="CS 101, NOPE 1")
@@ -521,17 +531,18 @@ async def test_a_second_tap_on_the_same_button_is_not_an_error(interaction):
     store.touch_user(telegram_user_id=41, private_chat_id=41)
     store.add_watch(41, target)
     update = make_update(callback_data=f"u:{encode_target(target)}")
-    update.callback_query.edit_message_text.side_effect = BadRequest(
+    context = make_context()
+    context.bot.do_api_request.side_effect = BadRequest(
         "Message is not modified: specified new message content is the same"
     )
-    await bot.callback(update, make_context())
-    update.callback_query.edit_message_text.assert_awaited_once()
+    await bot.callback(update, context)
+    context.bot.do_api_request.assert_awaited_once()
 
     store.add_watch(41, target)
     update = make_update(callback_data=f"u:{encode_target(target)}")
-    update.callback_query.edit_message_text.side_effect = BadRequest("Chat not found")
+    context.bot.do_api_request.side_effect = BadRequest("Chat not found")
     with pytest.raises(BadRequest, match="Chat not found"):
-        await bot.callback(update, make_context())
+        await bot.callback(update, context)
     update.callback_query.answer.assert_awaited_once_with()
 
 
@@ -587,3 +598,97 @@ async def test_rich_rehearsal_rejects_reporting_channel_alias(interaction):
     assert update.effective_message.reply_text.await_args.args[0].startswith(
         "Could not verify the test channel."
     )
+
+
+@pytest.mark.asyncio
+async def test_registered_button_asks_first_then_stops_the_whole_course(
+    multi_interaction,
+):
+    bot, store = multi_interaction
+    course = SubscriptionTarget("Spring 2024", "CS 101")
+    store.touch_user(telegram_user_id=41, private_chat_id=91)
+    for section in ("10L", "11L"):
+        store.subscribe(41, SubscriptionTarget("Spring 2024", "CS 101", section))
+    other = SubscriptionTarget("Spring 2024", "MATH 202")
+    store.subscribe(41, other)
+
+    _, context = await press(bot, f"r:{encode_target(course)}")
+    # Asked in a new message, so the alert keeps its seats and buttons.
+    method, html, choices = rich(context)
+    assert method == "sendRichMessage"
+    assert "Stop watching CS 101?" in html
+    assert len(store.list_subscriptions(41)) == 3
+
+    _, context = await press(bot, button(choices, "Keep watching").callback_data)
+    method, html, _ = rich(context)
+    assert method == "editMessageText"
+    assert "You still watch 10L and 11L." in html
+    assert len(store.list_subscriptions(41)) == 3
+
+    _, context = await press(bot, button(choices, "Stop watching").callback_data)
+    assert "You stopped watching this course." in rich(context)[1]
+    assert store.list_subscriptions(41) == [other]
+
+
+@pytest.mark.asyncio
+async def test_watches_command_pins_one_list_whose_buttons_open_below(interaction):
+    bot, store = interaction
+    store.touch_user(telegram_user_id=41, private_chat_id=91)
+    target = SubscriptionTarget("Spring 2024", "CS 101")
+    store.subscribe(41, target)
+    context = make_context()
+
+    await bot.watches(make_update(), context)
+    context.bot.pin_chat_message.assert_awaited_once()
+    assert store.live_list_id(41) == 700
+
+    # Asked for again, the new message takes the old one's place.
+    context.bot.do_api_request.return_value = SimpleNamespace(message_id=701)
+    await bot.watches(make_update(), context)
+    context.bot.delete_message.assert_awaited_once_with(91, 700)
+    assert store.live_list_id(41) == 701
+    assert context.bot.pin_chat_message.await_count == 2
+    method, html, _ = rich(context)
+    assert method == "sendRichMessage"
+    assert "Updates here when your seats change" in html
+
+    # Too old to delete, a list is unpinned and stops saying that it updates.
+    context.bot.delete_message.side_effect = BadRequest("Message can't be deleted")
+    context.bot.do_api_request.return_value = SimpleNamespace(message_id=700)
+    await bot.watches(make_update(), context)
+    context.bot.unpin_chat_message.assert_awaited_once_with(91, 701)
+    method, html, _ = rich(context, -2)
+    assert method == "editMessageText"
+    assert "Updates here" not in html
+    assert store.live_list_id(41) == 700
+    context.bot.unpin_chat_message.reset_mock()
+
+    # A refresh of the replaced list changes nothing.
+    store.record_live_list(41, 701, "old", was=701)
+    assert store.live_list_id(41) == 700
+
+    update = make_update(callback_data=f"d:{encode_target(target)}")
+    update.callback_query.message.message_id = 700
+    await bot.callback(update, context)
+    assert rich(context)[0] == "sendRichMessage"
+
+    await press(bot, "delete:yes", context)
+    context.bot.unpin_chat_message.assert_awaited_once_with(91, 700)
+
+
+@pytest.mark.asyncio
+async def test_an_alert_that_shows_something_else_is_not_rewritten(interaction):
+    bot, store = interaction
+    store.touch_user(telegram_user_id=41, private_chat_id=91)
+    store.subscribe(41, SubscriptionTarget("Spring 2024", "CS 101"))
+    offer = AlertSection("CS 101", "10L", "2024-01-15 10:30:00", True)
+    store.record_alert(41, "Spring 2024", 7, (offer,))
+
+    await press(bot, f"r:{encode_target(SubscriptionTarget('Spring 2024', 'CS 101'))}")
+    # My watches under the alert pins a list below it.
+    _, context = await press(bot, "pin")
+    assert rich(context)[0] == "sendRichMessage"
+    context.bot.pin_chat_message.assert_awaited_once()
+    assert store.recent_alerts(41, "Spring 2024")
+    await press(bot, "watches")
+    assert not store.recent_alerts(41, "Spring 2024")

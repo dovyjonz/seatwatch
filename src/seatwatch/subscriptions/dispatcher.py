@@ -18,10 +18,16 @@ from telegram.error import (
 )
 
 from ..data.snapshot_comparator import SnapshotComparator
-from ..models import EnrollmentSnapshot
-from ..reporting.telegram_rich import send_rich
-from .formatting import BotLinks, my_watches_button, render_personal_digest
-from .models import BotProfile
+from ..models import EnrollmentComparison, EnrollmentSnapshot
+from ..reporting.telegram_rich import edit_rich, send_rich
+from .formatting import (
+    BotLinks,
+    filled_sections,
+    pin_watches_button,
+    render_personal_digest,
+    render_rewritten_alert,
+)
+from .models import BotProfile, Delivery, SubscriptionTarget
 from .reader_slots import SlotNote
 from .store import SubscriptionStore
 
@@ -30,6 +36,11 @@ logger = logging.getLogger(__name__)
 
 class EnrollmentReader(Protocol):
     def get_snapshot_data(self, snapshot_id: int) -> EnrollmentSnapshot | None: ...
+
+
+def not_modified(error: BadRequest) -> bool:
+    """Telegram's answer when a message already shows what an edit would."""
+    return "message is not modified" in error.message.lower()
 
 
 class SubscriptionDispatcher:
@@ -144,30 +155,46 @@ class SubscriptionDispatcher:
             return True
 
         try:
+            if delivery.next_chunk_index == 0 and await self._rewrite_alerts(
+                delivery, comparison, current, targets
+            ):
+                await asyncio.to_thread(
+                    self.store.finish_delivery, delivery.delivery_id, status="sent"
+                )
+                return True
             # A half-sent digest resumes at the first message not yet sent.
             for index, message in enumerate(
                 messages[delivery.next_chunk_index :], start=delivery.next_chunk_index
             ):
-                await self._respect_limits(delivery.private_chat_id)
-                await send_rich(
-                    self.messenger,
+                sent = await self.paced(
                     delivery.private_chat_id,
-                    message.html,
-                    message.markup,
+                    lambda message=message: send_rich(
+                        self.messenger,
+                        delivery.private_chat_id,
+                        message.html,
+                        message.markup,
+                        disable_notification=message.silent,
+                    ),
                 )
-                self._last_send[delivery.private_chat_id] = self._monotonic()
-                self._last_global_send = self._last_send[delivery.private_chat_id]
                 await asyncio.to_thread(
                     self.store.record_chunk_sent,
                     delivery.delivery_id,
                     next_chunk_index=index + 1,
                 )
+                if message.offers:
+                    await asyncio.to_thread(
+                        self.store.record_alert,
+                        delivery.telegram_user_id,
+                        batch.semester,
+                        sent.message_id,
+                        message.offers,
+                    )
         except RetryAfter as error:
             logger.warning("Telegram requested a personal-delivery retry delay")
             await asyncio.to_thread(
                 self.store.retry_delivery,
                 delivery.delivery_id,
-                delay_seconds=self._retry_after_seconds(error),
+                delay_seconds=self.retry_after_seconds(error),
                 category="rate_limit",
             )
         except Forbidden:
@@ -203,9 +230,65 @@ class SubscriptionDispatcher:
             )
         else:
             await asyncio.to_thread(
+                self.store.want_live_list, delivery.telegram_user_id
+            )
+            await asyncio.to_thread(
                 self.store.finish_delivery, delivery.delivery_id, status="sent"
             )
         return True
+
+    async def _rewrite_alerts(
+        self,
+        delivery: Delivery,
+        comparison: EnrollmentComparison,
+        current: EnrollmentSnapshot,
+        targets: list[SubscriptionTarget],
+    ) -> bool:
+        """Edit recent alerts whose sections filled; whether that told all the news.
+
+        An edit makes no sound, so only bad news goes out this way. A retry after a
+        failure repeats the edits, which changes nothing.
+        """
+        filled, only_filled = await asyncio.to_thread(
+            filled_sections, comparison, current, targets
+        )
+        if not filled:
+            return False
+        user_id, told = delivery.telegram_user_id, set()
+        alerts = await asyncio.to_thread(
+            self.store.recent_alerts, user_id, current.semester, delivery.delivery_id
+        )
+        for alert in alerts:
+            sections = {(s.course_code, s.section_code) for s in alert.sections}
+            if filled.isdisjoint(sections):
+                continue
+            message = render_rewritten_alert(alert.sections, current, self.links)
+            try:
+                await self.paced(
+                    delivery.private_chat_id,
+                    lambda message=message, alert=alert: edit_rich(
+                        self.messenger,
+                        delivery.private_chat_id,
+                        alert.message_id,
+                        message.html,
+                        message.markup,
+                    ),
+                )
+            except BadRequest as error:
+                if not not_modified(error):  # The user deleted the message.
+                    await asyncio.to_thread(
+                        self.store.forget_alert, user_id, alert.message_id
+                    )
+                    continue
+            if not message.offers:  # Nothing left to take, so it is final.
+                await asyncio.to_thread(
+                    self.store.close_alert,
+                    user_id,
+                    alert.message_id,
+                    delivery.delivery_id,
+                )
+            told |= filled & sections
+        return only_filled and told == filled
 
     async def dispatch_update(self) -> bool:
         """Send at most one queued channel update; return whether one was due."""
@@ -214,13 +297,15 @@ class SubscriptionDispatcher:
             return False
         chat_id = update.private_chat_id
         try:
-            await self._respect_limits(chat_id)
-            await send_rich(
-                self.messenger,
+            await self.paced(
                 chat_id,
-                update.html,
-                InlineKeyboardMarkup([[my_watches_button()]]),
-                disable_notification=update.silent,
+                lambda: send_rich(
+                    self.messenger,
+                    chat_id,
+                    update.html,
+                    InlineKeyboardMarkup([[pin_watches_button()]]),
+                    disable_notification=update.silent,
+                ),
             )
         except Forbidden:
             logger.warning("Telegram personal update is permanently unreachable")
@@ -230,7 +315,7 @@ class SubscriptionDispatcher:
         except TelegramError as error:
             logger.warning("Telegram personal update failed transiently")
             delay = (
-                self._retry_after_seconds(error)
+                self.retry_after_seconds(error)
                 if isinstance(error, RetryAfter)
                 else min(
                     self.retry_base_seconds * (2**update.attempt_count),
@@ -241,7 +326,6 @@ class SubscriptionDispatcher:
                 self.store.retry_update, update.update_id, delay_seconds=delay
             )
             return True
-        self._last_send[chat_id] = self._last_global_send = self._monotonic()
         await asyncio.to_thread(self.store.finish_update, update.update_id)
         return True
 
@@ -298,6 +382,13 @@ class SubscriptionDispatcher:
         self._batch_cache = (key, value)
         return value
 
+    async def paced[T](self, chat_id: int, call: Callable[[], Awaitable[T]]) -> T:
+        """Make one request to Telegram within the chat and global rates."""
+        await self._respect_limits(chat_id)
+        result = await call()
+        self._last_send[chat_id] = self._last_global_send = self._monotonic()
+        return result
+
     async def _respect_limits(self, chat_id: int) -> None:
         now = self._monotonic()
         waits = []
@@ -311,7 +402,7 @@ class SubscriptionDispatcher:
             await self._sleep(wait)
 
     @staticmethod
-    def _retry_after_seconds(error: RetryAfter) -> float:
+    def retry_after_seconds(error: RetryAfter) -> float:
         value = error.retry_after
         if isinstance(value, timedelta):
             return value.total_seconds()

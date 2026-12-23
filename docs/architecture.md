@@ -40,7 +40,7 @@ frontend/               Vite multi-page website source
   snapshot pair used by a successful channel report.
 - **Deliverable batch**: a batch whose channel send and reporting-log entry both
   succeeded.
-- **Personal digest**: one user's reportable subset of a deliverable batch.
+- **Personal digest**: the changes in a deliverable batch that one user may act on.
 - **Developer diagnostics access**: optional private `/test` command shown only to
   the operator in `TELEGRAM_BOT_TEST_USER_ID`. It never restricts ordinary users.
 - **Enrollment store**: the per-semester SQLite database; the enrollment source of
@@ -148,6 +148,8 @@ It uses foreign keys, WAL, a busy timeout, idempotent unique keys, and short
 | `notification_batch` | Exact channel-reported snapshot pair and lifecycle |
 | `batch_recipient`, `batch_subscription` | Recipients and targets frozen at staging |
 | `delivery` | Retry, lease, chunk progress, terminal state |
+| `sent_alert` | Alerts of the last hour and the sections they offered |
+| `live_list` | The pinned My watches message, what it shows and when to check it |
 
 Completed batches are kept 90 days. Inactive users without subscriptions are
 removed after 180 days; subscribed users stay until they clear or delete their data.
@@ -177,8 +179,18 @@ coupled to it:
   including unsubscribe and re-subscribe, never receive that batch.
 - A pending batch is recovered only if it has its own channel-success marker and the
   exact current snapshot has a reportable reporting-log row.
-- Digests filter the existing snapshot comparison with the shared reportability
-  rules. A course watch supersedes overlapping section watches.
+- A digest is sent only when a watched section opens, opens again, becomes almost full
+  (three seats or fewer left and at least three quarters taken), fills or loses its seats,
+  or a course or section is added or removed. Other seat changes come along folded, never
+  alone. A digest that only says sections filled is silent. A course watch supersedes
+  overlapping section watches.
+- When a section fills within an hour of the alert that offered it, the bot edits that
+  alert instead of sending a message, because an edit makes no sound. If the edit can't be
+  made, or there is other news, the digest goes out as usual. An alert whose buttons
+  turned it into something else is never edited.
+- Each user has at most one pinned My watches message, sent silently with `/watches` or
+  after their first digest and edited after alerts are out, only when a row changes. One
+  the user deleted comes back only with `/watches`. Asking for the list again replaces the pinned one.
 - A channel failure produces no digest. `--no-telegram` and debug runs create no
   batches. Unsubscribing before dispatch skips queued work.
 - Delivery is retryable and restart-safe at chunk boundaries. If Telegram accepts a

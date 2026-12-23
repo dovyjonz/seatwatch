@@ -437,7 +437,8 @@ def reasons(
     if (live := prediction.get("live")) and (slot is None or slot in live["p"]):
         percent = int(live["fill"] * 100 + 0.5)
         wording["live"] = (
-            f"{section} is now {percent}% full. {live['sibFull']} of {live['siblings']} sections are full."
+            f"At the last forecast update, {section} was {percent}% full and "
+            f"{live['sibFull']} of {live['siblings']} sections were full."
         )
     if demand := _demand(course, section, slot, None if seats else capacity):
         wording["demand"] = demand

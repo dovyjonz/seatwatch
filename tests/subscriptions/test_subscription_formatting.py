@@ -184,7 +184,9 @@ def test_professor_changes_show_only_next_to_another_change():
     )
     with_seats = snapshot(
         course(
-            "CSCI 151", section("1L", 5, 30, "Aziza Bakytzhanova"), section("2L", 6, 30)
+            "CSCI 151",
+            section("1L", 5, 30, "Aziza Bakytzhanova"),
+            section("2L", 30, 30),
         )
     )
     for targets in (
@@ -196,15 +198,54 @@ def test_professor_changes_show_only_next_to_another_change():
         assert "<td>Now Bakytzhanova</td>" in message.html
 
 
-def test_routine_courses_past_five_go_into_details():
-    previous = snapshot(*(course(f"C {i}", section("1L", 1, 30)) for i in range(8)))
-    current = snapshot(*(course(f"C {i}", section("1L", 2, 30)) for i in range(8)))
+@pytest.mark.parametrize(
+    ("before", "after", "heading", "register", "silent"),
+    [
+        ((5, 30), (12, 30), None, False, False),  # seats taken, plenty left
+        ((5, 30), (5, 20), None, False, False),  # a cut that leaves plenty of seats
+        ((28, 30), (29, 30), None, False, False),  # already almost full
+        ((32, 30), (31, 30), None, False, False),  # still full
+        ((0, 4), (1, 4), None, False, False),  # three left, but nearly empty
+        ((20, 30), (27, 30), "C 1 1L is almost full", True, False),
+        ((20, 30), (20, 22), "C 1 1L is almost full", True, False),
+        ((30, 30), (29, 30), "C 1 1L is open again", True, False),
+        ((30, 30), (30, 35), "C 1 1L is open again", True, False),
+        ((0, 0), (0, 30), "Seats opened in C 1 1L", True, False),
+        ((5, 30), (30, 30), "C 1 1L is full", False, True),
+        ((5, 30), (5, 0), "C 1 1L has no seats now", False, False),
+    ],
+)
+def test_only_changes_a_reader_may_act_on_send_a_digest(
+    before, after, heading, register, silent
+):
+    messages = digest(
+        snapshot(course("C 1", section("1L", *before))),
+        snapshot(course("C 1", section("1L", *after))),
+        [SubscriptionTarget(TERM, "C 1")],
+    )
+
+    if heading is None:
+        assert messages == []
+        return
+    [message] = messages
+    assert message.html.startswith(f"<h4>{heading}</h4>")
+    assert message.silent is silent
+    buttons = [button.text for row in message.markup.inline_keyboard for button in row]
+    assert ("Register" in buttons) is register
+
+
+def test_routine_changes_come_along_folded():
+    previous = snapshot(*(course(f"C {i}", section("1L", 1, 30)) for i in range(3)))
+    current = snapshot(
+        course("C 0", section("1L", 30, 30)),
+        *(course(f"C {i}", section("1L", 2, 30)) for i in (1, 2)),
+    )
     targets = [SubscriptionTarget(TERM, code) for code in current.courses]
 
     [message] = digest(previous, current, targets)
 
-    assert message.html.startswith("<h4>Seat changes in 8 courses</h4>")
-    assert "<details><summary>Seat changes in 3 more courses</summary>" in message.html
+    assert message.html.startswith("<h4>C 0 1L is full</h4>")
+    assert "<details><summary>Seat changes in 2 more courses</summary>" in message.html
 
 
 def test_large_digests_split_between_courses_and_huge_courses_fail():
@@ -217,14 +258,14 @@ def test_large_digests_split_between_courses_and_huge_courses_fail():
         )
 
     targets = [SubscriptionTarget(TERM, f"C {i}") for i in range(30)]
-    messages = digest(many(1), many(2), targets)
+    messages = digest(many(1), many(30), targets)
     assert len(messages) > 1
     assert all(message.markup is None for message in messages[:-1])
     assert messages[-1].markup is not None
     assert "(2 of" in messages[1].html
 
     huge = [section(f"{n}L", 1, 30) for n in range(600)]
-    bigger = [section(f"{n}L", 2, 30) for n in range(600)]
+    bigger = [section(f"{n}L", 30, 30) for n in range(600)]
     with pytest.raises(ValueError, match="don't fit"):
         digest(
             snapshot(course("C 1", *huge)),
@@ -255,7 +296,7 @@ async def test_a_half_sent_digest_resumes_at_the_next_message(tmp_path):
     store.mark_channel_succeeded(batch.batch_id)
     store.activate_batch(batch.batch_id)
     reader = MagicMock()
-    reader.get_snapshot_data.side_effect = lambda id_: many(2 if id_ == 11 else 1)
+    reader.get_snapshot_data.side_effect = lambda id_: many(30 if id_ == 11 else 1)
     messenger = AsyncMock()
     messenger.do_api_request.side_effect = [None, RetryAfter(1)]
     dispatcher = SubscriptionDispatcher(

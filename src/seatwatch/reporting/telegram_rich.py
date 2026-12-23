@@ -1,5 +1,6 @@
 """Send rich HTML through Telegram's Bot API, and measure it against its limits."""
 
+import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
@@ -12,10 +13,17 @@ BLOCK_TAGS = frozenset(
 )
 # Tags listed under Telegram's "Rich HTML style" that SeatWatch uses.
 SUPPORTED_TAGS = frozenset(
-    {"b", "i", "u", "s", "code", "a", "br", "h4", "p", "footer", "table", "tr"}
-    | {"th", "td", "details", "summary", "tg-time", "tg-button"}
+    {"b", "i", "u", "s", "code", "a", "br", "h4", "h5", "p", "ul", "li", "footer"}
+    | {"table", "tr", "th", "td", "details", "summary", "tg-time", "tg-button"}
 )
 VOID_TAGS = frozenset({"br", "hr"})
+_COMMAND = re.compile(r"(?:^|[\s>(])/[a-z]")
+
+
+def _rich_message(html: str) -> dict[str, object]:
+    # Telegram links a command such as /watches only by detecting it. Otherwise
+    # detection stays off, so seat counts are not taken for phone numbers.
+    return {"html": html, "skip_entity_detection": not _COMMAND.search(html)}
 
 
 async def send_rich(
@@ -30,7 +38,7 @@ async def send_rich(
         "sendRichMessage",
         {
             "chat_id": chat_id,
-            "rich_message": {"html": html, "skip_entity_detection": True},
+            "rich_message": _rich_message(html),
             "reply_markup": reply_markup,
             "disable_notification": disable_notification,
         },
@@ -50,7 +58,7 @@ async def edit_rich(
         {
             "chat_id": chat_id,
             "message_id": message_id,
-            "rich_message": {"html": html, "skip_entity_detection": True},
+            "rich_message": _rich_message(html),
             "reply_markup": reply_markup,
         },
         return_type=Message,

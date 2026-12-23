@@ -3,7 +3,7 @@
   "slots": ["P1 Y3", "P1 Y2", "P1 Y1", "P2 Y4+", "P2 Y3", "P2 Y2", "P2 Y1", "P3"],
   "now": "2026-12-22T09:00:00+05:00",
   "liveCases": [
-    {"name": "live probability and reason", "slot": "P2 Y3", "expected": "likely full", "reasons": ["1L is now 85% full. 2 of 3 sections are full.", "In Spring 2026, at least half of similar sections were full by P2 Y4+."], "timestamp": "Updated 22 Dec 09:28"},
+    {"name": "live probability and reason", "slot": "P2 Y3", "expected": "likely full", "reasons": ["At the last forecast update, 1L was 85% full and 2 of 3 sections were full.", "In Spring 2026, at least half of similar sections were full by P2 Y4+."], "timestamp": "Updated 22 Dec 09:28"},
     {"name": "no shipped pair for the student's slot", "slot": "P2 Y2", "expected": "likely open", "reasons": ["In Spring 2026, at least half of similar sections were full by P2 Y4+."], "timestamp": "Updated 22 Dec 09:28"},
     {"name": "current full state wins", "slot": "P2 Y3", "liveFull": true, "expected": null, "timestamp": "Updated 22 Dec 09:28"},
     {"name": "opened slot wins", "slot": "P2 Y3", "opensAt": "2026-12-22T09:00:00+05:00", "expected": null, "timestamp": "Updated 22 Dec 09:28"},
