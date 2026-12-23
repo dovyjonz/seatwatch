@@ -164,6 +164,12 @@ def test_postponed_collects_every_time():
             "[IMPORTANT] Fall 2026 Course Schedules and Registration Priorities Available",
             "key_dates",
         ),
+        (
+            "Restoration of SOM in the Third Priority Registration for ECON 101 and ECON 102",
+            "priority",
+        ),
+        ("Re: Priority Registration for ECON 101", "reply"),
+        ("Priority housing applications, Spring 2027", "other"),
         ("Final exam schedule", "other"),
     ],
 )

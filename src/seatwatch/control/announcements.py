@@ -48,6 +48,10 @@ _TAGGED_KINDS = (
 _KEY_DATES = re.compile(
     r"registration dates|key dates|registration priorities available", re.IGNORECASE
 )
+# Some priority emails have no tag: "Restoration of SOM in the Third Priority
+# Registration for ECON 101 and ECON 102".
+_PRIORITY = re.compile(r"\bpriorit(?:y|ies)\b", re.IGNORECASE)
+_COURSE = re.compile(r"\b[A-Z]{2,6}\s+\d{3}[A-Za-z]?\b")
 
 _MONTHS = {
     name: number
@@ -139,6 +143,8 @@ def kind_of(subject: str, body: str = "") -> str:
         return "key_dates"
     if _IMPORTANT.search(subject):
         return "notice"
+    if _PRIORITY.search(subject) and _COURSE.search(subject):
+        return "priority"
     return "other"
 
 
