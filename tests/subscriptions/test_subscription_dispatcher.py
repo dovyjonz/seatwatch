@@ -67,6 +67,7 @@ async def test_dispatches_only_watched_section(
 
     method, params = sent(messenger)
     assert "<p>Slot ['CS 101']</p><footer>" in params["rich_message"]["html"]
+    assert "I&#x27;m registered</tg-button>" in params["rich_message"]["html"]
     text = params["rich_message"]["html"]
     reply_markup = params["reply_markup"]
     assert method == "sendRichMessage"
@@ -76,9 +77,8 @@ async def test_dispatches_only_watched_section(
     assert "11L" not in text
     assert "Spring 2024" in text
     assert params["disable_notification"] is False
-    [[register], [registered], buttons] = reply_markup.inline_keyboard
+    [[register], buttons] = reply_markup.inline_keyboard
     assert register.text == "Register"
-    assert registered.text == "I'm registered in CS 101"
     assert buttons[0].callback_data == "watches"
     assert buttons[1].text == "Open course"
     assert store.list_deliveries(batch.batch_id)[0].status == "sent"

@@ -124,11 +124,8 @@ async def test_a_refilled_seat_edits_its_alert_silently(tmp_path):
     [html, _] = world.chat.messages[1]
     assert "CSCI 151 1L is full again" in html
     assert "It was open for about 5 minutes." in html
-    assert world.chat.labels(1) == [
-        "I'm registered in CSCI 151",
-        "My watches",
-        "Open course",
-    ]
+    assert "I&#x27;m registered</tg-button>" in html
+    assert world.chat.labels(1) == ["My watches", "Open course"]
 
     # Reopening is news, and its own time open counts from there.
     await world.after(20, s1=29)

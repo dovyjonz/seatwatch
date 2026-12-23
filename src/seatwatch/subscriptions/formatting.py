@@ -28,7 +28,7 @@ ALMATY = ZoneInfo("Asia/Almaty")
 MAX_BLOCKS = 450
 MAX_CHARS = 30_000
 MAX_WATCH_ROWS = 400
-MAX_REGISTERED_BUTTONS = 3
+MAX_REGISTERED_COURSES = 3
 LIVE_NOTE = "Updates here when your seats change. Last update"
 NOT_ASSIGNED = "Professor not assigned"
 MY_WATCHES = "watches"
@@ -325,11 +325,7 @@ def render_watches(
     )
     rows: list[tuple[str, str, str]] = []
     for target in targets:
-        cell = (
-            f'<tg-button type="callback_data" style="link" '
-            f'data="{target_callback(DETAIL, target)}">'
-            f"{escape(target_label(target))}</tg-button>"
-        )
+        cell = _link_button(target_label(target), target_callback(DETAIL, target))
         course = (
             snapshot.courses.get(target.course_code)
             if snapshot and snapshot.semester == target.semester
@@ -691,7 +687,9 @@ def render_personal_digest(
     if not kinds:
         return []
     heading = change_heading(courses)
+    offered = [c.code for c in courses if any(r.kind in SEAT_KINDS for r in c.rows)]
     footer = (
+        f"{_registered_line(current.semester, offered)}"
         f"{slot_note([course.code for course in courses]) if slot_note else ''}"
         f"<footer>{escape(current.semester)}. Seats as of "
         f"{tg_time(current.timestamp, 'r')}</footer>"
@@ -710,11 +708,9 @@ def render_personal_digest(
         if too_big(_compose_part(numbered, parts[-1], footer)):
             raise ValueError("One course's changes don't fit in a rich message")
 
-    offered = [c.code for c in courses if any(r.kind in SEAT_KINDS for r in c.rows)]
     markup = _alert_markup(
         current.semester,
         [course.code for course in courses],
-        offered,
         links,
         register=bool(offered),
     )
@@ -746,32 +742,37 @@ def render_personal_digest(
 
 
 def _alert_markup(
-    semester: str,
-    codes: list[str],
-    offered: list[str],
-    links: BotLinks,
-    *,
-    register: bool,
+    semester: str, codes: list[str], links: BotLinks, *, register: bool
 ) -> InlineKeyboardMarkup:
-    keyboard = []
-    if register:
-        keyboard.append([InlineKeyboardButton("Register", url=REGISTER_URL)])
-    if len(offered) <= MAX_REGISTERED_BUTTONS:
-        keyboard += [
-            [
-                InlineKeyboardButton(
-                    f"I'm registered in {code}",
-                    callback_data=target_callback(
-                        REGISTERED, SubscriptionTarget(semester, code)
-                    ),
-                )
-            ]
-            for code in offered
-        ]
     buttons = [my_watches_button()]
     if len(codes) == 1:
         buttons.append(links.open_course(semester, codes[0]))
-    return InlineKeyboardMarkup([*keyboard, buttons])
+    rows = [buttons]
+    if register:
+        rows.insert(0, [InlineKeyboardButton("Register", url=REGISTER_URL)])
+    return InlineKeyboardMarkup(rows)
+
+
+def _link_button(text: str, data: str) -> str:
+    """A button that looks like a link in the text."""
+    return (
+        f'<tg-button type="callback_data" style="link" data="{data}">'
+        f"{escape(text)}</tg-button>"
+    )
+
+
+def _registered_line(semester: str, codes: Sequence[str]) -> str:
+    """Rarely needed, so a line of text instead of a full-width button."""
+    if not 0 < len(codes) <= MAX_REGISTERED_COURSES:
+        return ""
+
+    def link(text: str, code: str) -> str:
+        target = SubscriptionTarget(semester, code)
+        return _link_button(text, target_callback(REGISTERED, target))
+
+    if len(codes) == 1:
+        return f"<p>{link("I'm registered", codes[0])}</p>"
+    return f"<p>I'm registered in {', '.join(link(code, code) for code in codes)}</p>"
 
 
 def filled_sections(
@@ -838,14 +839,13 @@ def render_rewritten_alert(
     html = (
         f"<h4>{escape(heading)}</h4>{intro}"
         + table(("Section", "Taken", "Left"), rows)
+        + _registered_line(current.semester, codes)
         + f"<footer>{escape(current.semester)}. Seats as of "
         f"{tg_time(current.timestamp, 'r')}</footer>"
     )
     return RichMessage(
         html,
-        _alert_markup(
-            current.semester, codes, codes, links, register=len(full) < len(offers)
-        ),
+        _alert_markup(current.semester, codes, links, register=len(full) < len(offers)),
         offers=tuple(offer for offer in offers if offer not in full),
     )
 
