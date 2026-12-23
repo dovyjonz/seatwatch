@@ -683,6 +683,8 @@ test('Overview margins and controls reflow on desktop and phone', async ({ page 
     const details = page.locator('.slot-toggle');
     if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
     await expect(page.locator('.slot-mobile td[data-milestone]')).toHaveCount(11);
+    const everyYear = page.locator('.slot-mobile td[colspan="4"]');
+    await expect(everyYear).toHaveText([/^All years \d/, /^All years \d/, /^All years \d/]);
     await expect(page.locator('#registration-graph')).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Main' });
     const brand = page.locator('.top .brand');
@@ -1636,7 +1638,7 @@ test('Live forecasts update the verdict and source on Course, Courses and Watchi
         .filter({ has: page.getByRole('rowheader', { name: /^1R(?:\b|$)/ }) });
     await expect(panel.getByRole('heading', { name: 'Likely open' })).toBeVisible();
     await panel.getByRole('button', { name: 'Why', exact: true }).click();
-    await expect(panel.getByRole('listitem').first()).toHaveText('This section is now 47% full. 0 of 1 sections are full.');
+    await expect(panel.getByRole('listitem').first()).toHaveText('1R is now 47% full. 0 of 1 sections are full.');
     await panel.getByRole('button', { name: 'How it works' }).click();
     await expect(panel.getByText('Updated 5 Aug 09:30', { exact: false })).toBeVisible();
     await expect(section.getByText('Likely open', { exact: true })).toBeVisible();

@@ -168,7 +168,7 @@ async def test_profile_picker_and_watch_verdicts(
     assert "23 Jan 11:00</tg-time>. Likely full.</li>" in html
     assert (
         "In Spring 2023, at least half of the sections taught by Rybakova were "
-        "full by P1 Y2.</li><li>This section has 40 seats. Similar sections averaged "
+        "full by P1 Y2.</li><li>10L has 40 seats. Similar sections averaged "
         "50 last Spring."
     ) in html
     assert html.count("Forecast from 16 Jan") == 1
@@ -211,7 +211,7 @@ async def test_watch_screen_uses_live_forecast_and_falls_back(
     path = publish_live_subscription_forecast()
     live = await watch_screen()
     assert "Likely open" in live
-    assert "This section is now 63% full." in live
+    assert "10L is now 63% full." in live
     assert "Updated 16 Jan 16:30" in live
 
     path.write_text("{")

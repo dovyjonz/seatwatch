@@ -268,7 +268,7 @@ async def test_watch_verdict_reasons_track_current_priorities_forecast_and_live_
         )
         assert prediction["reasons"] == [
             "In Spring 2023, at least half of the sections taught by Rybakova were full by P1 Y2.",
-            "This section has 40 seats. Similar sections averaged 50 last Spring.",
+            "10L has 40 seats. Similar sections averaged 50 last Spring.",
             "About 420 students can register before you.",
         ]
 
