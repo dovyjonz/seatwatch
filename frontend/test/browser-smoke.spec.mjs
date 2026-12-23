@@ -1631,6 +1631,10 @@ test('The graph stays put whatever its reading says', async ({ page }) => {
                 + 'Capacity down 10. Spring 2026 29%, 18 Dec 08:43. A required section type is full.';
         });
         expect(await top(), `${width}px`).toBe(empty);
+        // Text is drawn a little wider on some systems, so keep a margin.
+        await readout.evaluate(element => { element.style.paddingInlineEnd = '5%'; });
+        expect(await top(), `${width}px with wider text`).toBe(empty);
+        await readout.evaluate(element => { element.style.paddingInlineEnd = ''; });
     }
 });
 
