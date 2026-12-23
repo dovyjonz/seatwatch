@@ -29,6 +29,32 @@ class SubscriptionTarget:
 
 
 @dataclass(frozen=True)
+class AlertSection:
+    """A section an alert offered, kept so the alert can be rewritten once it fills."""
+
+    course_code: str
+    section_code: str
+    seen_at: str  # when SeatWatch saw the seat, as the snapshot stores it
+    reopened: bool
+
+
+@dataclass(frozen=True)
+class SentAlert:
+    message_id: int
+    sections: tuple[AlertSection, ...]
+
+
+@dataclass(frozen=True)
+class LiveList:
+    """A user's pinned My watches message; ``message_id`` is None until it is sent."""
+
+    telegram_user_id: int
+    private_chat_id: int
+    message_id: int | None
+    shown: str | None  # the list as last sent, without its time
+
+
+@dataclass(frozen=True)
 class BotUser:
     telegram_user_id: int
     private_chat_id: int

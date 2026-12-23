@@ -21,16 +21,20 @@ from ..utils import get_section_sort_key
 from ..website.config import course_to_slug, semester_to_slug
 from .forecasts import WatchForecast
 from .matching import filter_comparison
-from .models import SubscriptionTarget
+from .models import AlertSection, SubscriptionTarget
 from .payloads import encode_target
 
 ALMATY = ZoneInfo("Asia/Almaty")
 MAX_BLOCKS = 450
 MAX_CHARS = 30_000
 MAX_WATCH_ROWS = 400
+MAX_REGISTERED_BUTTONS = 3
+LIVE_NOTE = "Updates here when your seats change. Last update"
 NOT_ASSIGNED = "Professor not assigned"
 MY_WATCHES = "watches"
 DETAIL, WATCH, STOP = "d", "w", "u"
+# "I'm registered", its confirmation, and keeping the watch after all.
+REGISTERED, REGISTERED_YES, REGISTERED_NO = "r", "y", "k"
 # The registration page answers signed-out visitors with "Access denied". The login page
 # sends them on to it, and skips the form for those already signed in.
 REGISTER_URL = (
@@ -44,6 +48,8 @@ class RichMessage:
     html: str
     markup: InlineKeyboardMarkup | None = None
     silent: bool = False
+    # The sections an alert offers, if it can be rewritten once they fill.
+    offers: tuple[AlertSection, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -292,8 +298,13 @@ def render_watches(
     targets: Sequence[SubscriptionTarget],
     snapshot: EnrollmentSnapshot | None,
     links: BotLinks,
+    *,
+    live: bool = False,
 ) -> RichMessage:
-    """One table row per watch; the first cell opens the watch."""
+    """One table row per watch; the first cell opens the watch.
+
+    ``live`` is the pinned list, which the bot edits when its seats change.
+    """
     buttons = [[InlineKeyboardButton("Data and settings", callback_data="settings")]]
     if find := links.find_courses():
         buttons.insert(0, [find])
@@ -306,8 +317,9 @@ def render_watches(
         )
     head = "<h4>My watches</h4>"
     footer = (
-        f"<footer>{escape(snapshot.semester)}. Seats as of "
-        f"{tg_time(snapshot.timestamp)}</footer>"
+        f"<footer>{escape(snapshot.semester)}. "
+        f"{LIVE_NOTE if live else 'Seats as of'} "
+        f"{tg_time(snapshot.timestamp, 'r')}</footer>"
         if snapshot
         else ""
     )
@@ -445,6 +457,7 @@ class ChangeRow:
     sort_key: tuple
     cells: tuple[str, ...]
     label: str
+    section: str = ""
 
 
 @dataclass(frozen=True)
@@ -518,6 +531,7 @@ def _modified_row(code: str, change, section: Section) -> ChangeRow | None:
             seats_left(enrolled, cap),
         ),
         f"{code} {section.section_id}",
+        section.section_id,
     )
 
 
@@ -680,7 +694,7 @@ def render_personal_digest(
     footer = (
         f"{slot_note([course.code for course in courses]) if slot_note else ''}"
         f"<footer>{escape(current.semester)}. Seats as of "
-        f"{tg_time(current.timestamp)}</footer>"
+        f"{tg_time(current.timestamp, 'r')}</footer>"
     )
     main_count = sum(course.rank < REST_RANK for course in courses)
     placed = [(course, index >= main_count) for index, course in enumerate(courses)]
@@ -696,12 +710,25 @@ def render_personal_digest(
         if too_big(_compose_part(numbered, parts[-1], footer)):
             raise ValueError("One course's changes don't fit in a rich message")
 
-    buttons = [my_watches_button()]
-    if len(courses) == 1:
-        buttons.append(links.open_course(current.semester, courses[0].code))
-    keyboard = [buttons]
-    if kinds & SEAT_KINDS:
-        keyboard.insert(0, [InlineKeyboardButton("Register", url=REGISTER_URL)])
+    offered = [c.code for c in courses if any(r.kind in SEAT_KINDS for r in c.rows)]
+    markup = _alert_markup(
+        current.semester,
+        [course.code for course in courses],
+        offered,
+        links,
+        register=bool(offered),
+    )
+    # Rewriting an alert shows only seats, so it must have carried nothing else.
+    offers: tuple[AlertSection, ...] = ()
+    if offered and len(parts) == 1 and kinds <= SEAT_KINDS | {FILLED}:
+        offers = tuple(
+            AlertSection(
+                course.code, row.section, current.timestamp, row.kind == OPEN_AGAIN
+            )
+            for course in courses
+            for row in course.rows
+            if row.kind
+        )
     messages = []
     for index, part in enumerate(parts):
         title = (
@@ -710,11 +737,138 @@ def render_personal_digest(
         messages.append(
             RichMessage(
                 _compose_part(title, part, footer),
-                InlineKeyboardMarkup(keyboard) if index == len(parts) - 1 else None,
+                markup if index == len(parts) - 1 else None,
                 silent=kinds == {FILLED},
+                offers=offers,
             )
         )
     return messages
+
+
+def _alert_markup(
+    semester: str,
+    codes: list[str],
+    offered: list[str],
+    links: BotLinks,
+    *,
+    register: bool,
+) -> InlineKeyboardMarkup:
+    keyboard = []
+    if register:
+        keyboard.append([InlineKeyboardButton("Register", url=REGISTER_URL)])
+    if len(offered) <= MAX_REGISTERED_BUTTONS:
+        keyboard += [
+            [
+                InlineKeyboardButton(
+                    f"I'm registered in {code}",
+                    callback_data=target_callback(
+                        REGISTERED, SubscriptionTarget(semester, code)
+                    ),
+                )
+            ]
+            for code in offered
+        ]
+    buttons = [my_watches_button()]
+    if len(codes) == 1:
+        buttons.append(links.open_course(semester, codes[0]))
+    return InlineKeyboardMarkup([*keyboard, buttons])
+
+
+def filled_sections(
+    comparison: EnrollmentComparison,
+    current: EnrollmentSnapshot,
+    targets: list[SubscriptionTarget],
+) -> tuple[set[tuple[str, str]], bool]:
+    """The watched sections that just filled, and whether that is the only news."""
+    rows = [
+        (course.code, row)
+        for course in _digest_courses(filter_comparison(comparison, targets), current)
+        for row in course.rows
+        if row.kind
+    ]
+    filled = {(code, row.section) for code, row in rows if row.kind == FILLED}
+    return filled, bool(filled) and len(filled) == len(rows)
+
+
+def _open_for(offer: AlertSection, now: str) -> str:
+    """How long a seat was there, between the two checks that saw it."""
+    seconds = (
+        datetime.fromisoformat(now) - datetime.fromisoformat(offer.seen_at)
+    ).total_seconds()
+    minutes = max(1, round(seconds / 60))
+    return f"about {minutes} minute{'s' * (minutes != 1)}"
+
+
+def render_rewritten_alert(
+    offers: Sequence[AlertSection], current: EnrollmentSnapshot, links: BotLinks
+) -> RichMessage:
+    """An alert after some of its sections filled: what is left of the offer now."""
+    rows: list[tuple[str, ...]] = []
+    full = []
+    codes = list(dict.fromkeys(offer.course_code for offer in offers))
+    for code in codes:
+        course = current.courses.get(code)
+        rows.append((f"<b>{_title(course) if course else escape(code)}</b>",))
+        for offer in (o for o in offers if o.course_code == code):
+            section = course.sections.get(offer.section_code) if course else None
+            if section is None:
+                full.append(offer)
+                rows.append((escape(offer.section_code), "", "Not listed"))
+                continue
+            if section.capacity <= 0 or is_full(section.enrollment, section.capacity):
+                full.append(offer)
+            rows.append(
+                (
+                    section_cell(section.section_id, section.instructor),
+                    _taken(section),
+                    seats_left(section.enrollment, section.capacity),
+                )
+            )
+    intro = ""
+    if len(offers) == 1:
+        [offer] = offers
+        label = f"{offer.course_code} {offer.section_code}"
+        heading = f"{label} is full{' again' * offer.reopened}"
+        if offer.reopened:
+            intro = f"<p>It was open for {_open_for(offer, current.timestamp)}.</p>"
+    elif len(full) == len(offers):
+        heading = "These sections are full now"
+    else:
+        heading = f"{len(full)} of {len(offers)} sections are full now"
+    html = (
+        f"<h4>{escape(heading)}</h4>{intro}"
+        + table(("Section", "Taken", "Left"), rows)
+        + f"<footer>{escape(current.semester)}. Seats as of "
+        f"{tg_time(current.timestamp, 'r')}</footer>"
+    )
+    return RichMessage(
+        html,
+        _alert_markup(
+            current.semester, codes, codes, links, register=len(full) < len(offers)
+        ),
+        offers=tuple(offer for offer in offers if offer not in full),
+    )
+
+
+def registered_question(target: SubscriptionTarget) -> tuple[str, InlineKeyboardMarkup]:
+    return (
+        f"Stop watching {target.course_code}? You won't get any more messages about it.",
+        InlineKeyboardMarkup(
+            [
+                [
+                    styled_button(
+                        "Stop watching",
+                        target_callback(REGISTERED_YES, target),
+                        "primary",
+                    ),
+                    InlineKeyboardButton(
+                        "Keep watching",
+                        callback_data=target_callback(REGISTERED_NO, target),
+                    ),
+                ]
+            ]
+        ),
+    )
 
 
 def _compose_part(heading: str, part, footer: str) -> str:

@@ -37,7 +37,7 @@ section of `docs/operations.md`.
 - Keep interactions private and validate every payload. Answer each button press
   once, after its action, in a `finally` (no text if it failed or returned early);
   ignore Telegram's "query is too old" error. Callback data stays within 64 bytes:
-  `d:`, `w:` and `u:` plus a target. Unknown or old buttons show My watches with
+  `d:`, `w:`, `u:`, `r:`, `y:` and `k:` plus a target. Unknown or old buttons show My watches with
   "That button expired."
 - A deep link shows course facts; watching still needs a tap on Watch. Stopping a
   watch takes one tap and offers Watch again. Clearing all watches and deleting
@@ -62,7 +62,9 @@ section of `docs/operations.md`.
   posted only as warnings of coming changes, never replies or untagged ones. Keep long text in
   paragraphs, which wrap, and only short cells in tables.
 - Send a digest only for the kinds in `KIND_RANK` (`formatting.py`). Seat counts that only
-  drift are not worth a message.
+  drift are not worth a message; the pinned list (`live_list.py`) shows them.
+- Good news is always a new message. Only "too late" news edits an alert
+  (`_rewrite_alerts` in `dispatcher.py`). "I'm registered" asks before it stops watching.
 - Course watches supersede overlapping section watches in one digest. Professor
   changes on watched sections appear only next to another change.
 - When `TELEGRAM_BOT_TEST_USER_ID` is set, show `/test` only to that operator and

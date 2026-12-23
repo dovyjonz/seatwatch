@@ -148,6 +148,8 @@ It uses foreign keys, WAL, a busy timeout, idempotent unique keys, and short
 | `notification_batch` | Exact channel-reported snapshot pair and lifecycle |
 | `batch_recipient`, `batch_subscription` | Recipients and targets frozen at staging |
 | `delivery` | Retry, lease, chunk progress, terminal state |
+| `sent_alert` | Alerts of the last hour and the sections they offered |
+| `live_list` | The pinned My watches message, what it shows and when to check it |
 
 Completed batches are kept 90 days. Inactive users without subscriptions are
 removed after 180 days; subscribed users stay until they clear or delete their data.
@@ -182,6 +184,13 @@ coupled to it:
   or a course or section is added or removed. Other seat changes come along folded, never
   alone. A digest that only says sections filled is silent. A course watch supersedes
   overlapping section watches.
+- When a section fills within an hour of the alert that offered it, the bot edits that
+  alert instead of sending a message, because an edit makes no sound. If the edit can't be
+  made, or there is other news, the digest goes out as usual. An alert whose buttons
+  turned it into something else is never edited.
+- Each user has at most one pinned My watches message, sent silently with `/watches` or
+  after their first digest and edited after alerts are out, only when a row changes. One
+  the user deleted comes back only with `/watches`.
 - A channel failure produces no digest. `--no-telegram` and debug runs create no
   batches. Unsubscribing before dispatch skips queued work.
 - Delivery is retryable and restart-safe at chunk boundaries. If Telegram accepts a

@@ -46,6 +46,7 @@ from .dispatcher import SubscriptionDispatcher
 from .forecasts import SubscriptionForecasts
 from .formatting import BotLinks
 from .interactions import SubscriptionInteractions
+from .live_list import LiveLists
 from .miniapp import MiniAppApi
 from .models import BotDiagnostics
 from .operator import OperatorMenu
@@ -589,6 +590,13 @@ class SubscriptionBotRuntime:
             per_chat_interval=bot_config.per_chat_interval_seconds,
             global_interval=1 / bot_config.global_rate_per_second,
         )
+        lists = LiveLists(
+            self.store,
+            self.application.bot,
+            self._latest_catalog,
+            dispatcher.links,
+            dispatcher,
+        )
         cleanup_interval = bot_config.cleanup_interval_seconds
         recovery_interval = 60
         next_cleanup = 0.0
@@ -606,7 +614,11 @@ class SubscriptionBotRuntime:
                     inactive_user_days=bot_config.inactive_user_days,
                 )
                 next_cleanup = loop.time() + cleanup_interval
-            if await dispatcher.dispatch_one() or await dispatcher.dispatch_update():
+            if (
+                await dispatcher.dispatch_one()
+                or await dispatcher.dispatch_update()
+                or await lists.refresh_one()
+            ):
                 backoff.reset()
             else:
                 await asyncio.sleep(backoff.next_delay())

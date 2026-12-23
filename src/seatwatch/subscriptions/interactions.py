@@ -3,6 +3,7 @@
 import asyncio
 import re
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from copy import deepcopy
 from secrets import token_hex
 
@@ -32,12 +33,16 @@ from .forecasts import SubscriptionForecasts
 from .formatting import (
     DETAIL,
     MY_WATCHES,
+    REGISTERED,
+    REGISTERED_NO,
+    REGISTERED_YES,
     STOP,
     WATCH,
     BotLinks,
     RichMessage,
     added_text,
     my_watches_button,
+    registered_question,
     render_course_facts,
     render_personal_digest,
     render_watch_forecast,
@@ -47,6 +52,7 @@ from .formatting import (
     target_label,
     watching_markup,
 )
+from .live_list import send_live_list
 from .models import BotProfile, SubscriptionTarget
 from .payloads import (
     decode_target,
@@ -235,7 +241,17 @@ class SubscriptionInteractions:
         user = update.effective_user
         if update.effective_message is None or user is None:
             return
-        await self._show_subscriptions(self._sender(update, context), user.id)
+        targets = await asyncio.to_thread(self.store.list_subscriptions, user.id)
+        chat = update.effective_chat
+        pinned = await asyncio.to_thread(self.store.live_list_id, user.id)
+        if chat is None or not targets or pinned is not None:
+            await self._show_subscriptions(self._sender(update, context), user.id)
+            return
+        catalog = await self.forecasts.catalog(None)
+        message = render_watches(
+            targets, catalog.snapshot if catalog else None, self.links, live=True
+        )
+        await send_live_list(self.store, context.bot, user.id, chat.id, message)
 
     async def profile(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not await self._prepare_private(update):
@@ -576,11 +592,31 @@ class SubscriptionInteractions:
             or query.message is None
         ):
             return None
-        edit = self._editor(update, context)
         data = query.data or ""
         user_id = user.id
         action, _, payload = data.partition(":")
+        message_id = query.message.message_id
+        # The pinned list stays a list; what its buttons open goes below.
+        on_list = message_id == await asyncio.to_thread(
+            self.store.live_list_id, user_id
+        )
+        edit = (self._sender if on_list else self._editor)(update, context)
         try:
+            if action == REGISTERED and payload:
+                # Asked below, so the alert keeps its seats and buttons.
+                text, markup = registered_question(self._decode(payload))
+                await self._sender(update, context)(text, reply_markup=markup)
+                return None
+            await asyncio.to_thread(self.store.forget_alert, user_id, message_id)
+            if action in {REGISTERED_YES, REGISTERED_NO} and payload:
+                target = self._decode(payload)
+                if action == REGISTERED_YES:
+                    return await self._stop_course(edit, user_id, target)
+                await edit(
+                    f"Still watching {target.course_code}.",
+                    reply_markup=InlineKeyboardMarkup([[my_watches_button()]]),
+                )
+                return None
             if action in {DETAIL, WATCH, STOP} and payload:
                 target = self._decode(payload)
                 if action == DETAIL:
@@ -597,12 +633,21 @@ class SubscriptionInteractions:
             if action == "profile":
                 await self._profile_callback(edit, user_id, data, context.user_data)
                 return None
+            if data == "delete:yes":
+                await self._unpin_list(context.bot, update, user_id)
             if data in {"settings", "clear", "clear:yes", "delete", "delete:yes"}:
                 return await self._settings_callback(edit, user_id, data)
             raise _Expired
         except _Expired:
             await self._show_subscriptions(edit, user_id)
             return EXPIRED
+
+    async def _unpin_list(self, bot: Bot, update: Update, user_id: int) -> None:
+        pinned = await asyncio.to_thread(self.store.live_list_id, user_id)
+        if pinned is None or update.effective_chat is None:
+            return
+        with suppress(TelegramError):  # Deleting the data matters more.
+            await bot.unpin_chat_message(update.effective_chat.id, pinned)
 
     @staticmethod
     def _decode(payload: str) -> SubscriptionTarget:
@@ -837,6 +882,21 @@ class SubscriptionInteractions:
         removed = await asyncio.to_thread(self.store.unsubscribe, user_id, target)
         if not removed:
             raise _Expired
+        return await self._show_stopped(edit, target)
+
+    async def _stop_course(
+        self, edit: Show, user_id: int, target: SubscriptionTarget
+    ) -> str:
+        removed = await asyncio.to_thread(
+            self.store.unsubscribe_course, user_id, target
+        )
+        course = SubscriptionTarget(target.semester, target.course_code)
+        # One button can bring back one watch: the section, or the whole course.
+        again = removed[0] if len(removed) == 1 else course
+        return await self._show_stopped(edit, again)
+
+    @staticmethod
+    async def _show_stopped(edit: Show, target: SubscriptionTarget) -> str:
         label = target_label(target)
         await edit(
             f"Stopped watching {label}.",

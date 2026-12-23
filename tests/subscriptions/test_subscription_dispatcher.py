@@ -1,6 +1,7 @@
 """Personal notification matching and durable delivery."""
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -54,6 +55,7 @@ async def test_dispatches_only_watched_section(
     enrollment_db = MagicMock()
     enrollment_db.get_snapshot_data.side_effect = [current_snapshot, previous_snapshot]
     messenger = AsyncMock()
+    messenger.do_api_request.return_value = SimpleNamespace(message_id=1)
     dispatcher = dispatcher_for(
         store,
         enrollment_db,
@@ -74,8 +76,9 @@ async def test_dispatches_only_watched_section(
     assert "11L" not in text
     assert "Spring 2024" in text
     assert params["disable_notification"] is False
-    [[register], buttons] = reply_markup.inline_keyboard
+    [[register], [registered], buttons] = reply_markup.inline_keyboard
     assert register.text == "Register"
+    assert registered.text == "I'm registered in CS 101"
     assert buttons[0].callback_data == "watches"
     assert buttons[1].text == "Open course"
     assert store.list_deliveries(batch.batch_id)[0].status == "sent"
