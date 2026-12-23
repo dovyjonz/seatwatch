@@ -100,7 +100,10 @@ function timetable(milestones: readonly Milestone[], active: number | null, ende
             const cell = row.insertCell();
             // A merged group such as "Y3+" spans every column up to its own year ("Y4+", "Y3").
             const target = slot.group?.endsWith('+') ? groups.indexOf(slot.group.slice(0, -1)) : -1;
-            if (!single && target > column) cell.colSpan = target - column + 1;
+            // P3 and the deadlines are the same for every year, so they don't belong to the first one.
+            const everyYear = single && (!slot.group || slot.group === 'ALL') && groups.length > 1;
+            if (everyYear) cell.colSpan = groups.length;
+            else if (!single && target > column) cell.colSpan = target - column + 1;
             const expected = groups[column];
             column += cell.colSpan;
             const you = fillCell(cell, index, active, ended);
@@ -110,6 +113,7 @@ function timetable(milestones: readonly Milestone[], active: number | null, ende
             const when = time(slot.time, date + label);
             when.setAttribute('aria-label', `${slotLabel(slot)}, ${shortDay(slot.time)} ${label}`);
             if (!single && slot.group && slot.group !== expected) cell.append(`${slot.group} `);
+            if (everyYear) cell.append('All years ');
             cell.append(when, you);
         }
         if (column < groups.length) row.insertCell().colSpan = groups.length - column;

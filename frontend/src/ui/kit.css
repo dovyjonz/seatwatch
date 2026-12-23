@@ -268,7 +268,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .verdict .reasons { padding-inline-start: var(--s4); }
 .verdict .reasons li + li { margin-block-start: var(--s1); }
 /* Text controls take one line of layout; ::before supplies the target, so wrapped rows keep its pitch. */
-.verdict :is(.links, .verdict-options) { gap: calc(var(--target) - var(--line)) var(--s3); }
+.verdict :is(.links, .links > .cluster, .verdict-options) { gap: calc(var(--target) - var(--line)) var(--s3); }
 .verdict .links .tbtn { font: var(--t-body); white-space: nowrap; }
 .verdict .links .chevron { margin-inline-end: calc(var(--s1) / 2); }
 .verdict .links [aria-expanded=true] .chevron { transform: translateY(1px) rotate(225deg); }
@@ -294,6 +294,9 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .heat :is(th,td).heat-cell { text-align: center; padding-inline: 0; }
 .grid-table.heat tbody td.heat-cell { font: var(--t-meta); background: var(--cell-bg); color: var(--cell-ink); }
 .heat .heat-code { inline-size: var(--section-code-width); }
+/* The table scrolls, so it would clip a tap area or focus ring that reaches past its left edge. */
+.heat-code .action { min-inline-size: var(--target); }
+.heat-code .action:focus-visible { outline-offset: -2px; }
 .heat-swatch, .key-line { display: inline-block; inline-size: 24px; block-size: 8px; vertical-align: middle; }
 .heat-swatch { background: linear-gradient(90deg, var(--paper), var(--heat-top)); }
 .heat-scroll { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scroll-padding-inline-start: var(--section-code-width); }
@@ -382,7 +385,9 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 
 .chart { --axis: 48px; --plot-height: 160px; }
 @container surface (width < 600px) { .chart { --plot-height: 180px; } }
-.chart-readout { min-block-size: 18px; }
+.chart-readout { min-block-size: 1lh; }
+/* Room for the longest reading, so the plot stays under the finger while it scrubs. */
+@container surface (width < 600px) { .chart-readout { min-block-size: 3lh; } }
 .chart-readout span { white-space: nowrap; }
 .chart-readout strong { color: var(--ink); }
 .chart-frame { display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); }
@@ -402,12 +407,11 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-band { fill: var(--hl); fill-opacity: .35; stroke: var(--hl-mark); vector-effect: non-scaling-stroke; }
 .chart-unavailable { fill: var(--rule); stroke: var(--muted); vector-effect: non-scaling-stroke; }
 .key-unavailable { display: inline-block; vertical-align: middle; background: var(--rule); border: 1px solid var(--muted); block-size: .65em; inline-size: .85em; }
-.graph-types { margin-block-end: var(--s2); }
+.graph-types, .graph-section { margin-block-end: var(--s2); }
 .chart-selection { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .capacity-line { stroke: var(--muted); stroke-width: 1.25; }
-.prior-line { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 4 3; }
-.chart-plot .prior-line.replay { stroke-width: 4; }
-.current-line { stroke: var(--ink); stroke-width: 1.5; }
+.prior-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; }
+.current-line { stroke: var(--ink); stroke-width: 2.25; }
 .chart-point {
   position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap;
   background: var(--paper); padding-inline: calc(var(--s1) / 4); pointer-events: none;
@@ -428,7 +432,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-event { stroke: var(--muted); stroke-dasharray: 3 3; pointer-events: stroke; }
 .key-line.now { border-color: var(--hl-mark); }
 .key-line { block-size: 0; border-block-start: 2px solid var(--ink); }
-.key-line.prior { border-block-start: 2px dashed var(--muted); }
+.key-line.prior { border-block-start: 1px dashed var(--muted); }
 .key-line.capacity { border-block-start: 1px solid var(--muted); }
 .chart-legend > span { white-space: nowrap; }
 .chart-legend .unavailable-key { white-space: normal; }

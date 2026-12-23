@@ -27,6 +27,9 @@ export function renderVerdictBlock({
     if (details?.length) {
         const tabs = document.createElement('div');
         tabs.className = 'cluster links';
+        // Grouped, so a command placed before them wraps apart from them instead of splitting them.
+        const group = document.createElement('div');
+        group.className = 'cluster';
         const body = document.createElement('div');
         body.className = 'verdict-detail';
         const id = `verdict-details-${++verdictCount}`;
@@ -47,9 +50,10 @@ export function renderVerdictBlock({
                     body.replaceChildren(content);
                 }
             });
-            tabs.append(control);
+            group.append(control);
             return control;
         });
+        tabs.append(group);
         block.append(tabs, body);
     }
     return block;

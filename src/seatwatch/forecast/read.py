@@ -359,7 +359,7 @@ def fills_by_text(
 
 
 def _demand(
-    course: dict[str, Any], slot: str | None, capacity: int | None
+    course: dict[str, Any], section: str, slot: str | None, capacity: int | None
 ) -> str | None:
     if course.get("tiersChanged") or slot not in SLOTS:
         return None
@@ -374,7 +374,7 @@ def _demand(
         count = int(ahead / step + 0.5) * step
         text = f"About {count:,} students can register before you."
         return (
-            f"{text} This section has {capacity:,} seats."
+            f"{text} {section} has {capacity:,} seats."
             if capacity is not None
             else text
         )
@@ -419,7 +419,7 @@ def reasons(
             )
         )
         wording["new"] = (
-            f"This section has no history to compare with, so the estimate uses similar {group + ' ' if group else ''}courses."
+            f"{section} has no history to compare with, so the estimate uses similar {group + ' ' if group else ''}courses."
         )
     if seats := facts.get("seats"):
         previous_capacity = seats["prevCap"]
@@ -427,7 +427,7 @@ def reasons(
             previous_capacity = int(previous_capacity)
         current_capacity = int(seats["cap"])
         wording["seats"] = (
-            f"This section has {current_capacity:,} seats. Similar sections averaged {previous_capacity:,} last {season}."
+            f"{section} has {current_capacity:,} seats. Similar sections averaged {previous_capacity:,} last {season}."
         )
     slot = (
         slot_result["slot"]
@@ -437,9 +437,9 @@ def reasons(
     if (live := prediction.get("live")) and (slot is None or slot in live["p"]):
         percent = int(live["fill"] * 100 + 0.5)
         wording["live"] = (
-            f"This section is now {percent}% full. {live['sibFull']} of {live['siblings']} sections are full."
+            f"{section} is now {percent}% full. {live['sibFull']} of {live['siblings']} sections are full."
         )
-    if demand := _demand(course, slot, None if seats else capacity):
+    if demand := _demand(course, section, slot, None if seats else capacity):
         wording["demand"] = demand
     if course["changed"]:
         wording["priority"] = (

@@ -201,7 +201,7 @@ function sum(counts) {
     return total;
 }
 
-function demandReason(course, slot, capacity) {
+function demandReason(course, section, slot, capacity) {
     const index = SLOTS.indexOf(slot);
     if (course.tiersChanged || index < 0) return null;
     const ahead = index < 3
@@ -211,7 +211,7 @@ function demandReason(course, slot, capacity) {
         const step = ahead >= 1000 ? 100 : ahead >= 100 ? 10 : 1;
         const count = formatNumber(Math.round(ahead / step) * step);
         const text = `About ${count} students can register before you.`;
-        return capacity === null ? text : `${text} This section has ${formatNumber(capacity)} seats.`;
+        return capacity === null ? text : `${text} ${section} has ${formatNumber(capacity)} seats.`;
     }
     return sum(course.p1) ? 'No other students are expected to register before you.' : null;
 }
@@ -226,9 +226,9 @@ function historyReason(history) {
     return `In ${history.term}, ${outcome}.`;
 }
 
-function liveReason(live, slot) {
+function liveReason(live, section, slot) {
     if (!live || (slot !== null && !Object.hasOwn(live.p, slot))) return null;
-    return `This section is now ${Math.round(live.fill * 100)}% full. ${live.sibFull} of ${live.siblings} sections are full.`;
+    return `${section} is now ${Math.round(live.fill * 100)}% full. ${live.sibFull} of ${live.siblings} sections are full.`;
 }
 
 export function reasons(slotResult, course, section, limit = 3, { semester, capacity = null }) {
@@ -238,7 +238,7 @@ export function reasons(slotResult, course, section, limit = 3, { semester, capa
     const season = semester.split(' ')[0];
     const wording = [];
     const slot = slotResult?.status === 'round' ? slotResult.slot : null;
-    const live = liveReason(prediction.live, slot);
+    const live = liveReason(prediction.live, section, slot);
     if (live) wording.push(live);
     const history = facts.get('history');
     const newCourse = facts.get('new');
@@ -247,13 +247,13 @@ export function reasons(slotResult, course, section, limit = 3, { semester, capa
     } else if (newCourse) {
         const group = [newCourse.dept, newCourse.level ? `${newCourse.level}-level` : '']
             .filter(Boolean).join(' ');
-        wording.push(`This section has no history to compare with, so the estimate uses similar ${group ? `${group} ` : ''}courses.`);
+        wording.push(`${section} has no history to compare with, so the estimate uses similar ${group ? `${group} ` : ''}courses.`);
     }
     const seats = facts.get('seats');
     if (seats) {
-        wording.push(`This section has ${formatNumber(seats.cap)} seats. Similar sections averaged ${formatNumber(seats.prevCap)} last ${season}.`);
+        wording.push(`${section} has ${formatNumber(seats.cap)} seats. Similar sections averaged ${formatNumber(seats.prevCap)} last ${season}.`);
     }
-    const demand = demandReason(course, slot, seats ? null : capacity);
+    const demand = demandReason(course, section, slot, seats ? null : capacity);
     if (demand) wording.push(demand);
     if (course.changed) wording.push(`The priority list changed since last ${season}, so the forecast is less certain.`);
     const popular = facts.get('popular');

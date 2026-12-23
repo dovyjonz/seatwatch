@@ -113,80 +113,70 @@ export const PRIORITY_GRID_YEARS = [5, 4, 3, 2, 1];
 const SCHOOL_LABELS = { SOE: 'SoE', SOM: 'SoM' };
 export const schoolLabel = code => SCHOOL_LABELS[code] ?? code;
 
+/**
+ * The code on a major's own courses, which students know it by. Left out: Eurasian Business,
+ * which has no courses of its own, and the two medical majors, which share NUSM.
+ */
+const MAJOR_CODES = {
+    'Anthropology': 'ANT', 'Biological Sciences': 'BIOL', 'Business Administration (UG)': 'BBA',
+    'Chemical and Materials Engineering': 'CHME', 'Chemistry': 'CHEM', 'Civil and Environmental Engineering': 'CEE',
+    'Computer Science': 'CSCI', 'Economics': 'ECON', 'Electrical and Computer Engineering': 'ELCE', 'Geology': 'GEOL',
+    'History': 'HST', 'Mathematics': 'MATH', 'Mechanical and Aerospace Engineering': 'MAE', 'Mining Engineering': 'MINE',
+    'Nursing': 'NUR', 'Petroleum Engineering': 'PETE', 'Physics': 'PHYS',
+    'Political Science and International Relations': 'PLS', 'Robotics Engineering': 'ROBT', 'Sociology': 'SOC',
+    'World Languages, Literature and Culture': 'WLL',
+};
+const UNDECLARED = 'undeclared';
+
 const roundsByYear = (course, matchesRule) => who => PRIORITY_GRID_YEARS.map(year => {
     const index = firstTier(course, matchesRule, { ...who, year });
     return index < 0 ? null : Math.min(index + 1, 3);
 });
 
 /**
- * The registrar's priority list for one course as a cohort × year grid of rounds, years in
- * registration order (Y5+ first).
- * Rows are cohorts (a school, a major or a school's undeclared students); cohorts with the
- * same rounds in every year share a row, and a major or undeclared row identical to its
- * school's row is folded into it. Cohorts with no round in any year are left out.
+ * Rounds by year (Y5+ first) for every major and undeclared group in a term's list. Groups with
+ * the same rounds share a row. `vectors` gives a group's rounds, or null to leave it out.
  */
-export function priorityGrid(course, aliases, profile = null, programs = {}) {
-    if (!course?.tiers?.some(tier => tier.length)) return null;
-    const matchesRule = matchingRules(aliases);
-    const vector = roundsByYear(course, matchesRule);
+function groupRows({ programs, course, aliases }, profile, vectors) {
     const { majorsMatch, schoolName } = priorityNames(aliases);
-    const schoolForMajor = major => {
-        const schools = new Set(Object.entries(programs)
-            .filter(([, names]) => names.some(name => majorsMatch(name, major)))
-            .map(([school]) => schoolName(school, major)));
-        return schools.size === 1 ? [...schools][0] : null;
-    };
-    const cohorts = new Map();
-    const add = (school, major, undeclared) => {
-        const key = `${school ?? ''}|${major ?? ''}|${undeclared}`;
-        if (!cohorts.has(key)) cohorts.set(key, { school, major, undeclared });
-    };
-    const cohortSchool = rule => {
-        if (!rule.major) return rule.school;
-        return rule.school ? schoolName(rule.school, rule.major) : schoolForMajor(rule.major);
-    };
-    for (const rule of course.tiers.flat()) {
-        const school = cohortSchool(rule);
-        if (school || !rule.major) add(school, null, false);
-        if (rule.major) add(school, rule.major, false);
-        if (rule.undeclared) add(school, null, true);
+    const isReader = who => Boolean(profile?.school) && schoolName(who.school, who.major) === schoolName(profile.school, profile.major)
+        && (who.undeclared ? profile.undeclared : Boolean(profile.major) && majorsMatch(who.major, profile.major));
+    // The list can name a major without saying which school it is in, such as Chemistry.
+    const known = Object.values(programs).flat();
+    const unplaced = new Set(course.tiers.flat().filter(rule => rule.major && !rule.school
+        && !known.some(name => majorsMatch(name, rule.major))).map(rule => rule.major));
+    const rows = new Map();
+    /** @type {Map<string, string[]>} Every group in a school, to tell when all of them match. */
+    const members = new Map();
+    for (const [school, majors] of [...Object.entries(programs), ...unplaced.size ? [['', [...unplaced]]] : []]) {
+        for (const name of majors) {
+            const undeclared = name === 'Undeclared';
+            const who = { school, major: undeclared ? null : name, undeclared };
+            const found = vectors(who);
+            if (!found) continue;
+            const group = undeclared ? UNDECLARED : name;
+            members.set(school, [...members.get(school) ?? [], group]);
+            if (!Object.values(found).flat().some(Boolean)) continue;
+            const key = JSON.stringify(found);
+            const row = rows.get(key) ?? { ...found, groups: new Map(), yours: false };
+            row.groups.set(school, [...row.groups.get(school) ?? [], group]);
+            row.yours ||= isReader(who);
+            rows.set(key, row);
+        }
     }
-    const rows = [...cohorts.values()].map(cohort => ({
-        cohort, rounds: vector({ school: cohort.school ?? '', major: cohort.major, undeclared: cohort.undeclared }),
-    }));
-    const schoolRow = school => rows.find(row => row.cohort.school === school && !row.cohort.major
-        && !row.cohort.undeclared);
-    const same = (first, second) => first.every((round, index) => round === second[index]);
-    const shown = rows.filter(row => row.rounds.some(Boolean) && !((row.cohort.major || row.cohort.undeclared)
-        && row.cohort.school && same(row.rounds, schoolRow(row.cohort.school)?.rounds ?? [])));
-    const specific = new Set(shown.filter(row => row.cohort.major || row.cohort.undeclared)
-        .map(row => row.cohort.school));
-    const label = ({ school, major, undeclared }) => major ?? (undeclared ? `Undeclared ${schoolLabel(school)}`
-        : school === null ? 'Everyone else' : `${specific.has(school) ? 'Other ' : ''}${schoolLabel(school)}`);
-    const merged = new Map();
-    for (const row of shown) {
-        const key = row.rounds.join(',');
-        if (!merged.has(key)) merged.set(key, { rounds: row.rounds, cohorts: [] });
-        merged.get(key).cohorts.push(row.cohort);
-    }
-    // Earliest cohorts first: compare rounds year by year, a missing round last.
-    const order = (a, b) => a.rounds.reduce((found, round, index) => found
-        || (round ?? 9) - (b.rounds[index] ?? 9), 0) || a.label.localeCompare(b.label);
-    const result = [...merged.values()].map(row => ({
-        label: row.cohorts.map(label).join(', '), rounds: row.rounds, cohorts: row.cohorts,
-    })).sort(order);
-    let yours = null;
-    if (profile?.school && (profile.major || profile.undeclared)) {
-        const mine = vector(profile);
-        const school = schoolName(profile.school, profile.major);
-        const isUndeclared = profile.undeclared || profile.major?.trim().toLowerCase() === 'undeclared';
-        const matchesReader = cohort => (cohort.school === null || schoolName(cohort.school, profile.major) === school)
-            && (!cohort.major || (!isUndeclared && profile.major && majorsMatch(cohort.major, profile.major)))
-            && (!cohort.undeclared || isUndeclared);
-        yours = result.findIndex(row => same(row.rounds, mine) && row.cohorts.some(matchesReader));
-        if (yours < 0) yours = null;
-    }
-    return { years: PRIORITY_GRID_YEARS, rows: result, yours };
+    const result = [...rows.values()];
+    const yours = result.findIndex(row => row.yours);
+    return { rows: result, members, yours: yours < 0 ? null : yours };
+}
+
+/**
+ * One course's priority list as groups of students with the same rounds. Null when it has no rules.
+ * @param {any} current The term's priorities with the course's own entry as `course`.
+ */
+export function priorityGrid(current, profile = null) {
+    if (!current.course?.tiers?.some(tier => tier.length)) return null;
+    const rounds = roundsByYear(current.course, matchingRules(current.aliases));
+    return groupRows(current, profile, who => ({ rounds: rounds(who) }));
 }
 
 /**
@@ -214,48 +204,96 @@ export function profileInTerm(profile, { programs = {}, aliases, course }) {
     return schools.size === 1 ? { ...profile, school: [...schools][0] } : profile;
 }
 
+/** Name the students in several rows: a whole school once, nearly a whole one by who is left out. */
+function groupNames(rows, members) {
+    const named = new Map();
+    for (const { groups } of rows) for (const [school, names] of groups) {
+        named.set(school, [...named.get(school) ?? [], ...names]);
+    }
+    const whole = school => named.get(school)?.length === members.get(school).length;
+    if (members.size > 1 && [...members.keys()].every(whole)) return 'Everyone';
+    const short = name => MAJOR_CODES[name] ?? name;
+    return [...members.keys()].filter(school => named.has(school)).map(school => {
+        const names = named.get(school);
+        if (school && names.length > 1 && whole(school)) return schoolLabel(school);
+        const missing = members.get(school).filter(name => !names.includes(name));
+        if (school && missing.length < names.length - 1) {
+            return `${schoolLabel(school)} (except ${missing.map(short).sort().join(', ')})`;
+        }
+        return names.map(name => name === UNDECLARED ? `Undeclared ${schoolLabel(school)}` : short(name)).sort().join(', ');
+    }).join(', ');
+}
+
+/** Name neighbouring years, listed oldest first: Y4+, Y3, Y1–Y2. */
+function yearsLabel(years) {
+    const [first, last] = [years[0], years.at(-1)];
+    if (years.length === PRIORITY_GRID_YEARS.length) return 'All years';
+    if (first === 5) return `Y${last}+`;
+    return first === last ? `Y${first}` : `Y${last}–Y${first}`;
+}
+
+/** One line per run of neighbouring years, oldest first, in which the same rows match. */
+function yearLines({ rows, yours }, profile, matches, name) {
+    const lines = [];
+    let run = null;
+    for (const [column, year] of PRIORITY_GRID_YEARS.entries()) {
+        const found = rows.filter(row => matches(row, column));
+        const same = run && found.length === run.rows.length && found.every(row => run.rows.includes(row));
+        if (same) run.years.push(year);
+        else {
+            run = { rows: found, years: [year] };
+            if (found.length) lines.push(run);
+        }
+    }
+    const readerYear = profile && yours !== null ? Math.min(profile.year, 5) : null;
+    return lines.map(line => ({
+        years: yearsLabel(line.years), who: name(line.rows),
+        yours: line.years.includes(readerYear) && line.rows.includes(rows[yours]),
+    }));
+}
+
+/**
+ * Who registers first: each round, and in it the years and groups whose first round it is, in
+ * the order their slots open. `complete` is false when some students have no slot at all.
+ * @param {any} grid @param {any} profile
+ */
+export function registrationOrder(grid, profile = null) {
+    const name = rows => groupNames(rows, grid.members);
+    const rounds = [1, 2, 3].map(round => ({
+        label: `P${round}`, lines: yearLines(grid, profile, (row, column) => row.rounds[column] === round, name),
+    })).filter(({ lines }) => lines.length);
+    return { rounds, complete: name(grid.rows) === 'Everyone' && grid.rows.every(row => row.rounds.every(Boolean)) };
+}
+
+/**
+ * How demand moved between two terms: who registers earlier, later, for the first time or no longer.
+ * @param {any} changes @param {any} profile
+ */
+export function priorityMoves(changes, profile = null) {
+    /** @type {[string, (from: number | null, to: number | null) => boolean][]} */
+    const kinds = [
+        ['Earlier', (from, to) => Boolean(from && to && to < from)], ['Later', (from, to) => Boolean(from && to && to > from)],
+        ['Added', (from, to) => !from && Boolean(to)], ['Removed', (from, to) => Boolean(from) && !to],
+    ];
+    return kinds.map(([label, isKind]) => ({
+        label, lines: yearLines(changes, profile, (row, column) => isKind(row.oldRounds[column], row.rounds[column]),
+            rows => groupNames(rows, changes.members)),
+    })).filter(({ lines }) => lines.length);
+}
+
 /**
  * Both terms' rounds for every current major and undeclared group, each looked up under the
- * school it had in that term. Groups with the same rounds share a row, and a school whose
- * groups all match is named once.
+ * school it had in that term.
  * @param {any} current @param {any} previous Priorities with the course's own entry as `course`.
  */
 export function priorityChanges(current, previous, profile = null) {
-    const { majorsMatch, schoolName } = priorityNames(current.aliases);
     const now = roundsByYear(current.course, matchingRules(current.aliases));
     const then = roundsByYear(previous.course, matchingRules(previous.aliases));
-    const rows = new Map();
-    const sizes = new Map();
-    const isReader = who => Boolean(profile?.school) && schoolName(who.school, who.major) === schoolName(profile.school, profile.major)
-        && (who.undeclared ? profile.undeclared : Boolean(profile.major) && majorsMatch(who.major, profile.major));
-    // The list can name a major without saying which school it is in, such as Chemistry.
-    const known = Object.values(current.programs).flat();
-    const unplaced = new Set(current.course.tiers.flat().filter(rule => rule.major && !rule.school
-        && !known.some(name => majorsMatch(name, rule.major))).map(rule => rule.major));
-    for (const [school, majors] of [...Object.entries(current.programs), ['', [...unplaced]]]) {
-        for (const name of majors) {
-            const undeclared = name === 'Undeclared';
-            // A new school has no undeclared group to compare with.
-            if (undeclared && !Object.hasOwn(previous.programs, school)) continue;
-            const who = { school, major: undeclared ? null : name, undeclared };
-            const rounds = now(who);
-            const whoThen = profileInTerm(who, previous);
-            if (!whoThen) continue;
-            const oldRounds = then(whoThen);
-            sizes.set(school, (sizes.get(school) ?? 0) + 1);
-            if (![...rounds, ...oldRounds].some(Boolean)) continue;
-            const key = `${rounds}|${oldRounds}`;
-            const row = rows.get(key) ?? { rounds, oldRounds, groups: new Map(), yours: false };
-            row.groups.set(school, [...row.groups.get(school) ?? [], undeclared ? `Undeclared ${schoolLabel(school)}` : name]);
-            row.yours ||= isReader(who);
-            rows.set(key, row);
-        }
-    }
-    const isChanged = row => row.rounds.some((round, index) => round !== row.oldRounds[index]);
-    const result = [...rows.values()].map(({ groups, ...row }) => ({
-        ...row, label: [...groups].map(([school, names]) => school && names.length > 1 && names.length === sizes.get(school)
-            ? schoolLabel(school) : names.join(', ')).join(', '),
-    })).sort((a, b) => Number(isChanged(b)) - Number(isChanged(a)) || a.label.localeCompare(b.label));
-    const yours = result.findIndex(row => row.yours);
-    return { years: PRIORITY_GRID_YEARS, rows: result, yours: yours < 0 ? null : yours, changed: result.some(isChanged) };
+    const grid = groupRows(current, profile, who => {
+        // A new school has no undeclared group to compare with.
+        if (who.undeclared && !Object.hasOwn(previous.programs, who.school)) return null;
+        const whoThen = profileInTerm(who, previous);
+        return whoThen && { rounds: now(who), oldRounds: then(whoThen) };
+    });
+    return { ...grid, changed: grid.rows.some(row => row.rounds.some((round, index) => round !== row.oldRounds[index])) };
 }

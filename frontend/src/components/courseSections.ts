@@ -22,6 +22,7 @@ type Context = {
     prior?: CourseTerm;
     priorName?: string;
     watch(section: string, signal: AbortSignal): HTMLButtonElement;
+    openGraph(section: string, group: string): void;
     forecast?: { data: Forecast; course: Forecast['courses'][string] };
 };
 
@@ -40,7 +41,7 @@ export function seatTag(left: number, capacity: number, removed = false, count =
     return renderKitTag(text, tone);
 }
 
-export function renderCourseSections({ code, term, state, prior, priorName, watch, forecast }: Context) {
+export function renderCourseSections({ code, term, state, prior, priorName, watch, openGraph, forecast }: Context) {
     const ended = state.termState === 'ended';
     const live = state.termState === 'live';
     const slotColumnCount = Math.max(heatmapColumns(term.summary.milestones).length,
@@ -206,6 +207,8 @@ export function renderCourseSections({ code, term, state, prior, priorName, watc
             timingHeading: live && currentLabel ? `In ${currentLabel}` : 'Full by',
             sort, onSort(next) { sort = next; }, expandedGroups, onSelect(index) { selectedLabel = slotLabel(slots[index]); },
             removals: snapshot.removals,
+            // Before registration the graph shows last year, whose sections were different ones.
+            openGraph: old || state.termState === 'before' ? undefined : openGraph,
             watch: name => Object.hasOwn(term.detail.s, name) && !removed.has(name) ? watch(name, renderSignal.signal) : undefined,
             comparison: priorName && (index => otherTermSummary({
                 name: old ? term.summary.semester : priorName, slots: priorSnapshot?.slots ?? [], data: priorSnapshot,
