@@ -388,6 +388,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 .chart-readout { min-block-size: 2lh; }
 /* Room for the longest reading, so the plot stays under the finger while it scrubs. */
 @container surface (width < 600px) { .chart-readout { min-block-size: 3lh; } }
+@container surface (width < 350px) { .chart-readout { min-block-size: 4lh; } }
 .chart-readout span { white-space: nowrap; }
 .chart-readout strong { color: var(--ink); }
 .chart-frame { display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); }

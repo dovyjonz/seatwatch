@@ -1620,6 +1620,7 @@ test('The graph stays put whatever its reading says', async ({ page }) => {
     await page.goto(courseRoute);
     const graph = page.locator('#registration-graph');
     const readout = graph.locator('.chart-readout');
+    await page.evaluate(() => document.fonts.ready);
     const top = () => graph.locator('.chart-readout + *').evaluate(plot => plot.getBoundingClientRect().top + scrollY);
     for (const width of [360, 393, 700, 1000, 1280]) {
         await page.setViewportSize({ width, height: 800 });
