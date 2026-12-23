@@ -705,7 +705,9 @@ remove the command.
 The bot reads `announcements.sender` mail from a Gmail account every
 `announcements.poll_seconds` and turns schedule announcements into hidden milestones
 by default, then sends the operator a note with Cancel (the note is stored with the
-announcement, so one Telegram refused is sent again within 5 s). It is off until all three
+announcement, so one Telegram refused is sent again within 5 s). A new priority email,
+tagged or with "priority" and a course code in its subject, also refreshes the priority list
+at once; the changed list makes the post. Intake is off until all three
 secrets are in `.env`; Status then says "Email intake is off."
 
 1. In Google Cloud Console, create a project, enable the Gmail API, and configure the

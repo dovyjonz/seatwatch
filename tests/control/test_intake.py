@@ -169,3 +169,24 @@ def test_an_effective_time_over_120_days_ahead_adds_no_milestone(store, take):
         "It takes effect at 16:00, Wed 26 Aug, more than 120 days ahead, "
         "so no milestone was added." in note.text
     )
+
+
+def test_a_new_priority_email_asks_for_one_list_refresh(store, load, take):
+    _, _, received = load("1a2a299120d182db")
+    now = received + dt.timedelta(minutes=2)
+
+    note = take("1a2a299120d182db", now=now)
+    take("1a2a299120d182db", now=now)
+
+    assert note is not None
+    assert note.text.startswith("Priority change: Restoration of SOM")
+    assert [request.action for request in store.open_requests()] == ["priorities"]
+
+
+def test_an_old_or_unrelated_email_does_not_refresh_the_list(store, load, take):
+    _, _, received = load("1a2a299120d182db")
+    take("1a2a299120d182db", now=received + dt.timedelta(days=1))
+    _, _, received = load("1a03cdefd9ff8ea1")
+    take("1a03cdefd9ff8ea1", now=received)
+
+    assert store.open_requests() == []

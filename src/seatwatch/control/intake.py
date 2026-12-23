@@ -3,7 +3,8 @@
 Used by the Gmail poller and by the operator's Add flow. A milestone kind with
 an effective time from an hour past to 120 days ahead gets a runtime milestone
 at once; the operator can cancel it from the note. The note is stored with the
-announcement, and the bot sends any note not yet sent.
+announcement, and the bot sends any note not yet sent. A new priority email also
+asks the scheduler to refresh the priority list, instead of waiting for the hourly check.
 """
 
 import datetime as dt
@@ -86,6 +87,13 @@ def intake(
         cancellable=bool(added),
         note_sent=note_sent,
     )
+    if (
+        announcement_id is not None
+        and parsed.kind == "priority"
+        and received_at >= now - PAST_LIMIT
+    ):
+        # The email only says that the list changed; the list itself makes the post.
+        store.add_request("priorities", at=now)
     if announcement_id is None or text is None:
         return None
     return Note(text, announcement_id, cancellable=bool(added))
