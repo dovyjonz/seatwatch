@@ -385,7 +385,7 @@ th[aria-sort=descending] .sort-arrow { transform: rotate(180deg); }
 
 .chart { --axis: 48px; --plot-height: 160px; }
 @container surface (width < 600px) { .chart { --plot-height: 180px; } }
-.chart-readout { min-block-size: 1lh; }
+.chart-readout { min-block-size: 2lh; }
 /* Room for the longest reading, so the plot stays under the finger while it scrubs. */
 @container surface (width < 600px) { .chart-readout { min-block-size: 3lh; } }
 .chart-readout span { white-space: nowrap; }

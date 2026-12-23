@@ -1616,6 +1616,23 @@ test('Forecast uses the reader slot, overrides, and the limiting section type', 
     await expect(watching.getByText('Forecast from 1 Aug.', { exact: true })).toBeVisible();
 });
 
+test('The graph stays put whatever its reading says', async ({ page }) => {
+    await page.goto(courseRoute);
+    const graph = page.locator('#registration-graph');
+    const readout = graph.locator('.chart-readout');
+    const top = () => graph.locator('.chart-readout + *').evaluate(plot => plot.getBoundingClientRect().top + scrollY);
+    for (const width of [360, 393, 700, 1000, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await readout.evaluate(element => element.replaceChildren());
+        const empty = await top();
+        await readout.evaluate(element => {
+            element.textContent = 'P2 Y4+ 22 Dec 21:40. 1,116/1,150 taken (97%). Taken down 11 since the last check. '
+                + 'Capacity down 10. Spring 2026 29%, 18 Dec 08:43. A required section type is full.';
+        });
+        expect(await top(), `${width}px`).toBe(empty);
+    }
+});
+
 test('The register controls that expand stay on one line on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 800 });
     await routeFixturePriorities(page, { live: true });
