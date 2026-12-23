@@ -6,6 +6,7 @@ from collections.abc import Callable
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Literal
 
 from .models import (
     BotProfile,
@@ -16,6 +17,10 @@ from .models import (
     PersonalUpdate,
     SubscriptionTarget,
 )
+
+SITE_SESSION_MAX_AGE = timedelta(days=180)
+SITE_SESSION_TOUCH_INTERVAL = timedelta(days=1)
+ListChoice = Literal["both", "telegram", "browser"]
 
 
 class SubscriptionStore:
@@ -155,6 +160,15 @@ class SubscriptionStore:
                     next_attempt_at TEXT NOT NULL
                 );
 
+                -- One connected browser. Only the token's hash is stored.
+                CREATE TABLE IF NOT EXISTS site_session (
+                    token_hash TEXT PRIMARY KEY,
+                    telegram_user_id INTEGER NOT NULL
+                        REFERENCES bot_user(telegram_user_id) ON DELETE CASCADE,
+                    created_at TEXT NOT NULL,
+                    last_used_at TEXT NOT NULL
+                );
+
                 CREATE INDEX IF NOT EXISTS delivery_due
                     ON delivery(status, next_attempt_at);
                 """
@@ -169,32 +183,60 @@ class SubscriptionStore:
                 connection.execute(
                     "ALTER TABLE bot_profile ADD COLUMN entry_year INTEGER"
                 )
-            connection.execute("PRAGMA user_version = 3")
+            connection.execute("PRAGMA user_version = 4")
 
     def _now(self) -> str:
         return self._clock().astimezone(UTC).isoformat()
 
-    def touch_user(self, *, telegram_user_id: int, private_chat_id: int) -> BotUser:
-        now = self._now()
+    def touch_user(
+        self, *, telegram_user_id: int, private_chat_id: int, in_chat: bool = True
+    ) -> BotUser:
+        """Record a visit. Only a message in the chat turns alerts back on:
+        the Mini App and the site also work while the bot is blocked.
+        """
         with self._transaction() as connection:
-            connection.execute(
-                """
-                INSERT INTO bot_user(
-                    telegram_user_id, private_chat_id, active,
-                    created_at, last_interaction_at
-                ) VALUES (?, ?, 1, ?, ?)
-                ON CONFLICT(telegram_user_id) DO UPDATE SET
-                    private_chat_id = excluded.private_chat_id,
-                    active = 1,
-                    last_interaction_at = excluded.last_interaction_at,
-                    inactive_at = NULL
-                """,
-                (telegram_user_id, private_chat_id, now, now),
-            )
+            self._touch(connection, telegram_user_id, private_chat_id)
+            if in_chat:
+                self._activate(connection, telegram_user_id)
         user = self.get_user(telegram_user_id)
         if user is None:
             raise RuntimeError("Failed to persist Telegram user")
         return user
+
+    def _touch(
+        self,
+        connection: sqlite3.Connection,
+        telegram_user_id: int,
+        private_chat_id: int,
+    ) -> None:
+        now = self._now()
+        connection.execute(
+            """
+            INSERT INTO bot_user(
+                telegram_user_id, private_chat_id, active,
+                created_at, last_interaction_at
+            ) VALUES (?, ?, 1, ?, ?)
+            ON CONFLICT(telegram_user_id) DO UPDATE SET
+                private_chat_id = excluded.private_chat_id,
+                last_interaction_at = excluded.last_interaction_at
+            """,
+            (telegram_user_id, private_chat_id, now, now),
+        )
+
+    @staticmethod
+    def _activate(connection: sqlite3.Connection, telegram_user_id: int) -> None:
+        connection.execute(
+            """
+            UPDATE bot_user SET active = 1, inactive_at = NULL
+            WHERE telegram_user_id = ?
+            """,
+            (telegram_user_id,),
+        )
+
+    def activate_user(self, telegram_user_id: int) -> None:
+        """Turn alerts back on for a known user who unblocked the bot."""
+        with self._transaction() as connection:
+            self._activate(connection, telegram_user_id)
 
     def get_user(self, telegram_user_id: int) -> BotUser | None:
         with closing(self._connect()) as connection:
@@ -221,24 +263,32 @@ class SubscriptionStore:
 
     def set_profile(self, telegram_user_id: int, profile: BotProfile) -> None:
         with self._transaction() as connection:
-            connection.execute(
-                """
-                INSERT INTO bot_profile (telegram_user_id, year, school, major, entry_year, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(telegram_user_id) DO UPDATE SET
-                    year = excluded.year, school = excluded.school,
-                    major = excluded.major, entry_year = excluded.entry_year,
-                    updated_at = excluded.updated_at
-                """,
-                (
-                    telegram_user_id,
-                    profile.year,
-                    profile.school,
-                    profile.major,
-                    profile.entry_year,
-                    self._now(),
-                ),
-            )
+            self._set_profile(connection, telegram_user_id, profile)
+
+    def _set_profile(
+        self,
+        connection: sqlite3.Connection,
+        telegram_user_id: int,
+        profile: BotProfile,
+    ) -> None:
+        connection.execute(
+            """
+            INSERT INTO bot_profile (telegram_user_id, year, school, major, entry_year, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(telegram_user_id) DO UPDATE SET
+                year = excluded.year, school = excluded.school,
+                major = excluded.major, entry_year = excluded.entry_year,
+                updated_at = excluded.updated_at
+            """,
+            (
+                telegram_user_id,
+                profile.year,
+                profile.school,
+                profile.major,
+                profile.entry_year,
+                self._now(),
+            ),
+        )
 
     def clear_profile(self, telegram_user_id: int) -> None:
         with self._transaction() as connection:
@@ -249,13 +299,18 @@ class SubscriptionStore:
 
     def deactivate_user(self, telegram_user_id: int) -> None:
         with self._transaction() as connection:
-            connection.execute(
-                """
-                UPDATE bot_user SET active = 0, inactive_at = ?
-                WHERE telegram_user_id = ?
-                """,
-                (self._now(), telegram_user_id),
-            )
+            self._deactivate(connection, telegram_user_id)
+
+    def _deactivate(
+        self, connection: sqlite3.Connection, telegram_user_id: int
+    ) -> None:
+        connection.execute(
+            """
+            UPDATE bot_user SET active = 0, inactive_at = ?
+            WHERE telegram_user_id = ?
+            """,
+            (self._now(), telegram_user_id),
+        )
 
     def delete_user(self, telegram_user_id: int) -> None:
         with self._transaction() as connection:
@@ -290,38 +345,137 @@ class SubscriptionStore:
         A section watch never narrows an existing whole-course watch.
         """
         with self._transaction() as connection:
-            current = self._course_section_codes(
-                connection,
+            return self._add_watch(connection, telegram_user_id, target)
+
+    def _add_watch(
+        self,
+        connection: sqlite3.Connection,
+        telegram_user_id: int,
+        target: SubscriptionTarget,
+    ) -> bool:
+        current = self._course_section_codes(
+            connection,
+            telegram_user_id,
+            target.semester,
+            target.course_code,
+        )
+        if not target.is_course and "" in current:
+            return False
+        if target.is_course:
+            connection.execute(
+                """
+                DELETE FROM subscription
+                WHERE telegram_user_id = ? AND semester = ? AND course_code = ?
+                  AND section_code <> ''
+                """,
+                (telegram_user_id, target.semester, target.course_code),
+            )
+        cursor = connection.execute(
+            """
+            INSERT OR IGNORE INTO subscription(
+                telegram_user_id, semester, course_code, section_code, created_at
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (
                 telegram_user_id,
                 target.semester,
                 target.course_code,
-            )
-            if not target.is_course and "" in current:
-                return False
-            if target.is_course:
-                connection.execute(
+                target.section_code,
+                self._now(),
+            ),
+        )
+        return cursor.rowcount == 1
+
+    def connect_site(
+        self,
+        telegram_user_id: int,
+        token_hash: str,
+        *,
+        semester: str,
+        watches: list[SubscriptionTarget],
+        choice: ListChoice,
+        profile: BotProfile | None,
+        alerts: bool | None = None,
+        previous_hash: str | None = None,
+    ) -> None:
+        """Connect one browser and settle its list with Telegram's, all or nothing.
+
+        ``watches`` is the browser's list for ``semester``; other terms stay as they
+        are. Kept watches keep their row, so alerts already waiting for them still go
+        out. ``profile`` is saved only if Telegram has none. ``alerts`` says whether the
+        bot can write to the user, if known. ``previous_hash`` is a session this replaces.
+        """
+        now = self._now()
+        with self._transaction() as connection:
+            # A private chat shares its id with the user.
+            self._touch(connection, telegram_user_id, telegram_user_id)
+            if alerts:
+                self._activate(connection, telegram_user_id)
+            elif alerts is False:
+                self._deactivate(connection, telegram_user_id)
+            if choice == "browser":
+                rows = connection.execute(
                     """
-                    DELETE FROM subscription
-                    WHERE telegram_user_id = ? AND semester = ? AND course_code = ?
-                      AND section_code <> ''
+                    SELECT subscription_id, semester, course_code, section_code
+                    FROM subscription WHERE telegram_user_id = ? AND semester = ?
                     """,
-                    (telegram_user_id, target.semester, target.course_code),
+                    (telegram_user_id, semester),
+                ).fetchall()
+                connection.executemany(
+                    "DELETE FROM subscription WHERE subscription_id = ?",
+                    [
+                        (row["subscription_id"],)
+                        for row in rows
+                        if self._target(row) not in watches
+                    ],
                 )
-            cursor = connection.execute(
-                """
-                INSERT OR IGNORE INTO subscription(
-                    telegram_user_id, semester, course_code, section_code, created_at
-                ) VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    telegram_user_id,
-                    target.semester,
-                    target.course_code,
-                    target.section_code,
-                    self._now(),
-                ),
+            if choice != "telegram":
+                for target in watches:
+                    self._add_watch(connection, telegram_user_id, target)
+            has_profile = connection.execute(
+                "SELECT 1 FROM bot_profile WHERE telegram_user_id = ?",
+                (telegram_user_id,),
+            ).fetchone()
+            if profile is not None and has_profile is None:
+                self._set_profile(connection, telegram_user_id, profile)
+            connection.execute(
+                "DELETE FROM site_session WHERE token_hash = ?", (previous_hash,)
             )
-            return cursor.rowcount == 1
+            connection.execute(
+                """
+                INSERT INTO site_session(
+                    token_hash, telegram_user_id, created_at, last_used_at
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (token_hash, telegram_user_id, now, now),
+            )
+
+    def use_site_session(self, token_hash: str) -> int | None:
+        """The user a browser is connected to, or None if its session ended."""
+        now = self._clock().astimezone(UTC)
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                """
+                SELECT telegram_user_id, last_used_at FROM site_session
+                WHERE token_hash = ? AND last_used_at >= ?
+                """,
+                (token_hash, (now - SITE_SESSION_MAX_AGE).isoformat()),
+            ).fetchone()
+        if row is None:
+            return None
+        if row["last_used_at"] < (now - SITE_SESSION_TOUCH_INTERVAL).isoformat():
+            with self._transaction() as connection:
+                connection.execute(
+                    "UPDATE site_session SET last_used_at = ? WHERE token_hash = ?",
+                    (now.isoformat(), token_hash),
+                )
+        return row["telegram_user_id"]
+
+    def end_site_session(self, token_hash: str) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM site_session WHERE token_hash = ?", (token_hash,)
+            )
 
     @staticmethod
     def _course_section_codes(
@@ -789,6 +943,10 @@ class SubscriptionStore:
         batch_cutoff = (now - timedelta(days=completed_batch_days)).isoformat()
         user_cutoff = (now - timedelta(days=inactive_user_days)).isoformat()
         with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM site_session WHERE last_used_at < ?",
+                ((now - SITE_SESSION_MAX_AGE).isoformat(),),
+            )
             batches = connection.execute(
                 """
                 DELETE FROM notification_batch

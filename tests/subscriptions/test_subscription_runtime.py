@@ -24,6 +24,7 @@ from seatwatch.subscriptions.runtime import (
     create_web_app,
     launch_url,
 )
+from seatwatch.subscriptions.store import SubscriptionStore
 
 pytestmark = pytest.mark.unit
 
@@ -203,7 +204,6 @@ def test_public_command_menu_never_exposes_developer_command():
         "start",
         "watch",
         "watches",
-        "import",
         "profile",
         "help",
     ]
@@ -349,3 +349,20 @@ async def test_active_semester_is_cached_for_ttl(monkeypatch):
     now += 2
     await runtime._active_semester()
     assert calls == 2
+
+
+@pytest.mark.asyncio
+async def test_unblocking_the_bot_turns_alerts_back_on(tmp_path):
+    runtime = object.__new__(SubscriptionBotRuntime)
+    runtime.store = SubscriptionStore(tmp_path / "bot.db")
+    runtime.store.touch_user(telegram_user_id=41, private_chat_id=41)
+
+    for status, active in (("kicked", False), ("member", True)):
+        change = SimpleNamespace(new_chat_member=SimpleNamespace(status=status))
+        update = SimpleNamespace(
+            my_chat_member=change, effective_chat=SimpleNamespace(id=41)
+        )
+        await runtime._chat_member(cast(Any, update), None)
+        user = runtime.store.get_user(41)
+        assert user is not None
+        assert user.active is active

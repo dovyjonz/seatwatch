@@ -41,7 +41,8 @@ function profileField(label: string, select: HTMLSelectElement, id: string) {
 
 export function createProfileControl(
     programs: Record<string, string[]>, initial: Profile | null, onChange: (profile: Profile | null) => void,
-    api?: { load(): Promise<Profile | null>; save(profile: Profile | null): Promise<Profile | null> },
+    api?: { load(): Promise<Profile | null>; save(profile: Profile | null): Promise<Profile | null>;
+        /** The first profile was the saved copy, so ask for the current one. */ loadNow?: boolean },
     signal?: AbortSignal,
     entryYears: number[] = [],
 ) {
@@ -288,11 +289,11 @@ export function createProfileControl(
 
     showSummary();
     if (api) {
-        window.addEventListener('pageshow', async event => {
-            if (!event.persisted || menu.open || browser.open) return;
+        const reload = async () => {
             try {
                 const next = await api.load();
-                if (!signal?.aborted && !savePending && JSON.stringify(next) !== JSON.stringify(profile)) {
+                // Don't replace a form someone is filling in. The next page shows the new profile.
+                if (!signal?.aborted && !savePending && !form.isConnected && JSON.stringify(next) !== JSON.stringify(profile)) {
                     profile = next;
                     showSummary();
                     onChange(next);
@@ -301,7 +302,11 @@ export function createProfileControl(
                 if (!signal?.aborted) document.getElementById('status').textContent = failure instanceof Error
                     ? failure.message : errorMessage(undefined, '/profile', 'GET');
             }
+        };
+        window.addEventListener('pageshow', event => {
+            if (event.persisted && !menu.open && !browser.open) void reload();
         }, { signal });
+        if (api.loadNow) void reload();
     }
     function profileButton() {
         const button = textButton(profileLabel(profile));

@@ -22,7 +22,7 @@ def _secrets() -> Iterator[tuple[str, str]]:
         yield url.partition("?")[0], "[heartbeat url]"
     if secret := os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip():
         yield secret, "[webhook secret]"
-    for name in ("GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"):
+    for name in ("TELEGRAM_LOGIN_SECRET", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"):
         if secret := os.environ.get(name, "").strip():
             yield secret, f"[{name.lower()}]"
 

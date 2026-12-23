@@ -112,7 +112,7 @@ function personalSlot(course: ListCourse, options: ListOptions, phone: boolean) 
     if (!registration || !options.priorities) return holder;
     const slot = registration.slot;
     const name = slot ? (slotLabel(slot)) : registration.label;
-    const mini = phone && options.watching && options.watch.kind === 'miniapp';
+    const mini = phone && options.watching && options.watch.kind === 'telegram';
     const spread = prediction && prediction.count < prediction.total
         ? `${number(prediction.count)} of ${number(prediction.total)} ${verdict} at your slot.` : '';
     const fill = prediction?.best.outcome && fillsByText(prediction.best.fullBy, prediction.best.outcome, name);
@@ -213,6 +213,7 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     if (watching) {
         remove.setAttribute('aria-label', `Stop watching ${course.code}${watchDetails && watchDetails.count > 1
             ? ` (${number(watchDetails.count)} watches)` : ''}`);
+        remove.disabled = watch.offline;
         remove.addEventListener('click', () => void watch.remove(course.code));
     }
 

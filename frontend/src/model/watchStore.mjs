@@ -1,6 +1,8 @@
 import { errorMessage } from './miniappApi.mjs';
 import { readStoredString, writeStoredJson } from './safeStorage.mjs';
 
+/** @typedef {{ id: string, semester: string, course: string, section: string }} SavedWatch */
+
 const WATCH_KEY = 'courseBookmarks';
 
 function validSection(section) {
@@ -18,6 +20,20 @@ function readBrowserWatches(options) {
     } catch {
         return [];
     }
+}
+
+/** The watches kept in this browser, for connecting it to Telegram. Old stars have no term. */
+export function browserWatches(options) {
+    return (readBrowserWatches(options) ?? []).map(entry => typeof entry === 'string'
+        ? { course: entry, section: '' }
+        : { semester: entry.semester, course: entry.course, section: entry.section });
+}
+
+/** Drop the watches that moved to Telegram. Other terms' watches stay. */
+export function removeBrowserWatches(semester, options) {
+    const saved = readBrowserWatches(options);
+    if (saved === null) return;
+    writeStoredJson(WATCH_KEY, saved.filter(entry => typeof entry !== 'string' && entry.semester !== semester), options);
 }
 
 /**
@@ -38,6 +54,7 @@ export function watchState(store, code) {
  * add use an exact target. Pass an empty section to remove only the course watch.
  * @param {{ semester?: string, courses: Record<string, unknown> }} summary
  * @param {{storage?: Storage, request?: ReturnType<typeof import('./miniappApi.mjs').createMiniAppRequest>,
+ *          saved?: { semester: string | null, watches: SavedWatch[], loadedAt: number },
  *          reportError?: (message: string) => void}} [options]
  */
 export function createWatchStore(summary, options = {}) {
@@ -46,7 +63,7 @@ export function createWatchStore(summary, options = {}) {
         for (const listener of listeners) listener();
     };
     const state = options.request
-        ? miniAppStore(summary, options.request, options.reportError, notify)
+        ? telegramStore(summary, options, notify)
         : browserStore(summary, options, notify);
     return Object.assign(state, {
         subscribe(listener) {
@@ -98,6 +115,8 @@ function browserStore(summary, options, notify) {
         kind: 'web',
         activeSemester: summary.semester,
         loaded: true,
+        offline: false,
+        loadedAt: 0,
         error: '',
         list: () => [...new Set(watched.map(courseInTerm).filter(code => codes.has(code)))].sort(),
         has,
@@ -119,10 +138,13 @@ function browserStore(summary, options, notify) {
     };
 }
 
-function miniAppStore(summary, request, reportError, notify) {
+/** The bot's list. A connected browser passes its last loaded list, which shows until the bot answers. */
+function telegramStore(summary, { request, saved, reportError }, notify) {
     const codes = new Set(Object.keys(summary.courses));
     let activeSemester = null;
     let loaded = false;
+    let loadedAt = 0;
+    let offline = false;
     let error = '';
     let grouped = new Map();
     let pending = Promise.resolve(false);
@@ -130,6 +152,7 @@ function miniAppStore(summary, request, reportError, notify) {
     function apply(result) {
         activeSemester = result.semester;
         loaded = true;
+        loadedAt = result.loadedAt ?? Date.now();
         grouped = Map.groupBy(result.watches.filter(watch =>
             watch.semester === activeSemester && codes.has(watch.course)), watch => watch.course);
     }
@@ -151,12 +174,15 @@ function miniAppStore(summary, request, reportError, notify) {
                 changed = await action();
             } catch (failure) {
                 error = failure instanceof Error ? failure.message : errorMessage();
+                // Without an answer from the bot, the saved list is only for reading.
+                if (saved && !(failure?.status < 500)) offline = true;
                 reportError?.(error);
                 notify();
                 return false;
             }
             if (changed || error) {
                 error = '';
+                if (changed) offline = false;
                 notify();
             }
             return changed;
@@ -171,9 +197,13 @@ function miniAppStore(summary, request, reportError, notify) {
         });
     }
 
+    if (saved) apply(saved);
     void refresh();
     return {
-        kind: 'miniapp',
+        kind: 'telegram',
+        /** True when a connected browser can't reach the bot, so its watches can't change. */
+        get offline() { return offline; },
+        get loadedAt() { return loadedAt; },
         get activeSemester() { return activeSemester; },
         get loaded() { return loaded; },
         get error() { return error; },
@@ -191,7 +221,7 @@ function miniAppStore(summary, request, reportError, notify) {
             };
         },
         add: (code, section = '') => enqueue(async () => {
-            if (!canWatch(code, section) || has(code, section)) return false;
+            if (offline || !canWatch(code, section) || has(code, section)) return false;
             // The server drops this course's section watches when it adds the course watch.
             const target = { semester: summary.semester, course: code };
             if (section) target.section = section;
@@ -199,7 +229,7 @@ function miniAppStore(summary, request, reportError, notify) {
             return true;
         }),
         remove: (code, section = undefined) => enqueue(async () => {
-            if (!has(code, section)) return false;
+            if (offline || !has(code, section)) return false;
             const targets = grouped.get(code);
             for (const { id } of targets.filter(target => section === undefined || target.section === section)) {
                 apply(await request('DELETE', `/watches/${encodeURIComponent(id)}`));

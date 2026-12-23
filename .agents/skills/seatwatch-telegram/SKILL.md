@@ -24,12 +24,12 @@ section of `docs/operations.md`.
 - Public `/preview/*` image routes in `subscriptions/previews.py` always run,
   including when the Mini App is disabled. Validate identity even on cache hits.
 - The Mini App API (`subscriptions/miniapp.py`, `/miniapp/*`) lives in the bot, never
-  in a Worker. Derive the user only from verified `initData` (HMAC with the bot token,
+  in a Worker. Derive the user only from a connected browser's session or verified `initData` (HMAC with the bot token,
   24-hour `auth_date` limit); never accept a client-supplied user id. Writes reuse
   the store and catalog checks the chat commands use. CORS allows only the
   `website.base_url` origin. It is off when `website.miniapp_api_url` is empty.
 - Browsing, search, and section picking belong to the Mini App. Keep the bot to exact
-  codes, deep-link confirmation, listing and removing watches, settings, `/import`,
+  codes, deep-link confirmation, listing and removing watches, settings
   and digests; do not rebuild multi-step flows in `interactions.py`.
 - Channel post course codes carry one-tap deep links
   (`/start watch_<semester>_<course>`); keep the payload compact, resolve it
@@ -42,9 +42,9 @@ section of `docs/operations.md`.
 - A deep link shows course facts; watching still needs a tap on Watch. Stopping a
   watch takes one tap and offers Watch again. Clearing all watches and deleting
   data still ask first, with a red (`style: danger`) button.
-- `/import` (in the command menu) takes the site's list: a term line, then one
-  course or `COURSE / SECTION` per line. Unknown lines don't block the rest; a whole
-  course replaces its section lines.
+- Browsers connected on the site use the same routes with a session cookie
+  (`subscriptions/site_connect.py`). A cookie request must carry the site's `Origin`.
+  Only the chat reactivates a user who blocked the bot; site and Mini App visits don't.
 - Rich messages for anything with rows: course facts, My watches and digests, built
   in `formatting.py`, and channel posts, built in `reporting/channel_post.py` from the
   comparison (one message, no buttons, silent unless a section opened, opened again

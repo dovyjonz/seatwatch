@@ -16,8 +16,6 @@ WATCH_PAYLOAD_PATTERN = re.compile(
     r"(?:_(?P<section>[A-Z0-9]+))?$"
 )
 TARGET_PAYLOAD_VERSION = 1
-IMPORT_COMMAND_PATTERN = re.compile(r"^/import(?:@[A-Za-z0-9_]+)?$")
-SEMESTER_PATTERN = re.compile(r"^(Fall|Spring|Summer) \d{4}$")
 
 
 def encode_target(target: SubscriptionTarget) -> str:
@@ -127,26 +125,3 @@ def watch_deep_link(bot_username: str, target: SubscriptionTarget) -> str:
     if re.fullmatch(r"[A-Za-z0-9_]{5,32}", bot_username) is None:
         raise ValueError("Invalid bot username")
     return f"https://t.me/{bot_username}?start={encode_watch_payload(target)}"
-
-
-def encode_watch_import(semester: str, watches: list[str]) -> str:
-    """Render a portable Telegram command: one course or "course / section" per line."""
-    normalized = sorted(dict.fromkeys(line.strip() for line in watches if line.strip()))
-    if SEMESTER_PATTERN.fullmatch(semester) is None or not normalized:
-        raise ValueError("Invalid watch import")
-    if any("\n" in line or len(line) > 80 for line in normalized):
-        raise ValueError("Invalid imported watches")
-    return "\n".join(["/import", semester, *normalized])
-
-
-def decode_watch_import(value: str) -> tuple[str, list[str]]:
-    """Parse watches pasted from the website: a semester, then one watch per line."""
-    lines = [line.strip() for line in value.splitlines() if line.strip()]
-    if (
-        len(lines) < 3
-        or IMPORT_COMMAND_PATTERN.fullmatch(lines[0]) is None
-        or SEMESTER_PATTERN.fullmatch(lines[1]) is None
-        or any(len(line) > 80 for line in lines[2:])
-    ):
-        raise ValueError("Invalid watch import")
-    return lines[1], list(dict.fromkeys(lines[2:]))

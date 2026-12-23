@@ -26,8 +26,11 @@ export function telegramHexColor(color) {
     return null;
 }
 
+/**
+ * With initData the request comes from the Mini App. Without it, the browser's session cookie signs it.
+ */
 export function buildApiRequest(apiUrl, initData, method, path, body) {
-    const headers = { Authorization: `tma ${initData}` };
+    const headers = initData ? { Authorization: `tma ${initData}` } : {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     return {
         url: `${apiUrl}${path}`,
@@ -36,7 +39,7 @@ export function buildApiRequest(apiUrl, initData, method, path, body) {
             headers,
             body: body === undefined ? undefined : JSON.stringify(body),
             cache: 'no-store',
-            credentials: 'omit',
+            credentials: initData ? 'omit' : 'include',
         },
     };
 }
@@ -51,7 +54,8 @@ export function errorMessage(status, path, method) {
     return 'Couldn’t update your watches. Try again.';
 }
 
-function decodeProfile(profile) {
+/** The bot's profile in the site's form, or undefined if it can't be read. */
+export function decodeProfile(profile) {
     if (profile === null) return null;
     if (!profile || !Number.isInteger(profile.year) || profile.year < 1 || profile.year > 6
         || (profile.school !== null && (typeof profile.school !== 'string' || !profile.school))
@@ -69,7 +73,9 @@ export function createMiniAppRequest(apiUrl, session, fetchImpl = fetch) {
         const response = await fetchImpl(url, init).catch(() => {
             throw new Error(errorMessage(undefined, path, method));
         });
-        if (!response.ok) throw new Error(errorMessage(response.status, path, method));
+        if (!response.ok) {
+            throw Object.assign(new Error(errorMessage(response.status, path, method)), { status: response.status });
+        }
         const result = await response.json().catch(() => null);
         if (path === '/profile') {
             const profile = decodeProfile(result?.profile);

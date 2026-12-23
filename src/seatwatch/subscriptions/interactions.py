@@ -2,9 +2,8 @@
 
 import asyncio
 import re
-from collections.abc import Awaitable, Callable, MutableMapping
+from collections.abc import Awaitable, Callable
 from copy import deepcopy
-from html import escape
 from secrets import token_hex
 
 from telegram import (
@@ -49,9 +48,7 @@ from .formatting import (
 from .models import BotProfile, SubscriptionTarget
 from .payloads import (
     decode_target,
-    decode_watch_import,
     decode_watch_payload,
-    encode_target,
 )
 from .rich_test import (
     EDIT_BUTTONS,
@@ -108,7 +105,6 @@ class SubscriptionInteractions:
     def register(self, application: Application) -> None:
         application.add_handler(CommandHandler("start", self.start))
         application.add_handler(CommandHandler("watch", self.watch))
-        application.add_handler(CommandHandler("import", self.import_watches))
         application.add_handler(CommandHandler("watches", self.watches))
         application.add_handler(CommandHandler("profile", self.profile))
         application.add_handler(CommandHandler("help", self.help))
@@ -229,18 +225,6 @@ class SubscriptionInteractions:
             return
         await self._add_exact_watches(
             self._sender(update, context), message.text, user.id
-        )
-
-    async def import_watches(
-        self, update: Update, context: ContextTypes.DEFAULT_TYPE
-    ) -> None:
-        if not await self._prepare_private(update):
-            return
-        message = update.effective_message
-        if message is None or message.text is None:
-            return
-        await self._show_import_receipt(
-            self._sender(update, context), message.text, context.user_data
         )
 
     async def watches(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -441,7 +425,6 @@ class SubscriptionInteractions:
             "<code>CSCI 151 / 1L</code>. To add several, put each on its own line.\n\n"
             "<b>Commands</b>\n"
             "/watches shows your watches and their seats.\n"
-            "/import adds watches copied from the site.\n"
             "/profile sets your year and program for slot forecasts.",
             parse_mode=ParseMode.HTML,
             reply_markup=self._find_courses_markup(),
@@ -606,11 +589,6 @@ class SubscriptionInteractions:
             if data == MY_WATCHES:
                 await self._show_subscriptions(edit, user_id)
                 return None
-            if data.startswith("import:confirm:"):
-                token = data.removeprefix("import:confirm:")
-                return await self._confirm_import(
-                    edit, user_id, context.user_data, token
-                )
             if data == "test:simulate" and self.test_user_id == user_id:
                 await self._simulate_change_preview(update, context, user_id)
                 return None
@@ -883,115 +861,6 @@ class SubscriptionInteractions:
             ),
         )
         return f"Stopped watching {label}"
-
-    async def _show_import_receipt(
-        self,
-        send: Show,
-        value: str,
-        user_data: MutableMapping | None,
-    ) -> None:
-        try:
-            semester, lines = decode_watch_import(value)
-        except ValueError:
-            await send(
-                "This list isn't a SeatWatch import. On the site, open Watching, "
-                "select Import and copy the list again."
-            )
-            return
-        catalog = await self.forecasts.catalog(None)
-        if catalog is None:
-            await send(NOT_READY)
-            return
-        if semester != catalog.snapshot.semester:
-            await send(
-                f"This list is for {semester}. SeatWatch now shows "
-                f"{catalog.snapshot.semester}. Copy the list again from the site."
-            )
-            return
-        targets: list[SubscriptionTarget] = []
-        missing = []
-        for line in lines:
-            target = catalog.exact_target(line)
-            if target is None:
-                missing.append(line)
-            elif target not in targets:
-                targets.append(target)
-        whole = {target.course_code for target in targets if target.is_course}
-        targets = [
-            target
-            for target in targets
-            if target.is_course or target.course_code not in whole
-        ]
-        parts = []
-        if targets:
-            parts.append(
-                "To add:\n"
-                + "\n".join(f"• {escape(target_label(target))}" for target in targets)
-            )
-        if missing:
-            parts.append(
-                "Not found:\n" + "\n".join(f"• {escape(line)}" for line in missing)
-            )
-        if not targets:
-            await send(
-                f"<b>Nothing to import for {escape(semester)}</b>\n\n"
-                + "\n\n".join(parts),
-                parse_mode=ParseMode.HTML,
-            )
-            return
-        token = token_hex(4)
-        if user_data is not None:
-            user_data["pending_import"] = {
-                "token": token,
-                "targets": [encode_target(target) for target in targets],
-            }
-        await send(
-            f"<b>Import watches for {escape(semester)}</b>\n\n" + "\n\n".join(parts),
-            parse_mode=ParseMode.HTML,
-            reply_markup=InlineKeyboardMarkup(
-                [
-                    [
-                        styled_button(
-                            "Add watches", f"import:confirm:{token}", "primary"
-                        )
-                    ],
-                    [InlineKeyboardButton("Cancel", callback_data=MY_WATCHES)],
-                ]
-            ),
-        )
-
-    async def _confirm_import(
-        self,
-        edit: Show,
-        user_id: int,
-        user_data: MutableMapping | None,
-        token: str,
-    ) -> str | None:
-        pending = user_data.get("pending_import") if user_data is not None else None
-        if not isinstance(pending, dict) or pending.get("token") != token:
-            raise _Expired
-        if user_data is not None:
-            user_data.pop("pending_import", None)
-        payloads = pending.get("targets", [])
-        try:
-            targets = [decode_target(payload) for payload in payloads]
-        except ValueError:
-            targets = []
-        catalog = await self.forecasts.catalog(None)
-        if (
-            not targets
-            or catalog is None
-            or any(not catalog.resolve(target) for target in targets)
-        ):
-            raise _Expired
-        for target in targets:
-            await asyncio.to_thread(self.store.add_watch, user_id, target)
-        await edit(
-            f"Added {_plural(len(targets), 'watch', 'watches')}:\n"
-            + "\n".join(target_label(target) for target in targets),
-            reply_markup=InlineKeyboardMarkup([[my_watches_button()]]),
-        )
-        return "Watches added"
 
     async def _simulate_change_preview(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE, user_id: int

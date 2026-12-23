@@ -13,7 +13,6 @@ from seatwatch.subscriptions.interactions import SubscriptionInteractions
 from seatwatch.subscriptions.models import BotProfile, SubscriptionTarget
 from seatwatch.subscriptions.payloads import (
     encode_target,
-    encode_watch_import,
     encode_watch_payload,
 )
 from seatwatch.subscriptions.store import SubscriptionStore
@@ -424,66 +423,6 @@ async def test_clear_and_delete_ask_first_with_a_red_button(interaction):
     assert update.callback_query.edit_message_text.await_args.args[0] == (
         "Your data was deleted."
     )
-
-
-@pytest.mark.asyncio
-async def test_website_import_requires_receipt_confirmation(interaction):
-    bot, store = interaction
-    context = make_context()
-    import_update = make_update(text=encode_watch_import("Spring 2024", ["CS 101"]))
-
-    await bot.import_watches(import_update, context)
-
-    assert store.list_subscriptions(41) == []
-    receipt_call = import_update.effective_message.reply_text.await_args
-    assert "Import watches for Spring 2024" in receipt_call.args[0]
-    confirm_data = (
-        receipt_call.kwargs["reply_markup"].inline_keyboard[0][0].callback_data
-    )
-
-    await press(bot, confirm_data, context)
-
-    assert store.list_subscriptions(41) == [SubscriptionTarget("Spring 2024", "CS 101")]
-
-
-@pytest.mark.asyncio
-async def test_import_adds_sections_and_names_unknown_codes(multi_interaction):
-    bot, store = multi_interaction
-    context = make_context()
-    text = encode_watch_import(
-        "Spring 2024", ["CS 101", "MATH 202 / 1L", "NOPE 1", "CS 101 / 10L"]
-    )
-    update = make_update(text=text)
-
-    await bot.import_watches(update, context)
-
-    receipt = update.effective_message.reply_text.await_args
-    assert "• CS 101\n" in receipt.args[0]
-    assert "CS 101 / 10L" not in receipt.args[0]
-    assert "• MATH 202 / 1L" in receipt.args[0]
-    assert "Not found:\n• NOPE 1" in receipt.args[0]
-    assert receipt.kwargs["reply_markup"] is not None
-    confirm_data = receipt.kwargs["reply_markup"].inline_keyboard[0][0].callback_data
-
-    await press(bot, confirm_data, context)
-
-    assert store.list_subscriptions(41) == [
-        SubscriptionTarget("Spring 2024", "CS 101"),
-        SubscriptionTarget("Spring 2024", "MATH 202", "1L"),
-    ]
-
-
-@pytest.mark.asyncio
-async def test_import_without_a_match_has_no_confirm_button(multi_interaction):
-    bot, store = multi_interaction
-    update = make_update(text=encode_watch_import("Spring 2024", ["NOPE 1"]))
-
-    await bot.import_watches(update, make_context())
-
-    reply = update.effective_message.reply_text.await_args
-    assert "Nothing to import" in reply.args[0]
-    assert reply.kwargs["reply_markup"] is None
-    assert store.list_subscriptions(41) == []
 
 
 @pytest.mark.asyncio

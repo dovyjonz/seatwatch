@@ -326,6 +326,7 @@ def build_semester_page(
         web_analytics_token=WEB_ANALYTICS_TOKEN,
         csp=content_security_policy(header=False),
         miniapp_api_url=get_settings().website.miniapp_api_url,
+        telegram_connect_url=get_settings().telegram_connect_url,
         canonical_url=canonical_url,
         og_url=canonical_url,
         image_url=image_url,
@@ -361,6 +362,7 @@ def build_not_found_page(semesters: list[str], *, manifest_path: Path) -> str:
         modulepreloads=modules,
         font_preloads=fonts,
         miniapp_api_url=get_settings().website.miniapp_api_url,
+        telegram_connect_url=get_settings().telegram_connect_url,
     )
 
 
@@ -395,6 +397,7 @@ def build_courses_page(
         web_analytics_token=WEB_ANALYTICS_TOKEN,
         csp=content_security_policy(header=False),
         miniapp_api_url=get_settings().website.miniapp_api_url,
+        telegram_connect_url=get_settings().telegram_connect_url,
     )
 
 
@@ -427,6 +430,7 @@ def build_updates_page(
         web_analytics_token=WEB_ANALYTICS_TOKEN,
         csp=content_security_policy(header=False),
         miniapp_api_url=get_settings().website.miniapp_api_url,
+        telegram_connect_url=get_settings().telegram_connect_url,
     )
 
 

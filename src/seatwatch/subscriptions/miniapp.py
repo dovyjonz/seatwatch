@@ -1,9 +1,10 @@
-"""Telegram Mini App API: ``initData`` authentication and watch routes.
+"""Profile and watch routes for the Mini App and connected browsers.
 
 The Mini App is the dashboard opened inside Telegram. It calls these routes on the
 bot process, which owns the bot token and the bot store, so no Worker sits between
-the page and the data. The user is always derived from the signed ``initData``,
-never from anything the client states about itself.
+the page and the data. The user is always derived from the signed ``initData`` or
+from the session cookie set by ``site_connect``, never from anything the client
+states about itself.
 """
 
 import asyncio
@@ -18,19 +19,21 @@ from datetime import timedelta
 from urllib.parse import parse_qsl
 
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .forecasts import SubscriptionForecasts
 from .models import BotProfile, SubscriptionTarget
 from .payloads import decode_target, encode_target
-from .store import SubscriptionStore
+from .store import SITE_SESSION_MAX_AGE, SubscriptionStore
 
 logger = logging.getLogger(__name__)
 
 INIT_DATA_MAX_AGE = timedelta(hours=24)
 CLOCK_SKEW_SECONDS = 60
 AUTH_SCHEME = "tma "
+# The __Host- prefix keeps other subdomains from planting a cookie.
+SESSION_COOKIE = "__Host-seatwatch"
 MAX_CODE_LENGTH = 80
 
 TOUCH_INTERVAL_SECONDS = 300.0
@@ -82,7 +85,22 @@ def validate_init_data(
     return user_id
 
 
-def _error(status: int, message: str) -> JSONResponse:
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=int(SITE_SESSION_MAX_AGE.total_seconds()),
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def error_response(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
 
@@ -111,22 +129,42 @@ class MiniAppApi:
         """Return the verified Telegram user id, or the error response to send."""
         origin = request.headers.get("origin")
         if origin is not None and origin != self.site_origin:
-            return _error(
+            return error_response(
                 403, "Open SeatWatch from the Telegram bot to change your watches."
             )
         header = request.headers.get("authorization", "")
+        if not header:
+            token = request.cookies.get(SESSION_COOKIE)
+            # Browsers send the cookie by themselves, so the request must say it is ours.
+            if token and origin is None:
+                return error_response(403, "Open SeatWatch to change your watches.")
+            user_id = None
+            if token:
+                user_id = await asyncio.to_thread(
+                    self.store.use_site_session, hash_token(token)
+                )
+            if user_id is None:
+                return error_response(
+                    401, "Your Telegram connection ended. Connect it again."
+                )
+            await self._touch(user_id)
+            return user_id
         if not header.startswith(AUTH_SCHEME):
-            return _error(
+            return error_response(
                 401, "Open SeatWatch from the Telegram bot to change your watches."
             )
         try:
             user_id = validate_init_data(header[len(AUTH_SCHEME) :], self.bot_token)
         except InvalidInitData as error:
             logger.info("Rejected Mini App request: %s", error)
-            return _error(
+            return error_response(
                 401,
                 "Your Telegram session ended. Close SeatWatch and open it again from the bot.",
             )
+        await self._touch(user_id)
+        return user_id
+
+    async def _touch(self, user_id: int) -> None:
         # A private chat shares its id with the user, as in the bot's own handlers.
         now = self.clock()
         last = self._touched.get(user_id)
@@ -135,23 +173,26 @@ class MiniAppApi:
                 self.store.touch_user,
                 telegram_user_id=user_id,
                 private_chat_id=user_id,
+                in_chat=False,
             )
             self._touched[user_id] = now
-        return user_id
 
     @staticmethod
-    def _profile_response(profile: BotProfile | None) -> JSONResponse:
-        value = None
-        if profile:
-            value = {
-                "year": profile.year,
-                "school": profile.school,
-                "major": profile.major,
-                "undeclared": profile.undeclared,
-            }
-            if profile.entry_year is not None:
-                value["entryYear"] = profile.entry_year
-        return JSONResponse({"profile": value}, headers=NO_STORE)
+    def profile_value(profile: BotProfile | None) -> dict[str, object] | None:
+        if profile is None:
+            return None
+        value: dict[str, object] = {
+            "year": profile.year,
+            "school": profile.school,
+            "major": profile.major,
+            "undeclared": profile.undeclared,
+        }
+        if profile.entry_year is not None:
+            value["entryYear"] = profile.entry_year
+        return value
+
+    def _profile_response(self, profile: BotProfile | None) -> JSONResponse:
+        return JSONResponse({"profile": self.profile_value(profile)}, headers=NO_STORE)
 
     async def get_profile(self, request: Request) -> JSONResponse:
         user_id = await self._authenticate(request)
@@ -167,28 +208,38 @@ class MiniAppApi:
         try:
             body = await request.json()
         except ValueError:
-            return _error(400, PROFILE_ERROR)
+            return error_response(400, PROFILE_ERROR)
         if body is None:
             await asyncio.to_thread(self.store.clear_profile, user_id)
             return self._profile_response(None)
+        profile = await self.read_profile(body)
+        if isinstance(profile, JSONResponse):
+            return profile
+        await asyncio.to_thread(self.store.set_profile, user_id, profile)
+        return self._profile_response(profile)
+
+    async def read_profile(self, body: object) -> BotProfile | JSONResponse:
+        """Validate a submitted profile, or return the error response to send."""
         if not isinstance(body, dict):
-            return _error(400, PROFILE_ERROR)
+            return error_response(400, PROFILE_ERROR)
         year, school, major = (body.get(key) for key in ("year", "school", "major"))
         undeclared = body.get("undeclared", False)
         entry_year = body.get("entryYear")
         if entry_year is not None and (
             type(entry_year) is not int or not 1900 <= entry_year <= 9999
         ):
-            return _error(400, "Enter the year you started as 4 digits, such as 2024.")
+            return error_response(
+                400, "Enter the year you started as 4 digits, such as 2024."
+            )
         if type(year) is not int or not 1 <= year <= 6:
-            return _error(400, "Choose a year from 1 to 6.")
+            return error_response(400, "Choose a year from 1 to 6.")
         if (
             (school is not None and not isinstance(school, str))
             or (major is not None and not isinstance(major, str))
             or type(undeclared) is not bool
             or (undeclared and major not in (None, "Undeclared"))
         ):
-            return _error(400, PROGRAM_ERROR)
+            return error_response(400, PROGRAM_ERROR)
         if undeclared:
             major = "Undeclared"
         catalog = await self.forecasts.catalog(None)
@@ -197,12 +248,10 @@ class MiniAppApi:
         if (school is not None and school not in programs) or (
             major is not None and (school is None or major not in programs[school])
         ):
-            return _error(400, PROGRAM_ERROR)
-        profile = BotProfile(year, school, major, entry_year)
-        await asyncio.to_thread(self.store.set_profile, user_id, profile)
-        return self._profile_response(profile)
+            return error_response(400, PROGRAM_ERROR)
+        return BotProfile(year, school, major, entry_year)
 
-    async def _watches(self, user_id: int, **extra) -> JSONResponse:
+    async def watches_response(self, user_id: int, **extra) -> JSONResponse:
         targets = await asyncio.to_thread(self.store.list_subscriptions, user_id)
         catalog = await self.forecasts.catalog(None)
         profile = await asyncio.to_thread(self.store.get_profile, user_id)
@@ -238,7 +287,11 @@ class MiniAppApi:
         user_id = await self._authenticate(request)
         if isinstance(user_id, JSONResponse):
             return user_id
-        return await self._watches(user_id)
+        response = await self.watches_response(user_id)
+        token = request.cookies.get(SESSION_COOKIE)
+        if token and "authorization" not in request.headers:
+            set_session_cookie(response, token)  # each visit extends the session
+        return response
 
     async def add_watch(self, request: Request) -> JSONResponse:
         user_id = await self._authenticate(request)
@@ -246,19 +299,21 @@ class MiniAppApi:
             return user_id
         target = await self._target_from_body(request)
         if target is None:
-            return _error(
+            return error_response(
                 400, "Couldn't read that course. Reload the page and try again."
             )
         catalog = await self.forecasts.catalog(None)
         if catalog is None:
-            return _error(503, "Seat data isn't ready yet. Try again in a moment.")
+            return error_response(
+                503, "Seat data isn't ready yet. Try again in a moment."
+            )
         if not catalog.resolve(target):
-            return _error(
+            return error_response(
                 404,
                 "That course or section isn't in this term's timetable. Check the code and try again.",
             )
         added = await asyncio.to_thread(self.store.add_watch, user_id, target)
-        return await self._watches(user_id, added=added)
+        return await self.watches_response(user_id, added=added)
 
     @staticmethod
     async def _target_from_body(request: Request) -> SubscriptionTarget | None:
@@ -280,8 +335,8 @@ class MiniAppApi:
         try:
             target = decode_target(request.path_params["watch_id"])
         except ValueError:
-            return _error(
+            return error_response(
                 400, "That watch isn't saved. Reload the page to see your watches."
             )
         removed = await asyncio.to_thread(self.store.unsubscribe, user_id, target)
-        return await self._watches(user_id, removed=removed)
+        return await self.watches_response(user_id, removed=removed)
