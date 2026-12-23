@@ -666,10 +666,15 @@ async def test_watches_command_pins_one_list_whose_buttons_open_below(interactio
 async def test_an_alert_that_shows_something_else_is_not_rewritten(interaction):
     bot, store = interaction
     store.touch_user(telegram_user_id=41, private_chat_id=91)
+    store.subscribe(41, SubscriptionTarget("Spring 2024", "CS 101"))
     offer = AlertSection("CS 101", "10L", "2024-01-15 10:30:00", True)
     store.record_alert(41, "Spring 2024", 7, (offer,))
 
     await press(bot, f"r:{encode_target(SubscriptionTarget('Spring 2024', 'CS 101'))}")
+    # My watches under the alert pins a list below it.
+    _, context = await press(bot, "pin")
+    assert rich(context)[0] == "sendRichMessage"
+    context.bot.pin_chat_message.assert_awaited_once()
     assert store.recent_alerts(41, "Spring 2024")
     await press(bot, "watches")
     assert not store.recent_alerts(41, "Spring 2024")

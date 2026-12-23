@@ -34,6 +34,7 @@ from .forecasts import SubscriptionForecasts
 from .formatting import (
     DETAIL,
     MY_WATCHES,
+    PIN_WATCHES,
     REGISTERED,
     REGISTERED_NO,
     REGISTERED_YES,
@@ -241,11 +242,17 @@ class SubscriptionInteractions:
         user = update.effective_user
         if update.effective_message is None or user is None:
             return
-        targets = await asyncio.to_thread(self.store.list_subscriptions, user.id)
+        await self._pin_watches(update, context, user.id)
+
+    async def _pin_watches(
+        self, update: Update, context: ContextTypes.DEFAULT_TYPE, user_id: int
+    ) -> None:
+        """Send the list and pin it, or bring the pinned one up to date and show it."""
+        targets = await asyncio.to_thread(self.store.list_subscriptions, user_id)
         chat = update.effective_chat
-        pinned = await asyncio.to_thread(self.store.live_list_id, user.id)
+        pinned = await asyncio.to_thread(self.store.live_list_id, user_id)
         if chat is None or not targets:
-            await self._show_subscriptions(self._sender(update, context), user.id)
+            await self._show_subscriptions(self._sender(update, context), user_id)
             return
         catalog = await self.forecasts.catalog(None)
         message = render_watches(
@@ -254,9 +261,9 @@ class SubscriptionInteractions:
         if pinned is not None and not await edit_live_list(
             context.bot, chat.id, pinned, message
         ):
-            await asyncio.to_thread(self.store.record_live_list, user.id, None, None)
-        if not await send_live_list(self.store, context.bot, user.id, chat.id, message):
-            await self._show_subscriptions(self._sender(update, context), user.id)
+            await asyncio.to_thread(self.store.record_live_list, user_id, None, None)
+        if not await send_live_list(self.store, context.bot, user_id, chat.id, message):
+            await self._show_subscriptions(self._sender(update, context), user_id)
 
     async def profile(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not await self._prepare_private(update):
@@ -611,6 +618,9 @@ class SubscriptionInteractions:
                 # Asked below, so the alert keeps its seats and buttons.
                 question = registered_question(self._decode(payload))
                 await self._show(self._sender(update, context), question)
+                return None
+            if data == PIN_WATCHES:
+                await self._pin_watches(update, context, user_id)
                 return None
             await asyncio.to_thread(self.store.forget_alert, user_id, message_id)
             if action in {REGISTERED_YES, REGISTERED_NO} and payload:

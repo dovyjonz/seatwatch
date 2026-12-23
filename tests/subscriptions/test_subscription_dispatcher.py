@@ -79,7 +79,7 @@ async def test_dispatches_only_watched_section(
     assert params["disable_notification"] is False
     [[register], buttons] = reply_markup.inline_keyboard
     assert register.text == "Register"
-    assert buttons[0].callback_data == "watches"
+    assert buttons[0].callback_data == "pin"
     assert buttons[1].text == "Open course"
     assert store.list_deliveries(batch.batch_id)[0].status == "sent"
 

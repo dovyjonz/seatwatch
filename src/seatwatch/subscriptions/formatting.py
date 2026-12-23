@@ -32,6 +32,7 @@ MAX_REGISTERED_COURSES = 3
 LIVE_NOTE = "Updates here when your seats change. Last update"
 NOT_ASSIGNED = "Professor not assigned"
 MY_WATCHES = "watches"
+PIN_WATCHES = "pin"
 DETAIL, WATCH, STOP = "d", "w", "u"
 # "I'm registered", its confirmation, and keeping the watch after all.
 REGISTERED, REGISTERED_YES, REGISTERED_NO = "r", "y", "k"
@@ -94,6 +95,11 @@ def target_label(target: SubscriptionTarget) -> str:
 
 def my_watches_button() -> InlineKeyboardButton:
     return InlineKeyboardButton("My watches", callback_data=MY_WATCHES)
+
+
+def pin_watches_button() -> InlineKeyboardButton:
+    """My watches under news: the news stays, and the list is pinned below it."""
+    return InlineKeyboardButton("My watches", callback_data=PIN_WATCHES)
 
 
 def render_watch_list(
@@ -747,7 +753,7 @@ def render_personal_digest(
 def _alert_markup(
     semester: str, codes: list[str], links: BotLinks, *, register: bool
 ) -> InlineKeyboardMarkup:
-    buttons = [my_watches_button()]
+    buttons = [pin_watches_button()]
     if len(codes) == 1:
         buttons.append(links.open_course(semester, codes[0]))
     rows = [buttons]

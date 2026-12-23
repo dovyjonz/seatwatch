@@ -23,7 +23,7 @@ from ..reporting.telegram_rich import edit_rich, send_rich
 from .formatting import (
     BotLinks,
     filled_sections,
-    my_watches_button,
+    pin_watches_button,
     render_personal_digest,
     render_rewritten_alert,
 )
@@ -303,7 +303,7 @@ class SubscriptionDispatcher:
                     self.messenger,
                     chat_id,
                     update.html,
-                    InlineKeyboardMarkup([[my_watches_button()]]),
+                    InlineKeyboardMarkup([[pin_watches_button()]]),
                     disable_notification=update.silent,
                 ),
             )
