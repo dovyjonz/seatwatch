@@ -423,6 +423,7 @@ class SubscriptionBotRuntime:
             settings,
             self.control,
             send_alert=lambda text: self.operator.send(self.application.bot, text),
+            enrolled=self._enrolled_sections,
         )
         if self.gmail is not None:
             self.operator.email_status = self.gmail.status_text
@@ -573,6 +574,18 @@ class SubscriptionBotRuntime:
     def _load_snapshot(semester: str, snapshot_id: int):
         database = DatabaseManager.create_read_only_for_semester(semester)
         return database.get_snapshot_data(snapshot_id)
+
+    def _enrolled_sections(self) -> dict[str, set[str]]:
+        """The active term's section ids by course code, one entry per cross-listed code."""
+        semester = find_active_semester()
+        snapshot_id = self._latest_snapshot_id(semester) if semester else None
+        if semester is None or snapshot_id is None:
+            return {}
+        sections: dict[str, set[str]] = {}
+        for code, course in self._load_snapshot(semester, snapshot_id).courses.items():
+            for part in code.split("/"):
+                sections.setdefault(part.strip(), set()).update(course.sections)
+        return sections
 
     async def _delivery_loop(self) -> None:
         bot_config = self.settings.telegram_bot

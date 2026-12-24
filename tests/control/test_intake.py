@@ -190,3 +190,63 @@ def test_an_old_or_unrelated_email_does_not_refresh_the_list(store, load, take):
     take("1a03cdefd9ff8ea1", now=received)
 
     assert store.open_requests() == []
+
+
+CAPACITY = "[SCHEDULE ANNOUNCEMENT] CAPACITY RAISE FOR COURSES - EFFECTIVE IMMEDIATELY"
+UNCLEAR = (
+    "SSH UG PHYS 162 Physics II 1L 230\n"
+    "GSB UG FIN 201 Principles of Finance 1 23\n"
+    "SSH UG PER 101 Beginner Persian 7 24\n"
+)
+
+
+def take_unclear(store, enrolled, *, late=dt.timedelta(0)):
+    received = dt.datetime(2026, 12, 24, 12, 0, tzinfo=ALMATY)
+    return intake(
+        store,
+        message_id="unclear",
+        subject=CAPACITY,
+        body=UNCLEAR,
+        received_at=received,
+        now=received + late,
+        tz=ALMATY,
+        enrolled=enrolled,
+    )
+
+
+def test_unclear_rows_are_completed_or_quoted_to_the_operator(store):
+    note = take_unclear(store, lambda: {"FIN 201": {"1L"}, "PER 101": {"1L"}})
+
+    (stored,) = store.announcements()
+    assert stored.sections == (("PHYS", "162", "1L", 230), ("FIN", "201", "1L", 23))
+    assert note is not None
+    assert "these sections: FIN 201 1L." in note.text
+    assert note.text.endswith("SSH UG PER 101 Beginner Persian 7 24")
+
+
+def test_unread_rows_reach_the_operator_even_when_the_email_is_old(store):
+    assert take_unclear(store, dict, late=dt.timedelta(hours=5)) is not None
+
+
+def test_missing_enrollment_data_still_records_and_quotes_the_email(store):
+    def broken():
+        raise sqlite3.OperationalError("database is locked")
+
+    note = take_unclear(store, broken)
+
+    (stored,) = store.announcements()
+    assert stored.sections == (("PHYS", "162", "1L", 230),)
+    assert note is not None
+    assert "GSB UG FIN 201 Principles of Finance 1 23" in note.text
+
+
+def test_an_email_that_breaks_the_parser_is_recorded_and_quoted(store, monkeypatch):
+    def broken(*_):
+        raise ValueError("odd")
+
+    monkeypatch.setattr("seatwatch.control.intake.parse", broken)
+    note = take_unclear(store, dict)
+
+    assert [item.kind for item in store.announcements()] == ["capacity"]
+    assert note is not None
+    assert "GSB UG FIN 201 Principles of Finance 1 23" in note.text
