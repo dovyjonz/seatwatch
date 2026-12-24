@@ -1,12 +1,13 @@
 """Parse registrar schedule announcements (pure, no I/O).
 
 ``parse`` turns one email's subject and plain-text body into its kind, the
-times it takes effect and the course sections it lists. Anything it cannot
-read is dropped rather than guessed.
+times it takes effect and the course sections it lists. A row it cannot read is
+kept as unread rather than guessed; ``fill_in`` may complete it from the enrollment data.
 """
 
 import datetime as dt
 import re
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
@@ -98,11 +99,15 @@ _BODY_NOW = re.compile(r"\beffective\s+immediately\b", re.IGNORECASE)
 # without the school and level. A long cell wraps, so the row runs on to the next.
 _ROW = re.compile(
     r"^[ \t]*(?:\d+[ \t]+)?(?:"
-    r"[A-Z][A-Za-z]{1,5}[ \t]+[A-Z][A-Za-z]{1,4}[ \t]+"
+    r"[A-Z][A-Za-z]{1,5}[ \t]+(?P<level>[A-Z][A-Za-z]{1,4})[ \t]+"
     r"(?P<abbr>[A-Za-z]{2,7})\s*(?P<number>\d{2,3}[A-Za-z]?(?:-\d+)?)"
     r"|(?P<bare_abbr>[A-Z]{2,7})[ \t]+(?P<bare_number>\d{3}[A-Za-z]?(?:-\d+)?)"
     r")(?=[\s/]|$)",
     re.MULTILINE,
+)
+# An undergraduate row whose course code _ROW can't read.
+_ODD_ROW = re.compile(
+    r"^[ \t]*(?:\d+[ \t]+)?[A-Z][A-Za-z]{1,5}[ \t]+(?:UG|NUFYP)\b", re.MULTILINE
 )
 _TABLE_END = re.compile(
     r"^[ \t]*(?:We highly encourage|Please plan|Thank you|Kind regards)\b"
@@ -117,7 +122,7 @@ _SECTION_TYPES: dict[str, str] = {
         *("L", "S", "R", "T", "P", "Lb", "PLb", "ChLb", "CLb", "Int", "IS"),
         *("Wsh", "CP", "ClinPract", "OCA", "ActLearn", "CL", "Th"),
     )
-}
+} | {"chemlab": "ChLb"}
 _TYPE = "|".join(sorted(_SECTION_TYPES, key=len, reverse=True))
 # "1L" or "1 L", but not "19th", nor "1 T 10:00", where T is Tuesday.
 _SECTION = re.compile(
@@ -125,6 +130,40 @@ _SECTION = re.compile(
     rf"|\s(?P<spaced>(?i:{_TYPE}))(?!\s+\d{{1,2}}[:.]\d{{2}}))"
     r"(?:\s+(?P<cap>\d+)(?!\S))?(?!\S)"
 )
+# A section written without its type: "2 23" at the end of a capacity row, otherwise
+# the only number before the times and rooms.
+_BARE_CAPACITY = re.compile(r"\s(?P<index>\d{1,2})\s+(?P<cap>\d+)(?:\s+[A-Za-z]+)?$")
+_BARE_NUMBER = re.compile(r"(?<!\S)\d{1,2}(?!\S)")
+_NUMBERED = re.compile(r"(?<!\S)\d{1,2}(?![\d.:])")
+_TIMES_AND_ROOMS = re.compile(
+    r"\b(?:(?i:online|distant|TBA|TBC)\b|[MTWRF]{1,5}\s+\d)|\d[:.]\d\d"
+)
+# Kinds whose email is a table of sections.
+_TABLE_KINDS = frozenset(
+    {
+        "capacity",
+        "new_sections",
+        "schedule",
+        "cancellation",
+        "instructor",
+        "classroom",
+    }
+)
+_UNREAD_LENGTH = 300
+
+
+@dataclass(frozen=True)
+class Unread:
+    """Part of an email whose section is not clear.
+
+    ``course`` is set when the enrollment data may complete it: with ``index``, the
+    section's number, or without one when the row names no section at all.
+    """
+
+    text: str
+    course: tuple[str, str] | None = None
+    index: str | None = None
+    cap: int | None = None
 
 
 @dataclass(frozen=True)
@@ -132,6 +171,7 @@ class Parsed:
     kind: str
     effective_times: tuple[dt.datetime, ...]
     sections: tuple[Section, ...]
+    unread: tuple[Unread, ...] = ()
 
 
 def parse(subject: str, body: str, received_at: dt.datetime, tz: ZoneInfo) -> Parsed:
@@ -149,8 +189,31 @@ def parse(subject: str, body: str, received_at: dt.datetime, tz: ZoneInfo) -> Pa
     else:
         times = _effective_time(subject, text, received)
     listed = kind in MILESTONE_KINDS or kind == "classroom"
-    sections = _sections(body, kind) if listed else ()
-    return Parsed(kind=kind, effective_times=times, sections=sections)
+    sections, unread = _sections(body, kind) if listed else ((), ())
+    return Parsed(kind, times, sections, unread if kind in _TABLE_KINDS else ())
+
+
+def fill_in(
+    unread: tuple[Unread, ...], enrolled: Mapping[str, Collection[str]]
+) -> tuple[tuple[Section, ...], tuple[Unread, ...]]:
+    """Complete rows that fit exactly one of the course's enrolled sections.
+
+    Returns the sections found and the rows still unread.
+    """
+    found: list[Section] = []
+    left: list[Unread] = []
+    for row in unread:
+        sections = enrolled.get(" ".join(row.course), ()) if row.course else ()
+        fits = [
+            section
+            for section in sections
+            if row.index is None or re.sub(r"\D.*", "", section) == row.index
+        ]
+        if row.course and len(fits) == 1:
+            found.append((*row.course, fits[0], row.cap))
+        else:
+            left.append(row)
+    return tuple(found), tuple(left)
 
 
 def kind_of(subject: str, body: str = "") -> str:
@@ -255,27 +318,65 @@ def _date_near(
         return None
 
 
-def _sections(body: str, kind: str) -> tuple[Section, ...]:
+def _sections(body: str, kind: str) -> tuple[tuple[Section, ...], tuple[Unread, ...]]:
     text = body.replace("*", "").replace("\r", "").replace("\N{NO-BREAK SPACE}", " ")
     if end := _TABLE_END.search(text):
         text = text[: end.start()]
-    rows = list(_ROW.finditer(text))
+    rows = {row.start(): row for row in _ROW.finditer(text)}
+    starts = sorted({*rows, *(odd.start() for odd in _ODD_ROW.finditer(text))})
+    if not starts:
+        return (), (Unread(_short(text)),)
     sections: list[Section] = []
-    for index, row in enumerate(rows):
-        end_at = rows[index + 1].start() if index + 1 < len(rows) else len(text)
+    unread: list[Unread] = []
+    for start, end_at in zip(starts, [*starts[1:], len(text)], strict=True):
+        whole = _short(text[start:end_at])
+        row = rows.get(start)
+        if row is None:
+            unread.append(Unread(whole))
+            continue
+        course = (
+            row["abbr"] or row["bare_abbr"],
+            row["number"] or row["bare_number"],
+        )
         found = list(_SECTION.finditer(text, row.end(), end_at))
         if not found:
+            # SeatWatch has no enrollment data for graduate courses.
+            if row["level"] is None or row["level"].upper() in {"UG", "NUFYP"}:
+                rest = " ".join(text[row.end() : end_at].split())
+                unread.append(_unread(whole, course, rest, kind))
             continue
         # The section follows the title. Only a cap comes after it in a capacity row.
         section = found[-1] if kind == "capacity" else found[0]
         name = _SECTION_TYPES[(section["type"] or section["spaced"]).lower()]
         cap = section["cap"] if kind == "capacity" else None
+        if kind == "capacity" and cap is None:
+            unread.append(Unread(whole))
         sections.append(
-            (
-                row["abbr"] or row["bare_abbr"],
-                row["number"] or row["bare_number"],
-                f"{section['index']}{name}",
-                int(cap) if cap else None,
-            )
+            (*course, f"{section['index']}{name}", int(cap) if cap else None)
         )
-    return tuple(sections)
+    return tuple(sections), tuple(unread)
+
+
+def _unread(whole: str, course: tuple[str, str], rest: str, kind: str) -> Unread:
+    """A row without a readable section, with what the enrollment data can complete."""
+    if kind == "capacity":
+        bare = _BARE_CAPACITY.search(rest)
+        if bare is None or _NUMBERED.search(rest[: bare.start()]):
+            return Unread(whole)
+        return Unread(whole, course, bare["index"], int(bare["cap"]))
+    if times := _TIMES_AND_ROOMS.search(rest):
+        rest = rest[: times.start()]
+    numbered = _NUMBERED.findall(rest)
+    if not numbered:
+        return Unread(whole, course)
+    bare = _BARE_NUMBER.findall(rest)
+    if len(numbered) == len(bare) == 1:
+        return Unread(whole, course, bare[0])
+    return Unread(whole)
+
+
+def _short(text: str) -> str:
+    text = " ".join(text.split())
+    if len(text) <= _UNREAD_LENGTH:
+        return text
+    return text[: _UNREAD_LENGTH - 1].rstrip() + "…"

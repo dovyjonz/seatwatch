@@ -5,16 +5,34 @@ an effective time from an hour past to 120 days ahead gets a runtime milestone
 at once; the operator can cancel it from the note. The note is stored with the
 announcement, and the bot sends any note not yet sent. A new priority email also
 asks the scheduler to refresh the priority list, instead of waiting for the hourly check.
+
+Nothing unreadable is dropped silently: the note quotes it for the operator to check, and
+names the sections completed from the enrollment data.
 """
 
 import datetime as dt
+import logging
 import re
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass, replace
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from .announcements import MILESTONE_KINDS, Parsed, Section, parse
+from .announcements import (
+    MILESTONE_KINDS,
+    Parsed,
+    Section,
+    Unread,
+    fill_in,
+    kind_of,
+    parse,
+)
 from .store import ControlStore
+
+logger = logging.getLogger(__name__)
+
+# Section ids by course code, e.g. {"PER 101": {"1L", "2L"}}.
+Enrolled = Callable[[], Mapping[str, Collection[str]]]
 
 LABELS = {
     "capacity": "Capacity change",
@@ -36,6 +54,7 @@ EXCERPT_LENGTH = 300
 TITLE_LENGTH = 200
 NOTE_LIMIT = 4096  # Telegram's message limit
 COURSES_SHOWN = 2
+UNREAD_SHOWN = 8
 
 
 @dataclass(frozen=True)
@@ -58,22 +77,38 @@ def intake(
     tz: ZoneInfo,
     source: Literal["manual", "email"] = "email",
     note_sent: bool = False,
+    enrolled: Enrolled = dict,
 ) -> Note | None:
     """Record one announcement once; return its note, if it has one.
 
     ``note_sent``: the caller delivers the note itself (a reply to a paste).
+    ``enrolled`` is read only when a row's section is unclear.
     """
     if store.has_announcement(message_id):
         return None
-    parsed = parse(subject, body, received_at, tz)
     excerpt = excerpt_of(body)
+    try:
+        parsed = parse(subject, body, received_at, tz)
+    except Exception as error:  # one odd email must not hold up the next ones
+        logger.warning("Could not read a registrar email: %s", type(error).__name__)
+        parsed = Parsed(kind_of(subject, body), (), (), (Unread(excerpt),))
+    filled: tuple[Section, ...] = ()
+    if any(row.course for row in parsed.unread):
+        try:
+            filled, unread = fill_in(parsed.unread, enrolled())
+        except Exception as error:  # the note still quotes the rows
+            logger.warning("Enrollment data unavailable: %s", type(error).__name__)
+        else:
+            parsed = replace(
+                parsed, sections=(*parsed.sections, *filled), unread=unread
+            )
     added = milestone_times(parsed, now)
     text = None
-    if parsed.kind != "other" and received_at >= now - PAST_LIMIT:
+    if parsed.unread or (parsed.kind != "other" and received_at >= now - PAST_LIMIT):
         if added:
-            text = note_text(parsed, added)
+            text = note_text(parsed, added, filled)
         else:
-            text = plain_text(parsed, subject, excerpt, now)
+            text = plain_text(parsed, subject, excerpt, now, filled)
     announcement_id = store.add_announcement(
         message_id=message_id,
         received_at=received_at,
@@ -115,7 +150,11 @@ def short_time(at: dt.datetime) -> str:
     return f"{at:%H:%M}, {at:%a} {at.day} {at:%b}"
 
 
-def note_text(parsed: Parsed, times: tuple[dt.datetime, ...]) -> str:
+def note_text(
+    parsed: Parsed,
+    times: tuple[dt.datetime, ...],
+    filled: tuple[Section, ...] = (),
+) -> str:
     when = "; ".join(short_time(at) for at in times)
     lines = [f"{LABELS[parsed.kind]} from {when}"]
     if parsed.sections:
@@ -126,7 +165,23 @@ def note_text(parsed: Parsed, times: tuple[dt.datetime, ...]) -> str:
         lines.append("Hidden milestones added: checks speed up around them.")
     if parsed.kind == "postponed":
         lines.append("The site shows the old slot times until settings.toml changes.")
+    lines += check_lines(parsed.unread, filled)
     return _fit("\n".join(lines))
+
+
+def check_lines(unread: tuple[Unread, ...], filled: tuple[Section, ...]) -> list[str]:
+    """What the operator should compare with the email."""
+    lines = []
+    if filled:
+        names = ", ".join(f"{abbr} {number} {name}" for abbr, number, name, _ in filled)
+        lines.append(f"The email leaves out part of these sections: {names}.")
+        lines.append("SeatWatch took them from the enrollment data. Check the email.")
+    if unread:
+        lines.append("SeatWatch couldn't read this. Check the email:")
+        lines += [row.text for row in unread[:UNREAD_SHOWN]]
+        if len(unread) > UNREAD_SHOWN:
+            lines.append(f"and {len(unread) - UNREAD_SHOWN} more")
+    return lines
 
 
 def _fit(text: str) -> str:
@@ -135,7 +190,13 @@ def _fit(text: str) -> str:
     return text[: NOTE_LIMIT - 1].rstrip() + "…"
 
 
-def plain_text(parsed: Parsed, subject: str, excerpt: str, now: dt.datetime) -> str:
+def plain_text(
+    parsed: Parsed,
+    subject: str,
+    excerpt: str,
+    now: dt.datetime,
+    filled: tuple[Section, ...] = (),
+) -> str:
     title = subject.strip()
     if len(title) > TITLE_LENGTH:
         title = title[: TITLE_LENGTH - 1].rstrip() + "…"
@@ -152,7 +213,8 @@ def plain_text(parsed: Parsed, subject: str, excerpt: str, now: dt.datetime) -> 
             lines.append(f"It took effect at {when}, so no milestone was added.")
     elif parsed.kind in MILESTONE_KINDS:
         lines.append("No effective time found, so no milestone was added.")
-    if excerpt:
+    lines += check_lines(parsed.unread, filled)
+    if excerpt and not parsed.unread:
         lines.append(excerpt)
     return _fit("\n".join(lines))
 

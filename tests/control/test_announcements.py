@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from seatwatch.control.announcements import Parsed, kind_of, parse
+from seatwatch.control.announcements import Parsed, fill_in, kind_of, parse
 
 pytestmark = pytest.mark.unit
 
@@ -290,3 +290,110 @@ def test_section_rows_as_the_registrar_writes_them(kind, body, expected):
         f"[SCHEDULE ANNOUNCEMENT] {kind}", body, at(2026, 1, 12, 9, 0), ALMATY
     )
     assert list(result.sections) == expected
+
+
+ENROLLED = {
+    "FIN 201": {"1L", "2L"},
+    "PHYS 161": {"2L", "2PLb"},
+    "HST 400": {"1P"},
+    "SOC 400": {"1Int", "2Int"},
+    "WCS 362": {"1L"},
+    "GEOL 101": {"1L"},
+}
+
+
+@pytest.mark.parametrize(
+    ("kind", "row", "expected"),
+    [
+        (
+            "CAPACITY RAISE",
+            "GSB UG FIN 201 Principles of Finance 1 23",
+            ("FIN", "201", "1L", 23),
+        ),
+        (
+            "COURSE/SECTION CANCELLATION",
+            "SSH UG WCS 362 Screenwriting for Short Films 1 Cancelled",
+            ("WCS", "362", "1L", None),
+        ),
+        (
+            "CLASSROOM UPDATES",
+            "SMG UG GEOL 101 Fundamentals of Geology 1 Red Hall",
+            ("GEOL", "101", "1L", None),
+        ),
+        (
+            "NEW COURSES/SECTIONS",
+            "5 SSH UG SOC 400 Research Assistance 2 Online Online A Person 10 approval",
+            ("SOC", "400", "2Int", None),
+        ),
+        (
+            "NEW COURSES/SECTIONS",
+            "17 SSH UG HST 400 Research Project Online Online A Person 1 approval",
+            ("HST", "400", "1P", None),
+        ),
+    ],
+)
+def test_the_enrollment_data_completes_a_row_that_fits_one_section(kind, row, expected):
+    result = parse(
+        f"[SCHEDULE ANNOUNCEMENT] {kind}", row, at(2026, 1, 12, 9, 0), ALMATY
+    )
+
+    assert result.sections == ()
+    assert fill_in(result.unread, ENROLLED) == ((expected,), ())
+
+
+@pytest.mark.parametrize(
+    ("kind", "row"),
+    [
+        pytest.param(
+            "INSTRUCTOR UPDATES",
+            "SSH UG PHYS 161 Physics I 2 replace TBA",
+            id="two sections with that number",
+        ),
+        pytest.param(
+            "NEW COURSES/SECTIONS",
+            "SSH UG WCS 362 Screenwriting 2 online online",
+            id="a section not in the data yet",
+        ),
+        pytest.param(
+            "COURSE/SECTION CANCELLATION",
+            "SSH UG WCS 362 Screenwriting 1F cancelled",
+            id="an unknown type",
+        ),
+        pytest.param(
+            "COURSE/SECTION CANCELLATION",
+            "SSH UG WCS 362 Screenwriting 2 1 cancelled",
+            id="two numbers",
+        ),
+        pytest.param(
+            "CAPACITY RAISE",
+            "SSH UG WCS 362 Screenwriting 23",
+            id="one number that may be the section or the cap",
+        ),
+        pytest.param(
+            "CAPACITY RAISE", "SSH UG WCS-362 Screenwriting 1L 23", id="an odd code"
+        ),
+    ],
+)
+def test_an_unclear_row_stays_unread_with_its_text(kind, row):
+    result = parse(
+        f"[SCHEDULE ANNOUNCEMENT] {kind}", row, at(2026, 1, 12, 9, 0), ALMATY
+    )
+    found, unread = fill_in(result.unread, ENROLLED)
+
+    assert (result.sections, found) == ((), ())
+    assert [item.text for item in unread] == [row]
+
+
+def test_an_odd_row_does_not_lend_its_section_to_the_row_above():
+    body = (
+        "SSH UG PHYS 162 Physics II 1L 230\n"
+        "SSH UG KAZ-300 Kazakh Studies 2S 50\n"
+        "SSH GrM SOC 500 Theory 1 20\n"  # graduate: left out
+    )
+    result = parse(
+        "[SCHEDULE ANNOUNCEMENT] CAPACITY RAISE", body, at(2026, 1, 12, 9, 0), ALMATY
+    )
+    assert result.sections == (("PHYS", "162", "1L", 230),)
+    assert [item.text for item in result.unread] == [
+        "SSH UG KAZ-300 Kazakh Studies 2S 50"
+    ]

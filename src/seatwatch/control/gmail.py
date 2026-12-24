@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from ..config import Settings, get_timezone
-from .intake import intake, short_time
+from .intake import Enrolled, intake, short_time
 from .store import ControlStore
 
 logger = logging.getLogger(__name__)
@@ -85,6 +85,7 @@ class GmailPoller:
         poll_seconds: float,
         tz: ZoneInfo,
         send_alert: Callable[[str], Awaitable[None]],
+        enrolled: Enrolled = dict,
         transport: httpx.AsyncBaseTransport | None = None,
         clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     ) -> None:
@@ -99,6 +100,7 @@ class GmailPoller:
         self.poll_seconds = poll_seconds
         self.tz = tz
         self.send_alert = send_alert
+        self.enrolled = enrolled
         self.transport = transport
         self.clock = clock
         self._token: tuple[str, dt.datetime] | None = None
@@ -223,6 +225,7 @@ class GmailPoller:
                 now=self.clock(),
                 tz=self.tz,
                 source="email",
+                enrolled=self.enrolled,
             )
             new += 1
         return new
