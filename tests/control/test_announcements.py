@@ -70,18 +70,18 @@ def test_key_dates_and_replies_are_recognised(parsed):
     assert reply.kind == "reply"
 
 
-def test_immediate_instructor_change_ignores_junk_after_the_suffix(registrar_email):
+def test_immediate_instructor_change_reads_every_row(registrar_email):
     subject, body, received = registrar_email("19e3a59c2e517796")
     result = parse(subject, body, received, ALMATY)
 
     assert result.kind == "instructor"
     assert result.effective_times == (received.astimezone(ALMATY),)
-    # CHEM 189c "1 Int" has no readable section, so it is dropped.
-    assert result.sections == (
+    assert set(result.sections) == {
         ("PhDBS", "701-0", "1L", None),
         ("PhDBS", "701", "1L", None),
         ("MATH", "161", "1L", None),
-    )
+        ("CHEM", "189c", "1Int", None),
+    }
 
 
 def test_schedule_change_rows_have_no_capacity(parsed):
@@ -229,3 +229,64 @@ def test_a_postponement_may_give_its_time_in_the_subject(subject, body):
 
     assert result.kind == "postponed"
     assert result.effective_times == (at(2026, 8, 24, 21, 30),)
+
+
+@pytest.mark.parametrize(
+    ("kind", "body", "expected"),
+    [
+        pytest.param(
+            "CAPACITY RAISE",
+            "SSH UG PHYS 162 Physics II for Scientists with Laboratory\n1L\n230\n"
+            "SSH UG PHYS 162 Physics II for Scientists with Laboratory 2L\n230\n",
+            [("PHYS", "162", "1L", 230), ("PHYS", "162", "2L", 230)],
+            id="wrapped title and cap",
+        ),
+        pytest.param(
+            "CAPACITY DECREASE",
+            "24 SMG UG GEOL 307 Geographic Information Systems 1L 11 Decrease\n",
+            [("GEOL", "307", "1L", 11)],
+            id="word after the cap",
+        ),
+        pytest.param(
+            "CAPACITY RAISE",
+            "3 SEDS UG CEE 466 Finite Element Methods 1L 45\n"
+            "4 CEE 466 Finite Element Methods 1Lb 45\n",
+            [("CEE", "466", "1L", 45), ("CEE", "466", "1Lb", 45)],
+            id="no school or level",
+        ),
+        pytest.param(
+            "INSTRUCTOR UPDATES",
+            "SSH UG KAZ300 Kazakh Studies in the Post-Colonial Era 1S additional\n"
+            "SSH UG PHYS 161 Physics I with Laboratory\n2Plb replace TBA\n",
+            [("KAZ", "300", "1S", None), ("PHYS", "161", "2PLb", None)],
+            id="no space in the code, and a type in another case",
+        ),
+        pytest.param(
+            "COURSE/SECTION CANCELLATION",
+            "SSH UG CHEM 101L General Chemistry I lab 5 ChLb cancelled\n"
+            "SSH UG HST 380/TUR 380/ANT 380 Diversity in\nChina 1S cancelled\n",
+            [("CHEM", "101L", "5ChLb", None), ("HST", "380", "1S", None)],
+            id="spaced section and cross-listed code",
+        ),
+        pytest.param(
+            "SCHEDULE CHANGES",
+            "SSH UG ART 210 Introduction to 3D Design 1L move online\n"
+            "SSH UG PHIL 350 History of 19th Century Philosophy 1L 6.302\n"
+            "GSB PhD MBA 05 Principles of Finance 1 T 13:30-16:30\n",
+            [("ART", "210", "1L", None), ("PHIL", "350", "1L", None)],
+            id="3D, 19th and Tuesday are not sections",
+        ),
+        pytest.param(
+            "COURSE/SECTION CANCELLATION",
+            "SSH UG WCS 362 Screenwriting for Short Films 1 Cancelled\n"
+            "We highly encourage students to check section 2L\n",
+            [],
+            id="no section type, and the footer is not a row",
+        ),
+    ],
+)
+def test_section_rows_as_the_registrar_writes_them(kind, body, expected):
+    result = parse(
+        f"[SCHEDULE ANNOUNCEMENT] {kind}", body, at(2026, 1, 12, 9, 0), ALMATY
+    )
+    assert list(result.sections) == expected

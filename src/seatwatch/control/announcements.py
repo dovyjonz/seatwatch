@@ -94,11 +94,37 @@ _SUBJECT_NOW = re.compile(r"\bEFFECTIVE\s+IMMEDIATELY\b", re.IGNORECASE)
 _BODY_FROM = re.compile(r"\beffective\s+from\b(?P<rest>.{0,80})", re.IGNORECASE)
 _BODY_NOW = re.compile(r"\beffective\s+immediately\b", re.IGNORECASE)
 
+# A row starts a line with "[<n>] <school> <level> <ABBR> <number>", sometimes
+# without the school and level. A long cell wraps, so the row runs on to the next.
 _ROW = re.compile(
-    r"^(?:\d+\s+)?[A-Z][A-Za-z]{1,5}\s+[A-Z][A-Za-z]{1,4}\s+"
-    r"(?P<abbr>[A-Za-z]{2,6})\s+(?P<number>\d{3}[A-Za-z]?(?:-\d+)?)\s+(?P<rest>.+)$"
+    r"^[ \t]*(?:\d+[ \t]+)?(?:"
+    r"[A-Z][A-Za-z]{1,5}[ \t]+[A-Z][A-Za-z]{1,4}[ \t]+"
+    r"(?P<abbr>[A-Za-z]{2,7})\s*(?P<number>\d{2,3}[A-Za-z]?(?:-\d+)?)"
+    r"|(?P<bare_abbr>[A-Z]{2,7})[ \t]+(?P<bare_number>\d{3}[A-Za-z]?(?:-\d+)?)"
+    r")(?=[\s/]|$)",
+    re.MULTILINE,
 )
-_SECTION = re.compile(r"^\d{1,2}[A-Z]{1,3}[a-z]?$")
+_TABLE_END = re.compile(
+    r"^[ \t]*(?:We highly encourage|Please plan|Thank you|Kind regards)\b"
+    r"|^On .{5,120}? wrote:",
+    re.IGNORECASE | re.MULTILINE | re.DOTALL,
+)
+# Section types as the registrar's enrollment files spell them; emails vary the case.
+# "CL" and "Th" have only been seen in emails.
+_SECTION_TYPES: dict[str, str] = {
+    name.lower(): name
+    for name in (
+        *("L", "S", "R", "T", "P", "Lb", "PLb", "ChLb", "CLb", "Int", "IS"),
+        *("Wsh", "CP", "ClinPract", "OCA", "ActLearn", "CL", "Th"),
+    )
+}
+_TYPE = "|".join(sorted(_SECTION_TYPES, key=len, reverse=True))
+# "1L" or "1 L", but not "19th", nor "1 T 10:00", where T is Tuesday.
+_SECTION = re.compile(
+    rf"(?<!\S)(?P<index>\d{{1,2}})(?=\s?[A-Z])(?:(?P<type>(?i:{_TYPE}))"
+    rf"|\s(?P<spaced>(?i:{_TYPE}))(?!\s+\d{{1,2}}[:.]\d{{2}}))"
+    r"(?:\s+(?P<cap>\d+)(?!\S))?(?!\S)"
+)
 
 
 @dataclass(frozen=True)
@@ -230,23 +256,26 @@ def _date_near(
 
 
 def _sections(body: str, kind: str) -> tuple[Section, ...]:
-    rows: list[Section] = []
-    for line in body.splitlines():
-        row = _ROW.match(line.replace("*", "").strip())
-        if row is None:
+    text = body.replace("*", "").replace("\r", "").replace("\N{NO-BREAK SPACE}", " ")
+    if end := _TABLE_END.search(text):
+        text = text[: end.start()]
+    rows = list(_ROW.finditer(text))
+    sections: list[Section] = []
+    for index, row in enumerate(rows):
+        end_at = rows[index + 1].start() if index + 1 < len(rows) else len(text)
+        found = list(_SECTION.finditer(text, row.end(), end_at))
+        if not found:
             continue
-        tokens = row["rest"].split()
-        # A capacity row ends "<section> <cap>" or "<section>"; a title may
-        # hold a section-shaped word such as "3D", so read from the end.
-        if kind == "capacity":
-            if len(tokens) >= 3 and tokens[-1].isdigit() and _SECTION.match(tokens[-2]):
-                rows.append((row["abbr"], row["number"], tokens[-2], int(tokens[-1])))
-            elif len(tokens) >= 2 and _SECTION.match(tokens[-1]):
-                rows.append((row["abbr"], row["number"], tokens[-1], None))
-            continue
-        # Otherwise the section is the first one after at least one title word.
-        for index in range(1, len(tokens)):
-            if _SECTION.match(tokens[index]):
-                rows.append((row["abbr"], row["number"], tokens[index], None))
-                break
-    return tuple(rows)
+        # The section follows the title. Only a cap comes after it in a capacity row.
+        section = found[-1] if kind == "capacity" else found[0]
+        name = _SECTION_TYPES[(section["type"] or section["spaced"]).lower()]
+        cap = section["cap"] if kind == "capacity" else None
+        sections.append(
+            (
+                row["abbr"] or row["bare_abbr"],
+                row["number"] or row["bare_number"],
+                f"{section['index']}{name}",
+                int(cap) if cap else None,
+            )
+        )
+    return tuple(sections)
