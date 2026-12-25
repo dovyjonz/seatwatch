@@ -36,6 +36,23 @@ def test_capacity_change_reads_subject_time_and_every_row(parsed):
     assert result.sections[-1] == ("ECON", "211", "3T", 60)
 
 
+def test_capacity_rows_that_say_decrease_to_are_read_in_full(parsed):
+    result = parsed("1a2ad2a10a3f5f43")
+
+    assert result.sections == (
+        ("MATH", "322", "1L", 50),
+        ("PHIL", "210", "3S", 50),
+        ("PHIL", "210", "4S", 50),
+        ("PHIL", "210", "8S", 50),
+        ("PHIL", "210", "11S", 50),
+        ("ECON", "102", "1T", 0),
+        ("ECON", "102", "2T", 0),
+        ("ECON", "102", "3T", 0),
+        ("GEOL", "411", "1L", 19),
+    )
+    assert result.unread == ()
+
+
 def test_postponed_registration_takes_the_body_time_on_the_received_day(parsed):
     result = parsed("19fd0f8af8cba7a5")
 
@@ -192,6 +209,15 @@ def test_a_misspelt_subject_date_falls_back_to_the_body():
     assert with_body.effective_times == (at(2026, 8, 26, 16, 0),)
 
 
+def test_a_subject_date_already_past_gives_way_to_the_body():
+    subject = "[SCHEDULE ANNOUNCEMENT] CAPACITY RAISE - EFFECTIVE FROM 17.00, DECEMBER 15, 2024"
+    received = at(2024, 12, 17, 11, 51)
+
+    result = parse(subject, "effective from* December\n17 at 15.00", received, ALMATY)
+
+    assert result.effective_times == (at(2024, 12, 17, 15, 0),)
+
+
 def test_a_capacity_section_is_the_token_before_the_cap():
     body = "SEDS UG ART 210 Introduction to 3D Design 1L 60"
     result = parse(
@@ -249,6 +275,68 @@ def test_a_postponement_may_give_its_time_in_the_subject(subject, body):
         ),
         pytest.param(
             "CAPACITY RAISE",
+            "13 SSH UG PHYS 162 Physics II with Laboratory 1\nL raise to 130\n"
+            "26 SSH UG WLL 399 Independent Study 1 L raise to 45We highly encourage\n"
+            "students to regularly check their emails\n",
+            [("PHYS", "162", "1L", 130), ("WLL", "399", "1L", 45)],
+            id="raise to, and a footer that runs on from the last cap",
+        ),
+        pytest.param(
+            "CAPACITY RAISE",
+            "SSH UG WCS 210 Technical Writing 1L raise by 5\n"
+            "SSH UG WCS 305 Internship 1L raise from 20 to 24\n",
+            [("WCS", "210", "1L", None), ("WCS", "305", "1L", None)],
+            id="a number that may not be the new cap",
+        ),
+        pytest.param(
+            "CAPACITY RAISE",
+            "SoM UG NUSM 417 Clinical Experiences 1L 52\n"
+            "SoE Master GEOL 506 Advanced Petrology 2L 15\n",
+            [("NUSM", "417", "1L", 52), ("GEOL", "506", "2L", 15)],
+            id="a level written as Master",
+        ),
+        pytest.param(
+            "SCHEDULE CHANGES",
+            "SoE UG MAE 202 Environmental Science 2lb W 9:00 AM-10:50 AM\n"
+            "SoE UG MINE 489 Mine Design Project I 1 Seminar W 02:00 PM - 03:50 PM\n"
+            "SEDS UG MAE 400 Heat Transfer 1Tutorial Friday. 4:30-5:20\n"
+            "SEDS UG MAE 202 Environmental Science 1 Tutorial please change time to\n"
+            "online\n",
+            [
+                ("MAE", "202", "2Lb", None),
+                ("MINE", "489", "1S", None),
+                ("MAE", "400", "1T", None),
+                ("MAE", "202", "1T", None),
+            ],
+            id="types in lower case or written out",
+        ),
+        pytest.param(
+            "CAPACITY DECREASE",
+            "9 SEDS UG ELCE 352 Applied Simulation Laboratory 1Lab 18\n"
+            "10 SEDS UG ELCE 352 Applied Simulation Laboratory 2 Lab 18\n"
+            "74 SSH UG PHYS 161 Physics I with Laboratory\n17PhLb 0\n",
+            [
+                ("ELCE", "352", "1Lb", 18),
+                ("ELCE", "352", "2Lb", 18),
+                ("PHYS", "161", "17PLb", 0),
+            ],
+            id="other names for labs",
+        ),
+        pytest.param(
+            "SCHEDULE CHANGES",
+            "SEDS UG ELCE 204 L Solid State Devices Laboratories 1 Lb please change\n",
+            [("ELCE", "204L", "1Lb", None)],
+            id="a space inside a lab course number",
+        ),
+        pytest.param(
+            "SCHEDULE CHANGES",
+            "CPS NUFYP FMAT 010 Foundation Math 1 Seminar 9 please change room\n"
+            "GSB UG BBA 313 Trading 1 T 2 PM - 4:50 PM\n",
+            [],
+            id="a number that belongs to the title, and a Tuesday",
+        ),
+        pytest.param(
+            "CAPACITY RAISE",
             "3 SEDS UG CEE 466 Finite Element Methods 1L 45\n"
             "4 CEE 466 Finite Element Methods 1Lb 45\n",
             [("CEE", "466", "1L", 45), ("CEE", "466", "1Lb", 45)],
@@ -299,6 +387,8 @@ ENROLLED = {
     "SOC 400": {"1Int", "2Int"},
     "WCS 362": {"1L"},
     "GEOL 101": {"1L"},
+    "LING 371": {"1Wsh", "2Wsh"},
+    "CSCI 115": {"1L", "3L"},
 }
 
 
@@ -308,6 +398,11 @@ ENROLLED = {
         (
             "CAPACITY RAISE",
             "GSB UG FIN 201 Principles of Finance 1 23",
+            ("FIN", "201", "1L", 23),
+        ),
+        (
+            "CAPACITY RAISE",
+            "GSB UG FIN 201 Principles of Finance 1 raise to 23",
             ("FIN", "201", "1L", 23),
         ),
         (
@@ -329,6 +424,16 @@ ENROLLED = {
             "NEW COURSES/SECTIONS",
             "17 SSH UG HST 400 Research Project Online Online A Person 1 approval",
             ("HST", "400", "1P", None),
+        ),
+        (
+            "NEW COURSES/SECTIONS",
+            "19 SSH UG LING 371 Practicum in Teaching 2W Online A Person 15 approval",
+            ("LING", "371", "2Wsh", None),
+        ),
+        (
+            "SCHEDULE CHANGES",
+            "SEDS UG CSCI 115 Programming Fundamentals Lecture 3 Please change day",
+            ("CSCI", "115", "3L", None),
         ),
     ],
 )
