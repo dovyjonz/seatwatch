@@ -161,6 +161,21 @@ class ControlStore:
         finally:
             db.close()
 
+    @contextlib.contextmanager
+    def kept_open(self) -> Generator[None]:
+        """Hold one idle connection for a process that calls the store often.
+
+        When the last connection closes, SQLite copies the WAL into the database and
+        deletes it. Without this, that happens after almost every call.
+        """
+        db = sqlite3.connect(self.path, timeout=5.0)
+        try:
+            # SQLite opens the file on first use; fetchall ends the read lock.
+            db.execute("SELECT count(*) FROM sqlite_master").fetchall()
+            yield
+        finally:
+            db.close()
+
     # Runtime milestones
 
     def add_milestone(

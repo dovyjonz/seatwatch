@@ -38,6 +38,19 @@ def quiet_settings(make_settings):
     )
 
 
+def test_kept_open_keeps_the_wal_without_blocking_other_writers(control):
+    wal = control.path.with_name("control.db-wal")
+    other = ControlStore(control.path)
+    with control.kept_open():
+        control.write_status({"mode": "slow"})
+        assert wal.exists()
+        other.write_status({"mode": "hot"})
+        with other._connect() as db:
+            busy, *_ = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        assert busy == 0  # the idle connection holds no read lock
+    assert not wal.exists()
+
+
 def test_a_runtime_milestone_heats_the_window_until_cancelled(control, quiet_settings):
     at = dt.datetime(2027, 1, 20, 16, 0, tzinfo=ALMATY)
     milestone = control.add_milestone(at, "Capacity change", "manual")

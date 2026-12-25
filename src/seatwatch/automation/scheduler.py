@@ -1255,7 +1255,8 @@ class TwoPhaseScheduler:
         self._control_tick()  # runtime milestones count from the first poll
         control_task = asyncio.create_task(self._control_loop())
         try:
-            await self._run()
+            with self.control.kept_open():
+                await self._run()
         finally:
             control_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
