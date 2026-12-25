@@ -5,6 +5,7 @@ const port = Number(process.env.SEATWATCH_TEST_PORT ?? 4173);
 
 export default defineConfig({
     testDir: './test',
+    fullyParallel: true,
     projects: [
         {
             name: 'chromium',
