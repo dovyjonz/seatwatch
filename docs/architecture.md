@@ -158,7 +158,8 @@ removed after 180 days; subscribed users stay until they clear or delete their d
 
 `data/control.db` (package `seatwatch.control`) is shared by the scheduler and the
 bot and owns no enrollment data. Both processes write it, so it is SQLite in WAL mode
-with a busy timeout and one short connection per call.
+with a busy timeout and one short connection per call. The scheduler also holds one idle
+connection, so its calls don't each flush and delete the WAL.
 
 | Table | Written by | Purpose |
 |---|---|---|
