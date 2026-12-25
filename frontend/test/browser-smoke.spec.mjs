@@ -1624,6 +1624,8 @@ test('The graph stays put whatever its reading says', async ({ page }) => {
     const top = () => graph.locator('.chart-readout + *').evaluate(plot => plot.getBoundingClientRect().top + scrollY);
     for (const width of [360, 393, 700, 1000, 1280]) {
         await page.setViewportSize({ width, height: 800 });
+        // The section table is redrawn in the next frame when the width crosses a breakpoint.
+        await page.evaluate(() => new Promise(done => { requestAnimationFrame(done); }));
         await readout.evaluate(element => element.replaceChildren());
         const empty = await top();
         await readout.evaluate(element => {
