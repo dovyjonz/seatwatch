@@ -99,8 +99,8 @@ _BODY_NOW = re.compile(r"\beffective\s+immediately\b", re.IGNORECASE)
 # without the school and level. A long cell wraps, so the row runs on to the next.
 _ROW = re.compile(
     r"^[ \t]*(?:\d+[ \t]+)?(?:"
-    r"[A-Z][A-Za-z]{1,5}[ \t]+(?P<level>[A-Z][A-Za-z]{1,4})[ \t]+"
-    r"(?P<abbr>[A-Za-z]{2,7})\s*(?P<number>\d{2,3}[A-Za-z]?(?:-\d+)?)"
+    r"[A-Z][A-Za-z]{1,5}[ \t]+(?P<level>[A-Z][A-Za-z]{1,5})[ \t]+"
+    r"(?P<abbr>[A-Za-z]{2,7})\s*(?P<number>\d{2,3}(?:[A-Za-z]|[ \t]L(?=\s))?(?:-\d+)?)"
     r"|(?P<bare_abbr>[A-Z]{2,7})[ \t]+(?P<bare_number>\d{3}[A-Za-z]?(?:-\d+)?)"
     r")(?=[\s/]|$)",
     re.MULTILINE,
@@ -110,7 +110,8 @@ _ODD_ROW = re.compile(
     r"^[ \t]*(?:\d+[ \t]+)?[A-Z][A-Za-z]{1,5}[ \t]+(?:UG|NUFYP)\b", re.MULTILINE
 )
 _TABLE_END = re.compile(
-    r"^[ \t]*(?:We highly encourage|Please plan|Thank you|Kind regards)\b"
+    r"We highly encourage\b"  # can run on from the last row: "raise to 45We highly"
+    r"|^[ \t]*(?:Please plan|Thank you|Kind regards)\b"
     r"|^On .{5,120}? wrote:",
     re.IGNORECASE | re.MULTILINE | re.DOTALL,
 )
@@ -122,18 +123,32 @@ _SECTION_TYPES: dict[str, str] = {
         *("L", "S", "R", "T", "P", "Lb", "PLb", "ChLb", "CLb", "Int", "IS"),
         *("Wsh", "CP", "ClinPract", "OCA", "ActLearn", "CL", "Th"),
     )
-} | {"chemlab": "ChLb"}
+} | {
+    # Other names seen in emails.
+    "chemlab": "ChLb",
+    "phlb": "PLb",
+    "lab": "Lb",
+    "seminar": "S",
+    "tutorial": "T",
+}
 _TYPE = "|".join(sorted(_SECTION_TYPES, key=len, reverse=True))
-# "1L" or "1 L", but not "19th", nor "1 T 10:00", where T is Tuesday.
+# Words before a new cap: "1L decrease to 50". Not "raise by 5", which isn't the cap.
+_CAP_TO = r"(?:(?:(?i:raised?|increased?|decreased?|reduced?)\s+)?(?i:to)\s+)?"
+# "1L" or "1 L", but not "19th", nor "1 T 10:00" or "1 T 2 PM", where T is Tuesday,
+# nor "Foundation Math 1 Seminar 9".
 _SECTION = re.compile(
-    rf"(?<!\S)(?P<index>\d{{1,2}})(?=\s?[A-Z])(?:(?P<type>(?i:{_TYPE}))"
-    rf"|\s(?P<spaced>(?i:{_TYPE}))(?!\s+\d{{1,2}}[:.]\d{{2}}))"
-    r"(?:\s+(?P<cap>\d+)(?!\S))?(?!\S)"
+    rf"(?<!\S)(?P<index>\d{{1,2}})(?!th)(?:(?P<type>(?i:{_TYPE}))"
+    rf"|\s(?=[A-Z])(?!(?i:seminar|tutorial)\s+\d)(?P<spaced>(?i:{_TYPE}))"
+    r"(?!\s+\d{1,2}(?:[:.]\d{2}|\s*[AP]M)))"
+    rf"(?:\s+{_CAP_TO}(?P<cap>\d+)(?!\S))?(?!\S)"
 )
 # A section written without its type: "2 23" at the end of a capacity row, otherwise
 # the only number before the times and rooms.
-_BARE_CAPACITY = re.compile(r"\s(?P<index>\d{1,2})\s+(?P<cap>\d+)(?:\s+[A-Za-z]+)?$")
-_BARE_NUMBER = re.compile(r"(?<!\S)\d{1,2}(?!\S)")
+_BARE_CAPACITY = re.compile(
+    rf"\s(?P<index>\d{{1,2}})\s+{_CAP_TO}(?P<cap>\d+)(?:\s+[A-Za-z]+)?$"
+)
+# "2W" counts as untyped: the data has it as 2Wsh for LING 371 but 1W as 1P for BBA 499.
+_BARE_NUMBER = re.compile(r"(?<!\S)\d{1,2}(?=W?(?!\S))")
 _NUMBERED = re.compile(r"(?<!\S)\d{1,2}(?![\d.:])")
 _TIMES_AND_ROOMS = re.compile(
     r"\b(?:(?i:online|distant|TBA|TBC)\b|[MTWRF]{1,5}\s+\d)|\d[:.]\d\d"
@@ -260,18 +275,20 @@ def _effective_time(
     subject: str, text: str, received: dt.datetime
 ) -> tuple[dt.datetime, ...]:
     # An "effective from" time needs its date: a misspelt month must not
-    # become the received date. The body may still give it.
-    if (found := _SUBJECT_FROM.search(subject)) and (
-        times := _times(_clean(found["rest"]), received, 1, date_required=True)
-    ):
+    # become the received date. The body may still give it, also when the subject
+    # keeps the date of an older email.
+    times: tuple[dt.datetime, ...] = ()
+    if found := _SUBJECT_FROM.search(subject):
+        times = _times(_clean(found["rest"]), received, 1, date_required=True)
+    if times and times[0].date() >= received.date():
         return times
     if _SUBJECT_NOW.search(subject):
         return (received,)
     if found := _BODY_FROM.search(text):
-        return _times(found["rest"], received, 1, date_required=True)
+        return _times(found["rest"], received, 1, date_required=True) or times
     if _BODY_NOW.search(text):
         return (received,)
-    return ()
+    return times
 
 
 def _times(
@@ -336,7 +353,7 @@ def _sections(body: str, kind: str) -> tuple[tuple[Section, ...], tuple[Unread, 
             continue
         course = (
             row["abbr"] or row["bare_abbr"],
-            row["number"] or row["bare_number"],
+            re.sub(r"\s", "", row["number"] or row["bare_number"]),
         )
         found = list(_SECTION.finditer(text, row.end(), end_at))
         if not found:
