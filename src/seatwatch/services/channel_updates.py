@@ -121,6 +121,7 @@ def _priority_update(
         lambda link: render_priority_post(
             old["courses"],
             document["courses"],
+            programs=document["programs"],
             semester=semester,
             found_at=document["fetchedAt"],
             course_link=link,
@@ -128,6 +129,7 @@ def _priority_update(
         lambda targets, profile: render_priority_post(
             old["courses"],
             document["courses"],
+            programs=document["programs"],
             semester=semester,
             found_at=document["fetchedAt"],
             targets=targets,

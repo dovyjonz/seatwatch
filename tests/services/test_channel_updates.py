@@ -2,7 +2,9 @@
 
 import datetime as dt
 import json
+import re
 import sqlite3
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 from zoneinfo import ZoneInfo
 
@@ -14,6 +16,7 @@ from seatwatch.control.store import ControlStore
 from seatwatch.forecast import SLOTS
 from seatwatch.models import Course, EnrollmentSnapshot, Section
 from seatwatch.priorities.rules import normalize_rule, split_items
+from seatwatch.reporting.priority_moves import MAJOR_CODES
 from seatwatch.reporting.telegram_rich import SUPPORTED_TAGS, rich_size
 from seatwatch.reporting.update_posts import render_priority_post
 from seatwatch.services.channel_updates import _dates_update, announce_updates
@@ -29,6 +32,13 @@ SEMESTER = "Spring 2027"
 TZ = ZoneInfo("Asia/Almaty")
 TAG = "[SCHEDULE ANNOUNCEMENT]"
 NOW = dt.datetime(2026, 12, 22, 9, 35)
+
+
+PROGRAMS = {
+    "SCAI": ["Computer Science", "Mathematics", "Undeclared"],
+    "SOE": ["Geology", "Undeclared"],
+    "SSH": ["Economics", "Physics", "Sociology", "Undeclared"],
+}
 
 
 def _listed(*raw: str, **fields) -> dict:
@@ -49,32 +59,59 @@ def _listed(*raw: str, **fields) -> dict:
 
 
 def _priority_html(old: dict, new: dict) -> str:
-    post = render_priority_post(old, new, semester=SEMESTER, found_at=None)
+    post = render_priority_post(
+        old, new, programs=PROGRAMS, semester=SEMESTER, found_at=None
+    )
     assert post is not None
     return post.html
 
 
-def test_priority_post_names_the_cohorts_added_and_removed_by_round():
+def test_priority_post_says_who_registers_earlier_and_later():
     html = _priority_html(
         {"GEOL 103": _listed("3 year UG SSH, 4 year UG SSH")},
         {
             "GEOL 103": _listed(
-                "4 year UG SSH", "3 year UG SSH", "SSH", "Undeclared SSH", prereq="X"
+                "4 year UG SSH", "3 year UG SSH", "", "2 year UG SSH", prereq="X"
             )
         },
     )
 
     assert "Priority list changed for GEOL 103" in html
-    assert "P1 removed: Y3 SSH<br>P2 added: Y3 SSH<br>" in html
     # The fourth tier shares round three.
-    assert "P3 added: SSH, undeclared SSH<br>Prerequisites added" in html
+    assert (
+        "<ul><li><b>Later, P1 to P2:</b> Y3 SSH</li>"
+        "<li><b>Added to P3:</b> Y2 SSH</li><li>Prerequisites added</li></ul>"
+    ) in html
 
 
-def test_years_with_the_same_cohorts_are_listed_together():
-    html = _priority_html(
-        {"A 1": _listed()}, {"A 1": _listed("3 year UG SSH, 4 year UG SSH")}
-    )
-    assert "P1 added: Y3, Y4 SSH<" in html
+@pytest.mark.parametrize(
+    ("before", "after", "line"),
+    [
+        ("", "3 year UG SSH, 2 year UG SSH", "Added to P1:</b> Y2–Y3 SSH<"),
+        ("", "SOE, SSH", "Added to P1:</b> All years SoE, SSH<"),
+        ("", "SCAI, SOE, SSH", "Added to P1:</b> All years everyone<"),
+        ("", "4 year UG SSH Economics", "Added to P1:</b> Y4+ ECON<"),
+        ("", "Undeclared SOE", "Added to P1:</b> All years undeclared SoE<"),
+        ("3 year UG SSH Sociology", "SSH", "Y4+ SSH; Y3 SSH (except SOC); Y1–Y2 SSH<"),
+        ("SSH, SOE", "SOE", "Removed from P1:</b> All years SSH<"),
+    ],
+)
+def test_priority_moves_name_years_and_groups_as_the_site_does(before, after, line):
+    # A blank list is open to everyone, so start each with text that names nobody.
+    old, new = (_listed(f"Permission, {cell}".rstrip(", ")) for cell in (before, after))
+    assert line in _priority_html({"A 1": old}, {"A 1": new})
+
+
+def test_major_codes_match_the_site():
+    script = Path("frontend/src/model/priority.mjs").read_text()
+    table = script.partition("const MAJOR_CODES = {")[2].partition("};")[0]
+    assert dict(re.findall(r"'([^']+)': '([A-Z]+)'", table)) == MAJOR_CODES
+
+
+def test_a_new_course_lists_its_rounds():
+    html = _priority_html({}, {"A 1": _listed("4 year UG SSH", "SSH")})
+    assert "Added to the list</li><li><b>P1:</b> Y4+ SSH" in html
+    assert "<b>P2:</b> Y1–Y3 SSH" in html
 
 
 def test_a_parser_only_difference_is_not_a_change():
@@ -82,7 +119,11 @@ def test_a_parser_only_difference_is_not_a_change():
     new = {**old, "tiers": [[], [], [], []]}
     assert (
         render_priority_post(
-            {"A 1": old}, {"A 1": new}, semester=SEMESTER, found_at=None
+            {"A 1": old},
+            {"A 1": new},
+            programs=PROGRAMS,
+            semester=SEMESTER,
+            found_at=None,
         )
         is None
     )
@@ -92,7 +133,9 @@ def test_an_oversized_priority_post_leaves_out_the_smallest_changes():
     new = {f"C {n}": _listed("SSH", title="T" * 200) for n in range(400)}
     new["BIG 1"] = _listed("SSH", "SCAI, SOE")
 
-    post = render_priority_post({}, new, semester=SEMESTER, found_at=None)
+    post = render_priority_post(
+        {}, new, programs=PROGRAMS, semester=SEMESTER, found_at=None
+    )
 
     assert post is not None
     assert not too_big(post.html)
@@ -146,7 +189,11 @@ class Channel:
     def priorities(self, courses: dict) -> None:
         self.write(
             "priorities/spring-2027/latest.json",
-            {"courses": courses, "fetchedAt": "2026-12-22T09:30:00+05:00"},
+            {
+                "courses": courses,
+                "programs": PROGRAMS,
+                "fetchedAt": "2026-12-22T09:30:00+05:00",
+            },
         )
 
     def forecast(self, built: str = "2026-12-21T14:00:00+05:00", p: float = 0.3):
@@ -258,7 +305,10 @@ async def test_a_changed_list_is_posted_once_after_a_silent_first_run(channel):
 
     channel.priorities({"A 1": _listed("SCAI")})
     (html,) = await channel.run()
-    assert "P1 added: SCAI<br>P1 removed: SSH" in html
+    assert (
+        "<b>Added to P1:</b> All years SCAI</li><li><b>Removed from P1:</b> All years SSH"
+        in html
+    )
     assert await channel.run() == []
 
 

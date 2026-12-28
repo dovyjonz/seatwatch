@@ -9,6 +9,8 @@ from telegram.error import BadRequest
 
 from seatwatch.models import Course, Section
 from seatwatch.subscriptions.catalog import SubscriptionCatalog
+from seatwatch.subscriptions.forecasts import WatchForecast
+from seatwatch.subscriptions.formatting import render_watch_forecast
 from seatwatch.subscriptions.interactions import SubscriptionInteractions
 from seatwatch.subscriptions.models import (
     AlertSection,
@@ -220,6 +222,15 @@ async def test_watch_screen_uses_live_forecast_and_falls_back(
 
     path.unlink()
     assert await watch_screen() == frozen
+
+
+@pytest.mark.parametrize("state", ["full now", "open now"])
+def test_a_watch_shows_its_live_state_as_a_sentence(state):
+    forecast = WatchForecast("", "P1 Y3", None, None, state)
+
+    html = render_watch_forecast(forecast, has_profile=True, has_program=True)
+
+    assert html == f"<p>{state.capitalize()}</p>"
 
 
 @pytest.mark.asyncio

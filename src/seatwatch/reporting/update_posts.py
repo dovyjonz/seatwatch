@@ -5,11 +5,11 @@ and returns a post, or None when a reader would see no difference. They follow t
 seat posts: a heading, course rows with a watch link, the rest folded, a footer.
 """
 
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime
 from html import escape
 from string import ascii_letters
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 from ..availability import is_full
@@ -20,7 +20,7 @@ from ..data.instructor_normalization import clean_instructor_text, instructor_id
 from ..forecast import SLOTS
 from ..forecast.read import slot_probability
 from ..models import EnrollmentSnapshot
-from ..priorities.rules import Rule
+from ..priorities.rules import CourseRules
 from ..subscriptions.formatting import professor_name, section_cell, table, tg_time
 from ..subscriptions.models import SubscriptionTarget
 from ..utils import get_section_sort_key
@@ -33,6 +33,7 @@ from .channel_post import (
     fit,
     seats_footer,
 )
+from .priority_moves import Programs, priority_moves
 
 # A smaller move in the chance of being full is not worth a row.
 MIN_CHANCE_CHANGE = 10
@@ -124,54 +125,17 @@ def _section_table(
 # Priority list
 
 
-def _cohorts(rules: Iterable[tuple]) -> str:
-    """Rules as text, grouped by year: "Y3, Y4 SCAI, SSH; undeclared SSH"."""
-    by_year: dict[int, set[str]] = {}
-    for school, major, year, undeclared in rules:
-        name = f"undeclared {school}" if undeclared else major or school
-        by_year.setdefault(year or 0, set()).add(name or "all students")
-    years_by_names: dict[tuple[str, ...], list[str]] = {}
-    for year, names in sorted(by_year.items(), key=lambda item: item[0] or 9):
-        label = f"Y{year}{'+' * (year == 5)}" if year else ""
-        years_by_names.setdefault(tuple(sorted(names, key=str.casefold)), []).append(
-            label
-        )
-    return "; ".join(
-        f"{', '.join(filter(None, years))} {', '.join(names)}".strip()
-        if all(years)
-        else ", ".join(names)
-        for names, years in years_by_names.items()
-    )
-
-
-def _rounds(course: Mapping[str, Any] | None) -> list[set[tuple]]:
-    """Rules by round; the list's fourth tier shares round three."""
-    rounds: list[set[tuple]] = [set(), set(), set()]
-    tiers: list[list[Rule]] = course["tiers"] if course else []
-    for index, tier in enumerate(tiers):
-        rounds[min(index, 2)] |= {
-            (rule["school"], rule["major"], rule["year"], rule["undeclared"])
-            for rule in tier
-        }
-    return rounds
-
-
 def _priority_lines(
-    old: Mapping[str, Any] | None, new: Mapping[str, Any]
+    old: Mapping[str, Any] | None, new: Mapping[str, Any], programs: Programs
 ) -> tuple[int, list[str]]:
-    """The size of a course's change and its lines of text."""
+    """The size of a course's change and its lines, as HTML."""
     size, lines = 0, []
     # Equal source text means only our parser changed, not the registrar's list.
     if old is None or old["rawTiers"] != new["rawTiers"]:
-        for number, (before, after) in enumerate(
-            zip(_rounds(old), _rounds(new), strict=True), start=1
-        ):
-            added, removed = after - before, before - after
-            size += len(added) + len(removed)
-            if added:
-                lines.append(escape(f"P{number} added: {_cohorts(added)}"))
-            if removed:
-                lines.append(escape(f"P{number} removed: {_cohorts(removed)}"))
+        size, moves = priority_moves(
+            cast(CourseRules, old) if old else None, cast(CourseRules, new), programs
+        )
+        lines = [f"<b>{label}:</b> {escape(who)}" for label, who in moves]
         if new["permission"] != bool(old and old["permission"]):
             size += 1
             text = "Now needs" if new["permission"] else "No longer needs"
@@ -195,6 +159,7 @@ def render_priority_post(
     old: Mapping[str, Any],
     new: Mapping[str, Any],
     *,
+    programs: Programs,
     semester: str,
     found_at: str | None,
     course_link: CourseLink | None = None,
@@ -214,25 +179,27 @@ def render_priority_post(
 
     def add(size: int, code: str, title: str, lines: list[str], linked: bool) -> None:
         nonlocal moved
+        slot = ""
         if reader_slot is not None:
             was, now = reader_slot(before, code), reader_slot(after, code)
             if was is None or now is None or was != now:
                 moved = True
             if now is not None and was == now:
-                lines = [f"Your slot is still {now}", *lines]
+                slot = f"<br>Your slot is still {now}"
             elif now is not None:
                 start = f"was {was}, now " if was is not None else ""
-                lines = [f"Your slot: {start}{now}", *lines]
-        # Lines, not a table: cohort lists are long and have to wrap on a phone.
+                slot = f"<br>Your slot: {start}{now}"
+        # A list, not a table: cohort lists are long and have to wrap on a phone.
         url = course_link(code) if course_link and linked else None
         name = f'<a href="{escape(url)}">{escape(code)}</a>' if url else escape(code)
         head = f"<b>{f'{name} {escape(title)}'.strip()}</b>"
-        changes.append((size, code, f"<p>{'<br>'.join([head, *lines])}</p>"))
+        items = "".join(f"<li>{line}</li>" for line in lines)
+        changes.append((size, code, f"<p>{head}{slot}</p><ul>{items}</ul>"))
 
     for code in old.keys() - new.keys():
         add(1, code, old[code]["title"], ["Removed from the list"], False)
     for code, course in new.items():
-        size, lines = _priority_lines(old.get(code), course)
+        size, lines = _priority_lines(old.get(code), course, programs)
         if code not in old:
             size, lines = size + 1, ["Added to the list", *lines]
         if lines:
