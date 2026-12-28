@@ -2,7 +2,8 @@
 
 ``parse`` turns one email's subject and plain-text body into its kind, the
 times it takes effect and the course sections it lists. A row it cannot read is
-kept as unread rather than guessed; ``fill_in`` may complete it from the enrollment data.
+kept as unread rather than guessed; the enrollment data may complete it (``fill_in``,
+``match_types``, ``work_out``).
 """
 
 import datetime as dt
@@ -154,6 +155,12 @@ _REVERSED_SECTION = re.compile(
 _BARE_CAPACITY = re.compile(
     rf"\s(?P<index>\d{{1,2}})\s+{_CAP_TO}(?P<cap>\d+)(?:\s+[A-Za-z]+)?$"
 )
+# "1L increase 13" or "1L raise by 5": the change, or perhaps the new cap.
+_CHANGE = re.compile(
+    r"\s+(?:(?P<up>raised?|increased?)|decreased?|reduced?)\s+(?P<by>by\s+)?"
+    r"(?P<seats>\d+)(?!\S)",
+    re.IGNORECASE,
+)
 # "2W" counts as untyped: the data has it as 2Wsh for LING 371 but 1W as 1P for BBA 499.
 _BARE_NUMBER = re.compile(r"(?<!\S)\d{1,2}(?=W?(?!\S))")
 _NUMBERED = re.compile(r"(?<!\S)\d{1,2}(?![\d.:])")
@@ -175,17 +182,31 @@ _UNREAD_LENGTH = 300
 
 
 @dataclass(frozen=True)
-class Unread:
-    """Part of an email whose section is not clear.
+class Change:
+    """Seats added, or removed when negative.
 
-    ``course`` is set when the enrollment data may complete it: with ``index``, the
-    section's number, or without one when the row names no section at all.
+    Without ``by`` ("increase 13") the number may instead be the new cap.
+    """
+
+    seats: int
+    by: bool
+
+
+@dataclass(frozen=True)
+class Unread:
+    """Part of an email that is not clear, with what could be read.
+
+    ``section`` is a full id such as 1L when only the new cap is unclear, or a bare
+    number when the row leaves out the type. ``fillable``: the enrollment data may
+    complete the section, by its number or, without one, as the course's only section.
     """
 
     text: str
     course: tuple[str, str] | None = None
-    index: str | None = None
+    section: str | None = None
     cap: int | None = None
+    fillable: bool = False
+    change: Change | None = None
 
 
 @dataclass(frozen=True)
@@ -225,13 +246,15 @@ def fill_in(
     found: list[Section] = []
     left: list[Unread] = []
     for row in unread:
-        sections = enrolled.get(" ".join(row.course), ()) if row.course else ()
+        if row.course is None or not row.fillable:
+            left.append(row)
+            continue
         fits = [
             section
-            for section in sections
-            if row.index is None or _index(section) == row.index
+            for section in enrolled.get(" ".join(row.course), ())
+            if row.section is None or _index(section) == row.section
         ]
-        if row.course and len(fits) == 1:
+        if len(fits) == 1:
             found.append((*row.course, fits[0], row.cap))
         else:
             left.append(row)
@@ -265,6 +288,37 @@ def match_types(
             section = (abbr, number, fits[0], cap)
         result.append(section)
     return tuple(result), tuple(renamed)
+
+
+def work_out(
+    unread: tuple[Unread, ...],
+    enrolled: Mapping[str, Mapping[str, int]],
+    *,
+    ahead: bool,
+) -> tuple[dict[Section, int], tuple[Unread, ...]]:
+    """New caps that the current ones settle, by section, and the rows still unread.
+
+    "Increase 13" can only mean 53 when the section has 40 seats. When the change is
+    not ``ahead``, the data may already include it, so only a rise from 0 is certain.
+    """
+    caps: dict[Section, int] = {}
+    left: list[Unread] = []
+    for row in unread:
+        if row.course is None or row.section is None or row.change is None:
+            left.append(row)
+            continue
+        now = enrolled.get(" ".join(row.course), {}).get(row.section)
+        fits: set[int] = set()
+        if now is not None and (ahead or now == 0):
+            seats = row.change.seats
+            fits.add(now + seats)
+            if not row.change.by and (abs(seats) > now) == (seats > 0):
+                fits.add(abs(seats))
+        if len(fits) == 1 and min(fits) >= 0:
+            caps[(*row.course, row.section, None)] = fits.pop()
+        else:
+            left.append(row)
+    return caps, tuple(left)
 
 
 def _index(section: str) -> str:
@@ -423,11 +477,26 @@ def _sections(body: str, kind: str) -> tuple[tuple[Section, ...], tuple[Unread, 
         name = _SECTION_TYPES[written.lower()]
         cap = section["cap"] if kind == "capacity" else None
         if kind == "capacity" and cap is None:
-            unread.append(Unread(whole))
+            unread.append(
+                Unread(
+                    whole,
+                    course,
+                    f"{section['index']}{name}",
+                    change=_change(text, section.end(), end_at),
+                )
+            )
         sections.append(
             (*course, f"{section['index']}{name}", int(cap) if cap else None)
         )
     return tuple(sections), tuple(unread)
+
+
+def _change(text: str, start: int, end: int) -> Change | None:
+    found = _CHANGE.match(text, start, end)
+    if found is None:
+        return None
+    seats = int(found["seats"])
+    return Change(seats if found["up"] else -seats, bool(found["by"]))
 
 
 def _unread(whole: str, course: tuple[str, str], rest: str, kind: str) -> Unread:
@@ -435,17 +504,17 @@ def _unread(whole: str, course: tuple[str, str], rest: str, kind: str) -> Unread
     if kind == "capacity":
         bare = _BARE_CAPACITY.search(rest)
         if bare is None or _NUMBERED.search(rest[: bare.start()]):
-            return Unread(whole)
-        return Unread(whole, course, bare["index"], int(bare["cap"]))
+            return Unread(whole, course)
+        return Unread(whole, course, bare["index"], int(bare["cap"]), fillable=True)
     if times := _TIMES_AND_ROOMS.search(rest):
         rest = rest[: times.start()]
     numbered = _NUMBERED.findall(rest)
     if not numbered:
-        return Unread(whole, course)
+        return Unread(whole, course, fillable=True)
     bare = _BARE_NUMBER.findall(rest)
     if len(numbered) == len(bare) == 1:
-        return Unread(whole, course, bare[0])
-    return Unread(whole)
+        return Unread(whole, course, bare[0], fillable=True)
+    return Unread(whole, course)
 
 
 def _short(text: str) -> str:

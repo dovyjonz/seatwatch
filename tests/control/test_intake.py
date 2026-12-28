@@ -215,13 +215,17 @@ def take_unclear(store, enrolled, *, late=dt.timedelta(0)):
 
 
 def test_unclear_rows_are_completed_or_quoted_to_the_operator(store):
-    note = take_unclear(store, lambda: {"FIN 201": {"1L"}, "PER 101": {"1L"}})
+    note = take_unclear(store, lambda: {"FIN 201": {"1L": 20}, "PER 101": {"1L": 24}})
 
     (stored,) = store.announcements()
-    assert stored.sections == (("PHYS", "162", "1L", 230), ("FIN", "201", "1L", 23))
+    assert stored.sections == (
+        ("PHYS", "162", "1L", 230),
+        ("FIN", "201", "1L", 23),
+        ("PER", "101", "7", 24),
+    )
     assert note is not None
     assert "these sections: FIN 201 1L." in note.text
-    assert note.text.endswith("SSH UG PER 101 Beginner Persian 7 24")
+    assert note.text.endswith("The email doesn't say:\nPER 101 7: the section type")
 
 
 @pytest.mark.parametrize(
@@ -240,7 +244,7 @@ def test_a_wrong_section_type_is_corrected_unless_the_section_is_new(
         received_at=now,
         now=now,
         tz=ALMATY,
-        enrolled=lambda: {"KAZ 313": {"1S", "2S"}},
+        enrolled=lambda: {"KAZ 313": {"1S": 30, "2S": 30}},
     )
 
     (stored,) = store.announcements()
@@ -260,9 +264,47 @@ def test_missing_enrollment_data_still_records_and_quotes_the_email(store):
     note = take_unclear(store, broken)
 
     (stored,) = store.announcements()
-    assert stored.sections == (("PHYS", "162", "1L", 230),)
+    assert stored.sections == (
+        ("PHYS", "162", "1L", 230),
+        ("FIN", "201", "1", 23),
+        ("PER", "101", "7", 24),
+    )
     assert note is not None
-    assert "GSB UG FIN 201 Principles of Finance 1 23" in note.text
+    assert "FIN 201 1: the section type" in note.text
+
+
+@pytest.mark.parametrize(
+    ("change", "seats", "effective", "cap", "line"),
+    [
+        ("increase 13", 0, "IMMEDIATELY", 13, "KFL 101 1L to 13."),
+        ("increase 13", 40, "FROM 13.30, DECEMBER 29, 2026", 53, "KFL 101 1L to 53."),
+        ("raise by 5", 20, "FROM 13.30, DECEMBER 29, 2026", 25, "KFL 101 1L to 25."),
+        ("decrease 30", 20, "FROM 13.30, DECEMBER 29, 2026", None, "total or the de"),
+        ("increase 13", 10, "FROM 13.30, DECEMBER 29, 2026", None, "total or the in"),
+        # The data may already include a change in force.
+        ("increase 13", 40, "IMMEDIATELY", None, "total or the increase"),
+        ("raise by 5", 20, "IMMEDIATELY", None, "only the increase of 5"),
+    ],
+)
+def test_the_current_seats_settle_a_change_only_when_one_total_fits(
+    store, change, seats, effective, cap, line
+):
+    now = dt.datetime(2026, 12, 28, 17, 0, tzinfo=ALMATY)
+    note = intake(
+        store,
+        message_id="change",
+        subject=f"[SCHEDULE ANNOUNCEMENT] CAPACITY RAISE - EFFECTIVE {effective}",
+        body=f"SSH UG KFL 101 Elementary Kazakh 1L {change}",
+        received_at=now,
+        now=now,
+        tz=ALMATY,
+        enrolled=lambda: {"KFL 101": {"1L": seats}},
+    )
+
+    (stored,) = store.announcements()
+    assert stored.sections == (("KFL", "101", "1L", cap),)
+    assert note is not None
+    assert line in note.text
 
 
 def test_an_email_that_breaks_the_parser_is_recorded_and_quoted(store, monkeypatch):

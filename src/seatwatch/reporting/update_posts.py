@@ -8,6 +8,7 @@ seat posts: a heading, course rows with a watch link, the rest folded, a footer.
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from html import escape
+from string import ascii_letters
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -56,11 +57,20 @@ def _parts(code: str) -> set[str]:
 
 
 def _watched(targets: Targets | None, code: str, section_id: str | None = None) -> bool:
-    """Whether a reader watches a section, or anything in a course without one."""
+    """Whether a reader watches a section, or anything in a course without one.
+
+    A bare number, from an email without the section type, fits every type.
+    """
     return targets is None or any(
         _parts(target.course_code) & _parts(code)
         and (
-            target.is_course or section_id is None or target.section_code == section_id
+            target.is_course
+            or not section_id
+            or target.section_code == section_id
+            or (
+                section_id.isdigit()
+                and (target.section_code or "").rstrip(ascii_letters) == section_id
+            )
         )
         for target in targets
     )
@@ -516,11 +526,14 @@ def render_email_post(
             courses[code] = [(title,)]
         section = course.sections.get(section_id) if course else None
         name = section_cell(section_id, section.instructor if section else None)
+        clear = not (section_id == "" or section_id.isdigit())
+        if not clear:
+            name = f"Section {section_id}" if section_id else "Section not clear"
         if email.kind == "capacity":
             was = str(section.capacity) if section else ""
-            row = (name, was, f"<b>{seats}</b>" if seats is not None else "")
+            row = (name, was, f"<b>{seats}</b>" if seats is not None else "see email")
         else:
-            row = (name,)
+            row = (name if clear else f"{name}, see the registrar's email",)
         courses[code].append(row)
 
     heading = LABELS[email.kind]
