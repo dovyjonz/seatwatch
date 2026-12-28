@@ -6,14 +6,15 @@ at once; the operator can cancel it from the note. The note is stored with the
 announcement, and the bot sends any note not yet sent. A new priority email also
 asks the scheduler to refresh the priority list, instead of waiting for the hourly check.
 
-Nothing unreadable is dropped silently: the note quotes it for the operator to check, and
-names the sections completed or renamed from the enrollment data.
+Nothing unreadable is dropped silently: the note says what is missing or quotes the row, and
+names what came from the enrollment data. A row whose course is clear is stored without its
+section type ("6") or section (""), so the channel post still names the course.
 """
 
 import datetime as dt
 import logging
 import re
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -27,6 +28,7 @@ from .announcements import (
     kind_of,
     match_types,
     parse,
+    work_out,
 )
 from .store import ControlStore
 
@@ -35,8 +37,8 @@ logger = logging.getLogger(__name__)
 # A section as the email names it, and its name in the enrollment data.
 Renamed = tuple[Section, str]
 
-# Section ids by course code, e.g. {"PER 101": {"1L", "2L"}}.
-Enrolled = Callable[[], Mapping[str, Collection[str]]]
+# Each section's capacity by course code, e.g. {"PER 101": {"1L": 24, "2L": 24}}.
+Enrolled = Callable[[], Mapping[str, Mapping[str, int]]]
 
 LABELS = {
     "capacity": "Capacity change",
@@ -86,7 +88,7 @@ def intake(
     """Record one announcement once; return its note, if it has one.
 
     ``note_sent``: the caller delivers the note itself (a reply to a paste).
-    ``enrolled`` completes unclear rows and corrects section types.
+    ``enrolled`` completes unclear rows, corrects section types and settles seat counts.
     """
     if store.has_announcement(message_id):
         return None
@@ -98,6 +100,7 @@ def intake(
         parsed = Parsed(kind_of(subject, body), (), (), (Unread(excerpt),))
     filled: tuple[Section, ...] = ()
     renamed: tuple[Renamed, ...] = ()
+    worked: dict[Section, int] = {}
     # A new section may rightly be missing from the data, so its type stays.
     check_types = bool(parsed.sections) and parsed.kind != "new_sections"
     if check_types or any(row.course for row in parsed.unread):
@@ -109,15 +112,39 @@ def intake(
             sections = parsed.sections
             if check_types:
                 sections, renamed = match_types(sections, known)
-            filled, unread = fill_in(parsed.unread, known)
+            names = {old[:3]: new for old, new in renamed}
+            filled, unread = fill_in(
+                tuple(
+                    replace(row, section=names.get((*row.course, row.section)))
+                    if row.course
+                    and row.section
+                    and (*row.course, row.section) in names
+                    else row
+                    for row in parsed.unread
+                ),
+                known,
+            )
+            ahead = any(at > now for at in parsed.effective_times)
+            worked, unread = work_out(unread, known, ahead=ahead)
+            sections = tuple(
+                (*section[:3], worked.get(section, section[3])) for section in sections
+            )
             parsed = replace(parsed, sections=(*sections, *filled), unread=unread)
+    # Rows that name their section are already listed.
+    partial = tuple(
+        (*row.course, row.section or "", row.cap)
+        for row in parsed.unread
+        if row.course and (not row.section or row.section.isdigit())
+    )
+    parsed = replace(parsed, sections=(*parsed.sections, *partial))
     added = milestone_times(parsed, now)
+    checks = check_lines(parsed.unread, filled, renamed, worked)
     text = None
     if parsed.unread or (parsed.kind != "other" and received_at >= now - PAST_LIMIT):
         if added:
-            text = note_text(parsed, added, filled, renamed)
+            text = note_text(parsed, added, checks)
         else:
-            text = plain_text(parsed, subject, excerpt, now, filled, renamed)
+            text = plain_text(parsed, subject, excerpt, now, checks)
     announcement_id = store.add_announcement(
         message_id=message_id,
         received_at=received_at,
@@ -162,8 +189,7 @@ def short_time(at: dt.datetime) -> str:
 def note_text(
     parsed: Parsed,
     times: tuple[dt.datetime, ...],
-    filled: tuple[Section, ...] = (),
-    renamed: tuple[Renamed, ...] = (),
+    checks: list[str],
 ) -> str:
     when = "; ".join(short_time(at) for at in times)
     lines = [f"{LABELS[parsed.kind]} from {when}"]
@@ -175,7 +201,7 @@ def note_text(
         lines.append("Hidden milestones added: checks speed up around them.")
     if parsed.kind == "postponed":
         lines.append("The site shows the old slot times until settings.toml changes.")
-    lines += check_lines(parsed.unread, filled, renamed)
+    lines += checks
     return _fit("\n".join(lines))
 
 
@@ -183,6 +209,7 @@ def check_lines(
     unread: tuple[Unread, ...],
     filled: tuple[Section, ...],
     renamed: tuple[Renamed, ...],
+    worked: Mapping[Section, int],
 ) -> list[str]:
     """What the operator should compare with the email."""
     lines = []
@@ -197,12 +224,45 @@ def check_lines(
         )
         lines.append(f"The enrollment data has other section types: {names}.")
         lines.append("SeatWatch used those. Check the email.")
-    if unread:
-        lines.append("SeatWatch couldn't read this. Check the email:")
-        lines += [row.text for row in unread[:UNREAD_SHOWN]]
-        if len(unread) > UNREAD_SHOWN:
-            lines.append(f"and {len(unread) - UNREAD_SHOWN} more")
+    if worked:
+        totals = ", ".join(
+            f"{abbr} {number} {name} to {cap}"
+            for (abbr, number, name, _), cap in worked.items()
+        )
+        lines.append(f"Worked out from the current seat counts: {totals}.")
+    for heading, rows in (
+        (
+            "The email doesn't say:",
+            [
+                f"{' '.join((*row.course, row.section or '')).strip()}: {_missing(row)}"
+                for row in unread
+                if row.course
+            ],
+        ),
+        (
+            "SeatWatch couldn't read this. Check the email:",
+            [row.text for row in unread if row.course is None],
+        ),
+    ):
+        if rows:
+            lines += [heading, *rows[:UNREAD_SHOWN]]
+        if len(rows) > UNREAD_SHOWN:
+            lines.append(f"and {len(rows) - UNREAD_SHOWN} more")
     return lines
+
+
+def _missing(row: Unread) -> str:
+    if row.section is None:
+        return "which section"
+    if row.section.isdigit():
+        return "the section type"
+    if row.change is None:
+        return "the new seat count"
+    change = "increase" if row.change.seats > 0 else "decrease"
+    seats = abs(row.change.seats)
+    if row.change.by:
+        return f"the new total, only the {change} of {seats}"
+    return f"whether {seats} is the new total or the {change}"
 
 
 def _fit(text: str) -> str:
@@ -216,8 +276,7 @@ def plain_text(
     subject: str,
     excerpt: str,
     now: dt.datetime,
-    filled: tuple[Section, ...] = (),
-    renamed: tuple[Renamed, ...] = (),
+    checks: list[str],
 ) -> str:
     title = subject.strip()
     if len(title) > TITLE_LENGTH:
@@ -235,7 +294,7 @@ def plain_text(
             lines.append(f"It took effect at {when}, so no milestone was added.")
     elif parsed.kind in MILESTONE_KINDS:
         lines.append("No effective time found, so no milestone was added.")
-    lines += check_lines(parsed.unread, filled, renamed)
+    lines += checks
     if excerpt and not parsed.unread:
         lines.append(excerpt)
     return _fit("\n".join(lines))
@@ -247,7 +306,7 @@ def sections_text(sections: tuple[Section, ...]) -> str:
     for abbr, number, section, _cap in sections:
         courses.setdefault(f"{abbr} {number}", []).append(section)
     shown = [
-        f"{course} {', '.join(names)}"
+        f"{course} {', '.join(filter(None, names))}".strip()
         for course, names in list(courses.items())[:COURSES_SHOWN]
     ]
     text = "; ".join(shown)

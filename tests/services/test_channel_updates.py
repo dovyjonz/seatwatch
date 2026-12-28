@@ -471,6 +471,40 @@ async def test_a_tagged_email_to_one_student_is_not_posted(channel):
 
 
 @pytest.mark.asyncio
+async def test_a_row_without_a_clear_section_still_names_its_course(channel):
+    await channel.run()
+    channel.watch(1, "CS 101", "1L")
+    channel.watch(2, "CS 101", "2L")
+    channel.watch(3, "CS 101")
+    channel.email(
+        f"{TAG} NEW COURSES/SECTIONS - EFFECTIVE FROM 16.00, DECEMBER 22, 2026",
+        "Dear Students,\n"
+        "SEDS UG CS 101 Programming 2 Online Online Jane Doe\n"
+        "SEDS UG CS 900 Robots Online Online Jane Doe\n",
+    )
+
+    (html,) = await channel.run()
+
+    assert "Section 2, see the registrar's email" in html
+    assert "CS 900" in html
+    assert "Section not clear, see the registrar's email" in html
+    assert channel.private().keys() == {2, 3}
+
+
+@pytest.mark.asyncio
+async def test_an_unclear_seat_count_points_to_the_email(channel):
+    await channel.run()
+    channel.email(
+        f"{TAG} CAPACITY RAISE - EFFECTIVE FROM 16.00, DECEMBER 22, 2026",
+        CAP_BODY.replace("40", "increase 13"),
+    )
+
+    (html,) = await channel.run()
+
+    assert '<td align="right">see email</td>' in html
+
+
+@pytest.mark.asyncio
 async def test_a_seat_count_already_in_the_registrar_file_is_not_news(channel):
     await channel.run()
     channel.email(

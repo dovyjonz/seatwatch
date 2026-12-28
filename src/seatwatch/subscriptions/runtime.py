@@ -575,16 +575,19 @@ class SubscriptionBotRuntime:
         database = DatabaseManager.create_read_only_for_semester(semester)
         return database.get_snapshot_data(snapshot_id)
 
-    def _enrolled_sections(self) -> dict[str, set[str]]:
-        """The active term's section ids by course code, one entry per cross-listed code."""
+    def _enrolled_sections(self) -> dict[str, dict[str, int]]:
+        """Capacities in the active term by course code, one entry per cross-listed code."""
         semester = find_active_semester()
         snapshot_id = self._latest_snapshot_id(semester) if semester else None
         if semester is None or snapshot_id is None:
             return {}
-        sections: dict[str, set[str]] = {}
+        sections: dict[str, dict[str, int]] = {}
         for code, course in self._load_snapshot(semester, snapshot_id).courses.items():
             for part in code.split("/"):
-                sections.setdefault(part.strip(), set()).update(course.sections)
+                sections.setdefault(part.strip(), {}).update(
+                    (name, section.capacity)
+                    for name, section in course.sections.items()
+                )
         return sections
 
     async def _delivery_loop(self) -> None:
