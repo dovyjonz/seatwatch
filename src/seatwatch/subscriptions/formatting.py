@@ -374,7 +374,7 @@ def render_watch_forecast(
     if forecast is None:
         return ""
     if forecast.live_state:
-        return f"<p>{escape(forecast.live_state)}</p>"
+        return f"<p>{escape(forecast.live_state.capitalize())}</p>"
     lines = []
     if not has_profile:
         lines.append("Set /profile to see your slot.")
