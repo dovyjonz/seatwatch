@@ -708,10 +708,11 @@ by default, then sends the operator a note with Cancel (the note is stored with 
 announcement, so one Telegram refused is sent again within 5 s). A new priority email,
 tagged or with "priority" and a course code in its subject, also refreshes the priority list
 at once; the changed list makes the post. A row without a clear section (`FIN 201 … 1 23`)
-is completed from the active term's enrollment data when exactly one section fits. The note
-names those sections and quotes anything that still can't be read, so check both against the
-email. Unreadable graduate rows are left out. Intake is off until all three
-secrets are in `.env`; Status then says "Email intake is off."
+is completed from the active term's enrollment data when exactly one section fits. A section
+the email gives a similar but wrong type (`1L` for 1S) gets the data's type, except in emails
+about new sections. The note names those sections and quotes anything that still can't be
+read, so check both against the email. Unreadable graduate rows are left out. Intake is off
+until all three secrets are in `.env`; Status then says "Email intake is off."
 
 1. In Google Cloud Console, create a project, enable the Gmail API, and configure the
    OAuth consent screen (External or Internal; add the mailbox as a test user).

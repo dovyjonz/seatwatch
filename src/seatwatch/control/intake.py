@@ -7,7 +7,7 @@ announcement, and the bot sends any note not yet sent. A new priority email also
 asks the scheduler to refresh the priority list, instead of waiting for the hourly check.
 
 Nothing unreadable is dropped silently: the note quotes it for the operator to check, and
-names the sections completed from the enrollment data.
+names the sections completed or renamed from the enrollment data.
 """
 
 import datetime as dt
@@ -25,11 +25,15 @@ from .announcements import (
     Unread,
     fill_in,
     kind_of,
+    match_types,
     parse,
 )
 from .store import ControlStore
 
 logger = logging.getLogger(__name__)
+
+# A section as the email names it, and its name in the enrollment data.
+Renamed = tuple[Section, str]
 
 # Section ids by course code, e.g. {"PER 101": {"1L", "2L"}}.
 Enrolled = Callable[[], Mapping[str, Collection[str]]]
@@ -82,7 +86,7 @@ def intake(
     """Record one announcement once; return its note, if it has one.
 
     ``note_sent``: the caller delivers the note itself (a reply to a paste).
-    ``enrolled`` is read only when a row's section is unclear.
+    ``enrolled`` completes unclear rows and corrects section types.
     """
     if store.has_announcement(message_id):
         return None
@@ -93,22 +97,27 @@ def intake(
         logger.warning("Could not read a registrar email: %s", type(error).__name__)
         parsed = Parsed(kind_of(subject, body), (), (), (Unread(excerpt),))
     filled: tuple[Section, ...] = ()
-    if any(row.course for row in parsed.unread):
+    renamed: tuple[Renamed, ...] = ()
+    # A new section may rightly be missing from the data, so its type stays.
+    check_types = bool(parsed.sections) and parsed.kind != "new_sections"
+    if check_types or any(row.course for row in parsed.unread):
         try:
-            filled, unread = fill_in(parsed.unread, enrolled())
+            known = enrolled()
         except Exception as error:  # the note still quotes the rows
             logger.warning("Enrollment data unavailable: %s", type(error).__name__)
         else:
-            parsed = replace(
-                parsed, sections=(*parsed.sections, *filled), unread=unread
-            )
+            sections = parsed.sections
+            if check_types:
+                sections, renamed = match_types(sections, known)
+            filled, unread = fill_in(parsed.unread, known)
+            parsed = replace(parsed, sections=(*sections, *filled), unread=unread)
     added = milestone_times(parsed, now)
     text = None
     if parsed.unread or (parsed.kind != "other" and received_at >= now - PAST_LIMIT):
         if added:
-            text = note_text(parsed, added, filled)
+            text = note_text(parsed, added, filled, renamed)
         else:
-            text = plain_text(parsed, subject, excerpt, now, filled)
+            text = plain_text(parsed, subject, excerpt, now, filled, renamed)
     announcement_id = store.add_announcement(
         message_id=message_id,
         received_at=received_at,
@@ -154,6 +163,7 @@ def note_text(
     parsed: Parsed,
     times: tuple[dt.datetime, ...],
     filled: tuple[Section, ...] = (),
+    renamed: tuple[Renamed, ...] = (),
 ) -> str:
     when = "; ".join(short_time(at) for at in times)
     lines = [f"{LABELS[parsed.kind]} from {when}"]
@@ -165,17 +175,28 @@ def note_text(
         lines.append("Hidden milestones added: checks speed up around them.")
     if parsed.kind == "postponed":
         lines.append("The site shows the old slot times until settings.toml changes.")
-    lines += check_lines(parsed.unread, filled)
+    lines += check_lines(parsed.unread, filled, renamed)
     return _fit("\n".join(lines))
 
 
-def check_lines(unread: tuple[Unread, ...], filled: tuple[Section, ...]) -> list[str]:
+def check_lines(
+    unread: tuple[Unread, ...],
+    filled: tuple[Section, ...],
+    renamed: tuple[Renamed, ...],
+) -> list[str]:
     """What the operator should compare with the email."""
     lines = []
     if filled:
         names = ", ".join(f"{abbr} {number} {name}" for abbr, number, name, _ in filled)
         lines.append(f"The email leaves out part of these sections: {names}.")
         lines.append("SeatWatch took them from the enrollment data. Check the email.")
+    if renamed:
+        names = ", ".join(
+            f"{abbr} {number} {name} is {new}"
+            for (abbr, number, name, _), new in renamed
+        )
+        lines.append(f"The enrollment data has other section types: {names}.")
+        lines.append("SeatWatch used those. Check the email.")
     if unread:
         lines.append("SeatWatch couldn't read this. Check the email:")
         lines += [row.text for row in unread[:UNREAD_SHOWN]]
@@ -196,6 +217,7 @@ def plain_text(
     excerpt: str,
     now: dt.datetime,
     filled: tuple[Section, ...] = (),
+    renamed: tuple[Renamed, ...] = (),
 ) -> str:
     title = subject.strip()
     if len(title) > TITLE_LENGTH:
@@ -213,7 +235,7 @@ def plain_text(
             lines.append(f"It took effect at {when}, so no milestone was added.")
     elif parsed.kind in MILESTONE_KINDS:
         lines.append("No effective time found, so no milestone was added.")
-    lines += check_lines(parsed.unread, filled)
+    lines += check_lines(parsed.unread, filled, renamed)
     if excerpt and not parsed.unread:
         lines.append(excerpt)
     return _fit("\n".join(lines))
