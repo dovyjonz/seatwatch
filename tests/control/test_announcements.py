@@ -5,7 +5,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from seatwatch.control.announcements import Parsed, fill_in, kind_of, parse
+from seatwatch.control.announcements import (
+    Parsed,
+    fill_in,
+    kind_of,
+    match_types,
+    parse,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -365,6 +371,19 @@ def test_a_postponement_may_give_its_time_in_the_subject(subject, body):
             id="3D, 19th and Tuesday are not sections",
         ),
         pytest.param(
+            "CLASSROOM UPDATES",
+            "GSB UG BUS 101 Core Course in Business R5 C3. 2002\n"
+            "70 GSB UG BUS 101 Core Course in Business R13 T 01:00 PM - 01.50 PM\n",
+            [("BUS", "101", "5R", None), ("BUS", "101", "13R", None)],
+            id="the type before the number",
+        ),
+        pytest.param(
+            "SCHEDULE CHANGES",
+            "SOM UG NUR 406.1 Medical-Surgical Nursing 1L change to 09:30 am\n",
+            [("NUR", "406.1", "1L", None)],
+            id="a course number with a point",
+        ),
+        pytest.param(
             "COURSE/SECTION CANCELLATION",
             "SSH UG WCS 362 Screenwriting for Short Films 1 Cancelled\n"
             "We highly encourage students to check section 2L\n",
@@ -487,6 +506,47 @@ def test_an_unclear_row_stays_unread_with_its_text(kind, row):
 
     assert (result.sections, found) == ((), ())
     assert [item.text for item in unread] == [row]
+
+
+def test_a_wrapped_list_of_priority_years_is_not_a_row():
+    body = (
+        "10 SSH UG KOR 101 Beginning Korean 1L MTWR 10:00 AM-10:50 AM 8.317 TBA 0 1\n"
+        "year UG SSH, 1 Year UG SCAI,\n"
+        "1 Year UG SoE, 2 Year UG SCAI\n"
+    )
+    result = parse(
+        "[SCHEDULE ANNOUNCEMENT] NEW COURSES/SECTIONS",
+        body,
+        at(2026, 8, 7, 9, 0),
+        ALMATY,
+    )
+
+    assert result.sections == (("KOR", "101", "1L", None),)
+    assert result.unread == ()
+
+
+@pytest.mark.parametrize(
+    ("named", "enrolled", "expected"),
+    [
+        pytest.param(["1L", "3L"], {"1S", "2S", "3S"}, ["1S", "3S"], id="seminar"),
+        pytest.param(["6Lb"], {"1L", "6CLb"}, ["6CLb"], id="another kind of lab"),
+        pytest.param(["1L"], {"1L", "1S"}, ["1L"], id="already in the data"),
+        pytest.param(["1ChLb"], {"1L"}, ["1ChLb"], id="a lab is not the lecture"),
+        pytest.param(["1T"], {"1L"}, ["1T"], id="a tutorial is not the lecture"),
+        pytest.param(["1L"], {"1S", "1P"}, ["1L"], id="two that may fit"),
+        pytest.param(["1L", "1S"], {"1S"}, ["1L", "1S"], id="the email lists both"),
+        pytest.param(["1L"], {"2S"}, ["1L"], id="another number"),
+    ],
+)
+def test_a_section_type_follows_the_enrollment_data(named, enrolled, expected):
+    sections = tuple(("KAZ", "313", name, None) for name in named)
+
+    result, renamed = match_types(sections, {"KAZ 313": enrolled})
+
+    assert [section[2] for section in result] == expected
+    assert [(old[2], new) for old, new in renamed] == [
+        pair for pair in zip(named, expected, strict=True) if pair[0] != pair[1]
+    ]
 
 
 def test_an_odd_row_does_not_lend_its_section_to_the_row_above():

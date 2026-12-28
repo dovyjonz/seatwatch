@@ -100,14 +100,16 @@ _BODY_NOW = re.compile(r"\beffective\s+immediately\b", re.IGNORECASE)
 _ROW = re.compile(
     r"^[ \t]*(?:\d+[ \t]+)?(?:"
     r"[A-Z][A-Za-z]{1,5}[ \t]+(?P<level>[A-Z][A-Za-z]{1,5})[ \t]+"
-    r"(?P<abbr>[A-Za-z]{2,7})\s*(?P<number>\d{2,3}(?:[A-Za-z]|[ \t]L(?=\s))?(?:-\d+)?)"
+    r"(?P<abbr>[A-Za-z]{2,7})\s*(?P<number>\d{2,3}(?:[A-Za-z]|[ \t]L(?=\s))?(?:[-.]\d+)?)"
     r"|(?P<bare_abbr>[A-Z]{2,7})[ \t]+(?P<bare_number>\d{3}[A-Za-z]?(?:-\d+)?)"
     r")(?=[\s/]|$)",
     re.MULTILINE,
 )
-# An undergraduate row whose course code _ROW can't read.
+# An undergraduate row whose course code _ROW can't read. A wrapped list of priority
+# groups can also start a line with "1 Year UG SoE".
 _ODD_ROW = re.compile(
-    r"^[ \t]*(?:\d+[ \t]+)?[A-Z][A-Za-z]{1,5}[ \t]+(?:UG|NUFYP)\b", re.MULTILINE
+    r"^[ \t]*(?:\d+[ \t]+)?(?!Year\b)[A-Z][A-Za-z]{1,5}[ \t]+(?:UG|NUFYP)\b",
+    re.MULTILINE,
 )
 _TABLE_END = re.compile(
     r"We highly encourage\b"  # can run on from the last row: "raise to 45We highly"
@@ -140,6 +142,11 @@ _SECTION = re.compile(
     rf"(?<!\S)(?P<index>\d{{1,2}})(?!th)(?:(?P<type>(?i:{_TYPE}))"
     rf"|\s(?=[A-Z])(?!(?i:seminar|tutorial)\s+\d)(?P<spaced>(?i:{_TYPE}))"
     r"(?!\s+\d{1,2}(?:[:.]\d{2}|\s*[AP]M)))"
+    rf"(?:\s+{_CAP_TO}(?P<cap>\d+)(?!\S))?(?!\S)"
+)
+# "R5" for 5R.
+_REVERSED_SECTION = re.compile(
+    rf"(?<!\S)(?P<type>(?i:{_TYPE}))(?P<index>\d{{1,2}})"
     rf"(?:\s+{_CAP_TO}(?P<cap>\d+)(?!\S))?(?!\S)"
 )
 # A section written without its type: "2 23" at the end of a capacity row, otherwise
@@ -222,13 +229,54 @@ def fill_in(
         fits = [
             section
             for section in sections
-            if row.index is None or re.sub(r"\D.*", "", section) == row.index
+            if row.index is None or _index(section) == row.index
         ]
         if row.course and len(fits) == 1:
             found.append((*row.course, fits[0], row.cap))
         else:
             left.append(row)
     return tuple(found), tuple(left)
+
+
+def match_types(
+    sections: tuple[Section, ...], enrolled: Mapping[str, Collection[str]]
+) -> tuple[tuple[Section, ...], tuple[tuple[Section, str], ...]]:
+    """Rename sections the email gives another type than the enrollment data.
+
+    The registrar may cancel "1L" when the course only has 1S. A section is renamed when
+    exactly one enrolled section has its number, that one is of a similar type (a lab
+    missing from the data is not the lecture) and the email doesn't list it too.
+    Returns all sections and, for each renamed one, the email's section and the new name.
+    """
+    listed = {section[:3] for section in sections}
+    result: list[Section] = []
+    renamed: list[tuple[Section, str]] = []
+    for section in sections:
+        abbr, number, name, cap = section
+        known = enrolled.get(f"{abbr} {number}", ())
+        fits = [other for other in known if _index(other) == _index(name)]
+        if (
+            name not in known
+            and len(fits) == 1
+            and _family(fits[0]) == _family(name)
+            and (abbr, number, fits[0]) not in listed
+        ):
+            renamed.append((section, fits[0]))
+            section = (abbr, number, fits[0], cap)
+        result.append(section)
+    return tuple(result), tuple(renamed)
+
+
+def _index(section: str) -> str:
+    return re.sub(r"\D.*", "", section)
+
+
+def _family(section: str) -> str:
+    """The types the registrar mixes up: labs, or a course's main sections."""
+    kind = section.lstrip("0123456789")
+    if kind in {"T", "R"}:
+        return kind
+    return "lab" if kind in {"Lb", "PLb", "ChLb", "CLb"} else "main"
 
 
 def kind_of(subject: str, body: str = "") -> str:
@@ -357,6 +405,13 @@ def _sections(body: str, kind: str) -> tuple[tuple[Section, ...], tuple[Unread, 
         )
         found = list(_SECTION.finditer(text, row.end(), end_at))
         if not found:
+            times = _TIMES_AND_ROOMS.search(text, row.end(), end_at)
+            found = list(
+                _REVERSED_SECTION.finditer(
+                    text, row.end(), times.start() if times else end_at
+                )
+            )
+        if not found:
             # SeatWatch has no enrollment data for graduate courses.
             if row["level"] is None or row["level"].upper() in {"UG", "NUFYP"}:
                 rest = " ".join(text[row.end() : end_at].split())
@@ -364,7 +419,8 @@ def _sections(body: str, kind: str) -> tuple[tuple[Section, ...], tuple[Unread, 
             continue
         # The section follows the title. Only a cap comes after it in a capacity row.
         section = found[-1] if kind == "capacity" else found[0]
-        name = _SECTION_TYPES[(section["type"] or section["spaced"]).lower()]
+        written = section["type"] or section["spaced"]
+        name = _SECTION_TYPES[written.lower()]
         cap = section["cap"] if kind == "capacity" else None
         if kind == "capacity" and cap is None:
             unread.append(Unread(whole))

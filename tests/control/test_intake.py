@@ -224,6 +224,31 @@ def test_unclear_rows_are_completed_or_quoted_to_the_operator(store):
     assert note.text.endswith("SSH UG PER 101 Beginner Persian 7 24")
 
 
+@pytest.mark.parametrize(
+    ("kind", "stored_as"),
+    [("COURSE/SECTION CANCELLATION", "1S"), ("NEW COURSES/SECTIONS", "1L")],
+)
+def test_a_wrong_section_type_is_corrected_unless_the_section_is_new(
+    store, kind, stored_as
+):
+    now = dt.datetime(2026, 12, 28, 15, 44, tzinfo=ALMATY)
+    note = intake(
+        store,
+        message_id="types",
+        subject=f"[SCHEDULE ANNOUNCEMENT] {kind} - EFFECTIVE IMMEDIATELY",
+        body="SSH UG KAZ 313 Kazakh for Business 1L cancelled",
+        received_at=now,
+        now=now,
+        tz=ALMATY,
+        enrolled=lambda: {"KAZ 313": {"1S", "2S"}},
+    )
+
+    (stored,) = store.announcements()
+    assert stored.sections == (("KAZ", "313", stored_as, None),)
+    assert note is not None
+    assert ("KAZ 313 1L is 1S." in note.text) == (stored_as == "1S")
+
+
 def test_unread_rows_reach_the_operator_even_when_the_email_is_old(store):
     assert take_unclear(store, dict, late=dt.timedelta(hours=5)) is not None
 
