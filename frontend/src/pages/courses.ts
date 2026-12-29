@@ -245,9 +245,9 @@ function startCourses() {
                             && (!capacity.length || capacity.includes(comparison.seatDirection));
                     }) as ListCourse[];
                 const options = handbookOptions(handbook, candidates);
-                const scopeLabel = scope ? `${scope.browsing ? 'Other program · ' : ''}${scope.program} · ${scope.year} entry` : '';
-                const scopeNote = scope?.tags ? scopeLabel + (options.length ? '' : ' · No matching requirements')
-                    : scope ? `${scopeLabel} · Handbook unavailable`
+                const scopeLabel = scope ? `${scope.browsing ? 'Other program, ' : ''}${scope.program}, ${scope.year} entry` : '';
+                const scopeNote = scope?.tags ? scopeLabel + (options.length ? '' : ', no matching requirements')
+                    : scope ? `${scopeLabel}, handbook unavailable`
                     : canBrowse ? 'Set your major or choose Other program…' : 'Handbook unavailable for this term';
                 ui.setHandbook(handbook?.tags ?? [], options, scopeNote, canBrowse);
                 writeUrl();

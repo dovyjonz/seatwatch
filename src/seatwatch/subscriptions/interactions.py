@@ -945,7 +945,9 @@ class SubscriptionInteractions:
         edit = self._editor(update, context)
         catalog = await self.forecasts.catalog(None)
         if catalog is None:
-            await edit("No enrollment snapshot is available.")
+            await edit(
+                "There is no enrollment data yet. Try again after the next update."
+            )
             return
         stored_targets = await asyncio.to_thread(self.store.list_subscriptions, user_id)
         targets = [target for target in stored_targets if catalog.resolve(target)]

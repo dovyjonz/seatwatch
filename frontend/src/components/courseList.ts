@@ -259,7 +259,7 @@ function courseRow(course: ListCourse, options: ListOptions, live: string, close
     const match = noSeatDetail ? null : professorMatch(course, options.query);
     if (match) row.cells[0].append(match);
     const notes = options.notes?.(course) ?? [];
-    if (notes.length) row.cells[0].append(element('span', notes.join(' · '), 'meta watch-note'));
+    if (notes.length) row.cells[0].append(element('span', notes.join(', '), 'meta watch-note'));
     return row;
 }
 

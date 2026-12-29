@@ -76,5 +76,5 @@ export function profileLabel(profile) {
     if (!profile) return 'Set your year and major';
     const year = profile.year >= 5 ? 'Y5+' : `Y${profile.year}`;
     const program = profile.undeclared ? `Undeclared (${profile.school})` : profile.major ?? profile.school;
-    return program ? `${year} · ${program}` : year;
+    return program ? `${year}, ${program}` : year;
 }

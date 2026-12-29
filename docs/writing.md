@@ -16,14 +16,17 @@ Follow these guides, in this order when they disagree:
 - Lead with what the reader needs. Use present tense, active voice and short sentences.
 - Say only what the data shows. Give the time SeatWatch found a change, not a guess at when
   it happened. Mark an inference as one.
-- Leave out how the system works: no "snapshot", "catalog", "payload" or "sync".
-- An error says what happened and what to do next. No "please", "sorry" or "invalid".
+- Leave out how the system works.
+- An error says what happened and what to do next.
 - An empty state is a sentence, not a dash or a blank.
 - Use one name for one thing: watch, course, section, slot, professor, seats left.
-- Use sentence case. Use a comma or a new line instead of a middle dot.
+- Use sentence case. Join details with a comma or a new line.
 - Countdowns are compact, two units at most: "in 9d 4h".
 - Don't invent abbreviations. Registrar codes such as P1 Y3 and 1L are fine.
 - Don't add taglines, marketing words or instructions for a control that is already clear.
+
+`tests/test_copy_rules.py` rejects middle dots, and words such as "snapshot" and "please" in Python
+messages. In the frontend, check those words yourself.
 
 Before finishing a change, read each new or changed string in the rendered page or message.
 Change every place that uses the same wording, and update tests that quote it.

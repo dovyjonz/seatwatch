@@ -90,9 +90,9 @@ def test_priority_transition_changes_course_hash_without_course_change():
         published_at="2026-08-05T14:00:00+05:00",
     )
 
-    assert first["priority"]["compact"] == "P1 · Y4+"
+    assert first["priority"]["compact"] == "P1 Y4+"
     assert first["priority"]["current"]["label"] == "Y4+"
-    assert second["priority"]["compact"] == "P2 · Y3"
+    assert second["priority"]["compact"] == "P2 Y3"
     assert second["priority"]["current"]["label"] == "Y3"
     assert first["hash"] != second["hash"]
 
