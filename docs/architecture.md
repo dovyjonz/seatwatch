@@ -78,10 +78,10 @@ Each semester has one database such as `data/enrollment_fall_2026.db`. Published
 terms use schema v3 (`PRAGMA user_version = 3`); a database with any other version is
 rejected on open. v3 differs from v2 only in allowing `capacity_count = 0`: the registrar
 lists some courses without seats, and they are stored and shown as "No seats". Older,
-unpublished terms stay at v2, and forecast training reads both. Schema changes are
-forward-only migrations in code. New
-semesters start with `seatwatch db initialize --semester "<name>"`. SQLite is
-authoritative for presence, enrollment, capacity, and overall fill; raw
+unpublished terms stay at v2; only forecast training reads them, and it reads both versions. Schema changes are
+forward-only migrations in code; do not add silent schema upgrades or JSON snapshots. New
+semesters are created only by `seatwatch db initialize --semester "<name>"`, never implicitly
+at runtime. SQLite is authoritative for presence, enrollment, capacity, and overall fill; raw
 spreadsheets are input, not a read path.
 
 | Table | Purpose |
@@ -96,6 +96,9 @@ spreadsheets are input, not a read path.
 Exact columns and constraints are in `src/seatwatch/data/checkpointed_state.py`.
 
 ### Write model
+
+Use foreign keys and short transactions; never hold a transaction across network or
+filesystem work.
 
 A distinct canonical state writes, in one transaction: a snapshot row, one event
 per changed course or section, latest-state updates (only changed rows), and a
@@ -120,6 +123,11 @@ section events since the previous checkpoint.
    blank instructor are different.
 5. Deduplication never changes `observed_at`, event times, or history hashes.
 6. `last_seen_at` is never earlier than `observed_at`.
+
+### Storage verification
+
+Use temporary SQLite files for tests. Check observable reads, idempotency,
+`integrity_check`, and `foreign_key_check` in proportion to the change.
 
 ### Persisted and derived values
 
@@ -207,6 +215,12 @@ coupled to it:
   operated or removed without touching enrollment history. The Mini App writes
   through the same store functions as the chat commands.
 
+## Replication
+
+Litestream continuously replicates every enrollment database and `data/telegram_bot.db` to R2
+and replaces manual backups. Restore with `scripts/restore_litestream.sh` into a new file;
+never overwrite a live database.
+
 ## Runtime configuration
 
 `settings.toml` and `.env` load once through pydantic-settings
@@ -233,8 +247,9 @@ cut off halfway can leave files that break later builds.
 
 ## Analysis
 
-SQLite stays the write path. `analysis.py` attaches the per-semester databases to
-DuckDB read-only and exposes cross-semester views; saved queries live in `analysis/`.
+SQLite stays the write path. Cross-semester analysis (`seatwatch analyze`, `analysis.py`)
+attaches the per-semester databases to DuckDB read-only and exposes cross-semester views;
+never write to SQLite from it. Saved queries live in `analysis/`.
 
 ## Static dashboard read model
 
