@@ -25,7 +25,6 @@ lasting decisions), `docs/operations.md` (production), `README.md` (setup).
 - Keep secrets in `.env`; never print tokens, Telegram IDs, env dumps, or journals.
 - Keep runtime/generated output untracked: `data/`, logs, downloads, reports,
   generated site, `output/`, coverage, caches.
-- Remove obsolete paths instead of adding compatibility layers.
 - Every user-facing text (site, Mini App, bot, channel, previews, errors, labels) follows
   `docs/writing.md`. Read it before adding or changing any.
 - Code sharing, VM sync, Worker deploys (site), database changes, and service
@@ -111,8 +110,8 @@ everything else can go out at any time.
 
 ## Skills
 
-Load from `.agents/skills/` when relevant:
-- `seatwatch-storage`: SQLite, snapshots, Litestream, analysis.
+Load from `.agents/skills/` when relevant (for SQLite, snapshots, Litestream, and analysis,
+read `docs/architecture.md`):
 - `seatwatch-telegram`: channel reports, bot, digests, deep links, Mini App API.
 - `seatwatch-dashboard`: `frontend/`, site publication, the Worker.
 - `seatwatch-production`: VM, systemd units, deploys, permissions.
@@ -126,9 +125,6 @@ Issues live in GitHub Issues (`gh` from this checkout). Lasting architectural de
 
 The owner has moved this repo away from plan-driven development (23 Dec 2026).
 
-- When the request is clear, build it without a spec.
-- For large or ambiguous work, ask the owner what the code can't answer, then write a one-page
-  `SPEC.md` in the root: the goal, decisions, what's out of scope, and outcomes a command or
-  screenshot can check. Say what, not how: no slices, tickets, file lists or evidence folders.
-- Build it in one thread, and delete `SPEC.md` when it ships.
+- Keep `SPEC.md` to what, not how: no slices, tickets, file lists or evidence folders. Build
+  it in one thread, and delete `SPEC.md` when it ships.
 - `docs/plans/` holds older plans until they ship. Don't add to it or copy its format.

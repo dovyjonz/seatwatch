@@ -307,7 +307,7 @@ function measure({ checks, focus = false, mode }) {
             const spacedCountdowns = (text.match(/\d+ (d|h|m)\b/g) ?? []).length;
             // Mockup scaffolding words must not reach product copy (owner 13 Dec: "Spring 2026 replay after P2 Y3").
             const jargon = element.closest('.mock-switch') ? 0 : (text.match(/\b(replay|fixture|scenario)\b/gi) ?? []).length;
-            if (dots >= 2 || spacedCountdowns || jargon) {
+            if (dots || spacedCountdowns || jargon) {
                 add('copy', element, { middleDots: dots, spacedCountdowns, jargon });
                 findings.at(-1).text = Array.from(text.replace(/\s+/g, ' ')).slice(0, 40).join('');
             }

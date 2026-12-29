@@ -1377,8 +1377,8 @@ test('Counts as orders and counts offerings for the profile and lets readers bro
     await dialog.getByRole('combobox', { name: 'Major' }).selectOption({ label: 'Computer Science' });
     await dialog.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByRole('button', { name: 'Set profile', exact: true })).toBeHidden();
-    await expect(page.locator('#counts-as-scope')).toHaveText('Computer Science · 2026 entry');
-    const allOptions = ['Major requirements (1)', 'Core Curriculum · Kazakh language (2)', 'Electives · Technical elective (1)', 'Other program…'];
+    await expect(page.locator('#counts-as-scope')).toHaveText('Computer Science, 2026 entry');
+    const allOptions = ['Major requirements (1)', 'Core Curriculum: Kazakh language (2)', 'Electives: Technical elective (1)', 'Other program…'];
     await expect.poll(optionValues).toEqual(allOptions);
 
     const courseLinks = page.locator('[data-course-row] .course-code');
@@ -1389,7 +1389,7 @@ test('Counts as orders and counts offerings for the profile and lets readers bro
     await expect.poll(optionValues).toEqual(allOptions);
     const search = page.locator('#global-search');
     await search.fill('KAZ');
-    await expect.poll(optionValues).toEqual(['Core Curriculum · Kazakh language (2)', 'Other program…']);
+    await expect.poll(optionValues).toEqual(['Core Curriculum: Kazakh language (2)', 'Other program…']);
     await expect(page.getByRole('button', { name: 'Remove Counts as Technical elective filter' })).toBeVisible();
     await search.fill('');
     await page.reload();
@@ -1406,8 +1406,8 @@ test('Counts as orders and counts offerings for the profile and lets readers bro
     await dialog.getByRole('button', { name: 'Edit profile' }).click();
     await dialog.getByRole('combobox', { name: 'Year' }).selectOption('2');
     await dialog.getByRole('button', { name: 'Save profile' }).click();
-    await expect(page.locator('#counts-as-scope')).toHaveText('Computer Science · 2025 entry');
-    await expect.poll(optionValues).toEqual(['Electives · Technical elective (1)', 'Other program…']);
+    await expect(page.locator('#counts-as-scope')).toHaveText('Computer Science, 2025 entry');
+    await expect.poll(optionValues).toEqual(['Electives: Technical elective (1)', 'Other program…']);
     await expect(page.getByRole('button', { name: 'Remove Counts as Technical elective filter' })).toHaveCount(0);
 
     await page.locator('#profile > summary').click();
@@ -1423,7 +1423,7 @@ test('Counts as orders and counts offerings for the profile and lets readers bro
     await browse.getByRole('combobox', { name: 'Entry year' }).selectOption('2025');
     await browse.getByRole('combobox', { name: 'Program' }).selectOption('Physics');
     await browse.getByRole('button', { name: 'Apply' }).click();
-    await expect(page.locator('#counts-as-scope')).toHaveText('Other program · Physics · 2025 entry');
+    await expect(page.locator('#counts-as-scope')).toHaveText('Other program, Physics, 2025 entry');
     await filter.fill('Natural Sciences elective');
     await filter.press('Enter');
     await expect(courseLinks).toHaveText(['PHYS 101']);

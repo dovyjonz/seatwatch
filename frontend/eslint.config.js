@@ -46,4 +46,11 @@ module.exports = [
             reportUnusedDisableDirectives: 'error',
         },
     },
+    {
+        // Browser logic here runs in unit tests without a page.
+        files: ['src/model/**'],
+        rules: {
+            'no-restricted-globals': ['error', 'document', 'window', 'HTMLElement', 'Node', 'getComputedStyle', 'matchMedia'],
+        },
+    },
 ];

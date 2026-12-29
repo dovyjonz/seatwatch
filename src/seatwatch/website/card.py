@@ -112,7 +112,7 @@ def _timing(state):
     name = (
         _slot(current)
         if current
-        else (priority.get("compact") or "").replace(" · ", " ").removesuffix(" ALL")
+        else (priority.get("compact") or "").removesuffix(" ALL")
     )
     upcoming = priority.get("next") or {}
     time = _time(upcoming.get("time"))

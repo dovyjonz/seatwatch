@@ -140,7 +140,8 @@ export function createProfileControl(
     function showSummary() {
         const label = document.createElement('p');
         if (profile) {
-            const [year, programme] = profileLabel(profile).split(' · ');
+            const [year, ...words] = profileLabel(profile).split(', ');
+            const programme = words.join(', ');
             if (programme) {
                 const major = document.createElement('strong');
                 major.textContent = programme;

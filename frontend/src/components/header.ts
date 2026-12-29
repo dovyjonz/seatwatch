@@ -176,7 +176,7 @@ function initSearch(header: HTMLElement) {
                     option.id = `header-course-option-${i}`;
                     option.setAttribute('role', 'option');
                     option.setAttribute('aria-selected', 'false');
-                    option.textContent = reason && reason !== code ? `${code} · ${reason}` : code;
+                    option.textContent = reason && reason !== code ? `${code}, ${reason}` : code;
                     option.addEventListener('mousedown', event => event.preventDefault());
                     option.addEventListener('click', () => openCourse(code));
                     return option;

@@ -270,7 +270,7 @@ export function courseFilters(nav: HTMLElement, root: HTMLElement, options: Opti
         tag.disabled = !options.length && !canBrowse;
         datalist.replaceChildren(...options.map(({ id, label, group, count }) => {
             const heading = handbookGroups[group];
-            const option = new Option('', `${label === heading ? label : `${heading} · ${label}`} (${formatNumber(count)})`);
+            const option = new Option('', `${label === heading ? label : `${heading}: ${label}`} (${formatNumber(count)})`);
             option.dataset.tagId = id;
             option.dataset.label = label;
             return option;

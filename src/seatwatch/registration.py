@@ -67,7 +67,7 @@ def _expand_cohort(label: str) -> str:
 
 def format_priority_compact(priority: object, label: object) -> str:
     """Return the sole compact priority form used on public surfaces."""
-    return f"P{priority} · {label}"
+    return f"P{priority} {label}"
 
 
 def format_priority_full(priority: object, label: object) -> str:

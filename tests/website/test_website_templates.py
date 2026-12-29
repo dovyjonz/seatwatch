@@ -68,7 +68,7 @@ def course_state(*, archived=False):
             "sentence": "1 registration place available. Limited by labs.",
         },
         "priority": {
-            "compact": "P2 · Y4+",
+            "compact": "P2 Y4+",
             "full": "Priority 2 - Year 4+",
             "current": {
                 "label": "Y4+",
